@@ -1,7 +1,7 @@
 import { FLOW_THRESHOLD } from '../core/constants.js';
 import { formatValue } from '../core/helpers.js';
 import { buildLayout } from './layout.js';
-import { svgText, infoGroup, stateClass, stateLabel } from '../components/svg.js';
+import { svgText, infoGroup, stateClass, stateLabel, surfaceDefinitions } from '../components/svg.js';
 import { pipe, junction } from '../components/pipe.js';
 import { measurement } from '../components/measurement.js';
 import { boiler, boilerPorts } from '../components/boiler.js';
@@ -41,7 +41,7 @@ export function renderTopology(oConfig, oData)
 	const aRows = oLayout.circuits.flatMap((oCircuit) => oCircuit.rows);
 	const iLastSupply = aRows.length ? aRows.at(-1).supplyY : iSupplyY;
 	const iLastReturn = aRows.length ? aRows.at(-1).returnY : iReturnY;
-	const aContent = [];
+	const aContent = [surfaceDefinitions()];
 
 	// Shared supply and return are drawn once, regardless of operating mode.
 	// The heating supply crosses the boiler return with a visible bridge.
@@ -130,8 +130,8 @@ export function renderTopology(oConfig, oData)
 			{
 				const oRoom = oCircuit.rooms[oRoomLayout.index];
 				const iCenter = oRoomLayout.x + oRoomLayout.width / 2;
-				aContent.push(svgText(iCenter, oRoomLayout.y + 21, oRoom.name, 'room-heading', 'middle', 40));
-				aContent.push(infoGroup(oRoom.actual?.entity || oRoom.target?.entity, 'Raumtemperatur und Sollwert', svgText(iCenter, oRoomLayout.y + 42, `Ist ${formatValue(oRoom.actual)}  /  Soll ${formatValue(oRoom.target)}`, 'label', 'middle', 42)));
+				aContent.push(svgText(iCenter, oRoomLayout.y + 24, oRoom.name, 'room-heading', 'middle', 40));
+				aContent.push(infoGroup(oRoom.actual?.entity || oRoom.target?.entity, 'Raumtemperatur und Sollwert', svgText(iCenter, oRoomLayout.y + 47, `Ist ${formatValue(oRoom.actual)}  /  Soll ${formatValue(oRoom.target)}`, 'label', 'middle', 42)));
 				for (const oEmitterLayout of oRoomLayout.emitters)
 				{
 					const oEmitter = oRoom.emitters[oEmitterLayout.index];

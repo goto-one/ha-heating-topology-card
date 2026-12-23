@@ -185,7 +185,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.8'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.9'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -399,6 +399,39 @@ with sync_playwright() as playwright:
     page.evaluate("controlHass.states['sensor.demo_flow'].state='unknown'; card.hass=controlHass")
     check(page.locator('#card .plant-data-status[data-plant-status=partial]').count()==1 and page.locator('#card .flow-motion').count()==0 and page.locator('#card .surface.requested').count()>0, 'partial outage preserves local demand without inventing flow')
 
+    # Visual contracts: material layers and readable labels must remain independent of process state.
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      return [...r.querySelectorAll('.pipe')].every(p =>
+        p.previousElementSibling?.classList.contains('pipe-rim') &&
+        p.nextElementSibling?.classList.contains('pipe-shine') &&
+        p.previousElementSibling.getAttribute('d')===p.getAttribute('d') &&
+        p.nextElementSibling.getAttribute('d')===p.getAttribute('d'));
+    }"""), 'visual pipe layers exactly follow hydraulic geometry')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, get=n=>getComputedStyle(n);
+      return get(r.querySelector('.tank-vessel')).fill.includes('ht-metal-face') &&
+        get(r.querySelector('.boiler-component .component-body')).fill.includes('ht-panel-face') &&
+        get(r.querySelector('.room-body')).fill.includes('ht-room-face') &&
+        [...r.querySelectorAll('.emitter-state-pill')].every(p=>get(p).fill!==get(p.nextElementSibling).fill) &&
+        parseFloat(get(r.querySelector('.room-heading')).fontSize)>=18;
+    }"""), 'vector material layers and state text contrast')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      return r.querySelectorAll('.floor-coil-rim').length===r.querySelectorAll('.floor-coil').length &&
+        [...r.querySelectorAll('.floor-coil')].every(p=>p.getAttribute('d').includes('A7.5 7.5'));
+    }"""), 'rounded floor heating coils preserve continuous vector geometry')
+    page.set_viewport_size({'width': 820, 'height': 850})
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      const rooms=[...r.querySelectorAll('.room-heading')];
+      const boiler=r.querySelector('.boiler-component .component-body').getBoundingClientRect();
+      const pump=r.querySelector('.pump-body').getBoundingClientRect();
+      const panel=r.querySelector('.settings-panel').getBoundingClientRect();
+      return rooms.every(x=>x.getBoundingClientRect().bottom<x.nextElementSibling.getBoundingClientRect().top)
+        && boiler.right<pump.left && pump.right<panel.left;
+    }"""), 'narrow card keeps room labels separated and upper components aligned')
+    page.set_viewport_size({'width': 1200, 'height': 1200})
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')
     browser.close()

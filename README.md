@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.8 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.9 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
@@ -29,6 +29,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
 - Animierte Heizschlange und Flamme direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
 - Kompaktes dreizeiliges Bedienpanel für den ersten Heizkreis zwischen Wärmeerzeuger und Speicher (Raum-Soll, Niveau, Neigung); weitere Kreise mit eigenen Panels. Warmwasser-Soll direkt im höheren Speicher, getrennt von Istwert und Wendel. Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
+- Plastische SVG-Materialien mit themeabhängigen Farbverläufen, Rohr-Lichtkanten, abgerundeten Wendelverläufen und größeren Beschriftungen; keine zusätzlichen Bildressourcen.
 - Keine externen Datenquellen oder Zusatzintegrationen.
 
 ## Installation und Update (ohne HACS)
@@ -38,7 +39,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.8`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.9`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

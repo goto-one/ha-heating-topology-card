@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.9
+
+- Plastische, themeabhängige SVG-Oberflächen und Rohrkonturen ohne Bilddateien.
+- Größere Beschriftungen, Werte und Statusanzeigen; mehr Höhe je Raumzeile.
+- Mehrgängige Wendel im Wärmeerzeuger und durchgehender Wärmetauscher im höheren Speicher.
+- Heizflächen mit differenzierten Lamellen und Statusmarkierung; Zustandslogik unverändert.
+
 ## v0.1.0-alpha.8
 
 - ViCare-Heizfreigabe aus `active_vicare_mode` bei Climate-Modus `auto` (heating/standby); explizite Zustandszuordnungen und unbekannte Zustände bleiben erhalten.

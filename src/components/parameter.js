@@ -11,8 +11,8 @@ import { svgText, infoGroup } from './svg.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function parameterControl(iX, iY, iWidth, sLabel, sKey, oValue, bCompact = false, bInline = false)
 {
-	const iHeight = bCompact ? 29 : bInline ? 34 : 29;
-	const iButton = bCompact ? 29 : bInline ? 39 : 34;
+	const iHeight = bCompact ? 32 : bInline ? 35 : 29;
+	const iButton = bCompact ? 31 : bInline ? 39 : 34;
 	const sValue = formatValue(oValue, 3);
 	const sButtons = oValue?.write ? [-1, 1].map((iDirection) =>
 	{

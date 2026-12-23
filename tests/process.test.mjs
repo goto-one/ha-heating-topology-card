@@ -119,8 +119,8 @@ test('storage coil animates both primary legs only with measured flow', () =>
 	{
 		const { oConfig, oData } = fnFixture('on','on',sCharge,sFlow);
 		const sSvg = renderTopology(oConfig,oData);
-		assert.equal(sSvg.includes('class="coil-inlet"><g><path class="pipe supply conducting"'), bActive);
-		assert.equal(sSvg.includes('class="coil-outlet"><g><path class="pipe return conducting"'), bActive);
+		assert.equal(/class="coil-inlet"><g><path class="pipe-rim supply conducting"[^>]*><path class="pipe supply conducting"/.test(sSvg), bActive);
+		assert.equal(/class="coil-outlet"><g><path class="pipe-rim return conducting"[^>]*><path class="pipe return conducting"/.test(sSvg), bActive);
 	}
 });
 test('three-way symbol selects exactly the modeled target path', () =>

@@ -47,3 +47,22 @@ export function stateLabel(bState)
 {
 	return bState === true ? 'EIN' : bState === false ? 'AUS' : 'Unbekannt';
 }
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     surfaceDefinitions
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Theme-aware, local vector materials. No image or network assets.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function surfaceDefinitions()
+{
+	return `<defs>
+		<linearGradient id="ht-panel-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-surface-top)"/><stop offset="1" stop-color="var(--ht-surface-bottom)"/></linearGradient>
+		<linearGradient id="ht-metal-face" x1="0" y1="0" x2="1" y2=".16"><stop offset="0" stop-color="var(--ht-metal-edge)"/><stop offset=".12" stop-color="var(--ht-metal-light)"/><stop offset=".32" stop-color="var(--ht-metal-mid)"/><stop offset=".77" stop-color="var(--ht-metal-mid)"/><stop offset=".93" stop-color="var(--ht-metal-light)"/><stop offset="1" stop-color="var(--ht-metal-edge)"/></linearGradient>
+		<linearGradient id="ht-lid-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-metal-light)"/><stop offset="1" stop-color="var(--ht-metal-edge)"/></linearGradient>
+		<linearGradient id="ht-room-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-room-top)"/><stop offset="1" stop-color="var(--ht-room-bottom)"/></linearGradient>
+		<linearGradient id="ht-hot-fin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--ht-hot-edge)"/><stop offset=".5" stop-color="var(--ht-hot-light)"/><stop offset="1" stop-color="var(--ht-hot-edge)"/></linearGradient>
+		<linearGradient id="ht-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f8b74e"/><stop offset=".6" stop-color="#e98332"/><stop offset="1" stop-color="#e45e32"/></linearGradient>
+		<radialGradient id="ht-pump-face"><stop offset="0" stop-color="var(--ht-metal-edge)"/><stop offset=".74" stop-color="var(--ht-metal-mid)"/><stop offset=".88" stop-color="var(--ht-metal-light)"/><stop offset="1" stop-color="var(--ht-metal-edge)"/></radialGradient>
+	</defs>`;
+}

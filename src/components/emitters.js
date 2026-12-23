@@ -32,12 +32,13 @@ export function emitterSymbol(oEmitter, oPosition)
 	let sSymbol;
 	if (oEmitter.type === 'floor')
 	{
-		sSymbol = `<rect class="floor-body" x="${iX - 40}" y="${iY - 21}" width="80" height="42" rx="2"/><path class="floor-coil" d="M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX - 30} V${iY + 13} H${iX - 18} V${iY - 13} H${iX - 6} V${iY + 13} H${iX + 6} V${iY - 13} H${iX + 18} V${iY + 13} H${iX + 30} V${iY - 13} H${iX + 35} V${iY + 13} H${oPorts.outlet.x}"/>`;
+		const sCoil = 'M-40 -13 H-35 Q-30 -13 -30 -8 V5 A7.5 7.5 0 0 0 -15 5 V-5 A7.5 7.5 0 0 1 0 -5 V5 A7.5 7.5 0 0 0 15 5 V-5 A7.5 7.5 0 0 1 30 -5 V9 Q30 13 34 13 H40';
+		sSymbol = `<rect class="floor-body" x="${iX - 40}" y="${iY - 21}" width="80" height="42" rx="5"/><rect class="emitter-inset" x="${iX - 36}" y="${iY - 17}" width="72" height="34" rx="3"/><g transform="translate(${iX} ${iY})"><path class="floor-coil-rim" d="${sCoil}"/><path class="floor-coil" d="${sCoil}"/><path class="floor-coil-shine" d="${sCoil}"/></g>`;
 	}
 	else
 	{
-		const sFins = Array.from({ length: 8 }, (_, iIndex) => `<path class="radiator-fin" d="M${iX - 30 + iIndex * (60 / 7)} ${iY - 13} V${iY + 13}"/>`).join('');
-		sSymbol = `<rect class="radiator-body" x="${iX - 40}" y="${iY - 20}" width="80" height="40" rx="2"/><path class="radiator-manifold" d="M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 30} M${iX - 30} ${iY + 13} H${oPorts.outlet.x}"/>${sFins}`;
+		const sFins = Array.from({ length: 8 }, (_, iIndex) => `<rect class="radiator-fin" x="${iX - 33 + iIndex * (60 / 7)}" y="${iY - 15}" width="6" height="30" rx="2"/>`).join('');
+		sSymbol = `<rect class="radiator-body" x="${iX - 40}" y="${iY - 20}" width="80" height="40" rx="5"/><path class="radiator-manifold" d="M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 30} M${iX - 30} ${iY + 13} H${oPorts.outlet.x}"/>${sFins}`;
 	}
-	return infoGroup(oEmitter.entity || oEmitter.switch_entity, `${oEmitter.name}: ${oEmitter.status} (kein Durchflussnachweis)`, `<g class="${sSurfaceClass}">${sSymbol}</g>${svgText(iX, iY + 36, oEmitter.name, 'tiny', 'middle', 22)}${svgText(iX, iY - 31, sStatus, `tiny emitter-status ${sStatusClass}`, 'middle', 20)}<title>${escapeHtml(oEmitter.name)} · ${escapeHtml(oEmitter.status)} · schematisch</title>`);
+	return infoGroup(oEmitter.entity || oEmitter.switch_entity, `${oEmitter.name}: ${oEmitter.status} (kein Durchflussnachweis)`, `<g class="${sSurfaceClass}">${sSymbol}</g>${svgText(iX - (oEmitter.type === 'floor' ? 8 : 0), iY + 36, oEmitter.name, 'tiny', 'middle', 22)}<rect class="emitter-state-pill ${sStatusClass}" x="${iX - 25}" y="${iY - 46}" width="50" height="20" rx="10"/>${svgText(iX, iY - 31, sStatus, `tiny emitter-status ${sStatusClass}`, 'middle', 20)}<title>${escapeHtml(oEmitter.name)} · ${escapeHtml(oEmitter.status)} · schematisch</title>`);
 }

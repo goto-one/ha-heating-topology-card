@@ -12,7 +12,7 @@ export function measurement(dX, dPipeY, sLabel, oValue, iDigits = 1, sColor = ''
 {
 	const dBubbleY = dPipeY + (bBelow ? 14 : -14);
 	const dLabelY = bBelow ? dPipeY + 38 : dPipeY - 48;
-	const dValueY = dLabelY + 19;
+	const dValueY = dLabelY + 21;
 	return infoGroup(oValue?.entity, `${sLabel}: ${formatValue(oValue, iDigits)}`,
 		`<g class="measurement-point"><path class="instrument-leader" d="M${dX} ${dPipeY} V${dBubbleY}"/><circle class="instrument-tap" cx="${dX}" cy="${dPipeY}" r="3"/><circle class="instrument-bubble" cx="${dX}" cy="${dBubbleY}" r="9"/>${svgText(dX, dBubbleY + 3.5, sSymbol, 'instrument-letter', 'middle', 2)}${svgText(dX, dLabelY, sLabel, 'tiny muted', 'middle', 24)}${svgText(dX, dValueY, formatValue(oValue, iDigits), `value ${sColor}`, 'middle', 20)}</g>`);
 }
