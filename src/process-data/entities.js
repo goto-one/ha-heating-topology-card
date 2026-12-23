@@ -78,12 +78,21 @@ export function readBinary(oHass, sEntity, sActive = '', sInactive = '')
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function readHeatingEnabled(oHass, sEntity, sActive = '', sInactive = '')
 {
-	const sState = String(getEntity(oHass, sEntity)?.state ?? '').trim().toLowerCase();
+	const oEntity = getEntity(oHass, sEntity);
+	const sState = String(oEntity?.state ?? '').trim().toLowerCase();
 	const bBinary = parseBinary(sState, sActive, sInactive);
 	if (bBinary !== null || !String(sEntity).startsWith('climate.')) return bBinary;
 	const sOn = String(sActive ?? '').trim().toLowerCase();
 	const sOff = String(sInactive ?? '').trim().toLowerCase();
 	if (sOn && sOff && sOn === sOff) return null;
+	// ViCare exposes auto/off as HVAC modes and the heating permission as
+	// active_vicare_mode. Never use a stale attribute on an unavailable entity.
+	if (!sOn && !sOff && ['auto', 'heat', 'heat_cool'].includes(sState))
+	{
+		const sViCareMode = String(oEntity?.attributes?.active_vicare_mode ?? '').trim().toLowerCase();
+		if (sViCareMode === 'heating') return true;
+		if (sViCareMode === 'standby') return false;
+	}
 	if (!sOn && ['heat', 'heat_cool'].includes(sState)) return true;
 	if (!sOff && ['cool', 'dry', 'fan_only'].includes(sState)) return false;
 	return null;

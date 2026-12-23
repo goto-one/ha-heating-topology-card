@@ -1,11 +1,12 @@
-# v0.1.0-alpha.7
+# v0.1.0-alpha.8
 
-Kompaktere Station Overview mit verbessertem Wärmeerzeuger und Warmwasserspeicher.
+Verbesserte Station Overview mit ViCare-Freigabe, ruhigerer Animation und robuster Darstellung bei fehlenden Anlagendaten.
 
-- Raumheizungsfreigabe als animierte Heizschlange im Vitodens-Block, unabhängig von der Brennerflamme. Climate-Modus wird direkt unterstützt.
-- Heizkennlinienparameter als kompakter Block mit drei Zeilen im Anlagenkopf; weitere Heizkreise erhalten eigene Panels.
-- Höherer Warmwasserspeicher mit mehr Abstand zwischen Deckel, Istwert, Sollwertbedienung und Wendel; sauberer waagerechter Rücklaufanschluss.
-- Bestehende Entitätszuordnungen und optionale Sollwertbedienung bleiben erhalten.
-- Zusätzliche Engine- und Browserregressionen; aktualisierte deutsche Dokumentation und Screenshots.
+- Climate-Modus `auto` wird bei ViCare über `active_vicare_mode` (heating/standby) ausgewertet; Brennerpause beeinflusst die Freigabe nicht.
+- Größerer Wärmeerzeuger, filigranere Heizwendel, gleichmäßige Flammenanimation ohne Skalierung; Pumpe und Einstellpanel besser ausgerichtet.
+- Lokale Heizanforderungen bleiben farbig, auch wenn Anlagendaten fehlen. Die Heizflächenfarbe ist keine Temperatur- oder Durchflussmessung.
+- Anlagendaten fehlen/unvollständig als Hinweis im Wärmeerzeuger. Ohne bestätigten Durchfluss keine Flussanimation. Wiederkehr der Daten wird automatisch verarbeitet.
+- Bestehende Entitätszuordnungen, Bedienfunktionen, Ubuntu-24.04-Workflows und Live-Updates bleiben kompatibel.
+- Erweiterte automatisierte Tests und Screenshots für Normalbetrieb und simulierten Ausfall.
 
-Private Alpha, keine HACS-Einreichung. Reale HA-Prüfung der neuen Darstellung und Sollwertbedienung steht aus.
+Private Alpha, keine HACS-Einreichung. Reale HA-Prüfung der neuen Änderungen steht aus.

@@ -81,13 +81,17 @@ Raumtemperatur- und Sollwertentitäten behalten ihren Vorrang.
 | — | Zustand unbekannt |
 
 Die rechteckigen Antriebe aktiver Heizflächen werden grün gefüllt, inaktive und unbekannte bleiben neutral. Das Ventilsymbol zeigt eine daraus abgeleitete Auf-/Zu-Funktion, **keine gemessene
-Ventilstellung**. Die farbigen Vor- und Rücklaufanschlüsse und ihre Animation
+Ventilstellung**. Die Heizflächen selbst bleiben bei lokaler Heizanforderung farbig, auch wenn die Anlagenkommunikation ausfällt oder die Anlage gerade keinen Durchfluss meldet. Farbe und EIN/AUS sind keine gemessene Heizflächentemperatur. Die farbigen Vor- und Rücklaufanschlüsse und ihre Animation
 sind nur dann aktiv, wenn zugleich eine Heizanforderung und gemessener
 Heizkreisfluss vorliegen. Bei Speicherladung, fehlendem Kreisfluss oder
 unbekanntem Heizflächenzustand bleiben die Zweige grau und statisch. Die
 Geschwindigkeit der Teilzweiganimation ist fest und behauptet keinen
 individuellen Volumenstrom. Der Symbol-Tooltip und die optionale Legende
 kennzeichnen die Ableitung.
+
+Fehlen konfigurierte Anlagendaten (HA-Zustand `unknown`, `unavailable` oder Entität nicht vorhanden), meldet der Vitodens-Block fehlende bzw. unvollständige Anlagendaten. Nicht konfigurierte optionale Messungen lösen keinen Hinweis aus. Gültige Raumwerte und Heizanforderungen werden weiterhin dargestellt. Die Karte erkennt weder die Ursache des Datenausfalls noch eine Kommunikationsstörung bei scheinbar weiterhin gültigen HA-Zuständen. Sobald HA wieder gültige Werte liefert, aktualisiert sich die Anzeige automatisch.
+
+![Simulierter Ausfall der Anlagendaten](screenshots/demo-outage.png)
 
 ![Editor mit simulierten Entitäten](screenshots/demo-editor.png)
 
@@ -108,8 +112,7 @@ auf die eigenen HA-Entitäten setzen. Die grafische Konfiguration benötigt kein
 Die Heizschlange im Wärmeerzeuger (`entities.heating_enabled`) zeigt ausschließlich
 an, ob die zugeordnete Entität die Raumheizung als freigegeben meldet. Bei einer
 Climate-Entität bedeutet `heat` oder `heat_cool` Heizfreigabe, `off`, `cool`,
-`dry` und `fan_only` keine Raumheizungsfreigabe. `auto` bleibt ohne ausdrücklich
-hinterlegte Zustandszuordnung unbekannt. Die aktuelle `hvac_action` (z. B.
+`dry` und `fan_only` keine Raumheizungsfreigabe. Bei ViCare wird `auto` mit dem Attribut `active_vicare_mode` ausgewertet: `heating` bedeutet EIN, `standby` AUS. `auto` ohne eindeutiges Attribut oder ausdrücklich hinterlegte Zustandszuordnung bleibt unbekannt. Eigene EIN-/AUS-Zuordnungen haben Vorrang. Die aktuelle `hvac_action` (z. B.
 `idle`) ändert diese Freigabe nicht. Eigene EIN-/AUS-Zuordnungen werden weiterhin
 berücksichtigt. Die Heizschlange schaltet die Heizung nicht und beeinflusst die
 Flussanimationen nicht. Die Animation kann wie bisher global ausgeschaltet werden.

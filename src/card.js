@@ -181,7 +181,7 @@ export class HeatingTopologyCard extends HTMLElement
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
 			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema, horizontal scrollbar">${renderTopology(oConfig, oData)}</div>
-			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktiv / unbekannt</span><span>Heizflächen: EIN/AUS und Ventilstellung aus Heizanforderung bzw. Schaltausgang abgeleitet; Teilströme schematisch.</span></div>' : ''}
+			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktiv / unbekannt</span><span>Heizflächenfarbe, EIN/AUS und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
 			</div></ha-card>`;
 		updateMarkup(this.shadowRoot, sMarkup);
 	}

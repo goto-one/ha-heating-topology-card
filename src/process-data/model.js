@@ -1,5 +1,5 @@
 import { FLOW_THRESHOLD } from '../core/constants.js';
-import { readMeasurement, readBinary, readHeatingEnabled, flowLitresPerHour } from './entities.js';
+import { getEntity, readMeasurement, readBinary, readHeatingEnabled, flowLitresPerHour } from './entities.js';
 import { readThermostat } from './thermostat.js';
 import { readParameter } from '../controls/parameters.js';
 
@@ -35,6 +35,29 @@ export function selectRoomMeasurement(aEmitters, sKey)
 {
 	const fnValid = (oEmitter) => Number.isFinite(oEmitter[sKey]?.value);
 	return (aEmitters.find((oEmitter) => oEmitter.type === 'radiator' && fnValid(oEmitter)) || aEmitters.find(fnValid))?.[sKey];
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     readPlantAvailability
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Report unavailable configured plant data, independently of
+//               room thermostats. Unconfigured optional inputs are not faults.
+//               HA availability is not proof of a communication diagnosis.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function readPlantAvailability(oConfig, oHass)
+{
+	const oLabels = {
+		heating_enabled: 'Raumheizung', burner: 'Brenner', burner_modulation: 'Brennermodulation',
+		pump: 'Pumpe', pump_modulation: 'Pumpenmodulation', flow: 'Volumenstrom',
+		supply: 'Vorlauf', return: 'Rücklauf', pressure: 'Anlagendruck',
+		outdoor: 'Außentemperatur', gas_today: 'Gasverbrauch', electricity_today: 'Stromverbrauch',
+	};
+	if (oConfig.show_storage) Object.assign(oLabels, { charge: 'Speicherladung', storage_temperature: 'Speichertemperatur', storage_target: 'Speicher-Sollwert' });
+	const aConfigured = Object.entries(oLabels).filter(([sKey]) => oConfig.entities[sKey]);
+	const aMissing = aConfigured.filter(([sKey]) => !getEntity(oHass, oConfig.entities[sKey])).map(([, sLabel]) => sLabel);
+	const sState = !aConfigured.length ? 'unconfigured' : !aMissing.length ? 'ok' : aMissing.length === aConfigured.length ? 'unavailable' : 'partial';
+	return { state: sState, missing: aMissing };
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -97,6 +120,7 @@ export function deriveProcessData(oConfig, oHass)
 		};
 	});
 	return {
+		plantAvailability: readPlantAvailability(oConfig, oHass),
 		heatingEnabled: readHeatingEnabled(oHass, oE.heating_enabled, oS.heating_enabled_active, oS.heating_enabled_inactive), burner: bBurner, pump: bPump, charge: bCharge, route: sRoute, flowing: bFlow, flowLph: dFlow, status: sStatus,
 		burnerModulation: fnMeasure('burner_modulation', '%'), pumpModulation: fnMeasure('pump_modulation', '%'),
 		flow: oFlow, supply: fnMeasure('supply', sTemperatureUnit), return: fnMeasure('return', sTemperatureUnit),

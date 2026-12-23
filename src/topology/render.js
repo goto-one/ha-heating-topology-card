@@ -4,7 +4,7 @@ import { buildLayout } from './layout.js';
 import { svgText, infoGroup, stateClass, stateLabel } from '../components/svg.js';
 import { pipe, junction } from '../components/pipe.js';
 import { measurement } from '../components/measurement.js';
-import { boiler } from '../components/boiler.js';
+import { boiler, boilerPorts } from '../components/boiler.js';
 import { pump } from '../components/pump.js';
 import { storageTank, storagePorts } from '../components/storage-tank.js';
 import { emitterSymbol, emitterPorts } from '../components/emitters.js';
@@ -26,6 +26,7 @@ export function renderTopology(oConfig, oData)
 	const iReturnX = oLayout.returnX;
 	const iTankX = iWidth - 246;
 	const oTankPorts = storagePorts(iTankX);
+	const oBoilerPorts = boilerPorts();
 	// Join the storage return directly at the right-hand return collector.
 	// The vertical heating return and horizontal common return meet at this T.
 	const iReturnJoinX = iReturnX;
@@ -48,7 +49,7 @@ export function renderTopology(oConfig, oData)
 	{
 		aContent.push(pipe(`M${iReturnX} ${iLastReturn} V${iReturnY}`, 'return', bHeating, oData.flowLph, bAnimate));
 	}
-	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H122 V207`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
+	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H${oBoilerPorts.return.x} V${oBoilerPorts.return.y}`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
 	if (oConfig.show_storage)
 	{
 		aContent.push(pipe(`M${oTankPorts.outlet.x} ${oTankPorts.outlet.y} H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
@@ -60,14 +61,14 @@ export function renderTopology(oConfig, oData)
 	{
 		aContent.push(pipe(`M${iValveX} ${iCommonSupplyY} V${iSupplyY} H${iSupplyX} V${iLastSupply}`, 'supply', bHeating, oData.flowLph, bAnimate, true));
 	}
-	aContent.push(pipe(`M300 95 H450 V${iCommonSupplyY} H${iValveX}`, 'supply', bMain, oData.flowLph, bAnimate));
+	aContent.push(pipe(`M${oBoilerPorts.supply.x} ${oBoilerPorts.supply.y} H428 V${iCommonSupplyY} H${iValveX}`, 'supply', bMain, oData.flowLph, bAnimate));
 	aContent.push(boiler(oConfig, oData));
-	aContent.push(pump(oConfig, oData, 394, 95));
+	aContent.push(pump(oConfig, oData, 380, oBoilerPorts.supply.y));
 	if (oLayout.circuits[0]?.parameters)
 	{
-		const iPanelWidth = Math.min(320, iValveX - 489);
-		const iPanelX = Math.round((465 + iValveX - 24 - iPanelWidth) / 2);
-		aContent.push(circuitParameterPanel(oData.circuits[0], 0, iPanelX, 22, iPanelWidth));
+		const iPanelWidth = Math.min(320, iValveX - 472);
+		const iPanelX = 448;
+		aContent.push(circuitParameterPanel(oData.circuits[0], 0, iPanelX, 25, iPanelWidth));
 	}
 	if (oConfig.show_storage)
 	{
@@ -146,7 +147,7 @@ export function renderTopology(oConfig, oData)
 						pipe(`M${oPorts.outlet.x} ${oPorts.outlet.y} H${iOut} V${oRow.returnY}`, 'return', bBranch, null, bAnimate, false, true, true) +
 						junction(iIn, oRow.supplyY, 'supply', bBranch) + junction(iOut, oRow.returnY, 'return', bBranch) +
 						emitterValve(oEmitter, iIn, oRow.supplyY + 15) + '</g>');
-					aContent.push(emitterSymbol(oEmitter, oEmitterLayout, bBranch));
+					aContent.push(emitterSymbol(oEmitter, oEmitterLayout));
 				}
 				if (!oRoomLayout.emitters.length) aContent.push(svgText(iCenter, oRoomLayout.y + 97, 'Keine Heizfläche', 'tiny muted', 'middle'));
 			}

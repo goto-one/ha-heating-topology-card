@@ -185,7 +185,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.7'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.8'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -344,6 +344,60 @@ with sync_playwright() as playwright:
         page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-controls.png'), animations='disabled')
         page.evaluate("controlConfig.theme='light'; card.setConfig(controlConfig); document.body.style.background='#f0f3f5'")
         page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-controls-light.png'), animations='disabled')
+
+    # ViCare auto mode and plant communication failure with separate room thermostats.
+    page.evaluate("""() => {
+      controlConfig.entities.heating_enabled='climate.demo_vicare';
+      controlConfig.theme='dark'; controlConfig.animations=true;
+      controlHass.states['climate.demo_vicare']={state:'auto',attributes:{active_vicare_mode:'heating',hvac_action:'idle',temperature:20}};
+      controlHass.states['binary_sensor.demo_burner'].state='off';
+      card.setConfig(controlConfig); card.hass=controlHass;
+    }""")
+    check(page.locator('#card .heating-status .value').text_content()=='EIN' and page.locator('#card .flame.burning').count()==0, 'ViCare auto heating remains enabled during burner pause')
+    page.evaluate("controlHass.states['climate.demo_vicare'].attributes.active_vicare_mode='standby'; card.hass=controlHass")
+    check(page.locator('#card .heating-status .value').text_content()=='AUS', 'ViCare standby disables heating indication')
+    page.evaluate("controlHass.states['climate.demo_vicare'].attributes.active_vicare_mode='heating'; controlHass.states['binary_sensor.demo_burner'].state='on'; card.hass=controlHass")
+    check(page.evaluate("""() => {
+      const flame=card.shadowRoot.querySelector('.flame.burning');
+      const anim=flame.getAnimations()[0];
+      const frames=anim.effect.getKeyframes();
+      return anim.effect.getTiming().duration===3200 && frames.every(frame=>!('transform' in frame)) && frames.every(frame=>'opacity' in frame);
+    }"""), 'slow flame animation only changes opacity, never geometry')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      const boiler=r.querySelector('.boiler-component .component-body').getBBox();
+      const pump=r.querySelector('.pump-body').getBoundingClientRect();
+      const panel=r.querySelector('.settings-panel').getBoundingClientRect();
+      const b=r.querySelector('.boiler-component .component-body').getBoundingClientRect();
+      return boiler.width>254 && boiler.height>180 && b.right<pump.left && pump.right<panel.left
+        && Number.parseFloat(getComputedStyle(r.querySelector('.heating-coil')).strokeWidth)<5;
+    }"""), 'larger generator, slender coil and separated pump and controls')
+    page.evaluate("""() => {
+      window.savedPlant={};
+      window.outageRoomText=[...card.shadowRoot.querySelectorAll('.room-heading')].map(e=>e.nextElementSibling.textContent);
+      window.outageRequested=card.shadowRoot.querySelectorAll('.surface.requested').length;
+      window.outageValve=card.shadowRoot.querySelectorAll('.emitter-valve.open').length;
+      window.outageSvg=card.shadowRoot.querySelector('.topology');
+      const ids=[...Object.values(controlConfig.entities),...controlConfig.circuits.flatMap(c=>[c.room_target_entity,c.level_entity,c.slope_entity])];
+      for(const id of ids.filter(Boolean)){
+        if(controlHass.states[id]){savedPlant[id]=controlHass.states[id].state; controlHass.states[id].state='unavailable';}
+      }
+      card.hass=controlHass;
+    }""")
+    check(page.locator('#card .plant-data-status[data-plant-status=unavailable]').text_content().endswith('Anlagendaten fehlen'), 'unavailable plant data explicitly signaled')
+    check(page.evaluate("outageRequested>0 && card.shadowRoot.querySelectorAll('.surface.requested').length===outageRequested && card.shadowRoot.querySelectorAll('.emitter-valve.open').length===outageValve"), 'room demand colors and green actuators survive plant outage')
+    check(page.evaluate("JSON.stringify([...card.shadowRoot.querySelectorAll('.room-heading')].map(e=>e.nextElementSibling.textContent))===JSON.stringify(outageRoomText)"), 'valid room actual and target values survive outage')
+    check(page.locator('#card .flow-motion').count()==0 and page.locator('#card .flame.burning').count()==0 and page.locator('#card .pump-rotor.spinning').count()==0, 'no invented flow or aggregate motion during outage')
+    check(page.locator('#card .heating-status .value').text_content()=='Unbekannt' and page.locator('#card .parameter-button').count()==0, 'unavailable permission and all unavailable setpoints not treated as off or writable')
+    check(page.evaluate("outageSvg===card.shadowRoot.querySelector('.topology')"), 'outage keeps existing topology DOM')
+    if args.screenshots:
+        page.evaluate("card.shadowRoot.activeElement?.blur(); document.body.style.background='#101419'")
+        page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-outage.png'), animations='disabled')
+    page.evaluate("for(const [id,state] of Object.entries(savedPlant)) controlHass.states[id].state=state; card.hass=controlHass")
+    check(page.locator('#card .plant-data-status[data-plant-status=ok]').count()==1 and page.locator('#card .branch-motion').count()>0, 'recovery clears indication and restores modeled flow automatically')
+    check(page.locator('#card .heating-status .value').text_content()=='EIN', 'ViCare permission recovers automatically')
+    page.evaluate("controlHass.states['sensor.demo_flow'].state='unknown'; card.hass=controlHass")
+    check(page.locator('#card .plant-data-status[data-plant-status=partial]').count()==1 and page.locator('#card .flow-motion').count()==0 and page.locator('#card .surface.requested').count()>0, 'partial outage preserves local demand without inventing flow')
 
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')

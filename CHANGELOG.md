@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.0-alpha.8
+
+- ViCare-Heizfreigabe aus `active_vicare_mode` bei Climate-Modus `auto` (heating/standby); explizite Zustandszuordnungen und unbekannte Zustände bleiben erhalten.
+- Größerer Vitodens-Block, filigranere Heizwendel und ruhige, rein über die Deckkraft animierte Brennerflamme ohne Größenänderung.
+- Pumpe und kompaktes Einstellpanel neu ausgerichtet; gemeinsamer hydraulischer Anschluss des Wärmeerzeugers nachgeführt.
+- Heizflächenfarbe unabhängig vom zentralen Volumenstrom; gültige lokale Heizanforderungen, Raumwerte und Aktor-Anzeigen bleiben auch bei fehlenden Anlagendaten sichtbar.
+- Dezenter Hinweis auf fehlende bzw. unvollständige konfigurierte Anlagendaten mit Detail-Tooltip. Unbekannte Zustände bleiben unbekannt; keine simulierte Wasserbewegung ohne Durchflussnachweis.
+- Wiederkehr gültiger Daten stellt den normalen Zustand ohne erneute Kartenkonfiguration her. Keine Änderung an gespeicherten Zuordnungen oder Sollwertdiensten.
+- Zusätzliche Engine- und Browserregressionen sowie dokumentierter simulierter Ausfallfall.
+
 ## v0.1.0-alpha.7
 
 - Animierte Heizschlange und Flamme unabhängig voneinander im Wärmeerzeuger.

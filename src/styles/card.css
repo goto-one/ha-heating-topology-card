@@ -87,11 +87,11 @@ ha-card { display: block; overflow: hidden; }
 .pump-rotor.spinning .pump-motion-ring { stroke: var(--ht-active); }
 .pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }
 @keyframes ht-spin { to { transform: rotate(360deg); } }
-.flame { fill: var(--ht-pipe-idle); transform-origin: 225px 104px; }
+.flame { fill: var(--ht-pipe-idle); }
 .flame .flame-inner { fill: var(--ht-component); }
-.flame.burning { fill: #e08b36; animation: ht-flame 1.15s ease-in-out infinite alternate; }
+.flame.burning { fill: #e08b36; animation: ht-flame 3.2s ease-in-out infinite; }
 .flame.burning .flame-inner { fill: #ffd58a; }
-@keyframes ht-flame { to { transform: scale(.93, 1.06); } }
+@keyframes ht-flame { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
 .meter-track { fill: var(--ht-meter); }
 .meter-burner { fill: #da8c41; }
 /* Functional hydraulic symbols (not a certified standard drawing). */
@@ -149,9 +149,11 @@ ha-card { display: block; overflow: hidden; }
 .parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }
 
 /* Independent space-heating permission symbol and compact settings rows. */
-.heating-coil { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.heating-coil.enabled { stroke: #e5a044; animation: ht-heating-pulse 2.4s ease-in-out infinite; }
-@keyframes ht-heating-pulse { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+.heating-coil { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.heating-coil.enabled { stroke: #e5a044; animation: ht-heating-pulse 3.6s ease-in-out infinite; }
+@keyframes ht-heating-pulse { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
 .settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }
 .settings-row .parameter-value { font-size: 16px; }
 .topology .storage-value { font-size: 13px; }
+
+.plant-data-status text { pointer-events: visiblePainted; cursor: help; }

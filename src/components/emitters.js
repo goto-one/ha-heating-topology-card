@@ -17,9 +17,9 @@ export function emitterPorts(oPosition)
 // Date:         2026-12-23
 // Return Value: string
 // Comments:     Radiator with top/bottom connections or continuous floor loop.
-//               Color indicates modeled heat delivery, not measured branch flow.
+//               Color indicates the local heating request, independently of plant flow.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-export function emitterSymbol(oEmitter, oPosition, bHeatingAvailable)
+export function emitterSymbol(oEmitter, oPosition)
 {
 	const iX = oPosition.x;
 	const iY = oPosition.y;
@@ -28,7 +28,7 @@ export function emitterSymbol(oEmitter, oPosition, bHeatingAvailable)
 	const bRequested = sKind === 'request' || sKind === 'estimate';
 	const sStatusClass = sKind === 'unknown' ? 'state-unknown' : bRequested ? 'state-active' : 'state-off';
 	const sStatus = sKind === 'unknown' ? '—' : bRequested ? 'EIN' : 'AUS';
-	const sSurfaceClass = `surface ${bRequested && bHeatingAvailable ? 'requested' : ''}`;
+	const sSurfaceClass = `surface ${bRequested ? 'requested' : ''}`;
 	let sSymbol;
 	if (oEmitter.type === 'floor')
 	{

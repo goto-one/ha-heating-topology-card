@@ -7,6 +7,7 @@ import { readThermostat } from '../src/process-data/thermostat.js';
 import { deriveProcessData } from '../src/process-data/model.js';
 import { buildLayout } from '../src/topology/layout.js';
 import { renderTopology } from '../src/topology/render.js';
+import { boilerPorts } from '../src/components/boiler.js';
 import { storagePorts } from '../src/components/storage-tank.js';
 import { emitterPorts } from '../src/components/emitters.js';
 import { escapeHtml, finiteNumber, formatValue } from '../src/core/helpers.js';
@@ -255,7 +256,8 @@ test('storage return and heating return meet at a single direct T junction', () 
 		const sHeatingClass = sCharge === 'off' ? ' conducting' : '';
 		assert.ok(sSvg.includes(`class="pipe return${sStorageClass}" d="M${oOutlet.x} ${oOutlet.y} H${iX} V336"`));
 		assert.ok(sSvg.includes(`class="pipe return${sHeatingClass}" d="M${iX} ${iLastReturn} V336"`));
-		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 336 H122 V207"`));
+		const oPorts = boilerPorts();
+		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 336 H${oPorts.return.x} V${oPorts.return.y}"`));
 		assert.equal((sSvg.match(new RegExp(`cx="${iX}" cy="336" r="5" class="junction return conducting"`, 'g')) || []).length, 1);
 	}
 });
@@ -310,4 +312,72 @@ test('heating permission preserves explicit mappings and legacy binary states', 
 	oHass.states['binary_sensor.enabled'].state = 'off';
 	assert.equal(readHeatingEnabled(oHass, 'binary_sensor.enabled'), false);
 	assert.equal(parseBinary('heat'), null);
+});
+
+// Alpha.8: ViCare auto/off, independent room data and separate flow evidence.
+test('ViCare auto mode uses heating permission, not hvac_action', () =>
+{
+	const sId = 'climate.vicare';
+	const oHass = { states: { [sId]: { state: 'auto', attributes: { active_vicare_mode: 'heating', hvac_action: 'idle' } } } };
+	assert.equal(readHeatingEnabled(oHass, sId), true);
+	oHass.states[sId].attributes.hvac_action = 'heating';
+	assert.equal(readHeatingEnabled(oHass, sId), true);
+	oHass.states[sId].attributes.active_vicare_mode = 'standby';
+	assert.equal(readHeatingEnabled(oHass, sId), false);
+	oHass.states[sId].attributes.active_vicare_mode = 'heating';
+	assert.equal(readHeatingEnabled(oHass, sId, 'heat', 'auto'), false);
+	oHass.states[sId].state = 'off';
+	assert.equal(readHeatingEnabled(oHass, sId), false);
+	for (const sState of ['unknown', 'unavailable'])
+	{
+		oHass.states[sId].state = sState;
+		assert.equal(readHeatingEnabled(oHass, sId), null);
+	}
+	oHass.states[sId].state = 'auto';
+	delete oHass.states[sId].attributes.active_vicare_mode;
+	assert.equal(readHeatingEnabled(oHass, sId), null);
+});
+test('plant outage does not erase available room data or local heat demand', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	configureRoomFixture(oConfig, oHass);
+	for (const sEntity of Object.values(oConfig.entities).filter(Boolean)) oHass.states[sEntity].state = 'unavailable';
+	const oData = deriveProcessData(oConfig, oHass);
+	assert.equal(oData.plantAvailability.state, 'unavailable');
+	assert.equal(oData.flowing, null);
+	assert.equal(oData.burner, null);
+	assert.equal(oData.pump, null);
+	assert.equal(oData.circuits[0].rooms[0].actual.value, 20.5);
+	assert.equal(oData.circuits[0].rooms[0].target.value, 21.5);
+	assert.equal(oData.circuits[0].rooms[0].emitters[0].kind, 'request');
+	const sSvg = renderTopology(oConfig, oData);
+	assert.match(sSvg, /Anlagendaten fehlen/);
+	assert.equal((sSvg.match(/class="surface requested"/g) || []).length, 1);
+	assert.doesNotMatch(sSvg, /class="flow-motion/);
+	assert.doesNotMatch(sSvg, /class="flame burning"/);
+	assert.doesNotMatch(sSvg, /class="pump-rotor spinning"/);
+});
+test('surface colors remain independent of main flow including DHW and standstill', () =>
+{
+	for (const [sCharge, sFlow] of [['on', '620'], ['off', '0'], ['unknown', 'unknown']])
+	{
+		const { oConfig, oHass } = fnFixture('off', 'off', sCharge, sFlow);
+		configureRoomFixture(oConfig, oHass);
+		const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
+		assert.equal((sSvg.match(/class="surface requested"/g) || []).length, 1);
+		assert.doesNotMatch(sSvg, /class="flow-motion schematic branch-motion"/);
+	}
+});
+test('availability only checks assigned plant entities and recovers on fresh values', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	assert.equal(deriveProcessData(oConfig, oHass).plantAvailability.state, 'ok');
+	delete oHass.states['sensor.flow'];
+	assert.deepEqual(deriveProcessData(oConfig, oHass).plantAvailability, { state: 'partial', missing: ['Volumenstrom'] });
+	oConfig.show_storage = false;
+	oHass.states['binary_sensor.charge'].state = 'unavailable';
+	assert.deepEqual(deriveProcessData(oConfig, oHass).plantAvailability.missing, ['Volumenstrom']);
+	oHass.states['sensor.flow'] = { state: '0' };
+	assert.equal(deriveProcessData(oConfig, oHass).plantAvailability.state, 'ok');
+	assert.equal(deriveProcessData(createDefaultConfig(), {}).plantAvailability.state, 'unconfigured');
 });

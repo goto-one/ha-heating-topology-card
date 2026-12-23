@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.7 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.8 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
@@ -11,7 +11,7 @@ Dies ist eine private Entwicklungsfassung, keine freigegebene HACS-Card.
 *Alle Abbildungen in diesem Repository stammen aus dem Browser-Test mit fiktiven
 Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 
-[Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png)
+[Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
 
 ## Funktionsumfang
 
@@ -25,8 +25,9 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Heizkörperthermostate und Fußbodenheizungen mit Climate-Entität oder Schaltausgang; gemeinsame Raumwerte mit Vorrang des Heizkörperthermostats.
 - Kompakte EIN/AUS-Anzeigen, schematisch geschaltete Ventile mit grünen aktiven Antrieben und animierte Heizflächenzweige bei Heizanforderung und gemessenem Kreisfluss.
 - Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
+- Heizflächenfarbe und lokale Heizanforderung bleiben unabhängig von Anlagendaten sichtbar; Leitungsanimationen benötigen weiterhin gültigen Durchfluss. Hinweis im Wärmeerzeuger bei fehlenden konfigurierten Anlagendaten.
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
-- Animierte Heizschlange und Flamme direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand, unabhängig von Brenner und Pumpe.
+- Animierte Heizschlange und Flamme direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
 - Kompaktes dreizeiliges Bedienpanel für den ersten Heizkreis zwischen Wärmeerzeuger und Speicher (Raum-Soll, Niveau, Neigung); weitere Kreise mit eigenen Panels. Warmwasser-Soll direkt im höheren Speicher, getrennt von Istwert und Wendel. Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
 - Keine externen Datenquellen oder Zusatzintegrationen.
 
@@ -37,7 +38,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.7`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.8`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -86,7 +87,7 @@ python tests/browser_test.py
 ```
 
 Die Browserprüfungen verwenden simulierte HA-Zustände und einen vereinfachten
-Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 wurde in Home Assistant angezeigt. Die neue Alpha.7 und die Sollwertdienste wurden mit simulierten HA-Entitäten geprüft; die reale Überprüfung der neuen Darstellung und der Schreibdienste steht noch aus.
+Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 wurde in Home Assistant angezeigt. Die Alpha.7 wurde in Home Assistant angezeigt. Alpha.8 und die Sollwertdienste wurden mit simulierten HA-Entitäten geprüft; die reale Überprüfung der neuen Änderungen und der Schreibdienste steht noch aus.
 
 ## Alpha-Status
 
@@ -95,7 +96,7 @@ oder Installationsschema. Eine Speicherladung schaltet in diesem Modell den
 Heizpfad auf den Speicherpfad um. Die genaue hydraulische Ausführung und die
 Bedeutung der Shelly-Ausgänge müssen vor weiteren Details praktisch überprüft
 werden. Die Wendel bildet die vom Anwender beschriebene Primärseite ab: Vorlauf unten hinein, Rücklauf oben heraus. Die Symbole sind an gebräuchliche hydraulische Funktionssymbole angelehnt, aber nicht normgeprüft. Der gemessene Gesamtvolumenstrom beweist keinen Teilstrom durch einzelne
-Heizkörper oder Fußbodenheizungen. EIN/AUS und die Ventilsymbole sind funktionale Anzeigen aus der Heizanforderung bzw. dem Schaltausgang. Farbliche und animierte Heizflächenzweige werden bei gemessenem Kreisfluss schematisch abgeleitet, nicht als gemessener Teilstrom oder gemessene Ventilstellung ausgegeben. Details stehen in den Symbol-Tooltips und der optionalen Legende.
+Heizkörper oder Fußbodenheizungen. EIN/AUS und die Ventilsymbole sind funktionale Anzeigen aus der Heizanforderung bzw. dem Schaltausgang. Die Farbe einer Heizfläche kennzeichnet die lokale Heizanforderung, nicht ihre tatsächliche Temperatur. Farbliche und animierte Anschlussleitungen werden bei gemessenem Kreisfluss schematisch abgeleitet, nicht als gemessener Teilstrom oder gemessene Ventilstellung ausgegeben. Der Hinweis auf fehlende Anlagendaten bezieht sich auf HA-Entitäten, die nicht verfügbar sind; eine konkrete Kommunikationsursache oder veraltete, aber weiterhin gültig gemeldete Zustände kann die Card nicht erkennen. Details stehen in den Symbol-Tooltips und der optionalen Legende.
 
 Private Entwicklung; keine HACS-Einreichung, keine öffentliche Freigabelizenz
 festgelegt. Eine spätere Veröffentlichung und Lizenzierung sind separate Entscheidungen.

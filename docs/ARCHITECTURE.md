@@ -52,3 +52,12 @@ Pumpenaktivität. `circuitParameterPanel` rendert kompakte Zeilen und ordnet sie
 im Kopfbereich (erster Kreis) bzw. im jeweiligen weiteren Kreis an. Die
 Sollwert-Serviceplanung bleibt unverändert. Speicherports und interne Wendel
 sind für den höheren Behälter neu positioniert.
+
+
+Alpha.8: `readHeatingEnabled` berücksichtigt `active_vicare_mode` für ViCare.
+`readPlantAvailability` erfasst fehlende konfigurierte Anlagenentitäten unabhängig
+von lokalen Heizflächen. `emitterSymbol` visualisiert die lokale Heizanforderung
+ohne Abhängigkeit von der hydraulischen Flussfreigabe; `renderTopology` animiert
+Teilzweige weiterhin nur bei gemessenem Kreisfluss und passendem Zielpfad.
+`boilerPorts` hält die Anschlussgeometrie des vergrößerten Wärmeerzeugers und
+seiner externen Leitungen konsistent. Die Flamme animiert nur die Deckkraft.
