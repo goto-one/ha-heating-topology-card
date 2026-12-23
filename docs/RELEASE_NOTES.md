@@ -1,3 +1,9 @@
+# v0.1.0-alpha.20
+
+- Hydraulische Messstellensymbole nach der beschriebenen Symbolik.
+- Mehrschichtige, lebendige Brennerflamme mit ruhiger Basis.
+- Keine Änderung an Konfiguration, Messwerten oder Steuerdiensten.
+
 # v0.1.0-alpha.19
 
 - Vollständige Anlagenvorschau im HA-Karteneditor, automatisch an die verfügbare Breite angepasst.

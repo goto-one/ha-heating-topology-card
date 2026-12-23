@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.19 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.20 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.20: Hydraulische Messsymbole mit Thermometer, Druckpfeil und Inline-Durchflussmesser; mehrschichtige Flamme mit bewegten Zungen.
 
 Alpha.19: In der HA-Kartenvorschau passt sich das gesamte Anlagenschema automatisch an die verfügbare Breite an, auch beim Vergrößern des Editors. Im normalen Dashboard bleibt die bisherige Mindestbreite mit horizontalem Scrollen auf schmalen Geräten erhalten. Die Größe des Vorschaufensters bestimmt weiterhin Home Assistant.
 
@@ -24,7 +26,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 ## Funktionsumfang
 
 - Brenner und Pumpe mit getrennten Zuständen, Modulation (eine Nachkommastelle) und Animationen; festes Förderrichtungsdreieck und Dreiwege-Umschaltventil.
-- Vorlauf, optionaler Rücklauf, Volumenstrom und Anlagendruck als direkt an den Leitungen angeordnete Messstellen.
+- Vorlauf, optionaler Rücklauf, Volumenstrom und Anlagendruck als direkt an den Leitungen angeordnete Messstellen (Thermometer mit Anschlussstrich, diagonaler Druckpfeil und Inline-Durchflussmesser mit zwei Halbbögen).
 - Volumenstrom mit bis zu drei Nachkommastellen in der originalen Einheit.
 - Live-Updates ohne Austausch des gesamten Karten-DOMs.
 - Zylindrischer Warmwasserspeicher mit interner animierter Heizwasserwendel, optionalen Temperaturwerten und Ladezustand. Der obere Rücklauf mündet direkt rechts in den gemeinsamen Rücklaufsammler.
@@ -36,7 +38,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
 - Heizflächenfarbe und lokale Heizanforderung bleiben unabhängig von Anlagendaten sichtbar; Leitungsanimationen benötigen weiterhin gültigen Durchfluss. Hinweis im Wärmeerzeuger bei fehlenden konfigurierten Anlagendaten.
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
-- Animierte Heizschlange und Flamme direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
+- Animierte Heizschlange und mehrschichtige Flamme mit bewegten Flammenzungen direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
 - Kompaktes dreizeiliges Bedienpanel für den ersten Heizkreis zwischen Wärmeerzeuger und Speicher (Raum-Soll, Niveau, Neigung); weitere Kreise mit eigenen Panels. Warmwasser-Soll direkt im höheren Speicher, getrennt von Istwert und Wendel. Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
 - Plastische SVG-Materialien mit themeabhängigen Farbverläufen, Rohr-Lichtkanten, abgerundeten Wendelverläufen und größeren Beschriftungen; keine zusätzlichen Bildressourcen.
 - Anpassbare Hintergrundfarbe/-deckkraft, Rahmenfarbe/-deckkraft, Rahmenstärke, Eckenradius und optionaler Schatten. Standard: transparenter Kartenhintergrund, sichtbarer Rahmen. Raumflächen, Heizkreisflächen und Einstellpanels sind zusätzlich unabhängig in Farbe und Deckkraft konfigurierbar (Standard: transparent). Physische Komponenten behalten ihre eigenen SVG-Oberflächen.
@@ -49,7 +51,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.19`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.20`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

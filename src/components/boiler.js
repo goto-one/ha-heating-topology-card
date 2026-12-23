@@ -30,7 +30,15 @@ export function boiler(oConfig, oData)
 	const sAvailabilityDetails = oAvailability.missing.length ? `Nicht verfügbar: ${oAvailability.missing.join(', ')}` : '';
 	const sCoil = 'M96 124 V119 Q96 114 103 114 H146 Q153 114 153 107 Q153 100 146 100 H103 Q96 100 96 93 Q96 86 103 86 H146 Q153 86 153 79 Q153 72 146 72 H96';
 	const sHeating = `<g class="heating-coil${bHeating ? ' enabled' : ''}" transform="translate(2.5 31) scale(.98)"><path class="heating-coil-edge" d="${sCoil}"/><path class="heating-coil-tube" d="${sCoil}"/><path class="heating-coil-light" d="${sCoil}"/></g>`;
-	const sFlame = `<g class="flame ${bActive ? 'burning' : ''}" transform="translate(51 37) scale(.90)"><path d="M259 70 C278 87 287 105 273 120 C259 134 231 125 233 107 C234 93 247 88 246 77 L254 90 C261 81 260 75 259 70Z"/><path class="flame-middle" d="M258 87 C260 97 275 106 269 116 C265 126 249 129 244 117 C241 107 252 100 258 87Z"/><path class="flame-inner" d="M259 98 C270 112 265 122 256 120 C247 117 250 109 259 98Z"/></g>`;
+	// Five layered paths share a fixed baseline; only the individual flame
+	// tongues move. No geometry changes are driven by sensor updates.
+	const sFlame = `<g class="flame ${bActive ? 'burning' : ''}" transform="translate(253 82)">
+		<path class="flame-outer" d="M32 2 C40 12 38 23 48 31 C52 25 51 20 50 16 C64 31 66 44 59 55 C53 65 43 68 32 68 C13 68 2 57 4 43 C5 33 12 26 17 20 C15 30 18 34 21 37 C23 22 33 15 32 2Z"/>
+		<path class="flame-tongue flame-left" d="M30 66 C12 66 5 54 8 43 C10 35 16 32 18 23 C20 36 29 40 29 49 C32 44 34 40 33 33 C45 48 42 61 30 66Z"/>
+		<path class="flame-tongue flame-right" d="M37 67 C25 60 28 51 35 42 C43 32 45 26 43 17 C55 29 56 39 53 46 C59 43 61 38 61 34 C67 52 57 66 37 67Z"/>
+		<path class="flame-middle" d="M32 17 C39 30 34 37 44 45 C48 50 50 57 45 62 C39 69 22 69 18 59 C15 50 23 44 24 37 C28 41 29 45 29 48 C34 38 31 28 32 17Z"/>
+		<path class="flame-inner" d="M32 39 C34 47 43 53 39 61 C35 69 24 67 24 59 C24 52 30 47 32 39Z"/>
+	</g>`;
 	return `<g class="boiler-component"><rect class="component-body" x="46" y="22" width="${oPorts.supply.x - 46}" height="${oPorts.return.y - 22}" rx="9"/><rect class="boiler-inset" x="54" y="30" width="312" height="274" rx="6"/><path class="component-divider" d="M210 82 V210"/>
 		${svgText(62, 51, oConfig.boiler_name || 'Wärmeerzeuger', 'heading boiler-heading', 'start', 25)}
 		<g class="plant-data-status" data-plant-status="${oAvailability.state}"><title>${escapeHtml(sAvailabilityDetails)}</title>${svgText(62, 74, sAvailability, 'tiny state-unknown', 'start', 36)}</g>

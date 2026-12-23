@@ -62,7 +62,9 @@ export function surfaceDefinitions()
 		<linearGradient id="ht-lid-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-metal-light)"/><stop offset="1" stop-color="var(--ht-metal-edge)"/></linearGradient>
 		<linearGradient id="ht-room-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-room-top)"/><stop offset="1" stop-color="var(--ht-room-bottom)"/></linearGradient>
 		<linearGradient id="ht-hot-fin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--ht-hot-edge)"/><stop offset=".5" stop-color="var(--ht-hot-light)"/><stop offset="1" stop-color="var(--ht-hot-edge)"/></linearGradient>
-		<linearGradient id="ht-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f8b74e"/><stop offset=".6" stop-color="#e98332"/><stop offset="1" stop-color="#e45e32"/></linearGradient>
+		<linearGradient id="ht-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9520"/><stop offset=".42" stop-color="#f55a0c"/><stop offset="1" stop-color="#c62c06"/></linearGradient>
+		<linearGradient id="ht-flame-tongue" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb325"/><stop offset=".55" stop-color="#ff790a"/><stop offset="1" stop-color="#ed4508"/></linearGradient>
+		<linearGradient id="ht-flame-core" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff5bc"/><stop offset=".55" stop-color="#ffe05a"/><stop offset="1" stop-color="#ffab0c"/></linearGradient>
 		<radialGradient id="ht-pump-face"><stop offset="0" stop-color="var(--ht-metal-edge)"/><stop offset=".74" stop-color="var(--ht-metal-mid)"/><stop offset=".88" stop-color="var(--ht-metal-light)"/><stop offset="1" stop-color="var(--ht-metal-edge)"/></radialGradient>
 	</defs>`;
 }

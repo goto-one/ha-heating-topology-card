@@ -88,14 +88,45 @@ ha-card { display: block; overflow: hidden; }
 .pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }
 @keyframes ht-spin { to { transform: rotate(360deg); } }
 .flame { fill: var(--ht-pipe-idle); }
-.flame .flame-inner { fill: var(--ht-component); }
-.flame.burning { fill: #e08b36; animation: ht-flame 1.8s ease-in-out infinite; }
+.flame-tongue { opacity: 0; }
 .flame-middle { fill: var(--ht-component); opacity: .38; }
-.flame.burning .flame-middle { fill: #ff9a13; transform-box: fill-box; transform-origin: 50% 95%; animation: ht-flame-middle 1.35s ease-in-out infinite; }
-.flame.burning .flame-inner { fill: #ffe083; transform-box: fill-box; transform-origin: 50% 95%; animation: ht-flame-inner .95s ease-in-out infinite; }
-@keyframes ht-flame { 0%, 100% { opacity: 1; } 32% { opacity: .87; } 65% { opacity: .97; } }
-@keyframes ht-flame-middle { 0%, 100% { transform: scale(1, .95); opacity: .85; } 45% { transform: translateX(1px) scale(.96, 1.08); opacity: .98; } 74% { transform: translateX(-1px) scale(1.02, .99); opacity: .75; } }
-@keyframes ht-flame-inner { 0%, 100% { transform: scale(1, 1); opacity: .86; } 52% { transform: translateX(-.8px) scale(.92, 1.12); opacity: 1; } }
+.flame-inner { fill: var(--ht-component); }
+.flame.burning { animation: ht-flame 1.8s ease-in-out infinite; }
+.flame.burning .flame-outer { fill: url(#ht-flame); transform-box: fill-box; transform-origin: 50% 100%; animation: ht-flame-outer 2.45s ease-in-out -.6s infinite; }
+.flame.burning .flame-tongue { opacity: .92; fill: url(#ht-flame-tongue); }
+.flame.burning .flame-left, .flame.burning .flame-right,
+.flame.burning .flame-middle, .flame.burning .flame-inner {
+	transform-box: fill-box; transform-origin: 50% 100%;
+}
+.flame.burning .flame-left { animation: ht-flame-left 1.55s ease-in-out -.42s infinite; }
+.flame.burning .flame-right { animation: ht-flame-right 2.05s ease-in-out -.83s infinite; }
+.flame.burning .flame-middle { fill: url(#ht-flame-tongue); animation: ht-flame-middle 1.35s ease-in-out -.27s infinite; }
+.flame.burning .flame-inner { fill: url(#ht-flame-core); animation: ht-flame-inner .95s ease-in-out -.18s infinite; }
+@keyframes ht-flame { 0%, 100% { opacity: 1; } 32% { opacity: .94; } 65% { opacity: .99; } }
+@keyframes ht-flame-outer {
+	0%, 100% { transform: skewX(-2deg) scale(1,.96); }
+	40% { transform: skewX(4deg) scale(.98,1.04); }
+	72% { transform: skewX(-3deg) scale(1.02,1); }
+}
+@keyframes ht-flame-left {
+	0%, 100% { transform: skewX(-5deg) scale(1,.92); opacity: .88; }
+	38% { transform: skewX(8deg) scale(.91,1.12); opacity: 1; }
+	72% { transform: skewX(-3deg) scale(1.05,.99); opacity: .82; }
+}
+@keyframes ht-flame-right {
+	0%, 100% { transform: skewX(4deg) scale(.98,1.02); opacity: .92; }
+	34% { transform: skewX(-9deg) scale(1.02,.86); opacity: .78; }
+	71% { transform: skewX(7deg) scale(.93,1.12); opacity: 1; }
+}
+@keyframes ht-flame-middle {
+	0%, 100% { transform: skewX(4deg) scale(1,.93); opacity: .94; }
+	42% { transform: skewX(-8deg) scale(.94,1.13); opacity: 1; }
+	75% { transform: skewX(3deg) scale(1.02,.98); opacity: .86; }
+}
+@keyframes ht-flame-inner {
+	0%, 100% { transform: skewX(-4deg) scale(1,.96); opacity: .96; }
+	50% { transform: skewX(7deg) scale(.93,1.16); opacity: 1; }
+}
 .meter-track { fill: var(--ht-meter); }
 .meter-burner { fill: #da8c41; }
 /* Functional hydraulic symbols (not a certified standard drawing). */
@@ -107,8 +138,10 @@ ha-card { display: block; overflow: hidden; }
 .valve-actuator, .valve-actuator-stem { fill: none; stroke: var(--ht-muted); stroke-width: 1.2; }
 .emitter-valve.open .valve-actuator { fill: var(--ht-active); stroke: var(--ht-active); }
 .generator-symbol { fill: none; stroke: var(--ht-line); stroke-width: 1.5; }
-.instrument-bubble { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.3; }
-.topology .instrument-letter { font-size: 10px; font-weight: 650; }
+/* An opaque instrument face masks the underlying inline pipe. */
+.instrument-bubble { fill: var(--ht-component); stroke: var(--ht-text); stroke-width: 1.6; }
+.instrument-mark { fill: none; stroke: var(--ht-text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.instrument-mercury { fill: var(--ht-text); }
 .radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }
 .radiator-fin, .radiator-manifold { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 2.8; stroke-linecap: round; }
 .floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
@@ -218,7 +251,6 @@ ha-card { display: block; overflow: hidden; }
 .topology .value { font-size: 21px; font-weight: 700; }
 .topology .large-value { font-size: 28px; font-weight: 720; }
 .topology .energy-reading { font-size: 18px; font-weight: 700; }
-.topology .instrument-letter { font-size: 11px; }
 .topology .emitter-status { font-weight: 700; }
 .topology .parameter-value { font-size: 17px; }
 .topology .storage-value { font-size: 15px; }
@@ -244,7 +276,6 @@ ha-card { display: block; overflow: hidden; }
 .junction { stroke: var(--ht-pipe-shadow); stroke-width: 1.1; }
 .pump-body { fill: url(#ht-pump-face); stroke-width: 2; }
 .pump-direction.running { filter: drop-shadow(0 0 2px var(--ht-active)); }
-.flame.burning { fill: url(#ht-flame); }
 .heating-coil-edge { stroke: var(--ht-metal-edge); stroke-width: 8; }
 .heating-coil-tube { stroke-width: 5; }
 .heating-coil-light { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .5; }

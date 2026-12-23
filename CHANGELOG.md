@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.20
+
+- Temperaturmessstellen mit Thermometersymbol und Anschlussstrich; Druckmessstelle mit diagonalem Pfeil; Durchflussmessstelle direkt in der Leitung mit zwei gegenüberliegenden Halbbögen.
+- Lebendigere Brennerflamme mit getrennt bewegten Flammenzungen und hellem Kern; statischer grauer Zustand bei ausgeschaltetem Brenner.
+- Unveränderte Messwerte, Entitäten, hydraulische Prozesslogik und Editorvorschau.
+- Zusätzliche Browserprüfungen für Symbolgeometrie, Animationsbewegung und Abstände.
+
 ## v0.1.0-alpha.19
 
 - Vollständige SVG-Vorschau im HA-Karteneditor durch breitenabhängige Skalierung ohne Mindestbreite.

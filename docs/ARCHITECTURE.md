@@ -60,7 +60,7 @@ von lokalen Heizflächen. `emitterSymbol` visualisiert die lokale Heizanforderun
 ohne Abhängigkeit von der hydraulischen Flussfreigabe; `renderTopology` animiert
 Teilzweige weiterhin nur bei gemessenem Kreisfluss und passendem Zielpfad.
 `boilerPorts` hält die Anschlussgeometrie des vergrößerten Wärmeerzeugers und
-seiner externen Leitungen konsistent. Die Flamme animiert nur die Deckkraft.
+seiner externen Leitungen konsistent. Seit Alpha.20 animiert die Flamme zusätzlich einzelne SVG-Zungen mit festem Fußpunkt.
 
 ## Manuelle Strangzuordnung (Alpha.12)
 
@@ -73,3 +73,7 @@ seiner externen Leitungen konsistent. Die Flamme animiert nur die Deckkraft.
 ## Responsive Editorvorschau (Alpha.19)
 
 `card.js` erkennt beim Verbinden der Card den HA-Vorschaukontext über zusammengesetzte DOM-Vorfahren (auch Shadow-Hosts und Slots). `data-editor-preview` hebt nur in diesem Kontext die CSS-Mindestbreite des SVG auf. Das native SVG-ViewBox-Verhältnis bleibt erhalten; Änderungen der verfügbaren Vorschau-Breite benötigen weder ResizeObserver noch neues Markup. Außerhalb der Vorschau gilt weiterhin die layoutabhängige Mindestbreite. Die umgebende Home-Assistant-Oberfläche wird nicht verändert.
+
+## Messstellen und Flamme (Alpha.20)
+
+`components/measurement.js` zeichnet drei Messsymboltypen aus nativen SVG-Pfaden. Die gemeinsame Vorlauf-/Rücklaufgeometrie und die Prozesswerte bleiben unverändert. Der Inline-Durchflussmesser deckt die Leitung nur grafisch ab; die Animation bleibt auf dem gemeinsamen Rohrpfad. `components/boiler.js` und `card.css` halten die Flammengruppe stabil und animieren fünf einzelne Flammenpfade unabhängig. CSS-Animationen werden bei abgeschaltetem Brenner, deaktivierter Animation und reduzierter Bewegung unterdrückt.

@@ -71,7 +71,12 @@ test('four instruments attached to common pipes', () =>
 	const { oConfig, oData } = fnFixture();
 	const sSvg = renderTopology(oConfig, oData);
 	assert.equal((sSvg.match(/class="measurement-point"/g) || []).length, 4);
-	assert.equal((sSvg.match(/class="instrument-tap"/g) || []).length, 4);
+	assert.equal((sSvg.match(/class="instrument-tap"/g) || []).length, 3);
+	assert.equal((sSvg.match(/data-instrument="temperature"/g) || []).length, 2);
+	assert.equal((sSvg.match(/data-instrument="pressure"/g) || []).length, 1);
+	assert.equal((sSvg.match(/data-instrument="flow"/g) || []).length, 1);
+	assert.equal((sSvg.match(/class="instrument-mark flow-arc"/g) || []).length, 2);
+	assert.doesNotMatch(sSvg, /instrument-letter/);
 	assert.doesNotMatch(sSvg, /measurement-band/);
 });
 test('single circuit manifold uses measured aggregate flow symbolically', () =>

@@ -55,7 +55,52 @@ with sync_playwright() as playwright:
     check(page.locator('#card .instrument-bubble').count() == 4, 'four instrument bubbles')
     check(page.locator('#card .flow-motion').count() >= 3, 'measured primary flow animated')
     check('620 l/h' in page.locator('#card .topology').text_content(), 'volume flow')
-    check(page.locator('#card .measurement-point').count() == 4 and page.locator('#card .instrument-tap').count() == 4, 'four pipe-mounted instruments')
+    check(page.locator('#card .measurement-point').count() == 4 and page.locator('#card .instrument-tap').count() == 3, 'four instruments with three measuring connections')
+    check(page.evaluate("""() => {
+      const points=[...card.shadowRoot.querySelectorAll('.measurement-point')];
+      const [supply,flow,pressure,ret]=points;
+      const center=p=>p.querySelector('.instrument-symbol').transform.baseVal.getItem(0).matrix;
+      const pipeY=p=>Number(p.dataset.pipeY);
+      const connected=(p,below)=>{
+        const c=center(p),r=Number(p.querySelector('.instrument-bubble').getAttribute('r'));
+        const leader=p.querySelector('.instrument-leader');
+        const a=leader.getPointAtLength(0),b=leader.getPointAtLength(leader.getTotalLength());
+        return Math.abs(a.x-c.e)<.001 && a.y===pipeY(p) && Math.abs(b.x-c.e)<.001 && b.y===c.f+(below?-r:r)
+          && (below?c.f>pipeY(p):c.f<pipeY(p));
+      };
+      return supply.querySelector('.thermometer') && ret.querySelector('.thermometer')
+        && connected(supply,false) && connected(ret,true) && connected(pressure,false)
+        && pressure.querySelector('.pressure-arrow').getAttribute('d').startsWith('M-7 7 L7 -7')
+        && center(flow).f===pipeY(flow) && !flow.querySelector('.instrument-leader')
+        && flow.querySelectorAll('.flow-arc').length===2
+        && !card.shadowRoot.querySelector('.instrument-letter');
+    }"""), 'hydraulic temperature, pressure and inline flow symbols match requested geometry')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      const points=[...r.querySelectorAll('.measurement-point')];
+      const box=e=>e.getBoundingClientRect();
+      return points.slice(0,3).every(p=>box(p.querySelector('.metric-value')).bottom<box(p.querySelector('.instrument-bubble')).top)
+        && box(points[3].querySelector('.instrument-bubble')).bottom<box(points[3].querySelector('.metric-label')).top
+        && box(points[3].querySelector('.metric-value')).bottom<box(r.querySelector('.circuit-body')).top;
+    }"""), 'instrument circles and readings retain clear vertical spacing')
+    for font in ('DejaVu Sans, sans-serif', 'Arial, sans-serif', 'monospace'):
+        check(page.evaluate("""async font => {
+          const property='--paper-font-body1_-_font-family';
+          const old=card.style.getPropertyValue(property),priority=card.style.getPropertyPriority(property);
+          try {
+            card.style.setProperty(property,font);
+            await document.fonts.ready;
+            const r=card.shadowRoot, points=[...r.querySelectorAll('.measurement-point')];
+            const box=e=>e.getBoundingClientRect();
+            return points.slice(0,3).every(p=>box(p.querySelector('.metric-label')).bottom<box(p.querySelector('.metric-value')).top
+              && box(p.querySelector('.metric-value')).bottom<box(p.querySelector('.instrument-bubble')).top)
+              && box(points[3].querySelector('.instrument-bubble')).bottom<box(points[3].querySelector('.metric-label')).top
+              && box(points[3].querySelector('.metric-value')).bottom<box(r.querySelector('.circuit-body')).top;
+          } finally {
+            if(old) card.style.setProperty(property,old,priority);
+            else card.style.removeProperty(property);
+          }
+        }""",font), f'instrument and value spacing with {font}')
     check(page.locator('#card .flow-motion.schematic:not(.branch-motion)').count() == 4, 'single-circuit manifolds animated schematically')
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='0.66'; fixture.hass.states['sensor.demo_flow'].attributes.unit_of_measurement='m³/h'; card.hass=fixture.hass")
     check('0,66 m³/h' in page.locator('#card .topology').text_content(), 'fractional volume flow in original unit')
@@ -737,9 +782,23 @@ with sync_playwright() as playwright:
     check(page.evaluate("""() => {
       const f=flameCard.shadowRoot.querySelector('.flame.burning');
       if (!f) return false;
-      const nodes=[f,f.querySelector('.flame-middle'),f.querySelector('.flame-inner')];
+      const nodes=[f,...f.querySelectorAll('path')];
       return nodes.every(e=>getComputedStyle(e).animationName!=='none' && e.getAnimations().length===1);
-    }"""), 'three independent flame animations active when burner is on')
+    }"""), 'six independent flame animations active when burner is on')
+    page.evaluate("""() => {
+      const f=flameCard.shadowRoot.querySelector('.flame.burning');
+      window.flameMotionSample={position:f.getAttribute('transform'),
+        transforms:[...f.querySelectorAll('path')].map(e=>getComputedStyle(e).transform)};
+    }""")
+    page.wait_for_timeout(420)
+    check(page.evaluate("""() => {
+      const f=flameCard.shadowRoot.querySelector('.flame.burning');
+      const tongues=[...f.querySelectorAll('path')];
+      const animations=tongues.map(e=>e.getAnimations()[0]);
+      return new Set(animations.map(a=>a.effect.getTiming().duration)).size===tongues.length
+        && tongues.filter((e,i)=>getComputedStyle(e).transform!==flameMotionSample.transforms[i]).length>=4
+        && f.getAttribute('transform')===flameMotionSample.position;
+    }"""), 'flame tongues move independently at different rates with a stable group position')
     page.evaluate("window.flameBefore=flameCard.shadowRoot.querySelector('.flame-inner'); window.flameAnim=flameBefore.getAnimations()[0]; controlHass.states['sensor.demo_supply'].state='39.2'; flameCard.hass=controlHass")
     check(page.evaluate("!!flameAnim && flameBefore===flameCard.shadowRoot.querySelector('.flame-inner') && flameAnim===flameBefore.getAnimations()[0]"), 'flame remains smooth across unrelated sensor updates')
     page.emulate_media(reduced_motion='reduce')

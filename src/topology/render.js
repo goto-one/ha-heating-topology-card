@@ -81,8 +81,8 @@ export function renderTopology(oConfig, oData)
 	const iMetricFirst = 510;
 	const dMetricGap = (iValveX - 55 - iMetricFirst) / 2;
 	aContent.push(measurement(iMetricFirst, iCommonSupplyY, 'Vorlauf', oData.supply, 1, 'warm-text'));
-	aContent.push(measurement(iMetricFirst + dMetricGap, iCommonSupplyY, 'Volumenstrom', oData.flow, 3, '', false, 'F'));
-	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, 'Anlagendruck', oData.pressure, 2, '', false, 'P'));
+	aContent.push(measurement(iMetricFirst + dMetricGap, iCommonSupplyY, 'Volumenstrom', oData.flow, 3, '', false, 'flow'));
+	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, 'Anlagendruck', oData.pressure, 2, '', false, 'pressure'));
 	aContent.push(measurement(Math.round(iWidth * .42), iReturnY, 'Rücklauf', oData.return, 1, 'cool-text', true));
 
 	// Each row is a supply/return manifold with parallel emitters. Multiple
