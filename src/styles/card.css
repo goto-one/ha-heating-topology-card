@@ -368,5 +368,5 @@ ha-card { box-sizing: border-box; }
 /* A manual/unmonitored valve has no electronic actuator or position indicator. */
 .emitter-valve.unmonitored .valve-port { fill: var(--ht-component); stroke: var(--ht-muted); }
 
-/* Alpha.17: cylinder caption inside the extended lower vessel. */
-.topology .storage-name { font-size: 15px; font-weight: 600; }
+/* Alpha.17: allow for wider platform fonts inside the cylinder caption. */
+.topology .storage-name { font-size: 14px; font-weight: 600; }

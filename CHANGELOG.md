@@ -2,6 +2,8 @@
 
 ## v0.1.0-alpha.17
 
+- CI-Fix: Speicherbeschriftung von 15 auf 14 SVG-Pixel verkleinert; Geometrie und Textabstände separat und mit mehreren Schriftfamilien geprüft. Keine Änderung der Speicherhöhe oder Anschlüsse.
+
 - Warmwasserspeicher moderat vertikal verlängert, mit Unterkante mittig zwischen den beiden Hauptvorläufen; Gesamtgeometrie der Karte unverändert.
 - Speichername im unteren Gehäusebereich statt oberhalb des Deckels.
 - Großzügigere Wendel mit durchgehenden, neu ausgerichteten Primäranschlüssen.

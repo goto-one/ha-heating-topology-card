@@ -293,19 +293,45 @@ with sync_playwright() as playwright:
         && target.top>actual.bottom+5 && coil.top>target.bottom+5
         && Math.abs(end.y-before.y)<.01 && Math.abs(end.x-(vessel.x+vessel.width))<.01;
     }"""), 'taller tank separates lid, temperature, controls and coil; horizontal wall outlet')
+    # Keep the geometry check separate from font-dependent caption bounds.
     check(page.evaluate("""() => {
       const root=card.shadowRoot, storage=root.querySelector('.storage-component');
       const vessel=storage.querySelector('.tank-vessel').getBBox();
-      const name=storage.querySelector('.storage-name').getBBox();
-      const coil=storage.querySelector('.storage-coil').getBBox();
       // Midpoint of common supply (310) and heating supply (356).
       const paths=[...root.querySelectorAll('.pipe.supply')];
       const common=paths.find(p=>p.getAttribute('d').includes(' V310 H'));
       const heating=paths.find(p=>p.getAttribute('d').includes(' V356 H'));
-      return !!common && !!heating && Math.abs(vessel.y+vessel.height-(310+356)/2)<=2
-        && name.y>coil.y+coil.height+12 && name.y+name.height<vessel.y+vessel.height-3
-        && name.x>vessel.x+5 && name.x+name.width<vessel.x+vessel.width-5;
-    }"""), 'cylinder bottom is halfway between supply lines and name stays inside lower housing')
+      return !!common && !!heating && Math.abs(vessel.y+vessel.height-(310+356)/2)<=2;
+    }"""), 'cylinder bottom is halfway between supply lines')
+    # Platform and HA theme fonts have different glyph widths. Exercise the
+    # same strict margins with both the default and explicit alternate fonts.
+    for font in (None, 'DejaVu Sans, sans-serif', 'Arial, sans-serif', 'monospace'):
+        metrics=page.evaluate("""async font => {
+          const property='--paper-font-body1_-_font-family';
+          const old=card.style.getPropertyValue(property);
+          const priority=card.style.getPropertyPriority(property);
+          try {
+            if(font) card.style.setProperty(property,font);
+            const storage=card.shadowRoot.querySelector('.storage-component');
+            const label=storage.querySelector('.storage-name');
+            // Flush style/layout and wait for any font loading before measuring.
+            label.getBBox();
+            await document.fonts.ready;
+            const vessel=storage.querySelector('.tank-vessel').getBBox();
+            const name=label.getBBox();
+            const coil=storage.querySelector('.storage-coil').getBBox();
+            return {font:getComputedStyle(label).fontFamily,
+              above:name.y-(coil.y+coil.height),
+              below:vessel.y+vessel.height-(name.y+name.height),
+              left:name.x-vessel.x,
+              right:vessel.x+vessel.width-(name.x+name.width)};
+          } finally {
+            if(old) card.style.setProperty(property,old,priority);
+            else card.style.removeProperty(property);
+          }
+        }""",font)
+        check(metrics['above']>12 and metrics['below']>3 and metrics['left']>5 and metrics['right']>5,
+              f'storage name fits lower housing ({font or "default"}): {metrics}')
     check('Soll 48 °C' in page.locator('#card [data-setting="storage"]').text_content(), 'storage setpoint directly at tank')
     page.locator('#card [data-parameter="0.slope"][data-direction="1"] rect').click()
     check(page.evaluate("controlCalls.length===1 && controlCalls[0].domain==='number' && controlCalls[0].service==='set_value' && controlCalls[0].data.entity_id==='number.demo_slope' && controlCalls[0].data.value===0.8"), 'slope plus uses exact configured service and entity step')
