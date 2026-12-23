@@ -1,3 +1,3 @@
-# v0.1.0-alpha.10
+# v0.1.0-alpha.11
 
-Neutral graphite materials, saturated process colors and corrected room-grid bounds. The circuit frame and room geometry share the same dimensions, including column gaps and symmetric insets. Tank geometry, process state logic, routing, setpoint safeguards and communication recovery remain unchanged.
+Refine generator proportions, widget header and collector clearances. Smaller symbols, stronger smooth heating permission pulse and aligned boiler values. Preserve graphite materials, hydraulic logic and optional controls.

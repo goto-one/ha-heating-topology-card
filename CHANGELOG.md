@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.11
+
+- Symmetrische Rohrabstände und niedrigere responsive SVG-Mindestbreite; die Rücklaufleitung bleibt bei typischen Kartenbreiten vollständig sichtbar.
+- Einzeilige Außentemperaturanzeige mit kompakter Widget-Optik.
+- Größerer Wärmeerzeuger mit kleineren, gleichmäßig ausgerichteten Symbolen, separaten Zustands- und Modulationswerten sowie zentrierten Verbrauchsanzeigen.
+- Stärker sichtbarer, gleichmäßiger Heizwendelpuls ohne Größenänderung; Brenneranimation und Prozesslogik unverändert.
+- Zusätzliche Browserprüfungen für Rohrabstand, Textabstände und Bedienbarkeit.
+
 ## v0.1.0-alpha.10
 
 - Neutraler Graphit-Look mit kräftigen, gesättigten Prozessfarben; plastische Speicherform und SVG-Materialien bleiben erhalten.

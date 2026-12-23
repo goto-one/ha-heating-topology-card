@@ -267,3 +267,16 @@ ha-card { display: block; overflow: hidden; }
 .floor-coil-shine { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .38; }
 .surface.requested .floor-coil-rim { stroke: var(--ht-hot-edge); }
 .surface.requested .floor-coil-shine { stroke: #ffb04b; stroke-opacity: .65; }
+
+/* Alpha.11: compact widget and balanced generator proportions. */
+.header { flex-wrap: wrap; align-items: center; padding: 14px 20px 10px; }
+.outdoor { display: inline-flex; align-items: baseline; gap: 10px; margin-left: auto; padding: 6px 12px; border-radius: 9px; }
+.outdoor small { display: inline; font-size: 13px; }
+.outdoor-value { font-size: 18px; font-variant-numeric: tabular-nums; }
+.diagram-scroll { padding-inline: 12px; }
+.topology .boiler-heading { font-size: 18px; }
+.topology .boiler-label { font-size: 16px; }
+.topology .boiler-state { font-size: 19px; }
+.topology .boiler-modulation { font-size: 24px; }
+.heating-coil.enabled { animation: ht-heating-pulse 2.4s ease-in-out infinite; }
+@keyframes ht-heating-pulse { 0%, 100% { opacity: .48; } 50% { opacity: 1; } }

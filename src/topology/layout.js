@@ -9,7 +9,7 @@ export function buildLayout(aCircuits)
 {
 	const iMaxEmitters = Math.max(2, ...aCircuits.flatMap((oCircuit) => oCircuit.rooms.map((oRoom) => oRoom.emitters.length)));
 	const iColumnCount = 3;
-	const iCircuitInset = 44;
+	const iCircuitInset = 54;
 	const iRoomInset = 14;
 	const iRoomGap = 8;
 	const iMinimumRoomWidth = Math.max(326, iMaxEmitters * 138 + 20);
@@ -17,8 +17,10 @@ export function buildLayout(aCircuits)
 	const iWidth = Math.max(1040, iColumnCount * iMinimumRoomWidth + (iColumnCount - 1) * iRoomGap + 2 * (iCircuitInset + iRoomInset));
 	const iCircuitWidth = iWidth - 2 * iCircuitInset;
 	const iRoomWidth = (iCircuitWidth - 2 * iRoomInset - (iColumnCount - 1) * iRoomGap) / iColumnCount;
-	const iSupplyX = 28;
-	const iReturnX = iWidth - 28;
+	// Keep both collectors outside the circuit frame and clear of the SVG edge.
+	const iCollectorInset = 34;
+	const iSupplyX = iCollectorInset;
+	const iReturnX = iWidth - iCollectorInset;
 	let iY = 402;
 	const aLayout = aCircuits.map((oCircuit, iCircuit) =>
 	{

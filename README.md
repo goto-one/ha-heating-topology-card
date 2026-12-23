@@ -1,8 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.10 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.11 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
-Alpha.10: Neutraler Graphit-Look mit kräftigen Prozessfarben und korrigierten, symmetrischen Raumabständen innerhalb jedes Heizkreisrahmens.
+Alpha.11: Kompakter einzeiliger Außentemperatur-Widget, großzügigere Vitodens mit abgestimmter Typografie und kleineren Symbolen sowie symmetrische, vollständig sichtbare Rohrabstände bei typischen Kartenbreiten. Der Graphit-Look aus Alpha.10 bleibt erhalten.
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
@@ -41,7 +41,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.10`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.11`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

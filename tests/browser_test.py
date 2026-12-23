@@ -129,7 +129,7 @@ with sync_playwright() as playwright:
     check(page.locator('#card .flame.burning').count() == 0 and page.locator('#card .flow-motion').count() > 0, 'afterrun independent of burner')
     page.evaluate("fixture.hass.states['binary_sensor.demo_charge'].state='on'; fixture.hass.states['binary_sensor.demo_burner'].state='on'; fixture.hass.states['sensor.demo_supply'].state='60.2'; fixture.hass.states['sensor.demo_return'].state='48.6'; card.hass=fixture.hass")
     check(page.locator('#card .emitter-branch .branch-motion').count() == 0, 'DHW mode stops all emitter branches')
-    check(page.locator('#card path.pipe.supply[d*=" 252 V294 H28 V"]').count() == 1 and page.locator('#card path.pipe.supply.conducting[d*=" 252 V294 H28 V"]').count() == 0, 'heating branch present but inactive in DHW')
+    check(page.locator('#card path.pipe.supply[d*=" 252 V294 H34 V"]').count() == 1 and page.locator('#card path.pipe.supply.conducting[d*=" 252 V294 H34 V"]').count() == 0, 'heating branch present but inactive in DHW')
     check(page.locator('#card .flow-motion.schematic').count() == 0, 'DHW stops heating manifold motion')
     check(page.evaluate("savedScroll===card.shadowRoot.querySelector('.diagram-scroll') && savedSvg===card.shadowRoot.querySelector('.topology')"), 'DHW change preserves diagram nodes')
     check(page.locator('#card .storage-coil.charging').count() == 1, 'tank charging indicated')
@@ -185,7 +185,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.10'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.11'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -459,6 +459,59 @@ with sync_playwright() as playwright:
         s.getPropertyValue('--ht-blue').trim()==='#0789ed' &&
         s.getPropertyValue('--ht-active').trim()==='#36da5b';
     }"""), 'dark theme retains saturated process colors')
+    # Match the user's roughly 780px HA card, not just a wide desktop viewport.
+    page.evaluate("controlHass.states['sensor.demo_flow'].state=savedPlant['sensor.demo_flow']; card.hass=controlHass")
+    page.set_viewport_size({'width': 828, 'height': 950})
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, scroll=r.querySelector('.diagram-scroll');
+      const svg=r.querySelector('.topology'), rect=svg.getBoundingClientRect();
+      const frame=card.getBoundingClientRect();
+      const all=[...svg.querySelectorAll('.pipe-rim')].map(e=>e.getBoundingClientRect());
+      const left=Math.min(...all.map(b=>b.left)), right=Math.max(...all.map(b=>b.right));
+      return scroll.scrollWidth<=scroll.clientWidth+1 && rect.right<=frame.right-11
+        && left-frame.left>=30 && frame.right-right>=30
+        && Math.abs(left-frame.left-(frame.right-right))<1;
+    }"""), '780px card displays both collectors with symmetric clear margins and no clipping')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, widget=r.querySelector('.outdoor');
+      const label=widget.querySelector('small').getBoundingClientRect();
+      const value=widget.querySelector('.outdoor-value').getBoundingClientRect();
+      return label.right<value.left && label.top<value.bottom && value.top<label.bottom
+        && widget.getBoundingClientRect().height<44;
+    }"""), 'outdoor widget label and reading share one compact line')
+    check(page.evaluate("""() => {
+      const b=card.shadowRoot.querySelector('.boiler-component');
+      const body=b.querySelector('.component-body').getBBox();
+      const labels=[...b.querySelectorAll('.boiler-label')];
+      const states=[...b.querySelectorAll('.boiler-state')];
+      const mod=b.querySelector('.boiler-modulation').getBoundingClientRect();
+      const meter=b.querySelector('.meter-track').getBoundingClientRect();
+      const energy=b.querySelector('.energy-panel').getBoundingClientRect();
+      const coil=b.querySelector('.heating-coil').getBoundingClientRect();
+      const flame=b.querySelector('.flame').getBoundingClientRect();
+      return body.width>=320 && body.height>=230 && labels.length===2 && states.length===2
+        && labels[0].getAttribute('y')===labels[1].getAttribute('y')
+        && states[0].getAttribute('y')===states[1].getAttribute('y')
+        && coil.bottom<labels[0].getBoundingClientRect().top
+        && flame.bottom<labels[1].getBoundingClientRect().top
+        && states[1].getBoundingClientRect().bottom<mod.top && mod.bottom<meter.top
+        && meter.bottom<energy.top;
+    }"""), 'boiler rows, smaller symbols, modulation bar and energy fields are separated')
+    check(page.evaluate("""() => {
+      const coil=card.shadowRoot.querySelector('.heating-coil.enabled');
+      const animation=coil?.getAnimations()[0];
+      return animation?.effect.getTiming().duration===2400 &&
+        animation.effect.getKeyframes().some(frame=>Number(frame.opacity)<=.5) &&
+        animation.effect.getKeyframes().every(frame=>!('transform' in frame));
+    }"""), 'heating coil has stronger smooth opacity pulse without changing dimensions')
+    if args.screenshots:
+        page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-780px.png'), animations='disabled')
+    page.set_viewport_size({'width': 620, 'height': 650})
+    check(page.evaluate("""() => {
+      const scroll=card.shadowRoot.querySelector('.diagram-scroll');
+      scroll.scrollLeft=scroll.scrollWidth;
+      return scroll.scrollWidth>scroll.clientWidth && scroll.scrollLeft>0;
+    }"""), 'very narrow cards preserve horizontal scrolling rather than clipping inaccessible content')
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')
     browser.close()
