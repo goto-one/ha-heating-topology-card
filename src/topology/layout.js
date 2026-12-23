@@ -1,14 +1,18 @@
+import { groupStrands, strandCount } from './strands.js';
+
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     buildLayout
 // Date:         2026-12-23
 // Return Value: object
-// Comments:     Arrange parallel room branches in rows of up to three rooms.
+// Comments:     Arrange configured manifolds; retain automatic legacy rows.
 //               All positions depend on the configuration, not entity states.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function buildLayout(aCircuits)
 {
-	const iMaxEmitters = Math.max(2, ...aCircuits.flatMap((oCircuit) => oCircuit.rooms.map((oRoom) => oRoom.emitters.length)));
-	const iColumnCount = 3;
+	const aGroups = aCircuits.map(groupStrands);
+	const aStrands = aGroups.flat();
+	const iMaxEmitters = Math.max(2, ...aStrands.flatMap((oStrand) => oStrand.rooms.map((oRoom) => oRoom.emitters.length)));
+	const iColumnCount = Math.max(3, ...aStrands.map((oStrand) => oStrand.rooms.length));
 	const iCircuitInset = 54;
 	const iRoomInset = 14;
 	const iRoomGap = 8;
@@ -28,9 +32,12 @@ export function buildLayout(aCircuits)
 		const aRows = [];
 		const bParameters = Boolean(oCircuit.room_target_entity || oCircuit.level_entity || oCircuit.slope_entity || Object.values(oCircuit.parameters || {}).some((oValue) => oValue.entity));
 		iY += bParameters && iCircuit > 0 ? 210 : 40;
-		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += iColumnCount)
+		for (const oStrand of aGroups[iCircuit])
 		{
-			const aRooms = oCircuit.rooms.slice(iStart, iStart + iColumnCount);
+			const aRooms = oStrand.rooms;
+			if (!aRooms.length) continue;
+			const bManual = strandCount(oCircuit.strand_count) !== null;
+			if (bManual) iY += 22;
 			const iRowTop = iY;
 			const iSupplyY = iRowTop + 62;
 			const iReturnY = iRowTop + 197;
@@ -40,14 +47,14 @@ export function buildLayout(aCircuits)
 				const iCount = oRoom.emitters.length;
 				const iEmitterWidth = Math.min(132, (iRoomWidth - 20) / Math.max(1, iCount));
 				const iCenter = iX + iRoomWidth / 2;
-				const aEmitters = oRoom.emitters.map((oEmitter, iEmitter) =>
+				const aEmitters = oRoom.emitters.map((iEmitterIndex, iEmitter) =>
 				{
 					const iEmitterCenter = iCenter + (iEmitter - (iCount - 1) / 2) * iEmitterWidth;
-					return { index: iEmitter, x: iEmitterCenter, y: iRowTop + 136, width: iEmitterWidth };
+					return { index: iEmitterIndex, x: iEmitterCenter, y: iRowTop + 136, width: iEmitterWidth };
 				});
-				return { index: iStart + iColumn, x: iX, y: iRowTop, width: iRoomWidth, height: 184, emitters: aEmitters };
+				return { index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 184, emitters: aEmitters };
 			});
-			aRows.push({ supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
+			aRows.push({ number: oStrand.number, labelY: bManual ? iRowTop - 7 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
 			iY = iReturnY + 25;
 		}
 		if (aRows.length === 0) iY += 52;

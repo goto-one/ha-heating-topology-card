@@ -94,6 +94,7 @@ export function deriveProcessData(oConfig, oHass)
 		const dCircuitFlow = flowLitresPerHour(oCircuitFlow);
 		return {
 			name: oCircuit.name,
+			strand_count: oCircuit.strand_count,
 			parameters: {
 				room: readParameter(oHass, oCircuit.room_target_entity, sTemperatureUnit, 'room', oConfig.allow_controls),
 				level: readParameter(oHass, oCircuit.level_entity, 'K', 'number', oConfig.allow_controls),
@@ -112,6 +113,7 @@ export function deriveProcessData(oConfig, oHass)
 				const oTargetThermostat = selectRoomMeasurement(aEmitters, 'target');
 				return {
 					name: oRoom.name,
+					strand: oRoom.strand,
 					actual: oRoom.temperature_entity ? readMeasurement(oHass, oRoom.temperature_entity, sTemperatureUnit) : oActualThermostat,
 					target: oRoom.target_entity ? readMeasurement(oHass, oRoom.target_entity, sTemperatureUnit) : oTargetThermostat,
 					emitters: aEmitters,

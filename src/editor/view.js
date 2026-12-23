@@ -1,5 +1,6 @@
 import { VERSION, MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
 import { escapeHtml } from '../core/helpers.js';
+import { groupStrands, strandCount } from '../topology/strands.js';
 import { editorField, editorSelect } from './fields.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -11,6 +12,40 @@ import { editorField, editorSelect } from './fields.js';
 export function editorButton(sAction, sPath, sLabel, bDisabled = false, sClass = '')
 {
 	return `<button type="button" class="${sClass}" data-action="${sAction}" data-list="${escapeHtml(sPath)}" ${bDisabled ? 'disabled' : ''}>${escapeHtml(sLabel)}</button>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderStrandEditor
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Manifold assignment board; native drag handles and select/button
+//               alternatives for keyboard and touch. Only configuration changes.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function renderStrandEditor(oCircuit, iCircuit)
+{
+	const iCount = strandCount(oCircuit.strand_count);
+	const sPath = `circuits.${iCircuit}.strand_count`;
+	const sSelect = editorSelect('Anzahl Stränge', sPath, oCircuit.strand_count, [['auto', 'Automatisch (3 Räume pro Zeile)'], ['1', '1 Strang'], ['2', '2 Stränge'], ['3', '3 Stränge']]);
+	if (iCount === null) return `${sSelect}<p class="sub-label">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>`;
+	const fnMoveSelect = (sKind, iRoom, iEmitter, iStrand, sName) => `<select class="strand-select" data-move-kind="${sKind}" data-move-circuit="${iCircuit}" data-move-room="${iRoom}" data-move-emitter="${iEmitter}" aria-label="${escapeHtml(sName)} in Strang verschieben"><option value="" selected>${sKind === 'room' ? 'Raum komplett …' : 'Heizfläche …'}</option>${Array.from({ length: iCount }, (_, iIndex) => `<option value="${iIndex + 1}" ${sKind === 'emitter' && iStrand === iIndex + 1 ? 'disabled' : ''}>Strang ${iIndex + 1}</option>`).join('')}</select>`;
+	const sRows = groupStrands(oCircuit).map((oStrand) =>
+	{
+		const sTarget = `data-drop-circuit="${iCircuit}" data-drop-strand="${oStrand.number}"`;
+		const sRooms = oStrand.rooms.map((oGroup, iPosition) =>
+		{
+			const oRoom = oCircuit.rooms[oGroup.index];
+			const sDrag = `data-drag-circuit="${iCircuit}" data-drag-room="${oGroup.index}"`;
+			const sRoomName = escapeHtml(oRoom.name || `Raum ${oGroup.index + 1}`);
+			const fnOrderButton = (iDirection, bDisabled) => `<button type="button" class="strand-order" data-order-circuit="${iCircuit}" data-order-strand="${oStrand.number}" data-order-room="${oGroup.index}" data-order-direction="${iDirection}" aria-label="${sRoomName} nach ${iDirection < 0 ? 'links' : 'rechts'}" ${bDisabled ? 'disabled' : ''}>${iDirection < 0 ? '←' : '→'}</button>`;
+			return `<div class="strand-room" ${sTarget} data-drop-before="${oGroup.index}"><div class="strand-room-head"><button type="button" class="strand-grip" draggable="true" data-drag-kind="room" ${sDrag} title="Ganzen Raum mit allen Heizflächen ziehen" aria-label="${sRoomName} komplett ziehen">⠿ ${sRoomName}</button><div class="strand-order-buttons">${fnOrderButton(-1, iPosition === 0)}${fnOrderButton(1, iPosition === oStrand.rooms.length - 1)}</div></div>${fnMoveSelect('room', oGroup.index, -1, oStrand.number, oRoom.name)}${oGroup.emitters.map((iEmitter) => {
+				const oEmitter = oRoom.emitters[iEmitter];
+				const sName = oEmitter.name || `Heizfläche ${iEmitter + 1}`;
+				return `<div class="strand-emitter"><button type="button" class="strand-grip emitter-grip" draggable="true" data-drag-kind="emitter" ${sDrag} data-drag-emitter="${iEmitter}" title="Nur diese Heizfläche ziehen" aria-label="${escapeHtml(oRoom.name + ': ' + sName)} ziehen">⠿ ${escapeHtml(sName)}</button>${fnMoveSelect('emitter', oGroup.index, iEmitter, oStrand.number, oRoom.name + ': ' + sName)}</div>`;
+			}).join('')}</div>`;
+		}).join('');
+		return `<section class="strand-lane" ${sTarget}><div class="strand-heading">Strang ${oStrand.number}</div><div class="strand-rooms">${sRooms || '<span class="strand-empty">Leer – Raum oder Heizfläche hier ablegen</span>'}<div class="strand-end" ${sTarget}>+ Hier ablegen</div></div></section>`;
+	}).join('');
+	return `${sSelect}<p class="sub-label">Räume an der oberen Griffleiste ziehen, einzelne Heizflächen an ihrem eigenen Griff. Auf einer Raumkarte ablegen = davor einfügen, am Strangende = anhängen. Alternativ Auswahlfelder und Pfeile verwenden. Beim Reduzieren der Anzahl werden entfallende Zuordnungen in den letzten verbleibenden Strang verschoben. Leere Stränge erscheinen nur hier.</p><div class="strand-board">${sRows}</div>`;
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -52,7 +87,7 @@ export function renderEditor(oConfig, aOpen, aEntityIds)
 			}).join('');
 			return fnDetails(sR, oRoom.name || `Raum ${iRoom + 1}`, aRoomFields.join('') + sEmitters + `<div class="actions">${editorButton('add-radiator', `${sR}.emitters`, '+ Heizkörper', oRoom.emitters.length >= MAX_EMITTERS)}${editorButton('add-floor', `${sR}.emitters`, '+ Fußbodenheizung', oRoom.emitters.length >= MAX_EMITTERS)}${editorButton('remove', sR, 'Raum entfernen', false, 'remove')}</div>`);
 		}).join('');
-		return fnDetails(sC, oCircuit.name || `Heizkreis ${iCircuit + 1}`, aFields.join('') + sRooms + `<div class="actions">${editorButton('add-room', `${sC}.rooms`, '+ Raum hinzufügen', oCircuit.rooms.length >= MAX_ROOMS)}${editorButton('remove', sC, 'Heizkreis entfernen', false, 'remove')}</div>`);
+		return fnDetails(sC, oCircuit.name || `Heizkreis ${iCircuit + 1}`, fnDetails(`${sC}.strands`, 'Strangzuordnung und Reihenfolge', renderStrandEditor(oCircuit, iCircuit)) + aFields.join('') + sRooms + `<div class="actions">${editorButton('add-room', `${sC}.rooms`, '+ Raum hinzufügen', oCircuit.rooms.length >= MAX_ROOMS)}${editorButton('remove', sC, 'Heizkreis entfernen', false, 'remove')}</div>`);
 	}).join('');
 	return `<div class="editor"><div class="editor-header"><span>Heating Topology Card</span><small>v${VERSION}</small></div><p class="intro">Alpha · hydraulisches Schema · Sollwertbedienung optional. EIN/AUS und Ventile sind Funktionsanzeigen; Teilströme werden schematisch aus Heizanforderung und gemessenem Kreisfluss abgeleitet.</p><datalist id="entity-ids">${aEntityIds.map((sId) => `<option value="${escapeHtml(sId)}"></option>`).join('')}</datalist>${fnDetails('general', 'Allgemein', aGeneral.join(''))}${fnDetails('main', 'Wärmeerzeuger, Hydraulik und Energie', aMain.join('') + fnDetails('states', 'Abweichende Zustandswerte (optional)', '<p class="sub-label">Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.</p>' + aStates.join('')))}${fnDetails('storage', 'Warmwasserbereitung', aStorage.join(''))}${fnDetails('circuits', 'Heizkreise und Räume', sCircuits + editorButton('add-circuit', 'circuits', '+ Heizkreis hinzufügen', oConfig.circuits.length >= MAX_CIRCUITS))}</div>`;
 }

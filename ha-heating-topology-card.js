@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.1.0-alpha.11 | Generated from src/ | Alpha */
+/* Heating Topology Card v0.1.0-alpha.12 | Generated from src/ | Alpha */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.1.0-alpha.11';
+const VERSION = '0.1.0-alpha.12';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
@@ -167,6 +167,7 @@ function createEmitter(sType = 'radiator')
 {
 	return {
 		type: sType === 'floor' ? 'floor' : 'radiator',
+		strand: null, // Optional override of room manifold.
 		name: sType === 'floor' ? 'Fußbodenheizung' : 'Heizkörper',
 		entity: '',
 		switch_entity: '', // Optional actual output for a floor thermostat.
@@ -185,6 +186,7 @@ function createRoom(sName = 'Neuer Raum', bFloor = false)
 {
 	return {
 		name: sName,
+		strand: null,
 		temperature_entity: '',
 		target_entity: '',
 		emitters: bFloor ? [createEmitter(), createEmitter('floor')] : [createEmitter()],
@@ -201,6 +203,7 @@ function createCircuit(sName = 'Heizkreis 1', aRooms = [createRoom()])
 {
 	return {
 		name: sName,
+		strand_count: 'auto',
 		pump_entity: '',
 		pump_active_value: '',
 		pump_inactive_value: '',
@@ -250,6 +253,120 @@ function createDefaultConfig()
 	};
 }
 
+// --- src/topology/strands.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     strandCount
+// Date:         2026-12-23
+// Return Value: number|null
+// Comments:     null preserves legacy automatic groups of three rooms.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function strandCount(vCount)
+{
+	return ['number', 'string'].includes(typeof vCount) && ['1', '2', '3'].includes(String(vCount)) ? Number(vCount) : null;
+}
+
+function strandNumber(vStrand, iCount = 3)
+{
+	if (!['1', '2', '3'].includes(String(vStrand)) || !['number', 'string'].includes(typeof vStrand)) return null;
+	const iStrand = Number(vStrand);
+	return Number.isInteger(iStrand) && iStrand >= 1 && iStrand <= 3 ? Math.min(iStrand, iCount) : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     groupStrands
+// Date:         2026-12-23
+// Return Value: array
+// Comments:     Group room references and original emitter indices. A room can
+//               span manifolds without duplicating entities or measurements.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function groupStrands(oCircuit)
+{
+	const iCount = strandCount(oCircuit.strand_count);
+	const aRooms = oCircuit.rooms || [];
+	const aStrands = Array.from({ length: iCount ?? Math.ceil(aRooms.length / 3) }, (_, iIndex) => ({ number: iIndex + 1, rooms: [] }));
+	aRooms.forEach((oRoom, iRoom) =>
+	{
+		const iDefault = iCount === null ? Math.floor(iRoom / 3) + 1 : Math.min(iCount, Math.floor(iRoom / 3) + 1);
+		const iRoomStrand = iCount === null ? iDefault : strandNumber(oRoom.strand, iCount) ?? iDefault;
+		const aGroups = new Map();
+		oRoom.emitters.forEach((oEmitter, iEmitter) =>
+		{
+			const iStrand = iCount === null ? iRoomStrand : strandNumber(oEmitter.strand, iCount) ?? iRoomStrand;
+			if (!aGroups.has(iStrand)) aGroups.set(iStrand, []);
+			aGroups.get(iStrand).push(iEmitter);
+		});
+		if (!aGroups.size) aGroups.set(iRoomStrand, []);
+		for (const [iStrand, aEmitters] of aGroups) aStrands[iStrand - 1].rooms.push({ index: iRoom, emitters: aEmitters });
+	});
+	return aStrands;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     moveStrandItem
+// Date:         2026-12-23
+// Return Value: boolean
+// Comments:     Edit only a cloned circuit. Room moves carry all surfaces;
+//               emitter moves change only the selected surface's manifold.
+//               Stable order uses the existing room array and insertion target.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function moveStrandItem(oCircuit, oSource, iDestination, iBefore = null)
+{
+	const iCount = strandCount(oCircuit?.strand_count);
+	if (!oCircuit || iCount === null || !Number.isInteger(iDestination) || iDestination < 1 || iDestination > iCount) return false;
+	const iRoom = oSource?.room;
+	if (!Number.isInteger(iRoom) || iRoom < 0 || iRoom >= oCircuit.rooms.length) return false;
+	const oRoom = oCircuit.rooms[iRoom];
+	if (oSource.kind === 'emitter')
+	{
+		const iEmitter = oSource.emitter;
+		if (!Number.isInteger(iEmitter) || iEmitter < 0 || iEmitter >= oRoom.emitters.length) return false;
+		const oEmitter = oRoom.emitters[iEmitter];
+		const iRoomStrand = strandNumber(oRoom.strand, iCount) ?? Math.min(iCount, Math.floor(iRoom / 3) + 1);
+		const iCurrent = strandNumber(oEmitter.strand, iCount) ?? iRoomStrand;
+		if (iCurrent === iDestination) return false;
+		oEmitter.strand = iDestination === iRoomStrand ? null : iDestination;
+		return true;
+	}
+	if (oSource.kind !== 'room') return false;
+	if (iBefore !== null && (!Number.isInteger(iBefore) || iBefore < 0 || iBefore >= oCircuit.rooms.length)) return false;
+	// Assign all formerly implicit positions before changing array order.
+	oCircuit.rooms.forEach((oEntry, iIndex) => { oEntry.strand = strandNumber(oEntry.strand, iCount) ?? Math.min(iCount, Math.floor(iIndex / 3) + 1); });
+	const bSplit = oRoom.emitters.some((oEmitter) => strandNumber(oEmitter.strand, iCount) !== null && strandNumber(oEmitter.strand, iCount) !== oRoom.strand);
+	if (iBefore === iRoom && oRoom.strand === iDestination && !bSplit) return false;
+	oRoom.strand = iDestination;
+	for (const oEmitter of oRoom.emitters) oEmitter.strand = null;
+	if (iBefore === iRoom) return true;
+	const oBefore = iBefore === null ? null : oCircuit.rooms[iBefore];
+	oCircuit.rooms.splice(iRoom, 1);
+	const iInsert = oBefore === null ? oCircuit.rooms.length : oCircuit.rooms.indexOf(oBefore);
+	oCircuit.rooms.splice(iInsert, 0, oRoom);
+	return true;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     reorderStrandRoom
+// Date:         2026-12-23
+// Return Value: boolean
+// Comments:     Move a room one position in its strand without changing any
+//               emitter assignments (also safe for rooms split across strands).
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function reorderStrandRoom(oCircuit, iStrand, iRoom, iDirection)
+{
+	if (!oCircuit || strandCount(oCircuit.strand_count) === null || ![-1, 1].includes(iDirection)) return false;
+	const aGroups = groupStrands(oCircuit).find((oStrand) => oStrand.number === iStrand)?.rooms;
+	const iPosition = aGroups?.findIndex((oGroup) => oGroup.index === iRoom) ?? -1;
+	if (iPosition < 0 || !aGroups[iPosition + iDirection]) return false;
+	const iOther = aGroups[iPosition + iDirection].index;
+	const iCount = strandCount(oCircuit.strand_count);
+	oCircuit.rooms.forEach((oEntry, iIndex) => { oEntry.strand = strandNumber(oEntry.strand, iCount) ?? Math.min(iCount, Math.floor(iIndex / 3) + 1); });
+	const oRoom = oCircuit.rooms[iRoom];
+	const oOther = oCircuit.rooms[iOther];
+	oCircuit.rooms.splice(iRoom, 1);
+	const iInsert = oCircuit.rooms.indexOf(oOther) + (iDirection > 0 ? 1 : 0);
+	oCircuit.rooms.splice(iInsert, 0, oRoom);
+	return true;
+}
+
 // --- src/configuration/normalize.js ---
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     normalizeConfig
@@ -282,8 +399,10 @@ function normalizeConfig(oInput = {})
 		{
 			throw new Error(`Maximal ${MAX_ROOMS} Räume je Heizkreis.`);
 		}
+		const iStrands = strandCount(oCircuit?.strand_count);
 		return {
 			...oBase, ...oCircuit,
+			strand_count: iStrands === null ? 'auto' : String(iStrands),
 			rooms: aRooms.map((oRoom, iRoom) =>
 			{
 				const oBaseRoom = createRoom(`Raum ${iRoom + 1}`);
@@ -294,10 +413,11 @@ function normalizeConfig(oInput = {})
 				}
 				return {
 					...oBaseRoom, ...oRoom,
+					strand: strandNumber(oRoom?.strand, iStrands ?? 3) ?? (iStrands === null ? null : Math.min(iStrands, Math.floor(iRoom / 3) + 1)),
 					emitters: aEmitters.map((oEmitter) =>
 					{
 						const sType = oEmitter?.type === 'floor' ? 'floor' : 'radiator';
-						return { ...createEmitter(sType), ...oEmitter, type: sType };
+						return { ...createEmitter(sType), ...oEmitter, type: sType, strand: strandNumber(oEmitter?.strand, iStrands ?? 3) };
 					}),
 				};
 			}),
@@ -600,6 +720,7 @@ function deriveProcessData(oConfig, oHass)
 		const dCircuitFlow = flowLitresPerHour(oCircuitFlow);
 		return {
 			name: oCircuit.name,
+			strand_count: oCircuit.strand_count,
 			parameters: {
 				room: readParameter(oHass, oCircuit.room_target_entity, sTemperatureUnit, 'room', oConfig.allow_controls),
 				level: readParameter(oHass, oCircuit.level_entity, 'K', 'number', oConfig.allow_controls),
@@ -618,6 +739,7 @@ function deriveProcessData(oConfig, oHass)
 				const oTargetThermostat = selectRoomMeasurement(aEmitters, 'target');
 				return {
 					name: oRoom.name,
+					strand: oRoom.strand,
 					actual: oRoom.temperature_entity ? readMeasurement(oHass, oRoom.temperature_entity, sTemperatureUnit) : oActualThermostat,
 					target: oRoom.target_entity ? readMeasurement(oHass, oRoom.target_entity, sTemperatureUnit) : oTargetThermostat,
 					emitters: aEmitters,
@@ -641,13 +763,15 @@ function deriveProcessData(oConfig, oHass)
 // Function:     buildLayout
 // Date:         2026-12-23
 // Return Value: object
-// Comments:     Arrange parallel room branches in rows of up to three rooms.
+// Comments:     Arrange configured manifolds; retain automatic legacy rows.
 //               All positions depend on the configuration, not entity states.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function buildLayout(aCircuits)
 {
-	const iMaxEmitters = Math.max(2, ...aCircuits.flatMap((oCircuit) => oCircuit.rooms.map((oRoom) => oRoom.emitters.length)));
-	const iColumnCount = 3;
+	const aGroups = aCircuits.map(groupStrands);
+	const aStrands = aGroups.flat();
+	const iMaxEmitters = Math.max(2, ...aStrands.flatMap((oStrand) => oStrand.rooms.map((oRoom) => oRoom.emitters.length)));
+	const iColumnCount = Math.max(3, ...aStrands.map((oStrand) => oStrand.rooms.length));
 	const iCircuitInset = 54;
 	const iRoomInset = 14;
 	const iRoomGap = 8;
@@ -667,9 +791,12 @@ function buildLayout(aCircuits)
 		const aRows = [];
 		const bParameters = Boolean(oCircuit.room_target_entity || oCircuit.level_entity || oCircuit.slope_entity || Object.values(oCircuit.parameters || {}).some((oValue) => oValue.entity));
 		iY += bParameters && iCircuit > 0 ? 210 : 40;
-		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += iColumnCount)
+		for (const oStrand of aGroups[iCircuit])
 		{
-			const aRooms = oCircuit.rooms.slice(iStart, iStart + iColumnCount);
+			const aRooms = oStrand.rooms;
+			if (!aRooms.length) continue;
+			const bManual = strandCount(oCircuit.strand_count) !== null;
+			if (bManual) iY += 22;
 			const iRowTop = iY;
 			const iSupplyY = iRowTop + 62;
 			const iReturnY = iRowTop + 197;
@@ -679,14 +806,14 @@ function buildLayout(aCircuits)
 				const iCount = oRoom.emitters.length;
 				const iEmitterWidth = Math.min(132, (iRoomWidth - 20) / Math.max(1, iCount));
 				const iCenter = iX + iRoomWidth / 2;
-				const aEmitters = oRoom.emitters.map((oEmitter, iEmitter) =>
+				const aEmitters = oRoom.emitters.map((iEmitterIndex, iEmitter) =>
 				{
 					const iEmitterCenter = iCenter + (iEmitter - (iCount - 1) / 2) * iEmitterWidth;
-					return { index: iEmitter, x: iEmitterCenter, y: iRowTop + 136, width: iEmitterWidth };
+					return { index: iEmitterIndex, x: iEmitterCenter, y: iRowTop + 136, width: iEmitterWidth };
 				});
-				return { index: iStart + iColumn, x: iX, y: iRowTop, width: iRoomWidth, height: 184, emitters: aEmitters };
+				return { index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 184, emitters: aEmitters };
 			});
-			aRows.push({ supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
+			aRows.push({ number: oStrand.number, labelY: bManual ? iRowTop - 7 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
 			iY = iReturnY + 25;
 		}
 		if (aRows.length === 0) iY += 52;
@@ -1116,8 +1243,8 @@ function renderTopology(oConfig, oData)
 	aContent.push(pump(oConfig, oData, 420, oBoilerPorts.supply.y));
 	if (oLayout.circuits[0]?.parameters)
 	{
-		const iPanelWidth = Math.min(320, iValveX - 495);
-		const iPanelX = 475;
+		const iPanelX = 494;
+		const iPanelWidth = Math.min(320, iValveX - iPanelX - 25);
 		aContent.push(circuitParameterPanel(oData.circuits[0], 0, iPanelX, 25, iPanelWidth));
 	}
 	if (oConfig.show_storage)
@@ -1163,9 +1290,10 @@ function renderTopology(oConfig, oData)
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{
+			if (oRow.labelY !== null) aContent.push(svgText(oCircuitLayout.x + 14, oRow.labelY, `Strang ${oRow.number}`, 'tiny muted strand-label'));
 			for (const oRoomLayout of oRow.rooms)
 			{
-				aContent.push(`<rect class="room-body" x="${oRoomLayout.x}" y="${oRoomLayout.y}" width="${oRoomLayout.width}" height="${oRoomLayout.height}" rx="5"/>`);
+				aContent.push(`<rect class="room-body" data-strand="${oRow.number}" data-room="${oRoomLayout.index}" data-circuit="${oCircuitLayout.index}" x="${oRoomLayout.x}" y="${oRoomLayout.y}" width="${oRoomLayout.width}" height="${oRoomLayout.height}" rx="5"/>`);
 			}
 			const aEmitters = oRow.rooms.flatMap((oRoom) => oRoom.emitters);
 			if (aEmitters.length)
@@ -1209,8 +1337,8 @@ function renderTopology(oConfig, oData)
 
 // --- src/styles/generated.js ---
 // Generated by tools/build.mjs; edit CSS sources instead.
-const CARD_CSS = ":host {\n\t--ht-bg: var(--ha-card-background, var(--card-background-color, #fff));\n\t--ht-text: var(--primary-text-color, #25313b);\n\t--ht-muted: var(--secondary-text-color, #64717e);\n\t--ht-line: #b7c0c7;\n\t--ht-panel: #e8edf0;\n\t--ht-component: #f0f3f5;\n\t--ht-room: #fafbfc;\n\t--ht-pipe-idle: #8c959f;\n\t--ht-red: #be4d36;\n\t--ht-blue: #2874ad;\n\t--ht-warm-text: #a63e2a;\n\t--ht-cool-text: #23689a;\n\t--ht-active: #24784b;\n\t--ht-unknown: #8b681f;\n\t--ht-demand: #8c5521;\n\t--ht-rotor: #586976;\n\t--ht-meter: #c1cbd2;\n\tdisplay: block;\n\tfont-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);\n\tcolor: var(--ht-text);\n}\n.shell.dark {\n\t--ht-bg: #171b20;\n\t--ht-text: #e0e6eb;\n\t--ht-muted: #a6b0bb;\n\t--ht-line: #465360;\n\t--ht-panel: #202831;\n\t--ht-component: #2a333c;\n\t--ht-room: #1b222a;\n\t--ht-pipe-idle: #68737d;\n\t--ht-red: #dd725d;\n\t--ht-blue: #629bce;\n\t--ht-warm-text: #f19b86;\n\t--ht-cool-text: #9ac9f0;\n\t--ht-active: #82cba1;\n\t--ht-unknown: #ddbc79;\n\t--ht-demand: #e9b77e;\n\t--ht-rotor: #c4cbd1;\n\t--ht-meter: #414d58;\n}\n.shell.light {\n\t--ht-bg: #fff;\n\t--ht-text: #25313b;\n\t--ht-muted: #5e6d79;\n}\nha-card { display: block; overflow: hidden; }\n.shell { background: var(--ht-bg); color: var(--ht-text); }\n.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }\n.title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }\n.outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }\n.outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }\n.diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }\n.topology { display: block; width: 100%; height: auto; color: var(--ht-text); overflow: visible; }\n.topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }\n.topology .heading { font-size: 15px; font-weight: 650; }\n.topology .room-heading { font-size: 14px; font-weight: 650; }\n.topology .label { font-size: 12.5px; }\n.topology .tiny { font-size: 11px; }\n.topology .value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .large-value { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .muted, .topology .state-off { fill: var(--ht-muted); }\n.topology .warm-text { fill: var(--ht-warm-text); }\n.topology .cool-text { fill: var(--ht-cool-text); }\n.topology .state-active { fill: var(--ht-active); }\n.topology .state-unknown { fill: var(--ht-unknown); }\n.topology .request-text { fill: var(--ht-demand); }\n.component-body, .pump-body, .valve-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.6; }\n.circuit-body { fill: var(--ht-panel); fill-opacity: .18; stroke: var(--ht-line); stroke-width: 1; }\n.room-body { fill: none; stroke: var(--ht-line); stroke-width: .8; stroke-dasharray: 4 4; }\n.instrument-leader { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }\n.instrument-tap { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.pipe, .pipe-bridge, .flow-motion { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe { stroke: var(--ht-pipe-idle); stroke-width: 4; }\n.pipe-bridge { stroke: var(--ht-bg); stroke-width: 10; }\n.pipe.supply.conducting { stroke: var(--ht-red); stroke-width: 5; }\n.pipe.return.conducting { stroke: var(--ht-blue); stroke-width: 5; }\n.junction { fill: var(--ht-pipe-idle); }\n.junction.supply.conducting { fill: var(--ht-red); }\n.junction.return.conducting { fill: var(--ht-blue); }\n.flow-motion { stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow var(--flow-duration, 1.8s) linear infinite; }\n.flow-motion.schematic { stroke-opacity: .55; }\n@keyframes ht-flow { to { stroke-dashoffset: -19; } }\n.pump-direction { fill: var(--ht-pipe-idle); }\n.pump-direction.running { fill: var(--ht-active); }\n.pump-motion-ring { fill: none; stroke: var(--ht-muted); stroke-width: 1.8; stroke-dasharray: 5 10 2 10; }\n.pump-rotor.spinning .pump-motion-ring { stroke: var(--ht-active); }\n.pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }\n@keyframes ht-spin { to { transform: rotate(360deg); } }\n.flame { fill: var(--ht-pipe-idle); }\n.flame .flame-inner { fill: var(--ht-component); }\n.flame.burning { fill: #e08b36; animation: ht-flame 3.2s ease-in-out infinite; }\n.flame.burning .flame-inner { fill: #ffd58a; }\n@keyframes ht-flame { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }\n.meter-track { fill: var(--ht-meter); }\n.meter-burner { fill: #da8c41; }\n/* Functional hydraulic symbols (not a certified standard drawing). */\n.tank-vessel { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.8; }\n.tank-seam { fill: none; stroke: var(--ht-line); stroke-width: 1.3; }\n.hydraulic-port { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.valve-port { fill: var(--ht-bg); stroke: var(--ht-muted); stroke-width: 1.5; stroke-linejoin: round; }\n.valve-port.selected { fill: var(--ht-red); stroke: var(--ht-warm-text); }\n.valve-actuator, .valve-actuator-stem { fill: none; stroke: var(--ht-muted); stroke-width: 1.2; }\n.emitter-valve.open .valve-actuator { fill: var(--ht-active); stroke: var(--ht-active); }\n.generator-symbol { fill: none; stroke: var(--ht-line); stroke-width: 1.5; }\n.instrument-bubble { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.3; }\n.topology .instrument-letter { font-size: 10px; font-weight: 650; }\n.radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }\n.radiator-fin, .radiator-manifold { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 2.8; stroke-linecap: round; }\n.floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }\n.surface.requested .radiator-body, .surface.requested .floor-body { stroke: var(--ht-demand); }\n.surface.requested .radiator-fin, .surface.requested .radiator-manifold { stroke: var(--ht-red); }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.info-target, .html-info { cursor: pointer; }\n.info-target:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 3px; }\n.info-target:hover text { text-decoration: underline; }\n.html-info:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n.legend { padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: var(--ht-muted); }\n.legend span { display: flex; align-items: center; gap: 6px; }\n.legend i { width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: var(--ht-pipe-idle); }\n.legend .supply-key { background: var(--ht-red); }\n.legend .return-key { background: var(--ht-blue); }\n.legend .request-key { background: var(--ht-demand); }\n.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame, .no-animations .heating-coil { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame, .heating-coil { animation: none !important; } }\n.info-target text { pointer-events: visiblePainted; }\n\n/* Schematic valve indicator: open line, closed crossbar, unknown cross. */\n.emitter-valve .valve-port { fill: var(--ht-bg); }\n.emitter-valve.open .valve-port { stroke: var(--ht-active); }\n.emitter-valve.closed .valve-port { fill: var(--ht-pipe-idle); }\n.valve-indicator { fill: none; stroke: var(--ht-muted); stroke-width: 2; stroke-linecap: round; }\n.emitter-valve.open .valve-indicator { stroke: var(--ht-active); }\n.emitter-valve.unknown .valve-port { stroke-dasharray: 2 2; }\n.emitter-valve.unknown .valve-indicator { stroke: var(--ht-unknown); }\n.flow-motion.branch-motion { stroke-opacity: .55; }\n.topology .energy-reading { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }\n\n/* Optional setpoint operator controls: independent of hydraulic animations. */\n.parameter-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button { cursor: pointer; }\n.parameter-button rect { fill: var(--ht-meter); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button:not(.disabled):hover rect, .parameter-button:focus-visible rect { stroke: var(--ht-cool-text); stroke-width: 2; }\n.parameter-button.disabled { cursor: default; opacity: .35; }\n.topology .parameter-sign { font-size: 16px; font-weight: 650; }\n.topology .parameter-value { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.topology .parameter-value.tiny { font-size: 11px; }\n.parameter-control.pending .parameter-body { stroke: var(--ht-unknown); }\n.parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }\n\n/* Independent space-heating permission symbol and compact settings rows. */\n.heating-coil { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }\n.heating-coil.enabled { stroke: #e5a044; animation: ht-heating-pulse 3.6s ease-in-out infinite; }\n@keyframes ht-heating-pulse { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }\n.settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }\n.settings-row .parameter-value { font-size: 16px; }\n.topology .storage-value { font-size: 13px; }\n\n.plant-data-status text { pointer-events: visiblePainted; cursor: help; }\n\n\n/* Dimensioned HMI materials: neutral graphite and saturated process colors. */\n:host {\n\t--ht-surface-top: #f5f5f5;\n\t--ht-surface-bottom: #d7d9db;\n\t--ht-metal-edge: #777b80;\n\t--ht-metal-light: #f5f5f5;\n\t--ht-metal-mid: #c6c9cc;\n\t--ht-room-top: #fafafa;\n\t--ht-room-bottom: #e9ebed;\n\t--ht-hot-edge: #9d2409;\n\t--ht-hot-light: #e95614;\n\t--ht-pipe-shadow: #505459;\n\t--ht-highlight: #fff;\n}\n.shell.dark {\n\t--ht-bg: #111315;\n\t--ht-text: #f5f5f5;\n\t--ht-muted: #bcbfc3;\n\t--ht-line: #494e53;\n\t--ht-panel: #202326;\n\t--ht-component: #292c30;\n\t--ht-meter: #45494d;\n\t--ht-demand: #ff8b23;\n\t--ht-unknown: #ffc044;\n\t--ht-rotor: #a4a8ac;\n\t--ht-red: #e83b18;\n\t--ht-blue: #0789ed;\n\t--ht-pipe-idle: #676d73;\n\t--ht-active: #36da5b;\n\t--ht-warm-text: #ff7935;\n\t--ht-cool-text: #40a7ff;\n\t--ht-surface-top: #24272b;\n\t--ht-surface-bottom: #17191c;\n\t--ht-metal-edge: #151719;\n\t--ht-metal-light: #5d6166;\n\t--ht-metal-mid: #282b2f;\n\t--ht-room-top: #202326;\n\t--ht-room-bottom: #17191c;\n\t--ht-hot-edge: #9f260d;\n\t--ht-hot-light: #ff741f;\n\t--ht-pipe-shadow: #08090a;\n\t--ht-highlight: #eeeeee;\n}\n.shell { background: linear-gradient(150deg,var(--ht-bg),var(--ht-room-bottom)); }\n.header { align-items: center; padding-bottom: 14px; }\n.title { font-size: 23px; font-weight: 720; }\n.outdoor { font-size: 19px; padding: 6px 12px; border: 1px solid var(--ht-line); border-radius: 12px; background: var(--ht-panel); }\n.outdoor small { font-size: 13px; }\n.topology .heading { font-size: 17px; font-weight: 700; }\n.topology .room-heading { font-size: 18px; font-weight: 720; }\n.topology .label { font-size: 15px; }\n.topology .tiny { font-size: 13px; }\n.topology .value { font-size: 21px; font-weight: 700; }\n.topology .large-value { font-size: 28px; font-weight: 720; }\n.topology .energy-reading { font-size: 18px; font-weight: 700; }\n.topology .instrument-letter { font-size: 11px; }\n.topology .emitter-status { font-weight: 700; }\n.topology .parameter-value { font-size: 17px; }\n.topology .storage-value { font-size: 15px; }\n.topology .parameter-sign { font-size: 19px; }\n.component-body,.settings-panel { fill: url(#ht-panel-face); stroke-width: 1.6; }\n.boiler-inset { fill: none; stroke: var(--ht-highlight); stroke-opacity: .14; }\n.component-divider { stroke: var(--ht-line); stroke-width: 1; }\n.energy-panel,.parameter-body { fill: var(--ht-metal-edge); stroke: var(--ht-line); stroke-width: 1; }\n.shell.light .energy-panel,.shell.light .parameter-body { fill: var(--ht-component); }\n.parameter-button rect { fill: url(#ht-panel-face); }\n.circuit-body { fill: url(#ht-panel-face); fill-opacity: .55; stroke-width: 1.4; }\n.room-body { fill: url(#ht-room-face); stroke: var(--ht-line); stroke-width: 1.1; stroke-dasharray: none; }\n.pipe-rim,.pipe-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe-rim { stroke: var(--ht-pipe-shadow); stroke-width: 8; }\n.pipe-rim.conducting { stroke-width: 9; }\n.pipe-rim.supply.conducting { stroke: #8c210e; }\n.pipe-rim.return.conducting { stroke: #06467e; }\n.pipe { stroke-width: 5; }\n.pipe.supply.conducting,.pipe.return.conducting { stroke-width: 6; }\n.pipe-shine { stroke: var(--ht-highlight); stroke-width: 1.6; stroke-opacity: .28; }\n.pipe-shine.conducting { stroke-opacity: .38; }\n.flow-motion { stroke-width: 2.4; stroke-opacity: .72; stroke-dasharray: 4 15; }\n.junction { stroke: var(--ht-pipe-shadow); stroke-width: 1.1; }\n.pump-body { fill: url(#ht-pump-face); stroke-width: 2; }\n.pump-direction.running { filter: drop-shadow(0 0 2px var(--ht-active)); }\n.flame.burning { fill: url(#ht-flame); }\n.heating-coil-edge { stroke: var(--ht-metal-edge); stroke-width: 8; }\n.heating-coil-tube { stroke-width: 5; }\n.heating-coil-light { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .5; }\n.heating-coil.enabled .heating-coil-edge { stroke: #914500; }\n.heating-coil.enabled .heating-coil-tube { stroke: #ff9b08; }\n.heating-coil.enabled .heating-coil-light { stroke: #ffd05b; stroke-opacity: .7; }\n.tank-vessel { fill: url(#ht-metal-face); stroke-width: 1.8; }\n.tank-lid,.tank-bottom { fill: url(#ht-lid-face); stroke: var(--ht-line); stroke-width: 1; }\n.tank-seam { stroke: var(--ht-highlight); stroke-opacity: .5; }\n.hydraulic-port { fill: url(#ht-pump-face); stroke-width: 1.4; }\n.radiator-body,.floor-body { fill: url(#ht-metal-face); }\n.emitter-inset { fill: var(--ht-room-bottom); stroke: var(--ht-line); stroke-width: .8; }\n.radiator-fin { fill: url(#ht-metal-face); stroke: var(--ht-pipe-idle); stroke-width: .8; }\n.surface.requested .radiator-fin { fill: url(#ht-hot-fin); stroke: var(--ht-hot-edge); stroke-width: .8; }\n.surface.requested .radiator-manifold { stroke: var(--ht-red); stroke-width: 4; }\n.floor-coil { stroke-width: 4.5; }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.topology .emitter-state-pill { fill: var(--ht-room-bottom); stroke: var(--ht-line); stroke-width: 1; }\n.topology .emitter-state-pill.state-active { stroke: var(--ht-active); }\n.topology .emitter-state-pill.state-unknown { stroke: var(--ht-unknown); }\n\n.floor-coil-rim,.floor-coil-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.floor-coil-rim { stroke: var(--ht-metal-edge); stroke-width: 7; }\n.floor-coil-shine { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .38; }\n.surface.requested .floor-coil-rim { stroke: var(--ht-hot-edge); }\n.surface.requested .floor-coil-shine { stroke: #ffb04b; stroke-opacity: .65; }\n\n/* Alpha.11: compact widget and balanced generator proportions. */\n.header { flex-wrap: wrap; align-items: center; padding: 14px 20px 10px; }\n.outdoor { display: inline-flex; align-items: baseline; gap: 10px; margin-left: auto; padding: 6px 12px; border-radius: 9px; }\n.outdoor small { display: inline; font-size: 13px; }\n.outdoor-value { font-size: 18px; font-variant-numeric: tabular-nums; }\n.diagram-scroll { padding-inline: 12px; }\n.topology .boiler-heading { font-size: 18px; }\n.topology .boiler-label { font-size: 16px; }\n.topology .boiler-state { font-size: 19px; }\n.topology .boiler-modulation { font-size: 24px; }\n.heating-coil.enabled { animation: ht-heating-pulse 2.4s ease-in-out infinite; }\n@keyframes ht-heating-pulse { 0%, 100% { opacity: .48; } 50% { opacity: 1; } }\n";
-const EDITOR_CSS = ":host { display: block; color: var(--primary-text-color, #25313b); font: inherit; }\n.editor { padding: 2px; }\n.editor-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0 15px; font-weight:600; }\n.editor-header small { font-size:11px; font-weight:400; color:var(--secondary-text-color, #687786); }\n.intro { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.55; margin:0 0 12px; }\ndetails { border:1px solid var(--divider-color, #b8c0c7); border-radius:7px; padding:0 10px 10px; margin:8px 0; }\nsummary { padding:12px 0 3px; cursor:pointer; font-weight:600; }\ndetails:not([open]) { padding-bottom:0; } details:not([open]) summary { padding-bottom:12px; }\n.field { display:flex; flex-direction:column; gap:5px; margin:10px 0; font-size:12px; }\n.field span { color:var(--secondary-text-color, #687786); }\ninput:not([type=checkbox]), select { font:inherit; font-size:14px; color:var(--primary-text-color, #25313b); background:var(--secondary-background-color, #edf0f3); border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; min-height:38px; box-sizing:border-box; width:100%; padding:8px; }\nha-entity-picker { display:block; min-width:0; }\n.check-field { display:flex; align-items:center; gap:10px; margin:10px 0; font-size:14px; }\ninput[type=checkbox] { width:18px; height:18px; accent-color:var(--primary-color, #257daf); }\n.actions { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }\nbutton { color:var(--primary-color, #257daf); background:transparent; border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; padding:8px 11px; font:inherit; font-size:12px; cursor:pointer; }\nbutton:disabled { opacity:.45; cursor:not-allowed; }\nbutton.remove { color:var(--error-color, #c44e43); }\n.sub-label { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.5; }\n.room-editor { margin-left:5px; }\n.emitter-editor { margin-left:5px; }\n";
+const CARD_CSS = ":host {\n\t--ht-bg: var(--ha-card-background, var(--card-background-color, #fff));\n\t--ht-text: var(--primary-text-color, #25313b);\n\t--ht-muted: var(--secondary-text-color, #64717e);\n\t--ht-line: #b7c0c7;\n\t--ht-panel: #e8edf0;\n\t--ht-component: #f0f3f5;\n\t--ht-room: #fafbfc;\n\t--ht-pipe-idle: #8c959f;\n\t--ht-red: #be4d36;\n\t--ht-blue: #2874ad;\n\t--ht-warm-text: #a63e2a;\n\t--ht-cool-text: #23689a;\n\t--ht-active: #24784b;\n\t--ht-unknown: #8b681f;\n\t--ht-demand: #8c5521;\n\t--ht-rotor: #586976;\n\t--ht-meter: #c1cbd2;\n\tdisplay: block;\n\tfont-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);\n\tcolor: var(--ht-text);\n}\n.shell.dark {\n\t--ht-bg: #171b20;\n\t--ht-text: #e0e6eb;\n\t--ht-muted: #a6b0bb;\n\t--ht-line: #465360;\n\t--ht-panel: #202831;\n\t--ht-component: #2a333c;\n\t--ht-room: #1b222a;\n\t--ht-pipe-idle: #68737d;\n\t--ht-red: #dd725d;\n\t--ht-blue: #629bce;\n\t--ht-warm-text: #f19b86;\n\t--ht-cool-text: #9ac9f0;\n\t--ht-active: #82cba1;\n\t--ht-unknown: #ddbc79;\n\t--ht-demand: #e9b77e;\n\t--ht-rotor: #c4cbd1;\n\t--ht-meter: #414d58;\n}\n.shell.light {\n\t--ht-bg: #fff;\n\t--ht-text: #25313b;\n\t--ht-muted: #5e6d79;\n}\nha-card { display: block; overflow: hidden; }\n.shell { background: var(--ht-bg); color: var(--ht-text); }\n.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }\n.title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }\n.outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }\n.outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }\n.diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }\n.topology { display: block; width: 100%; height: auto; color: var(--ht-text); overflow: visible; }\n.topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }\n.topology .heading { font-size: 15px; font-weight: 650; }\n.topology .room-heading { font-size: 14px; font-weight: 650; }\n.topology .label { font-size: 12.5px; }\n.topology .tiny { font-size: 11px; }\n.topology .value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .large-value { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .muted, .topology .state-off { fill: var(--ht-muted); }\n.topology .warm-text { fill: var(--ht-warm-text); }\n.topology .cool-text { fill: var(--ht-cool-text); }\n.topology .state-active { fill: var(--ht-active); }\n.topology .state-unknown { fill: var(--ht-unknown); }\n.topology .request-text { fill: var(--ht-demand); }\n.component-body, .pump-body, .valve-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.6; }\n.circuit-body { fill: var(--ht-panel); fill-opacity: .18; stroke: var(--ht-line); stroke-width: 1; }\n.room-body { fill: none; stroke: var(--ht-line); stroke-width: .8; stroke-dasharray: 4 4; }\n.instrument-leader { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }\n.instrument-tap { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.pipe, .pipe-bridge, .flow-motion { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe { stroke: var(--ht-pipe-idle); stroke-width: 4; }\n.pipe-bridge { stroke: var(--ht-bg); stroke-width: 10; }\n.pipe.supply.conducting { stroke: var(--ht-red); stroke-width: 5; }\n.pipe.return.conducting { stroke: var(--ht-blue); stroke-width: 5; }\n.junction { fill: var(--ht-pipe-idle); }\n.junction.supply.conducting { fill: var(--ht-red); }\n.junction.return.conducting { fill: var(--ht-blue); }\n.flow-motion { stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow var(--flow-duration, 1.8s) linear infinite; }\n.flow-motion.schematic { stroke-opacity: .55; }\n@keyframes ht-flow { to { stroke-dashoffset: -19; } }\n.pump-direction { fill: var(--ht-pipe-idle); }\n.pump-direction.running { fill: var(--ht-active); }\n.pump-motion-ring { fill: none; stroke: var(--ht-muted); stroke-width: 1.8; stroke-dasharray: 5 10 2 10; }\n.pump-rotor.spinning .pump-motion-ring { stroke: var(--ht-active); }\n.pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }\n@keyframes ht-spin { to { transform: rotate(360deg); } }\n.flame { fill: var(--ht-pipe-idle); }\n.flame .flame-inner { fill: var(--ht-component); }\n.flame.burning { fill: #e08b36; animation: ht-flame 3.2s ease-in-out infinite; }\n.flame.burning .flame-inner { fill: #ffd58a; }\n@keyframes ht-flame { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }\n.meter-track { fill: var(--ht-meter); }\n.meter-burner { fill: #da8c41; }\n/* Functional hydraulic symbols (not a certified standard drawing). */\n.tank-vessel { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.8; }\n.tank-seam { fill: none; stroke: var(--ht-line); stroke-width: 1.3; }\n.hydraulic-port { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.valve-port { fill: var(--ht-bg); stroke: var(--ht-muted); stroke-width: 1.5; stroke-linejoin: round; }\n.valve-port.selected { fill: var(--ht-red); stroke: var(--ht-warm-text); }\n.valve-actuator, .valve-actuator-stem { fill: none; stroke: var(--ht-muted); stroke-width: 1.2; }\n.emitter-valve.open .valve-actuator { fill: var(--ht-active); stroke: var(--ht-active); }\n.generator-symbol { fill: none; stroke: var(--ht-line); stroke-width: 1.5; }\n.instrument-bubble { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.3; }\n.topology .instrument-letter { font-size: 10px; font-weight: 650; }\n.radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }\n.radiator-fin, .radiator-manifold { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 2.8; stroke-linecap: round; }\n.floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }\n.surface.requested .radiator-body, .surface.requested .floor-body { stroke: var(--ht-demand); }\n.surface.requested .radiator-fin, .surface.requested .radiator-manifold { stroke: var(--ht-red); }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.info-target, .html-info { cursor: pointer; }\n.info-target:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 3px; }\n.info-target:hover text { text-decoration: underline; }\n.html-info:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n.legend { padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: var(--ht-muted); }\n.legend span { display: flex; align-items: center; gap: 6px; }\n.legend i { width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: var(--ht-pipe-idle); }\n.legend .supply-key { background: var(--ht-red); }\n.legend .return-key { background: var(--ht-blue); }\n.legend .request-key { background: var(--ht-demand); }\n.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame, .no-animations .heating-coil { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame, .heating-coil { animation: none !important; } }\n.info-target text { pointer-events: visiblePainted; }\n\n/* Schematic valve indicator: open line, closed crossbar, unknown cross. */\n.emitter-valve .valve-port { fill: var(--ht-bg); }\n.emitter-valve.open .valve-port { stroke: var(--ht-active); }\n.emitter-valve.closed .valve-port { fill: var(--ht-pipe-idle); }\n.valve-indicator { fill: none; stroke: var(--ht-muted); stroke-width: 2; stroke-linecap: round; }\n.emitter-valve.open .valve-indicator { stroke: var(--ht-active); }\n.emitter-valve.unknown .valve-port { stroke-dasharray: 2 2; }\n.emitter-valve.unknown .valve-indicator { stroke: var(--ht-unknown); }\n.flow-motion.branch-motion { stroke-opacity: .55; }\n.topology .energy-reading { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }\n\n/* Optional setpoint operator controls: independent of hydraulic animations. */\n.parameter-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button { cursor: pointer; }\n.parameter-button rect { fill: var(--ht-meter); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button:not(.disabled):hover rect, .parameter-button:focus-visible rect { stroke: var(--ht-cool-text); stroke-width: 2; }\n.parameter-button.disabled { cursor: default; opacity: .35; }\n.topology .parameter-sign { font-size: 16px; font-weight: 650; }\n.topology .parameter-value { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.topology .parameter-value.tiny { font-size: 11px; }\n.parameter-control.pending .parameter-body { stroke: var(--ht-unknown); }\n.parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }\n\n/* Independent space-heating permission symbol and compact settings rows. */\n.heating-coil { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }\n.heating-coil.enabled { stroke: #e5a044; animation: ht-heating-pulse 3.6s ease-in-out infinite; }\n@keyframes ht-heating-pulse { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }\n.settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }\n.settings-row .parameter-value { font-size: 16px; }\n.topology .storage-value { font-size: 13px; }\n\n.plant-data-status text { pointer-events: visiblePainted; cursor: help; }\n\n\n/* Dimensioned HMI materials: neutral graphite and saturated process colors. */\n:host {\n\t--ht-surface-top: #f5f5f5;\n\t--ht-surface-bottom: #d7d9db;\n\t--ht-metal-edge: #777b80;\n\t--ht-metal-light: #f5f5f5;\n\t--ht-metal-mid: #c6c9cc;\n\t--ht-room-top: #fafafa;\n\t--ht-room-bottom: #e9ebed;\n\t--ht-hot-edge: #9d2409;\n\t--ht-hot-light: #e95614;\n\t--ht-pipe-shadow: #505459;\n\t--ht-highlight: #fff;\n}\n.shell.dark {\n\t--ht-bg: #111315;\n\t--ht-text: #f5f5f5;\n\t--ht-muted: #bcbfc3;\n\t--ht-line: #494e53;\n\t--ht-panel: #202326;\n\t--ht-component: #292c30;\n\t--ht-meter: #45494d;\n\t--ht-demand: #ff8b23;\n\t--ht-unknown: #ffc044;\n\t--ht-rotor: #a4a8ac;\n\t--ht-red: #e83b18;\n\t--ht-blue: #0789ed;\n\t--ht-pipe-idle: #676d73;\n\t--ht-active: #36da5b;\n\t--ht-warm-text: #ff7935;\n\t--ht-cool-text: #40a7ff;\n\t--ht-surface-top: #24272b;\n\t--ht-surface-bottom: #17191c;\n\t--ht-metal-edge: #151719;\n\t--ht-metal-light: #5d6166;\n\t--ht-metal-mid: #282b2f;\n\t--ht-room-top: #202326;\n\t--ht-room-bottom: #17191c;\n\t--ht-hot-edge: #9f260d;\n\t--ht-hot-light: #ff741f;\n\t--ht-pipe-shadow: #08090a;\n\t--ht-highlight: #eeeeee;\n}\n.shell { background: linear-gradient(150deg,var(--ht-bg),var(--ht-room-bottom)); }\n.header { align-items: center; padding-bottom: 14px; }\n.title { font-size: 23px; font-weight: 720; }\n.outdoor { font-size: 19px; padding: 6px 12px; border: 1px solid var(--ht-line); border-radius: 12px; background: var(--ht-panel); }\n.outdoor small { font-size: 13px; }\n.topology .heading { font-size: 17px; font-weight: 700; }\n.topology .room-heading { font-size: 18px; font-weight: 720; }\n.topology .label { font-size: 15px; }\n.topology .tiny { font-size: 13px; }\n.topology .value { font-size: 21px; font-weight: 700; }\n.topology .large-value { font-size: 28px; font-weight: 720; }\n.topology .energy-reading { font-size: 18px; font-weight: 700; }\n.topology .instrument-letter { font-size: 11px; }\n.topology .emitter-status { font-weight: 700; }\n.topology .parameter-value { font-size: 17px; }\n.topology .storage-value { font-size: 15px; }\n.topology .parameter-sign { font-size: 19px; }\n.component-body,.settings-panel { fill: url(#ht-panel-face); stroke-width: 1.6; }\n.boiler-inset { fill: none; stroke: var(--ht-highlight); stroke-opacity: .14; }\n.component-divider { stroke: var(--ht-line); stroke-width: 1; }\n.energy-panel,.parameter-body { fill: var(--ht-metal-edge); stroke: var(--ht-line); stroke-width: 1; }\n.shell.light .energy-panel,.shell.light .parameter-body { fill: var(--ht-component); }\n.parameter-button rect { fill: url(#ht-panel-face); }\n.circuit-body { fill: url(#ht-panel-face); fill-opacity: .55; stroke-width: 1.4; }\n.room-body { fill: url(#ht-room-face); stroke: var(--ht-line); stroke-width: 1.1; stroke-dasharray: none; }\n.pipe-rim,.pipe-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe-rim { stroke: var(--ht-pipe-shadow); stroke-width: 8; }\n.pipe-rim.conducting { stroke-width: 9; }\n.pipe-rim.supply.conducting { stroke: #8c210e; }\n.pipe-rim.return.conducting { stroke: #06467e; }\n.pipe { stroke-width: 5; }\n.pipe.supply.conducting,.pipe.return.conducting { stroke-width: 6; }\n.pipe-shine { stroke: var(--ht-highlight); stroke-width: 1.6; stroke-opacity: .28; }\n.pipe-shine.conducting { stroke-opacity: .38; }\n.flow-motion { stroke-width: 2.4; stroke-opacity: .72; stroke-dasharray: 4 15; }\n.junction { stroke: var(--ht-pipe-shadow); stroke-width: 1.1; }\n.pump-body { fill: url(#ht-pump-face); stroke-width: 2; }\n.pump-direction.running { filter: drop-shadow(0 0 2px var(--ht-active)); }\n.flame.burning { fill: url(#ht-flame); }\n.heating-coil-edge { stroke: var(--ht-metal-edge); stroke-width: 8; }\n.heating-coil-tube { stroke-width: 5; }\n.heating-coil-light { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .5; }\n.heating-coil.enabled .heating-coil-edge { stroke: #914500; }\n.heating-coil.enabled .heating-coil-tube { stroke: #ff9b08; }\n.heating-coil.enabled .heating-coil-light { stroke: #ffd05b; stroke-opacity: .7; }\n.tank-vessel { fill: url(#ht-metal-face); stroke-width: 1.8; }\n.tank-lid,.tank-bottom { fill: url(#ht-lid-face); stroke: var(--ht-line); stroke-width: 1; }\n.tank-seam { stroke: var(--ht-highlight); stroke-opacity: .5; }\n.hydraulic-port { fill: url(#ht-pump-face); stroke-width: 1.4; }\n.radiator-body,.floor-body { fill: url(#ht-metal-face); }\n.emitter-inset { fill: var(--ht-room-bottom); stroke: var(--ht-line); stroke-width: .8; }\n.radiator-fin { fill: url(#ht-metal-face); stroke: var(--ht-pipe-idle); stroke-width: .8; }\n.surface.requested .radiator-fin { fill: url(#ht-hot-fin); stroke: var(--ht-hot-edge); stroke-width: .8; }\n.surface.requested .radiator-manifold { stroke: var(--ht-red); stroke-width: 4; }\n.floor-coil { stroke-width: 4.5; }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.topology .emitter-state-pill { fill: var(--ht-room-bottom); stroke: var(--ht-line); stroke-width: 1; }\n.topology .emitter-state-pill.state-active { stroke: var(--ht-active); }\n.topology .emitter-state-pill.state-unknown { stroke: var(--ht-unknown); }\n\n.floor-coil-rim,.floor-coil-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.floor-coil-rim { stroke: var(--ht-metal-edge); stroke-width: 7; }\n.floor-coil-shine { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .38; }\n.surface.requested .floor-coil-rim { stroke: var(--ht-hot-edge); }\n.surface.requested .floor-coil-shine { stroke: #ffb04b; stroke-opacity: .65; }\n\n/* Alpha.11: compact widget and balanced generator proportions. */\n.header { flex-wrap: wrap; align-items: center; padding: 14px 20px 10px; }\n.outdoor { display: inline-flex; align-items: baseline; gap: 10px; margin-left: auto; padding: 6px 12px; border-radius: 9px; }\n.outdoor small { display: inline; font-size: 13px; }\n.outdoor-value { font-size: 18px; font-variant-numeric: tabular-nums; }\n.diagram-scroll { padding-inline: 12px; }\n.topology .boiler-heading { font-size: 18px; }\n.topology .boiler-label { font-size: 16px; }\n.topology .boiler-state { font-size: 19px; }\n.topology .boiler-modulation { font-size: 24px; }\n.heating-coil.enabled { animation: ht-heating-pulse 2.4s ease-in-out infinite; }\n@keyframes ht-heating-pulse { 0%, 100% { opacity: .48; } 50% { opacity: 1; } }\n\n/* Alpha.12: unobtrusive outdoor reading, no surrounding widget. */\n.outdoor { border: 0; border-radius: 0; background: none; padding: 0; }\n";
+const EDITOR_CSS = ":host { display: block; color: var(--primary-text-color, #25313b); font: inherit; }\n.editor { padding: 2px; }\n.editor-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0 15px; font-weight:600; }\n.editor-header small { font-size:11px; font-weight:400; color:var(--secondary-text-color, #687786); }\n.intro { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.55; margin:0 0 12px; }\ndetails { border:1px solid var(--divider-color, #b8c0c7); border-radius:7px; padding:0 10px 10px; margin:8px 0; }\nsummary { padding:12px 0 3px; cursor:pointer; font-weight:600; }\ndetails:not([open]) { padding-bottom:0; } details:not([open]) summary { padding-bottom:12px; }\n.field { display:flex; flex-direction:column; gap:5px; margin:10px 0; font-size:12px; }\n.field span { color:var(--secondary-text-color, #687786); }\ninput:not([type=checkbox]), select { font:inherit; font-size:14px; color:var(--primary-text-color, #25313b); background:var(--secondary-background-color, #edf0f3); border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; min-height:38px; box-sizing:border-box; width:100%; padding:8px; }\nha-entity-picker { display:block; min-width:0; }\n.check-field { display:flex; align-items:center; gap:10px; margin:10px 0; font-size:14px; }\ninput[type=checkbox] { width:18px; height:18px; accent-color:var(--primary-color, #257daf); }\n.actions { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }\nbutton { color:var(--primary-color, #257daf); background:transparent; border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; padding:8px 11px; font:inherit; font-size:12px; cursor:pointer; }\nbutton:disabled { opacity:.45; cursor:not-allowed; }\nbutton.remove { color:var(--error-color, #c44e43); }\n.sub-label { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.5; }\n.room-editor { margin-left:5px; }\n.emitter-editor { margin-left:5px; }\n\n.strand-board { display:grid; gap:9px; margin:12px 0; }\n.strand-lane { border:1px solid var(--divider-color,#70767b); border-radius:7px; padding:8px; background:var(--secondary-background-color,#eceff1); }\n.strand-heading { font-size:12px; font-weight:650; margin-bottom:7px; }\n.strand-rooms { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:6px; }\n.strand-room { min-width:0; border:1px solid var(--divider-color,#70767b); border-radius:5px; background:var(--card-background-color,var(--secondary-background-color,#eceff1)); color:var(--primary-text-color,#25313b); padding:5px; }\n.strand-room-head { display:flex; gap:2px; align-items:center; }\n.strand-grip { text-align:left; cursor:grab; border:0; font-weight:600; color:inherit; padding:6px 3px; flex:1; min-width:0; overflow-wrap:anywhere; }\n.strand-grip:active { cursor:grabbing; }\n.strand-order-buttons { display:flex; gap:2px; }\n.strand-order { padding:5px; min-width:24px; }\n.strand-select { font-size:11px; min-height:29px; padding:3px; margin:3px 0; }\n.strand-emitter { border-top:1px solid var(--divider-color,#70767b); margin-top:3px; padding-top:2px; }\n.strand-emitter .emitter-grip { width:100%; font-size:11px; font-weight:400; }\n.strand-end,.strand-empty { grid-column:1/-1; color:var(--secondary-text-color,#687786); font-size:11px; border:1px dashed var(--divider-color,#70767b); border-radius:5px; padding:8px; text-align:center; }\n.strand-empty { border:0; }\n.strand-drop-active { outline:2px solid var(--primary-color,#257daf); outline-offset:-2px; }\n.strand-dragging { opacity:.45; }\n";
 
 // --- src/card.js ---
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -1464,6 +1592,40 @@ function editorButton(sAction, sPath, sLabel, bDisabled = false, sClass = '')
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderStrandEditor
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Manifold assignment board; native drag handles and select/button
+//               alternatives for keyboard and touch. Only configuration changes.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function renderStrandEditor(oCircuit, iCircuit)
+{
+	const iCount = strandCount(oCircuit.strand_count);
+	const sPath = `circuits.${iCircuit}.strand_count`;
+	const sSelect = editorSelect('Anzahl Stränge', sPath, oCircuit.strand_count, [['auto', 'Automatisch (3 Räume pro Zeile)'], ['1', '1 Strang'], ['2', '2 Stränge'], ['3', '3 Stränge']]);
+	if (iCount === null) return `${sSelect}<p class="sub-label">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>`;
+	const fnMoveSelect = (sKind, iRoom, iEmitter, iStrand, sName) => `<select class="strand-select" data-move-kind="${sKind}" data-move-circuit="${iCircuit}" data-move-room="${iRoom}" data-move-emitter="${iEmitter}" aria-label="${escapeHtml(sName)} in Strang verschieben"><option value="" selected>${sKind === 'room' ? 'Raum komplett …' : 'Heizfläche …'}</option>${Array.from({ length: iCount }, (_, iIndex) => `<option value="${iIndex + 1}" ${sKind === 'emitter' && iStrand === iIndex + 1 ? 'disabled' : ''}>Strang ${iIndex + 1}</option>`).join('')}</select>`;
+	const sRows = groupStrands(oCircuit).map((oStrand) =>
+	{
+		const sTarget = `data-drop-circuit="${iCircuit}" data-drop-strand="${oStrand.number}"`;
+		const sRooms = oStrand.rooms.map((oGroup, iPosition) =>
+		{
+			const oRoom = oCircuit.rooms[oGroup.index];
+			const sDrag = `data-drag-circuit="${iCircuit}" data-drag-room="${oGroup.index}"`;
+			const sRoomName = escapeHtml(oRoom.name || `Raum ${oGroup.index + 1}`);
+			const fnOrderButton = (iDirection, bDisabled) => `<button type="button" class="strand-order" data-order-circuit="${iCircuit}" data-order-strand="${oStrand.number}" data-order-room="${oGroup.index}" data-order-direction="${iDirection}" aria-label="${sRoomName} nach ${iDirection < 0 ? 'links' : 'rechts'}" ${bDisabled ? 'disabled' : ''}>${iDirection < 0 ? '←' : '→'}</button>`;
+			return `<div class="strand-room" ${sTarget} data-drop-before="${oGroup.index}"><div class="strand-room-head"><button type="button" class="strand-grip" draggable="true" data-drag-kind="room" ${sDrag} title="Ganzen Raum mit allen Heizflächen ziehen" aria-label="${sRoomName} komplett ziehen">⠿ ${sRoomName}</button><div class="strand-order-buttons">${fnOrderButton(-1, iPosition === 0)}${fnOrderButton(1, iPosition === oStrand.rooms.length - 1)}</div></div>${fnMoveSelect('room', oGroup.index, -1, oStrand.number, oRoom.name)}${oGroup.emitters.map((iEmitter) => {
+				const oEmitter = oRoom.emitters[iEmitter];
+				const sName = oEmitter.name || `Heizfläche ${iEmitter + 1}`;
+				return `<div class="strand-emitter"><button type="button" class="strand-grip emitter-grip" draggable="true" data-drag-kind="emitter" ${sDrag} data-drag-emitter="${iEmitter}" title="Nur diese Heizfläche ziehen" aria-label="${escapeHtml(oRoom.name + ': ' + sName)} ziehen">⠿ ${escapeHtml(sName)}</button>${fnMoveSelect('emitter', oGroup.index, iEmitter, oStrand.number, oRoom.name + ': ' + sName)}</div>`;
+			}).join('')}</div>`;
+		}).join('');
+		return `<section class="strand-lane" ${sTarget}><div class="strand-heading">Strang ${oStrand.number}</div><div class="strand-rooms">${sRooms || '<span class="strand-empty">Leer – Raum oder Heizfläche hier ablegen</span>'}<div class="strand-end" ${sTarget}>+ Hier ablegen</div></div></section>`;
+	}).join('');
+	return `${sSelect}<p class="sub-label">Räume an der oberen Griffleiste ziehen, einzelne Heizflächen an ihrem eigenen Griff. Auf einer Raumkarte ablegen = davor einfügen, am Strangende = anhängen. Alternativ Auswahlfelder und Pfeile verwenden. Beim Reduzieren der Anzahl werden entfallende Zuordnungen in den letzten verbleibenden Strang verschoben. Leere Stränge erscheinen nur hier.</p><div class="strand-board">${sRows}</div>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderEditor
 // Date:         2026-12-23
 // Return Value: string
@@ -1502,7 +1664,7 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 			}).join('');
 			return fnDetails(sR, oRoom.name || `Raum ${iRoom + 1}`, aRoomFields.join('') + sEmitters + `<div class="actions">${editorButton('add-radiator', `${sR}.emitters`, '+ Heizkörper', oRoom.emitters.length >= MAX_EMITTERS)}${editorButton('add-floor', `${sR}.emitters`, '+ Fußbodenheizung', oRoom.emitters.length >= MAX_EMITTERS)}${editorButton('remove', sR, 'Raum entfernen', false, 'remove')}</div>`);
 		}).join('');
-		return fnDetails(sC, oCircuit.name || `Heizkreis ${iCircuit + 1}`, aFields.join('') + sRooms + `<div class="actions">${editorButton('add-room', `${sC}.rooms`, '+ Raum hinzufügen', oCircuit.rooms.length >= MAX_ROOMS)}${editorButton('remove', sC, 'Heizkreis entfernen', false, 'remove')}</div>`);
+		return fnDetails(sC, oCircuit.name || `Heizkreis ${iCircuit + 1}`, fnDetails(`${sC}.strands`, 'Strangzuordnung und Reihenfolge', renderStrandEditor(oCircuit, iCircuit)) + aFields.join('') + sRooms + `<div class="actions">${editorButton('add-room', `${sC}.rooms`, '+ Raum hinzufügen', oCircuit.rooms.length >= MAX_ROOMS)}${editorButton('remove', sC, 'Heizkreis entfernen', false, 'remove')}</div>`);
 	}).join('');
 	return `<div class="editor"><div class="editor-header"><span>Heating Topology Card</span><small>v${VERSION}</small></div><p class="intro">Alpha · hydraulisches Schema · Sollwertbedienung optional. EIN/AUS und Ventile sind Funktionsanzeigen; Teilströme werden schematisch aus Heizanforderung und gemessenem Kreisfluss abgeleitet.</p><datalist id="entity-ids">${aEntityIds.map((sId) => `<option value="${escapeHtml(sId)}"></option>`).join('')}</datalist>${fnDetails('general', 'Allgemein', aGeneral.join(''))}${fnDetails('main', 'Wärmeerzeuger, Hydraulik und Energie', aMain.join('') + fnDetails('states', 'Abweichende Zustandswerte (optional)', '<p class="sub-label">Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.</p>' + aStates.join('')))}${fnDetails('storage', 'Warmwasserbereitung', aStorage.join(''))}${fnDetails('circuits', 'Heizkreise und Räume', sCircuits + editorButton('add-circuit', 'circuits', '+ Heizkreis hinzufügen', oConfig.circuits.length >= MAX_CIRCUITS))}</div>`;
 }
@@ -1526,6 +1688,12 @@ class HeatingTopologyEditor extends HTMLElement
 		this._bInitialized = false;
 		this.shadowRoot.addEventListener('change', (oEvent) => this._change(oEvent));
 		this.shadowRoot.addEventListener('click', (oEvent) => this._action(oEvent));
+		this._oDrag = null;
+		this.shadowRoot.addEventListener('dragstart', (oEvent) => this._startDrag(oEvent));
+		this.shadowRoot.addEventListener('dragover', (oEvent) => this._overDrag(oEvent));
+		this.shadowRoot.addEventListener('dragleave', (oEvent) => this._leaveDrag(oEvent));
+		this.shadowRoot.addEventListener('drop', (oEvent) => this._dropDrag(oEvent));
+		this.shadowRoot.addEventListener('dragend', () => this._clearDrag());
 	}
 
 	setConfig(oConfig)
@@ -1565,6 +1733,7 @@ class HeatingTopologyEditor extends HTMLElement
 	_render()
 	{
 		this._rememberSections();
+		this._clearDrag();
 		const oConfig = this._oConfig || createDefaultConfig();
 		const aIds = Object.keys(this._oHass?.states ?? {}).sort();
 		this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>${renderEditor(oConfig, this._aOpen, aIds)}`;
@@ -1611,19 +1780,95 @@ class HeatingTopologyEditor extends HTMLElement
 			oEmitter.active_value = '';
 			oEmitter.inactive_value = '';
 		}
-		this._emit(oNext, bTypeChange || sPath.endsWith('.name'));
+		this._emit(oNext, bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count'));
 	}
 
 	_change(oEvent)
 	{
 		const oField = oEvent.target;
+		if (oField?.dataset?.moveKind)
+		{
+			if (oField.value) this._moveItem(Number(oField.dataset.moveCircuit), { kind: oField.dataset.moveKind, room: Number(oField.dataset.moveRoom), emitter: Number(oField.dataset.moveEmitter) }, Number(oField.value));
+			oField.value = '';
+			return;
+		}
 		const sPath = oField?.dataset?.path;
 		if (!sPath) return;
 		this._setField(sPath, oField.type === 'checkbox' ? oField.checked : oField.value);
 	}
 
+	// Only the visual editor changes manifold assignments. No HA service calls.
+	_moveItem(iCircuit, oSource, iStrand, iBefore = null)
+	{
+		if (!this._oConfig) return;
+		const oNext = structuredClone(this._oConfig);
+		if (moveStrandItem(oNext.circuits[iCircuit], oSource, iStrand, iBefore)) this._emit(oNext, true);
+	}
+
+	_startDrag(oEvent)
+	{
+		const oGrip = oEvent.target.closest?.('[data-drag-kind]');
+		if (!oGrip || !oEvent.dataTransfer) return;
+		this._clearDrag();
+		this._oDrag = { circuit: Number(oGrip.dataset.dragCircuit), kind: oGrip.dataset.dragKind, room: Number(oGrip.dataset.dragRoom), emitter: Number(oGrip.dataset.dragEmitter) };
+		oEvent.dataTransfer.effectAllowed = 'move';
+		oEvent.dataTransfer.setData('text/plain', 'heating-topology-layout');
+		oGrip.classList.add('strand-dragging');
+		oEvent.stopPropagation();
+	}
+
+	_dragTarget(oEvent)
+	{
+		const oTarget = oEvent.target.closest?.('[data-drop-strand]');
+		return this._oDrag && oTarget && Number(oTarget.dataset.dropCircuit) === this._oDrag.circuit ? oTarget : null;
+	}
+
+	_overDrag(oEvent)
+	{
+		const oTarget = this._dragTarget(oEvent);
+		if (!oTarget) return;
+		oEvent.preventDefault();
+		oEvent.stopPropagation();
+		if (oEvent.dataTransfer) oEvent.dataTransfer.dropEffect = 'move';
+		for (const oNode of this.shadowRoot.querySelectorAll('.strand-drop-active')) if (oNode !== oTarget) oNode.classList.remove('strand-drop-active');
+		oTarget.classList.add('strand-drop-active');
+	}
+
+	_leaveDrag(oEvent)
+	{
+		const oTarget = this._dragTarget(oEvent);
+		if (oTarget && !oTarget.contains(oEvent.relatedTarget)) oTarget.classList.remove('strand-drop-active');
+	}
+
+	_clearDrag()
+	{
+		this._oDrag = null;
+		for (const oNode of this.shadowRoot.querySelectorAll('.strand-drop-active, .strand-dragging')) oNode.classList.remove('strand-drop-active', 'strand-dragging');
+	}
+
+	_dropDrag(oEvent)
+	{
+		const oTarget = this._dragTarget(oEvent);
+		if (!oTarget) return;
+		oEvent.preventDefault();
+		oEvent.stopPropagation();
+		const oSource = this._oDrag;
+		const iBefore = oTarget.dataset.dropBefore === undefined ? null : Number(oTarget.dataset.dropBefore);
+		const iStrand = Number(oTarget.dataset.dropStrand);
+		this._clearDrag();
+		this._moveItem(oSource.circuit, oSource, iStrand, iBefore);
+	}
+
 	_action(oEvent)
 	{
+		const oOrder = oEvent.target.closest?.('[data-order-room]');
+		if (oOrder && this._oConfig && !oOrder.disabled)
+		{
+			const oNext = structuredClone(this._oConfig);
+			const oCircuit = oNext.circuits[Number(oOrder.dataset.orderCircuit)];
+			if (reorderStrandRoom(oCircuit, Number(oOrder.dataset.orderStrand), Number(oOrder.dataset.orderRoom), Number(oOrder.dataset.orderDirection))) this._emit(oNext, true);
+			return;
+		}
 		const oButton = oEvent.target.closest?.('[data-action]');
 		if (!oButton || !this._oConfig || oButton.disabled) return;
 		const sAction = oButton.dataset.action;

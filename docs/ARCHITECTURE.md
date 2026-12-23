@@ -61,3 +61,7 @@ ohne Abhängigkeit von der hydraulischen Flussfreigabe; `renderTopology` animier
 Teilzweige weiterhin nur bei gemessenem Kreisfluss und passendem Zielpfad.
 `boilerPorts` hält die Anschlussgeometrie des vergrößerten Wärmeerzeugers und
 seiner externen Leitungen konsistent. Die Flamme animiert nur die Deckkraft.
+
+## Manuelle Strangzuordnung (Alpha.12)
+
+`topology/strands.js` ist die gemeinsame Gruppierungslogik für Editor und SVG-Layout. Sie gruppiert unveränderte Raumindizes und Original-Heizflächenindizes anhand von `strand_count` und `strand`. Dadurch werden Räume bei getrennten Heizflächen nur visuell aufgeteilt; die Prozessdatenauswertung arbeitet weiterhin mit genau einem Raum und seinen originalen Entitäten. `topology/layout.js` berechnet die Anzahl der Spalten aus dem größten belegten Strang und berücksichtigt Abstände und Rahmen. Leere Stränge erzeugen im laufenden Anlagenbild keine Verteiler. Editor-Aktionen ändern ausschließlich eine kopierte Kartenkonfiguration und lösen `config-changed` aus. Natives Drag & Drop sowie Auswahlfelder und Pfeile teilen sich die gleichen validierten Änderungsfunktionen; Entitätsbindung und Sollwertdienste bleiben getrennt.

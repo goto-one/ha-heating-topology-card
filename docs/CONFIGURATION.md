@@ -4,8 +4,7 @@
 
 Kartentitel, Name des Wärmeerzeugers, Theme, Animationen und Legende einstellen. Die Legende ist standardmäßig ausgeblendet (`show_legend: false`).
 Die Option **Sollwerte über Plus/Minus verändern (optional)** ist standardmäßig aus (`allow_controls: false`).
-Die SVG-Anordnung ist automatisch. Schmale Dashboards erlauben horizontales
-Scrollen, damit die technischen Beschriftungen lesbar bleiben.
+Die SVG-Anordnung ist standardmäßig automatisch. Optional kann die Strangzuordnung je Heizkreis im Editor geändert werden. Schmale Dashboards oder sehr breite Stränge erlauben horizontales Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 
 ## Wärmeerzeuger, Hydraulik und Energie
 
@@ -50,8 +49,20 @@ Ist das Ladebit unbekannt, wird kein Zielpfad angenommen. Die Wendel stellt nur 
 Ein Heizkreis enthält beliebig konfigurierbare Räume innerhalb der Alpha-Grenzen
 (8 Kreise, je 24 Räume, je 6 Heizflächen). Über `+ Heizkreis hinzufügen`,
 `+ Raum hinzufügen`, `+ Heizkörper` und `+ Fußbodenheizung` werden Elemente angelegt.
-Entfernen betrifft nur die Kartenkonfiguration, nicht HA-Entitäten. Es gibt noch
-keine freie Platzierung und keine Mischer- oder Pufferspeicherlogik.
+Entfernen betrifft nur die Kartenkonfiguration, nicht HA-Entitäten. Die Strangzuordnung unterstützt parallele Vor-/Rücklaufverteiler, aber keine frei gezeichneten Rohre, seriellen Verschaltungen, Mischer- oder Pufferspeicherlogik.
+
+### Strangzuordnung und Reihenfolge
+
+Unter **Heizkreise und Räume → Heizkreis → Strangzuordnung und Reihenfolge** stehen die Modi Automatisch (bisherige Reihenfolge, je drei Räume) oder 1, 2 bzw. 3 Stränge zur Verfügung. Beim ersten Wechsel zu drei Strängen bleibt bei sechs Räumen die bisherige Aufteilung 3+3+0 erhalten. Der dritte Strang ist eine freie Ablagefläche, bis ihm Räume oder Heizflächen zugeordnet werden.
+
+- Raumgriff ziehen: den kompletten Raum einschließlich aller Heizflächen in den Zielstrang verschieben. Auf einer Raumkachel ablegen fügt davor ein; am Strangende wird angehängt. Eine eventuell getrennte Heizfläche wird dabei mit dem Raum wieder zusammengeführt.
+- Heizflächengriff ziehen: nur diese Heizfläche einem anderen Strang zuordnen. Der Raumkopf erscheint bei getrennten Heizflächen in beiden Strängen und zeigt dieselben aus allen Raum-Entitäten abgeleiteten Ist-/Sollwerte. Jede Heizfläche erscheint genau einmal.
+- Alternativ die Auswahlfelder und Links-/Rechts-Pfeile nutzen (auch ohne Maus). Pfeile verändern die Reihenfolge der Raumgruppen und lassen die Strangzuordnungen der Heizflächen unverändert.
+- Die Zuordnung gilt innerhalb des jeweiligen Heizkreises. Die Karte ändert keine physischen Ventile und ruft dabei keine HA-Dienste auf. Die Vorschau folgt der Konfiguration, dauerhaft gespeichert wird über den normalen HA-Kartendialog.
+- Unbenutzte Stränge werden nicht im Anlagenbild gezeichnet. Reduzieren der Anzahl verschiebt entfallende Zuordnungen in den letzten verbleibenden Strang. Bei mehr als drei Raumgruppen in einem Strang verbreitert sich die Zeichnung; horizontaler Scrollbereich bleibt nutzbar.
+
+Optionale YAML-Felder: `strand_count: 3` (alternativ `auto`, `1`, `2`), `strand: 1` am Raum und `strand: 2` an einer einzelnen Heizfläche. `strand: null` an einer Heizfläche bedeutet, dass sie dem Raum folgt. Im Modus `auto` werden diese manuellen Zuordnungen nicht verwendet. Das Modell stellt parallele Stränge dar, keine gemessenen Teilvolumenströme.
+
 
 Pro Kreis sind eigene Pumpe, Volumenstrom, Vorlauf und Rücklauf optional. Ohne
 Kreismessung wird keine Verteilung des Gesamtvolumenstroms auf mehrere Kreise

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-alpha.12
+
+- Optionale manuelle Strangzuordnung je Heizkreis (1–3 Stränge) mit Drag & Drop im HA-Karteneditor; bisherige automatische Dreiergruppen bleiben Standard.
+- Ganze Räume inklusive aller Heizflächen verschieben und innerhalb eines Strangs sortieren; einzelne Heizflächen separat zwischen Strängen verschieben. Geteilte Räume zeigen gemeinsame Ist-/Sollwerte, jede Heizfläche erscheint genau einmal.
+- Auswahlfelder und Pfeile als alternative Bedienung; leere Stränge nur im Editor sichtbar. Bei Reduzierung der Anzahl werden betroffene Heizflächen und Räume dem letzten verbleibenden Strang zugeordnet.
+- Speicherung als normale Kartenkonfiguration, keine HA-Serviceaufrufe für Layoutänderungen. Bei mehr als drei Raumgruppen in einem Strang wächst das SVG und bleibt bei Bedarf horizontal scrollbar.
+- Außentemperatur als einzeiliger Text ohne Rahmen; Einstellpanel etwas weiter rechts mit Abstand zu Leitung und Speicher.
+- Neue Engine- und native Chromium-Drag-&-Drop-Prüfungen; bestehende Prozess- und Bedienlogik unverändert.
+
 ## v0.1.0-alpha.11
 
 - Symmetrische Rohrabstände und niedrigere responsive SVG-Mindestbreite; die Rücklaufleitung bleibt bei typischen Kartenbreiten vollständig sichtbar.

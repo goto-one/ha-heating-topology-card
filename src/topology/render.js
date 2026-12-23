@@ -66,8 +66,8 @@ export function renderTopology(oConfig, oData)
 	aContent.push(pump(oConfig, oData, 420, oBoilerPorts.supply.y));
 	if (oLayout.circuits[0]?.parameters)
 	{
-		const iPanelWidth = Math.min(320, iValveX - 495);
-		const iPanelX = 475;
+		const iPanelX = 494;
+		const iPanelWidth = Math.min(320, iValveX - iPanelX - 25);
 		aContent.push(circuitParameterPanel(oData.circuits[0], 0, iPanelX, 25, iPanelWidth));
 	}
 	if (oConfig.show_storage)
@@ -113,9 +113,10 @@ export function renderTopology(oConfig, oData)
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{
+			if (oRow.labelY !== null) aContent.push(svgText(oCircuitLayout.x + 14, oRow.labelY, `Strang ${oRow.number}`, 'tiny muted strand-label'));
 			for (const oRoomLayout of oRow.rooms)
 			{
-				aContent.push(`<rect class="room-body" x="${oRoomLayout.x}" y="${oRoomLayout.y}" width="${oRoomLayout.width}" height="${oRoomLayout.height}" rx="5"/>`);
+				aContent.push(`<rect class="room-body" data-strand="${oRow.number}" data-room="${oRoomLayout.index}" data-circuit="${oCircuitLayout.index}" x="${oRoomLayout.x}" y="${oRoomLayout.y}" width="${oRoomLayout.width}" height="${oRoomLayout.height}" rx="5"/>`);
 			}
 			const aEmitters = oRow.rooms.flatMap((oRoom) => oRoom.emitters);
 			if (aEmitters.length)

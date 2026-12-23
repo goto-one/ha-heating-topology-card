@@ -10,6 +10,7 @@ export function createEmitter(sType = 'radiator')
 {
 	return {
 		type: sType === 'floor' ? 'floor' : 'radiator',
+		strand: null, // Optional override of room manifold.
 		name: sType === 'floor' ? 'Fußbodenheizung' : 'Heizkörper',
 		entity: '',
 		switch_entity: '', // Optional actual output for a floor thermostat.
@@ -28,6 +29,7 @@ export function createRoom(sName = 'Neuer Raum', bFloor = false)
 {
 	return {
 		name: sName,
+		strand: null,
 		temperature_entity: '',
 		target_entity: '',
 		emitters: bFloor ? [createEmitter(), createEmitter('floor')] : [createEmitter()],
@@ -44,6 +46,7 @@ export function createCircuit(sName = 'Heizkreis 1', aRooms = [createRoom()])
 {
 	return {
 		name: sName,
+		strand_count: 'auto',
 		pump_entity: '',
 		pump_active_value: '',
 		pump_inactive_value: '',

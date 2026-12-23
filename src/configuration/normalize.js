@@ -1,4 +1,5 @@
 import { MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
+import { strandCount, strandNumber } from '../topology/strands.js';
 import { createDefaultConfig, createCircuit, createRoom, createEmitter } from './defaults.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -32,8 +33,10 @@ export function normalizeConfig(oInput = {})
 		{
 			throw new Error(`Maximal ${MAX_ROOMS} Räume je Heizkreis.`);
 		}
+		const iStrands = strandCount(oCircuit?.strand_count);
 		return {
 			...oBase, ...oCircuit,
+			strand_count: iStrands === null ? 'auto' : String(iStrands),
 			rooms: aRooms.map((oRoom, iRoom) =>
 			{
 				const oBaseRoom = createRoom(`Raum ${iRoom + 1}`);
@@ -44,10 +47,11 @@ export function normalizeConfig(oInput = {})
 				}
 				return {
 					...oBaseRoom, ...oRoom,
+					strand: strandNumber(oRoom?.strand, iStrands ?? 3) ?? (iStrands === null ? null : Math.min(iStrands, Math.floor(iRoom / 3) + 1)),
 					emitters: aEmitters.map((oEmitter) =>
 					{
 						const sType = oEmitter?.type === 'floor' ? 'floor' : 'radiator';
-						return { ...createEmitter(sType), ...oEmitter, type: sType };
+						return { ...createEmitter(sType), ...oEmitter, type: sType, strand: strandNumber(oEmitter?.strand, iStrands ?? 3) };
 					}),
 				};
 			}),

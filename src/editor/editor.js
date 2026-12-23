@@ -2,6 +2,7 @@ import { createDefaultConfig, createCircuit, createRoom, createEmitter } from '.
 import { normalizeConfig } from '../configuration/normalize.js';
 import { MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
 import { getConfigValue, setConfigValue } from './fields.js';
+import { moveStrandItem, reorderStrandRoom } from '../topology/strands.js';
 import { renderEditor } from './view.js';
 import { EDITOR_CSS } from '../styles/generated.js';
 
@@ -23,6 +24,12 @@ export class HeatingTopologyEditor extends HTMLElement
 		this._bInitialized = false;
 		this.shadowRoot.addEventListener('change', (oEvent) => this._change(oEvent));
 		this.shadowRoot.addEventListener('click', (oEvent) => this._action(oEvent));
+		this._oDrag = null;
+		this.shadowRoot.addEventListener('dragstart', (oEvent) => this._startDrag(oEvent));
+		this.shadowRoot.addEventListener('dragover', (oEvent) => this._overDrag(oEvent));
+		this.shadowRoot.addEventListener('dragleave', (oEvent) => this._leaveDrag(oEvent));
+		this.shadowRoot.addEventListener('drop', (oEvent) => this._dropDrag(oEvent));
+		this.shadowRoot.addEventListener('dragend', () => this._clearDrag());
 	}
 
 	setConfig(oConfig)
@@ -62,6 +69,7 @@ export class HeatingTopologyEditor extends HTMLElement
 	_render()
 	{
 		this._rememberSections();
+		this._clearDrag();
 		const oConfig = this._oConfig || createDefaultConfig();
 		const aIds = Object.keys(this._oHass?.states ?? {}).sort();
 		this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>${renderEditor(oConfig, this._aOpen, aIds)}`;
@@ -108,19 +116,95 @@ export class HeatingTopologyEditor extends HTMLElement
 			oEmitter.active_value = '';
 			oEmitter.inactive_value = '';
 		}
-		this._emit(oNext, bTypeChange || sPath.endsWith('.name'));
+		this._emit(oNext, bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count'));
 	}
 
 	_change(oEvent)
 	{
 		const oField = oEvent.target;
+		if (oField?.dataset?.moveKind)
+		{
+			if (oField.value) this._moveItem(Number(oField.dataset.moveCircuit), { kind: oField.dataset.moveKind, room: Number(oField.dataset.moveRoom), emitter: Number(oField.dataset.moveEmitter) }, Number(oField.value));
+			oField.value = '';
+			return;
+		}
 		const sPath = oField?.dataset?.path;
 		if (!sPath) return;
 		this._setField(sPath, oField.type === 'checkbox' ? oField.checked : oField.value);
 	}
 
+	// Only the visual editor changes manifold assignments. No HA service calls.
+	_moveItem(iCircuit, oSource, iStrand, iBefore = null)
+	{
+		if (!this._oConfig) return;
+		const oNext = structuredClone(this._oConfig);
+		if (moveStrandItem(oNext.circuits[iCircuit], oSource, iStrand, iBefore)) this._emit(oNext, true);
+	}
+
+	_startDrag(oEvent)
+	{
+		const oGrip = oEvent.target.closest?.('[data-drag-kind]');
+		if (!oGrip || !oEvent.dataTransfer) return;
+		this._clearDrag();
+		this._oDrag = { circuit: Number(oGrip.dataset.dragCircuit), kind: oGrip.dataset.dragKind, room: Number(oGrip.dataset.dragRoom), emitter: Number(oGrip.dataset.dragEmitter) };
+		oEvent.dataTransfer.effectAllowed = 'move';
+		oEvent.dataTransfer.setData('text/plain', 'heating-topology-layout');
+		oGrip.classList.add('strand-dragging');
+		oEvent.stopPropagation();
+	}
+
+	_dragTarget(oEvent)
+	{
+		const oTarget = oEvent.target.closest?.('[data-drop-strand]');
+		return this._oDrag && oTarget && Number(oTarget.dataset.dropCircuit) === this._oDrag.circuit ? oTarget : null;
+	}
+
+	_overDrag(oEvent)
+	{
+		const oTarget = this._dragTarget(oEvent);
+		if (!oTarget) return;
+		oEvent.preventDefault();
+		oEvent.stopPropagation();
+		if (oEvent.dataTransfer) oEvent.dataTransfer.dropEffect = 'move';
+		for (const oNode of this.shadowRoot.querySelectorAll('.strand-drop-active')) if (oNode !== oTarget) oNode.classList.remove('strand-drop-active');
+		oTarget.classList.add('strand-drop-active');
+	}
+
+	_leaveDrag(oEvent)
+	{
+		const oTarget = this._dragTarget(oEvent);
+		if (oTarget && !oTarget.contains(oEvent.relatedTarget)) oTarget.classList.remove('strand-drop-active');
+	}
+
+	_clearDrag()
+	{
+		this._oDrag = null;
+		for (const oNode of this.shadowRoot.querySelectorAll('.strand-drop-active, .strand-dragging')) oNode.classList.remove('strand-drop-active', 'strand-dragging');
+	}
+
+	_dropDrag(oEvent)
+	{
+		const oTarget = this._dragTarget(oEvent);
+		if (!oTarget) return;
+		oEvent.preventDefault();
+		oEvent.stopPropagation();
+		const oSource = this._oDrag;
+		const iBefore = oTarget.dataset.dropBefore === undefined ? null : Number(oTarget.dataset.dropBefore);
+		const iStrand = Number(oTarget.dataset.dropStrand);
+		this._clearDrag();
+		this._moveItem(oSource.circuit, oSource, iStrand, iBefore);
+	}
+
 	_action(oEvent)
 	{
+		const oOrder = oEvent.target.closest?.('[data-order-room]');
+		if (oOrder && this._oConfig && !oOrder.disabled)
+		{
+			const oNext = structuredClone(this._oConfig);
+			const oCircuit = oNext.circuits[Number(oOrder.dataset.orderCircuit)];
+			if (reorderStrandRoom(oCircuit, Number(oOrder.dataset.orderStrand), Number(oOrder.dataset.orderRoom), Number(oOrder.dataset.orderDirection))) this._emit(oNext, true);
+			return;
+		}
 		const oButton = oEvent.target.closest?.('[data-action]');
 		if (!oButton || !this._oConfig || oButton.disabled) return;
 		const sAction = oButton.dataset.action;

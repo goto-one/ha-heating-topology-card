@@ -185,7 +185,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.11'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.12'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -512,6 +512,66 @@ with sync_playwright() as playwright:
       scroll.scrollLeft=scroll.scrollWidth;
       return scroll.scrollWidth>scroll.clientWidth && scroll.scrollLeft>0;
     }"""), 'very narrow cards preserve horizontal scrolling rather than clipping inaccessible content')
+    # Alpha.12: exercise the native HTML drag and drop, not only helper functions.
+    page.set_viewport_size({'width': 1200, 'height': 2000})
+    page.evaluate("""() => {
+      editor.id='strand-editor'; editor.setConfig(controlConfig); editor.hass=controlHass;
+      card.setConfig(controlConfig); card.hass=controlHass;
+      const r=editor.shadowRoot;
+      for (const key of ['general','main','storage']) r.querySelector(`details[data-section="${key}"]`).open=false;
+      for (const key of ['circuits','circuits.0','circuits.0.strands']) r.querySelector(`details[data-section="${key}"]`).open=true;
+      window.strandCallsBefore=controlCalls.length;
+      window.strandEntities=controlConfig.circuits[0].rooms.flatMap(r=>r.emitters.map(e=>e.entity)).sort();
+    }""")
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, o=getComputedStyle(r.querySelector('.outdoor'));
+      const panel=r.querySelector('.settings-panel').getBBox();
+      const tank=r.querySelector('.tank-vessel').getBBox();
+      return o.borderTopWidth==='0px' && o.backgroundColor==='rgba(0, 0, 0, 0)' && panel.x>=494 && tank.x-(panel.x+panel.width)>=60;
+    }"""), 'unframed outdoor value and settings panel with clearance on both sides')
+    board = page.locator('#strand-editor .strand-board').first
+    page.locator('#strand-editor select[data-path="circuits.0.strand_count"]').select_option('3')
+    check(board.locator('.strand-lane').count()==3 and page.locator('#card .strand-label').count()==2, 'three configurable lanes, empty third hidden in live card')
+    check(page.evaluate("latest.circuits[0].rooms.map(r=>r.strand).join(',')==='1,1,1,2,2,2'"), 'migration to explicit strands retains existing order')
+    # Move entire first room by dragging its grip into the empty third lane.
+    board.scroll_into_view_if_needed()
+    board.locator('[data-drag-kind="room"][data-drag-room="0"]').drag_to(board.locator('.strand-end[data-drop-strand="3"]'))
+    check(page.evaluate("latest.circuits[0].rooms.at(-1).name===controlConfig.circuits[0].rooms[0].name && latest.circuits[0].rooms.at(-1).strand===3 && latest.circuits[0].rooms.at(-1).emitters.length===2"), 'native drag moves whole room and both surfaces to third strand')
+    check(page.locator('#card .strand-label').count()==3 and page.locator('#card .room-body[data-strand="3"]').count()==1, 'preview immediately renders all three used strands')
+    check(page.evaluate("JSON.stringify(latest.circuits[0].rooms.flatMap(r=>r.emitters.map(e=>e.entity)).sort())===JSON.stringify(strandEntities)"), 'drag retains every entity binding')
+    # Move the floor surface alone back to strand 1. Its room title is repeated, not the other surface.
+    board.scroll_into_view_if_needed()
+    board.locator('[data-drag-kind="emitter"][data-drag-room="5"][data-drag-emitter="1"]').drag_to(board.locator('.strand-end[data-drop-strand="1"]'))
+    check(page.evaluate("latest.circuits[0].rooms.at(-1).strand===3 && latest.circuits[0].rooms.at(-1).emitters[1].strand===1 && latest.circuits[0].rooms.at(-1).emitters[0].strand===null"), 'native drag moves a single surface without moving its room or other surface')
+    check(page.locator('#card .room-body[data-room="5"]').count()==2 and page.locator('#card .emitter-branch').count()==8, 'split room shown on both strands without duplicate heating surfaces')
+    check(page.evaluate(geometry_check), 'split rooms and three strands fit their circuit frame')
+    if args.screenshots:
+        page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-three-strands.png'), animations='disabled')
+        board.screenshot(path=str(ROOT / 'docs/screenshots/demo-strand-editor.png'), animations='disabled')
+    # Move a room in front of another within a strand using actual drag and drop.
+    page.evaluate("window.firstNames=latest.circuits[0].rooms.slice(0,2).map(r=>r.name)")
+    board.scroll_into_view_if_needed()
+    board.locator('[data-drag-kind="room"][data-drag-room="1"]').drag_to(board.locator('.strand-room[data-drop-strand="1"][data-drop-before="0"]'))
+    check(page.evaluate("latest.circuits[0].rooms[0].name===firstNames[1] && latest.circuits[0].rooms[1].name===firstNames[0]"), 'native drag reorders rooms within the same strand')
+    board.locator('[data-order-room="0"][data-order-strand="1"][data-order-direction="1"]').click()
+    check(page.evaluate("latest.circuits[0].rooms[0].name===firstNames[0]"), 'keyboard-accessible arrow buttons reorder rooms')
+    # Select fallback moves emitter to third strand; no drag device needed.
+    board.locator('[data-move-kind="emitter"][data-move-room="5"][data-move-emitter="1"]').select_option('3')
+    check(page.evaluate("latest.circuits[0].rooms.at(-1).emitters[1].strand===null") and page.locator('#card .room-body[data-room="5"]').count()==1, 'selection fallback reunites the room')
+    page.locator('#strand-editor select[data-path="circuits.0.strand_count"]').select_option('2')
+    check(board.locator('.strand-lane').count()==2 and page.locator('#card .strand-label').count()==2 and page.locator('#card .emitter-branch').count()==8, 'reducing strand count retains all rooms and emitters')
+    check(page.evaluate("controlCalls.length===strandCallsBefore"), 'all layout edits are configuration-only; no HA services called')
+    check(page.evaluate("""() => {
+      const saved=JSON.parse(JSON.stringify(latest));
+      const before=card.shadowRoot.querySelector('.topology').outerHTML;
+      card.setConfig(saved); editor.setConfig(saved);
+      return card.shadowRoot.querySelector('.topology').outerHTML===before;
+    }"""), 'saved configuration round trip preserves arrangement')
+    page.locator('#strand-editor select[data-path="circuits.0.strand_count"]').select_option('1')
+    check(page.locator('#card .room-body[data-strand="1"]').count()==6 and page.evaluate(geometry_check), 'single wide strand retains all rooms without overlap')
+    page.set_viewport_size({'width': 828, 'height': 950})
+    check(page.evaluate("""() => {const e=card.shadowRoot.querySelector('.diagram-scroll');e.scrollLeft=e.scrollWidth;return e.scrollWidth>e.clientWidth && e.scrollLeft>0;}"""), 'wide manual arrangement remains horizontally scrollable')
+    page.evaluate("card.setConfig(controlConfig); card.hass=controlHass")
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')
     browser.close()
