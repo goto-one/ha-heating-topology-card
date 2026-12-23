@@ -185,7 +185,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.13'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.14'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -413,7 +413,7 @@ with sync_playwright() as playwright:
       const r=card.shadowRoot, get=n=>getComputedStyle(n);
       return get(r.querySelector('.tank-vessel')).fill.includes('ht-metal-face') &&
         get(r.querySelector('.boiler-component .component-body')).fill.includes('ht-panel-face') &&
-        get(r.querySelector('.room-body')).fill.includes('ht-room-face') &&
+        get(r.querySelector('.room-body')).fill==='rgba(0, 0, 0, 0)' &&
         [...r.querySelectorAll('.emitter-state-pill')].every(p=>get(p).fill!==get(p.nextElementSibling).fill) &&
         parseFloat(get(r.querySelector('.room-heading')).fontSize)>=18;
     }"""), 'vector material layers and state text contrast')
@@ -581,6 +581,8 @@ with sync_playwright() as playwright:
     page.set_viewport_size({'width': 828, 'height': 950})
     check(page.evaluate("""() => {const e=card.shadowRoot.querySelector('.diagram-scroll');e.scrollLeft=e.scrollWidth;return e.scrollWidth>e.clientWidth && e.scrollLeft>0;}"""), 'wide manual arrangement remains horizontally scrollable')
     page.evaluate("card.setConfig(controlConfig); card.hass=controlHass")
+    # Explicitly enable controls in this fixture regardless of screenshot mode.
+    page.evaluate("setControlMode(true)")
     # Alpha.13: outer card material, native editor changes, reset and motion options.
     page.evaluate("""() => {
       editor.setConfig(controlConfig); editor.hass=controlHass;
@@ -592,12 +594,51 @@ with sync_playwright() as playwright:
       const r=card.shadowRoot, c=getComputedStyle(r.querySelector('ha-card')), shell=getComputedStyle(r.querySelector('.shell'));
       return c.backgroundColor==='rgba(0, 0, 0, 0)' && c.backgroundImage==='none' && shell.backgroundColor==='rgba(0, 0, 0, 0)' && shell.backgroundImage==='none' && c.borderTopWidth==='1px' && c.borderTopStyle==='solid';
     }"""), 'transparent outer card and visible frame by default')
+    # Alpha.14: open schematic surfaces, never change actual component materials.
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      return ['.circuit-body','.room-body','.settings-panel'].every(s=>[...r.querySelectorAll(s)].length>0 && [...r.querySelectorAll(s)].every(e=>getComputedStyle(e).fill==='rgba(0, 0, 0, 0)' && getComputedStyle(e).stroke!=='none' && Number(getComputedStyle(e).strokeOpacity)>0));
+    }"""), 'schematic surfaces transparent with visible contours by default')
+    page.evaluate("""() => {window.componentStylesBefore=['.boiler-component .component-body','.tank-vessel','.parameter-body','.parameter-button rect','.pipe.supply.conducting'].map(s=>getComputedStyle(card.shadowRoot.querySelector(s)).fill);}""")
+    if args.screenshots:
+        page.evaluate("""() => {
+          window.openPreviewConfig=structuredClone(controlConfig);
+          openPreviewConfig.theme='dark';
+          openPreviewConfig.border_opacity=19; openPreviewConfig.show_shadow=true;
+          openPreviewConfig.shadow_color='#000000'; openPreviewConfig.shadow_opacity=100;
+          openPreviewConfig.circuits[0].strand_count='2'; openPreviewConfig.circuits[0].strand_names=['EG','OG / DG',''];
+          card.setConfig(openPreviewConfig); card.hass=controlHass;
+          window.previousDashboardBg=document.body.style.background;
+          document.body.style.background='linear-gradient(145deg,#001b20,#074c4d)';
+        }""")
+        page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-transparent-dashboard.png'), animations='disabled')
+        page.evaluate("card.setConfig(controlConfig); card.hass=controlHass; document.body.style.background=previousDashboardBg")
     appearance = page.locator('#strand-editor details[data-section="appearance"]')
     if args.screenshots:
         appearance.screenshot(path=str(ROOT / 'docs/screenshots/demo-appearance-editor.png'), animations='disabled')
     def change_field(path, value, typ='number'):
         field=appearance.locator(f'input[data-path="{path}"][type="{typ}"]')
         field.fill(str(value)); field.press('Tab')
+    change_field('circuit_background_color','#ab1234','text')
+    change_field('circuit_background_opacity',100)
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      return getComputedStyle(r.querySelector('.circuit-body')).fill==='rgb(171, 18, 52)' && getComputedStyle(r.querySelector('.room-body')).fill==='rgba(0, 0, 0, 0)' && getComputedStyle(r.querySelector('.settings-panel')).fill==='rgba(0, 0, 0, 0)';
+    }"""), 'circuit appearance independent of room and settings fills')
+    change_field('room_background_color','#2468ac','text')
+    change_field('room_background_opacity',35)
+    change_field('settings_background_color','#abcdef','text')
+    change_field('settings_background_opacity',100)
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      return latest.room_background_opacity===35 && latest.room_background_color==='#2468ac' && getComputedStyle(r.querySelector('.room-body')).fill.startsWith('color(srgb') && getComputedStyle(r.querySelector('.settings-panel')).fill==='rgb(171, 205, 239)' && getComputedStyle(r.querySelector('.circuit-body')).fill==='rgb(171, 18, 52)';
+    }"""), 'room and settings editor changes render independently')
+    check(page.evaluate("""() => ['.boiler-component .component-body','.tank-vessel','.parameter-body','.parameter-button rect','.pipe.supply.conducting'].map(s=>getComputedStyle(card.shadowRoot.querySelector(s)).fill).every((v,i)=>v===componentStylesBefore[i])"""), 'surface settings do not alter physical components or controls')
+    page.evaluate("""() => {window.themeTestConfig=structuredClone(latest);themeTestConfig.circuit_background_color='';themeTestConfig.theme='light';card.setConfig(themeTestConfig);}""")
+    check(page.evaluate("getComputedStyle(card.shadowRoot.querySelector('.circuit-body')).fill==='rgb(233, 235, 237)' && getComputedStyle(card.shadowRoot.querySelector('.settings-panel')).fill==='rgb(171, 205, 239)'"), 'automatic surface color follows light theme, explicit color persists')
+    page.evaluate("themeTestConfig.theme='dark';card.setConfig(themeTestConfig)")
+    check(page.evaluate("getComputedStyle(card.shadowRoot.querySelector('.circuit-body')).fill==='rgb(32, 35, 38)'"), 'automatic surface color follows dark theme')
+    page.evaluate("card.setConfig(latest)")
     change_field('background_color','#123456','text')
     change_field('background_opacity',50)
     change_field('border_color','#abcdef','text')
@@ -616,6 +657,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("getComputedStyle(card.shadowRoot.querySelector('ha-card')).borderTopWidth==='0px'"), 'zero frame width hides border')
     appearance.locator('[data-action="reset-appearance"]').click()
     check(page.evaluate("latest.background_opacity===0 && latest.background_color==='' && latest.border_width===1 && latest.show_shadow===false && latest.circuits.length===controlConfig.circuits.length"), 'reset style preserves heating configuration')
+    check(page.evaluate("""() => ['circuit','room','settings'].every(s=>latest[`${s}_background_color`]==='' && latest[`${s}_background_opacity`]===0) && ['.circuit-body','.room-body','.settings-panel'].every(s=>getComputedStyle(card.shadowRoot.querySelector(s)).fill==='rgba(0, 0, 0, 0)')"""), 'appearance reset clears all schematic surface fills')
     check(page.evaluate("controlCalls.length===strandCallsBefore"), 'appearance and strand naming never call a service')
     # Screenshot capture cancels/restarts CSSAnimation objects in Chromium.
     # Use a fresh, uncaptured card to measure animation lifecycle itself.

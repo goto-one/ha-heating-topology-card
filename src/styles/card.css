@@ -293,3 +293,8 @@ ha-card { box-sizing: border-box; }
 .shell { background: transparent; }
 .no-animations .flame *, .no-animations .flame { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .flame *, .flame { animation: none !important; } }
+
+/* Alpha.14: open schematic surfaces, independent of physical materials. */
+.circuit-body { fill: var(--ht-circuit-fill, transparent); fill-opacity: 1; stroke-opacity: .75; }
+.room-body { fill: var(--ht-room-fill, transparent); fill-opacity: 1; stroke-opacity: .65; }
+.settings-panel { fill: var(--ht-settings-fill, transparent); fill-opacity: 1; stroke-opacity: .8; }

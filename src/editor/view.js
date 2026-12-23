@@ -73,7 +73,15 @@ export function renderEditor(oConfig, aOpen, aEntityIds)
 		editorNumber('Schattenausdehnung (px)', 'shadow_spread', oConfig.shadow_spread, -10, 20),
 		editorNumber('Schatten X (px)', 'shadow_x', oConfig.shadow_x, -20, 20),
 		editorNumber('Schatten Y (px)', 'shadow_y', oConfig.shadow_y, -20, 20),
-		'<p class="sub-label">Nur die äußere Karte wird angepasst. 0 % = transparent, leere Farben = automatisch. Die technischen Komponenten behalten ihre kontrastreiche Darstellung.</p>',
+		'<p class="sub-label">0 % = transparent, leere Farben = automatisch. Die Außenkarte und die folgenden Anlagenflächen lassen sich unabhängig gestalten.</p>',
+		'<h4>Flächen im Anlagenschema</h4>',
+		editorColor('Heizkreisfläche: Farbe', 'circuit_background_color', oConfig.circuit_background_color, '#202326'),
+		editorNumber('Heizkreisfläche: Deckkraft (%)', 'circuit_background_opacity', oConfig.circuit_background_opacity, 0, 100),
+		editorColor('Raumflächen: Farbe', 'room_background_color', oConfig.room_background_color, '#202326'),
+		editorNumber('Raumflächen: Deckkraft (%)', 'room_background_opacity', oConfig.room_background_opacity, 0, 100),
+		editorColor('Einstellpanel: Farbe', 'settings_background_color', oConfig.settings_background_color, '#202326'),
+		editorNumber('Einstellpanel: Deckkraft (%)', 'settings_background_opacity', oConfig.settings_background_opacity, 0, 100),
+		'<p class="sub-label">Standardmäßig transparente Flächen mit dezenten Konturen. Wärmeerzeuger, Speicher, Bedientasten und Prozesssymbole behalten ihre eigene Darstellung.</p>',
 		editorButton('reset-appearance', '', 'Standard-Kartenstil wiederherstellen'),
 	];
 	const aMain = [

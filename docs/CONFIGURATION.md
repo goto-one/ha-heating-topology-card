@@ -8,12 +8,18 @@ Die SVG-Anordnung ist standardmäßig automatisch. Optional kann die Strangzuord
 
 ## Hintergrund und Rahmen
 
-Im Editor den Abschnitt **Hintergrund und Rahmen** öffnen. Standardmäßig ist der Kartenhintergrund transparent (`background_opacity: 0`) und ein 1-px-Rahmen sichtbar. Die Deckkraft gilt ausschließlich für die Außenkarte, nicht für die einzelnen Gehäuse, Räume oder Prozessfarben.
+Im Editor den Abschnitt **Hintergrund und Rahmen** öffnen. Standardmäßig ist der Kartenhintergrund transparent (`background_opacity: 0`) und ein 1-px-Rahmen sichtbar. Die Deckkraft der Außenkarte gilt ausschließlich für deren Hintergrund. Raumflächen, Heizkreisflächen und Einstellpanels sind separat einstellbar und standardmäßig transparent; ihre Konturen bleiben sichtbar. Physische Komponenten und Prozessfarben bleiben unverändert.
 
 | YAML-Feld | Standard | Werte |
 | --- | --- | --- |
 | `background_color` | leer (automatisch) | Hex-Farbe, z. B. `#111315` |
 | `background_opacity` | 0 | 0–100 % |
+| `circuit_background_color` | leer (automatisch) | Hex-Farbe |
+| `circuit_background_opacity` | 0 | 0–100 % |
+| `room_background_color` | leer (automatisch) | Hex-Farbe |
+| `room_background_opacity` | 0 | 0–100 % |
+| `settings_background_color` | leer (automatisch) | Hex-Farbe |
+| `settings_background_opacity` | 0 | 0–100 % |
 | `border_color` | leer (automatisch) | Hex-Farbe |
 | `border_opacity` | 40 | 0–100 % |
 | `border_width` | 1 | 0–8 px (0 = aus) |

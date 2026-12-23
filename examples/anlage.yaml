@@ -5,6 +5,9 @@ title: Heizungsanlage
 boiler_name: Vitodens 300
 theme: auto
 background_opacity: 0
+circuit_background_opacity: 0
+room_background_opacity: 0
+settings_background_opacity: 0
 border_width: 1
 border_opacity: 40
 border_radius: 14

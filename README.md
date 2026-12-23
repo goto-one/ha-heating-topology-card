@@ -1,8 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.13 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.14 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
-Alpha.13: Frei benennbare Stränge und ein übersichtlicherer Strangeditor mit größeren Griffen, Auswahlfeldern und Sortierpfeilen. Lebendigere mehrschichtige Brennerflamme. Hintergrund und Rahmen sind wie bei den anderen Cards konfigurierbar; standardmäßig transparent mit sichtbarem Rahmen. Die hydraulische Logik bleibt unverändert.
+Alpha.14: Offene Anlagenvisualisierung mit transparenten Raum-, Heizkreis- und Einstellflächen. Farbe und Deckkraft jeder Fläche sind separat einstellbar. Vitodens, Speicher und Bedienelemente behalten ihre plastische Darstellung; Prozesslogik und bestehende Konfigurationen bleiben erhalten.
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
@@ -13,7 +13,7 @@ Dies ist eine private Entwicklungsfassung, keine freigegebene HACS-Card.
 *Alle Abbildungen in diesem Repository stammen aus dem Browser-Test mit fiktiven
 Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 
-[Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
+[Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Transparente Anlagenflächen auf Dashboard-Hintergrund](docs/screenshots/demo-transparent-dashboard.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
 
 ## Funktionsumfang
 
@@ -33,7 +33,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Animierte Heizschlange und Flamme direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
 - Kompaktes dreizeiliges Bedienpanel für den ersten Heizkreis zwischen Wärmeerzeuger und Speicher (Raum-Soll, Niveau, Neigung); weitere Kreise mit eigenen Panels. Warmwasser-Soll direkt im höheren Speicher, getrennt von Istwert und Wendel. Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
 - Plastische SVG-Materialien mit themeabhängigen Farbverläufen, Rohr-Lichtkanten, abgerundeten Wendelverläufen und größeren Beschriftungen; keine zusätzlichen Bildressourcen.
-- Anpassbare Hintergrundfarbe/-deckkraft, Rahmenfarbe/-deckkraft, Rahmenstärke, Eckenradius und optionaler Schatten. Standard: transparenter Kartenhintergrund, sichtbarer Rahmen. Komponenten behalten ihre eigenen SVG-Oberflächen.
+- Anpassbare Hintergrundfarbe/-deckkraft, Rahmenfarbe/-deckkraft, Rahmenstärke, Eckenradius und optionaler Schatten. Standard: transparenter Kartenhintergrund, sichtbarer Rahmen. Raumflächen, Heizkreisflächen und Einstellpanels sind zusätzlich unabhängig in Farbe und Deckkraft konfigurierbar (Standard: transparent). Physische Komponenten behalten ihre eigenen SVG-Oberflächen.
 - Keine externen Datenquellen oder Zusatzintegrationen.
 
 ## Installation und Update (ohne HACS)
@@ -43,7 +43,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.13`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.14`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

@@ -66,3 +66,41 @@ test('malformed strand names safely normalize with fallback', () => {
 	assert.deepEqual(oConfig.circuits[0].strand_names, ['', 'A'.repeat(48), '']);
 	assert.equal(groupStrands(oConfig.circuits[0])[0].name, 'Strang 1');
 });
+
+test('all schematic surfaces default to transparent without changing outer card defaults', () => {
+	const oConfig = normalizeConfig({background_opacity: 80, border_opacity: 19});
+	for (const sKey of ['circuit', 'room', 'settings'])
+	{
+		assert.equal(oConfig[`${sKey}_background_color`], '');
+		assert.equal(oConfig[`${sKey}_background_opacity`], 0);
+		assert.ok(cardAppearance(oConfig, true).includes(`--ht-${sKey}-fill:transparent`));
+		assert.ok(cardAppearance(oConfig, false).includes(`--ht-${sKey}-fill:transparent`));
+	}
+	assert.equal(oConfig.background_opacity, 80);
+	assert.equal(oConfig.border_opacity, 19);
+});
+test('schematic surface colors are independent, normalized, and safe', () => {
+	const oConfig = normalizeConfig({circuit_background_color: '#AABBCC', circuit_background_opacity: '25', room_background_color: '#123', room_background_opacity: 150, settings_background_color: 'red;fill:url(https://example.invalid)', settings_background_opacity: -3});
+	assert.equal(oConfig.circuit_background_color, '#aabbcc');
+	assert.equal(oConfig.circuit_background_opacity, 25);
+	assert.equal(oConfig.room_background_color, '#123');
+	assert.equal(oConfig.room_background_opacity, 100);
+	assert.equal(oConfig.settings_background_color, '');
+	assert.equal(oConfig.settings_background_opacity, 0);
+	const sStyle = cardAppearance(oConfig, true);
+	assert.ok(sStyle.includes('--ht-circuit-fill:color-mix(in srgb, #aabbcc 25%, transparent)'));
+	assert.ok(sStyle.includes('--ht-room-fill:#123'));
+	assert.ok(sStyle.includes('--ht-settings-fill:transparent'));
+	assert.doesNotMatch(sStyle, /url\(/);
+});
+test('automatic schematic fill follows theme without changing explicit colors', () => {
+	const oConfig = normalizeConfig({circuit_background_opacity: 100, room_background_color: '#345678', room_background_opacity: 100, settings_background_opacity: 100});
+	for (const bDark of [true, false])
+	{
+		const sStyle = cardAppearance(oConfig, bDark);
+		const sColor = bDark ? '#202326' : '#e9ebed';
+		assert.ok(sStyle.includes(`--ht-circuit-fill:${sColor}`));
+		assert.ok(sStyle.includes('--ht-room-fill:#345678'));
+		assert.ok(sStyle.includes(`--ht-settings-fill:${sColor}`));
+	}
+});

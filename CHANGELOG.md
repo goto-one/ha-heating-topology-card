@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.14
+
+- Transparente Raum-, Heizkreis- und Einstellflächen mit dezenten Konturen als Standard.
+- Farbe und Deckkraft aller drei Flächentypen separat im Darstellungseditor konfigurierbar; Rücksetzen stellt auch diese Flächen wieder auf transparent.
+- Plastische Gehäuse, Sollwerttasten und Prozesssymbole unverändert. Keine Änderung der hydraulischen Zustandslogik, Entitäten oder Strangzuordnungen.
+- Zusätzliche Konfigurations- und Browserprüfungen für Flächen, Themewechsel und Rücksetzen.
+
 ## v0.1.0-alpha.13
 
 - Frei benennbare manuelle Stränge (`strand_names`) je Heizkreis, inklusive benannter Zielauswahl und Anzeige im Anlagenbild. Namen unbenutzter Stränge bleiben bei Reduzierung der Anzahl gespeichert.
