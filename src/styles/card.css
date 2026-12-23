@@ -158,8 +158,8 @@ ha-card { display: block; overflow: hidden; }
 .legend .supply-key { background: var(--ht-red); }
 .legend .return-key { background: var(--ht-blue); }
 .legend .request-key { background: var(--ht-demand); }
-.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame, .no-animations .heating-coil { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame, .heating-coil { animation: none !important; } }
+.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame { animation: none !important; } }
 .info-target text { pointer-events: visiblePainted; }
 
 /* Schematic valve indicator: open line, closed crossbar, unknown cross. */
@@ -186,8 +186,7 @@ ha-card { display: block; overflow: hidden; }
 .parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }
 
 /* Independent space-heating permission symbol and compact settings rows. */
-.heating-coil { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.heating-coil.enabled { stroke: #e5a044; }
+
 .settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }
 .settings-row .parameter-value { font-size: 16px; }
 .topology .storage-value { font-size: 13px; }
@@ -274,18 +273,21 @@ ha-card { display: block; overflow: hidden; }
 .junction { stroke: var(--ht-pipe-shadow); stroke-width: 1.1; }
 .pump-body { fill: url(#ht-pump-face); stroke-width: 2; }
 .pump-direction.running { filter: drop-shadow(0 0 2px var(--ht-active)); }
-/* Thin metallic coil, steady warm base and one slow travelling light. */
-.heating-coil-edge { stroke: var(--ht-metal-edge); stroke-width: 4.8; }
-.heating-coil-tube { stroke-width: 3.1; }
-.heating-coil-light { stroke: var(--ht-highlight); stroke-width: .8; stroke-opacity: .45; }
-.heating-coil.enabled .heating-coil-edge { stroke: #854300; }
-.heating-coil.enabled .heating-coil-tube { stroke: #ed8a12; }
-.heating-coil.enabled .heating-coil-light { stroke: #ffcc78; stroke-opacity: .65; }
-.heating-coil-warmth { stroke: #ffe4a3; stroke-width: 1.9; stroke-dasharray: 14 86; stroke-dashoffset: 0; opacity: 0; pointer-events: none; }
-.heating-coil.enabled .heating-coil-warmth { opacity: .88; animation: ht-heating-warmth 8s linear infinite; }
-@keyframes ht-heating-warmth { to { stroke-dashoffset: -100; } }
-.no-animations .heating-coil .heating-coil-warmth { animation: none !important; opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .heating-coil .heating-coil-warmth { animation: none !important; opacity: 0; } }
+/* Alpha.24: continuous primary heat exchanger, independent permission lamp. */
+.boiler-coil-edge, .boiler-coil-tube, .boiler-coil-light { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.boiler-coil-edge { stroke: var(--ht-pipe-shadow); stroke-width: 8; }
+.boiler-coil-tube { stroke: var(--ht-pipe-idle); stroke-width: 5; }
+.boiler-coil-light { stroke: var(--ht-highlight); stroke-width: 1.2; stroke-opacity: .38; }
+.boiler-heat-exchanger.conducting .boiler-coil-tube { stroke: url(#ht-boiler-coil); stroke-width: 6; }
+.boiler-heat-exchanger.conducting .boiler-coil-light { stroke-opacity: .48; }
+.boiler-port { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }
+.heating-permission-dot { stroke: var(--ht-muted); stroke-width: 1; fill: var(--ht-pipe-idle); }
+.heating-permission-dot.state-active { fill: var(--ht-active); stroke: var(--ht-active); }
+.heating-permission-dot.state-unknown { fill: var(--ht-unknown); stroke: var(--ht-unknown); }
+.topology .boiler-label.heating-permission-label { font-size: 15px; }
+.topology .heating-permission-warning.state-exception { font-size: 11px; }
+.no-animations .boiler-flow-motion { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .boiler-flow-motion { opacity: 0; } }
 .tank-vessel { fill: url(#ht-metal-face); stroke-width: 1.8; }
 .tank-lid,.tank-bottom { fill: url(#ht-lid-face); stroke: var(--ht-line); stroke-width: 1; }
 .tank-seam { stroke: var(--ht-highlight); stroke-opacity: .5; }

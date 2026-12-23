@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.23 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.24 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.24: Brenner links, durchgehender primärer Wärmetauscher rechts mit sechs Rohrgängen, direkt an den unteren Rücklauf und oberen Vorlauf angeschlossen. Durchflussanimation ausschließlich bei gemessenem Volumenstrom, auch bei Brennerpause oder Warmwasserladung. Farbverlauf schematisch, keine gemessene Temperaturverteilung. Separate Statusanzeige für die Raumheizungsfreigabe. Zentrierter Gerätename.
 
 Alpha.23: Plastisches Wandgerätegehäuse mit eingelassener Displayfläche, zentraler Modulationswert unter der Flamme ohne Text und Balken; engere transparente Rohrkreuzung mit schmalem Freiraum neben dem Rücklauf. Hydraulik, Anschlusskoordinaten, Entitätsdetails und Animationen bleiben unverändert.
 
@@ -44,7 +46,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
 - Heizflächenfarbe und lokale Heizanforderung bleiben unabhängig von Anlagendaten sichtbar; Leitungsanimationen benötigen weiterhin gültigen Durchfluss. Hinweis im Wärmeerzeuger bei fehlenden konfigurierten Anlagendaten.
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
-- Filigrane Heizschlange mit wanderndem Lichtakzent (Freigabesymbol, keine Aussage zum Durchfluss) und mehrschichtige Flamme mit bewegten Flammenzungen direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
+- Durchgehender schematischer primärer Wärmetauscher mit sechs Rohrgängen vom unteren Rücklauf zum oberen Vorlauf; Flussanimation nur bei gemessenem Volumenstrom, unabhängig von Heizfreigabe und Brennerzustand. Mehrschichtige Flamme mit bewegten Flammenzungen. Separate Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
 - Kompaktes dreizeiliges Bedienpanel für den ersten Heizkreis zwischen Wärmeerzeuger und Speicher (Raum-Soll, Niveau, Neigung); weitere Kreise mit eigenen Panels. Warmwasser-Soll direkt im höheren Speicher, getrennt von Istwert und Wendel. Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
 - Plastische SVG-Materialien mit themeabhängigen Farbverläufen, Rohr-Lichtkanten, abgerundeten Wendelverläufen und größeren Beschriftungen; keine zusätzlichen Bildressourcen.
 - Anpassbare Hintergrundfarbe/-deckkraft, Rahmenfarbe/-deckkraft, Rahmenstärke, Eckenradius und optionaler Schatten. Standard: transparenter Kartenhintergrund, sichtbarer Rahmen. Raumflächen, Heizkreisflächen, Einstellpanels und Messinstrumente sind zusätzlich unabhängig in Farbe und Deckkraft konfigurierbar (Standard: transparent). Für Messinstrumente: `instrument_background_color` und `instrument_background_opacity` (0–100 %). Die Inline-Leitung ist unter dem Messkreis ausgespart, auch bei transparentem Hintergrund. Physische Komponenten behalten ihre eigenen SVG-Oberflächen.
@@ -57,7 +59,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.23`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.24`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

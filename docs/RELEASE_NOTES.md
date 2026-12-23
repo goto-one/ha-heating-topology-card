@@ -1,3 +1,10 @@
+# v0.1.0-alpha.24
+
+- Durchgehender Wärmetauscher rechts, sechs Rohrgänge vom unteren Rücklauf zum oberen Vorlauf. Brenner und Prozentwert links, Gerätename zentriert.
+- Flussanimation aus dem gemessenen Volumenstrom, auch bei Warmwasserladung und Brennerpause. Der Farbverlauf ist schematisch und stellt keine gemessene Temperaturverteilung dar.
+- Separate Raumheizungsfreigabe. Vorhandene Konfiguration und Anlagenlogik bleiben erhalten.
+- Erweiterte Geometrie-, Betriebszustands- und Animationstests.
+
 # v0.1.0-alpha.23
 
 - Plastisches Wärmeerzeuger-Gehäuse mit eingelassener Displayfläche; zentraler Modulationswert unter dem Brenner statt separater Textzeile und Balken.

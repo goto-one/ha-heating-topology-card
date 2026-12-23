@@ -37,7 +37,7 @@ Leere Farben übernehmen die Hell-/Dunkel-Standardwerte. Farbwähler und Hex-Fel
 
 | Feld | Passende Entität | Verwendung |
 | --- | --- | --- |
-| Raumheizung freigegeben | Climate, Binary Sensor, Switch, Sensor | Animierte Heizschlange im Wärmeerzeuger, unabhängig von Brenner und Pumpe |
+| Raumheizung freigegeben | Climate, Binary Sensor, Switch, Sensor | Separate Statusanzeige im Wärmeerzeuger, unabhängig von Brenner, Pumpe und Durchfluss |
 | Brenner Ein/Aus | Binary Sensor, Switch, Sensor | Flammensymbol und Zustand |
 | Brennermodulation | Sensor (%) | Prozentwert unter dem Brennersymbol |
 | Pumpe Ein/Aus | Binary Sensor, Switch, Sensor | Pumpensymbol und Rotation |
@@ -147,12 +147,12 @@ auf die eigenen HA-Entitäten setzen. Die grafische Konfiguration benötigt kein
 
 ## Sollwerte und optionale Bedienung
 
-Die Heizschlange im Wärmeerzeuger (`entities.heating_enabled`) zeigt ausschließlich
+Die Statusanzeige der Raumheizung im Wärmeerzeuger (`entities.heating_enabled`) zeigt ausschließlich
 an, ob die zugeordnete Entität die Raumheizung als freigegeben meldet. Bei einer
 Climate-Entität bedeutet `heat` oder `heat_cool` Heizfreigabe, `off`, `cool`,
 `dry` und `fan_only` keine Raumheizungsfreigabe. Bei ViCare wird `auto` mit dem Attribut `active_vicare_mode` ausgewertet: `heating` bedeutet EIN, `standby` AUS. `auto` ohne eindeutiges Attribut oder ausdrücklich hinterlegte Zustandszuordnung bleibt unbekannt. Eigene EIN-/AUS-Zuordnungen haben Vorrang. Die aktuelle `hvac_action` (z. B.
 `idle`) ändert diese Freigabe nicht. Eigene EIN-/AUS-Zuordnungen werden weiterhin
-berücksichtigt. Die Heizschlange schaltet die Heizung nicht und beeinflusst die
+berücksichtigt. Die Statusanzeige schaltet die Heizung nicht und beeinflusst die
 Flussanimationen nicht. Die Animation kann wie bisher global ausgeschaltet werden.
 
 Die Raum-Solltemperatur, Verschiebung und Neigung des ersten Heizkreises liegen

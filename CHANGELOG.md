@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-alpha.24
+
+- Brenner links, durchgehender primärer Wärmetauscher rechts, mit sechs Rohrgängen zwischen unterem Rücklauf und oberem Vorlauf; zentrierter Gerätename.
+- Schematischer Blau-Rot-Farbverlauf und Animation bei gemessenem Gesamtvolumenstrom; auch bei Brennerpause oder Warmwasserladung. Keine Bewegung ohne gültigen Durchfluss.
+- Separate, statische Statusanzeige für die Raumheizungsfreigabe, unabhängig von Brenner, Pumpe und Durchfluss.
+- Rücklaufanschluss etwas nach oben versetzt; externe Leitungen schließen direkt an die Wärmetauscheranschlüsse an. Bestehende Rohrkreuzung bleibt erhalten.
+- Unveränderte Konfiguration, Prozessdatenauswertung, Sollwertbedienung und Flammenanimation.
+- 103 JavaScript-Tests und 216 lokale Chromium-Browserprüfungen bestanden.
+
 ## v0.1.0-alpha.23
 
 - Plastisches Wärmeerzeuger-Gehäuse mit eingelassener Displayfläche; zentraler Modulationswert unter dem Brenner statt separater Textzeile und Balken.

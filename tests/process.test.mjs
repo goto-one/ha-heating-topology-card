@@ -294,7 +294,7 @@ test('climate heating permission is independent of hvac_action', () =>
 		assert.equal(oData.heatingEnabled, true);
 		assert.equal(oData.burner, false);
 		assert.equal(oData.pump, true);
-		assert.match(renderTopology(oConfig, oData), /class="heating-coil enabled"/);
+		assert.match(renderTopology(oConfig, oData), /class="heating-status" data-state="state-active"/);
 		assert.doesNotMatch(renderTopology(oConfig, oData), /class="flame burning"/);
 	}
 });
@@ -511,8 +511,51 @@ test('wall appliance display retains the independently bound burner modulation',
 		oHass.states['binary_sensor.burner'].state = sState;
 		const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
 		assert.ok(sSvg.includes('class="boiler-display"'));
-		assert.match(sSvg, /data-entity="sensor.modulation"[^>]*><title>Brennermodulation<\/title><text x="282" y="231" class="large-value boiler-modulation" text-anchor="middle">21,4 %<\/text>/);
+		assert.match(sSvg, /data-entity="sensor.modulation"[^>]*><title>Brennermodulation<\/title><text x="138" y="231" class="large-value boiler-modulation" text-anchor="middle">21,4 %<\/text>/);
 		assert.doesNotMatch(sSvg, /class="(?:meter-track|meter-burner|modulation-label)/);
 		assert.equal(sSvg.includes('class="flame burning"'), sState === 'on');
 	}
+});
+
+// Alpha.24: measured primary flow, permission and burner are separate signals.
+test('primary heat exchanger connects both ports in flow order', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	const oPorts = boilerPorts();
+	oConfig.entities.heating_enabled = 'climate.heating';
+	for (const sCharge of ['off', 'on', 'unknown'])
+	{
+		for (const sMode of ['heat', 'off', 'unavailable'])
+		{
+			oHass.states['binary_sensor.charge'].state = sCharge;
+			oHass.states['climate.heating'] = { state: sMode };
+			oHass.states['binary_sensor.burner'].state = 'off';
+			const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
+			const sPath = sSvg.match(/class="boiler-coil-tube" d="([^"]+)"/)[1];
+			assert.ok(sPath.startsWith(`M${oPorts.return.x} ${oPorts.return.y} `));
+			assert.ok(sPath.endsWith(`H${oPorts.supply.x}`));
+			assert.match(sSvg, /class="boiler-heat-exchanger conducting" data-flow="measured"/);
+			assert.ok(sSvg.includes(`class="flow-motion boiler-flow-motion" d="${sPath}"`));
+			assert.ok(sSvg.includes(`class="heating-status" data-state="${sMode === 'heat' ? 'state-active' : sMode === 'off' ? 'state-off' : 'state-unknown'}"`));
+			assert.doesNotMatch(sSvg, /class="flame burning"/);
+		}
+	}
+});
+test('primary heat exchanger is static at zero or unavailable flow, including a heating request', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	oConfig.entities.heating_enabled = 'climate.heating';
+	oHass.states['climate.heating'] = { state: 'heat' };
+	for (const [sFlow, sExpected] of [['0','stopped'],['unavailable','unknown']])
+	{
+		oHass.states['sensor.flow'].state = sFlow;
+		const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
+		assert.ok(sSvg.includes(`class="boiler-heat-exchanger" data-flow="${sExpected}"`));
+		assert.doesNotMatch(sSvg, /boiler-flow-motion/);
+		assert.match(sSvg, /class="heating-status" data-state="state-active"/);
+	}
+	oHass.states['sensor.flow'].state = '620'; oConfig.animations = false;
+	const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
+	assert.match(sSvg, /class="boiler-heat-exchanger conducting"/);
+	assert.doesNotMatch(sSvg, /boiler-flow-motion/);
 });

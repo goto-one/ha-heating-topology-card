@@ -70,8 +70,8 @@ with sync_playwright() as playwright:
         const supply=r.querySelector('.primary-supply .pipe');
         const supplyStart=supply.getPointAtLength(0);
         const underPath=under?.querySelector('.pipe');
-        return body.height===290 && end.x===supplyStart.x && end.y===236 && before.x>end.x && before.y===end.y &&
-          start.y===400 && ret.getAttribute('d')===`M${start.x} 400 H${x} V236 H${b}` &&
+        return body.height===290 && end.x===supplyStart.x && end.y===220 && before.x>end.x && before.y===end.y &&
+          start.y===400 && ret.getAttribute('d')===`M${start.x} 400 H${x} V220 H${b}` &&
           under?.getAttribute('mask')==='url(#ht-heating-supply-crossing)' && underPath &&
           underPath.getAttribute('d').includes(' V356 H') &&
           +hole.getAttribute('x')===x-6.5 && +hole.getAttribute('y')===y-12 && +hole.getAttribute('width')===13 &&
@@ -84,7 +84,7 @@ with sync_playwright() as playwright:
       window.commonReturnMotion = () => {
         const r=card.shadowRoot, body=r.querySelector('.boiler-component .component-body').getBBox();
         const ret=[...r.querySelectorAll('svg.topology > g > path.pipe.return')].find(p=>{
-          const e=p.getPointAtLength(p.getTotalLength());return e.x===body.x+body.width && e.y===236;
+          const e=p.getPointAtLength(p.getTotalLength());return e.x===body.x+body.width && e.y===220;
         });
         return !!ret?.parentElement.querySelector('.flow-motion[d="'+ret.getAttribute('d')+'"]');
       };
@@ -242,6 +242,7 @@ with sync_playwright() as playwright:
     check(page.locator('#card .storage-component text.storage-status').count() == 0 and page.locator('#card .storage-name').count() == 1, 'active charge also uses graphics instead of status text')
     check(page.locator('#card .changeover-valve[data-route=storage] .valve-port.storage.selected').count() == 1, 'storage valve position modeled')
     check(page.locator('#card .storage-coil .flow-motion').count() == 2, 'both primary coil segments animate during measured charge')
+    check(page.locator('#card .boiler-heat-exchanger.conducting .boiler-flow-motion').count() == 1, 'boiler exchanger also animates during storage charging')
     check(page.evaluate("""() => {
       const root=card.shadowRoot;
       const outlet=root.querySelector('.coil-outlet .pipe');
@@ -367,7 +368,7 @@ with sync_playwright() as playwright:
       card.setConfig(config); card.hass=hass;
       window.setControlMode=(enabled)=>{controlConfig.allow_controls=enabled; card.setConfig(controlConfig);};
     }''')
-    check(page.locator('#card .boiler-component .heating-coil.enabled').count()==1 and page.locator('#card .heating-status').get_attribute('data-state')=='state-active' and page.locator('#card .heating-status .value').text_content()=='', 'independent configured heating enable state')
+    check(page.locator('#card .heating-permission-dot.state-active').count()==1 and page.locator('#card .heating-status').get_attribute('data-state')=='state-active' and page.locator('#card .heating-status .value').text_content()=='', 'independent configured heating enable state')
     check(page.locator('#card .parameter-control').count()==3 and page.locator('#card .parameter-button').count()==0, 'configured settings read only by default')
     check(page.evaluate('controlCalls.length===0'), 'configuration and rendering never invoke services')
     page.evaluate('setControlMode(true)')
@@ -477,17 +478,17 @@ with sync_playwright() as playwright:
       controlHass.states['binary_sensor.demo_burner'].state='off';
       card.setConfig(controlConfig); card.hass=controlHass;
     }""")
-    check(page.locator('#card .boiler-component .heating-coil.enabled').count()==1 and page.locator('#card .flame.burning').count()==0, 'climate heat mode remains enabled during burner pause')
-    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations({subtree:true}).length===1"), 'heating permission symbol independently animated')
+    check(page.locator('#card .heating-permission-dot.state-active').count()==1 and page.locator('#card .flame.burning').count()==0, 'climate heat mode remains enabled during burner pause')
+    check(page.evaluate("card.shadowRoot.querySelector('.heating-status').getAnimations({subtree:true}).length===0"), 'heating permission lamp remains static and independent of measured flow')
     page.evaluate("controlHass.states['climate.demo_heating'].state='off'; controlHass.states['binary_sensor.demo_burner'].state='on'; card.hass=controlHass")
-    check(page.locator('#card .heating-status').get_attribute('data-state')=='state-off' and page.locator('#card .heating-status .value').text_content()=='' and page.locator('#card .heating-coil.enabled').count()==0 and page.locator('#card .flame.burning').count()==1, 'burner operation independent of heating permission')
+    check(page.locator('#card .heating-status').get_attribute('data-state')=='state-off' and page.locator('#card .heating-status .value').text_content()=='' and page.locator('#card .heating-permission-dot.state-active').count()==0 and page.locator('#card .flame.burning').count()==1, 'burner operation independent of heating permission')
     page.evaluate("controlHass.states['climate.demo_heating'].state='unavailable'; card.hass=controlHass")
-    check(page.locator('#card .heating-status .value').text_content()=='Unbekannt' and page.locator('#card .heating-coil.enabled').count()==0, 'unavailable climate mode is not represented as off')
+    check(page.locator('#card .heating-status .value').text_content()=='Unbekannt' and page.locator('#card .heating-permission-dot.state-active').count()==0, 'unavailable climate mode is not represented as off')
     page.evaluate("controlHass.states['climate.demo_heating'].state='heat'; controlConfig.animations=false; card.setConfig(controlConfig); card.hass=controlHass")
-    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations({subtree:true}).length===0"), 'heating animation honors configuration')
+    check(page.evaluate("card.shadowRoot.querySelector('.boiler-heat-exchanger').getAnimations({subtree:true}).length===0"), 'heating animation honors configuration')
     page.evaluate("controlConfig.animations=true; card.setConfig(controlConfig); card.hass=controlHass")
     page.emulate_media(reduced_motion='reduce')
-    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations({subtree:true}).length===0"), 'heating animation honors reduced motion')
+    check(page.evaluate("card.shadowRoot.querySelector('.boiler-heat-exchanger').getAnimations({subtree:true}).length===0"), 'heating animation honors reduced motion')
     page.emulate_media(reduced_motion='no-preference')
     page.evaluate("controlConfig.entities.heating_enabled='binary_sensor.demo_heating_enabled'; card.setConfig(controlConfig); card.hass=controlHass")
     page.evaluate("setControlMode(false)")
@@ -529,7 +530,7 @@ with sync_playwright() as playwright:
       const panel=r.querySelector('.settings-panel').getBoundingClientRect();
       const b=r.querySelector('.boiler-component .component-body').getBoundingClientRect();
       return boiler.width>254 && boiler.height>180 && b.right<pump.left && pump.right<panel.left
-        && Number.parseFloat(getComputedStyle(r.querySelector('.heating-coil')).strokeWidth)<5;
+        && Number.parseFloat(getComputedStyle(r.querySelector('.boiler-coil-tube')).strokeWidth)<=6;
     }"""), 'larger generator, slender coil and separated pump and controls')
     page.evaluate("""() => {
       window.savedPlant={};
@@ -641,24 +642,24 @@ with sync_playwright() as playwright:
     check(page.evaluate("""() => {
       const b=card.shadowRoot.querySelector('.boiler-component');
       const body=b.querySelector('.component-body').getBBox();
-      const labels=[...b.querySelectorAll('.boiler-label')];
+      const label=b.querySelector('.flame').parentElement.querySelector('.boiler-label');
+      const permission=b.querySelector('.heating-permission-label');
       const states=[...b.querySelectorAll('.boiler-state')];
       const mod=b.querySelector('.boiler-modulation').getBoundingClientRect();
       const display=b.querySelector('.boiler-display').getBoundingClientRect();
       const center=e=>e.x+e.width/2;
       const front=b.querySelector('.boiler-front').getBoundingClientRect();
       const energy=b.querySelector('.energy-panel').getBoundingClientRect();
-      const coil=b.querySelector('.heating-coil').getBoundingClientRect();
+      const coil=b.querySelector('.boiler-coil-tube').getBoundingClientRect();
       const flame=b.querySelector('.flame').getBoundingClientRect();
-      return body.width>=320 && body.height>=230 && labels.length===2 && states.length===2
-        && labels[0].getAttribute('y')===labels[1].getAttribute('y')
-        && states[0].getAttribute('y')===states[1].getAttribute('y')
-        && coil.bottom<labels[0].getBoundingClientRect().top
-        && flame.bottom<labels[1].getBoundingClientRect().top
-        && states.every(s=>s.textContent==='') && labels[1].getBoundingClientRect().bottom<mod.top
-        && Math.abs(center(mod)-center(labels[1].getBoundingClientRect()))<1
-        && Math.abs(center(display)-((center(labels[0].getBoundingClientRect())+center(labels[1].getBoundingClientRect()))/2))<1
-        && mod.bottom<display.bottom && display.bottom<energy.top
+      const title=b.querySelector('.boiler-heading').getBoundingClientRect();
+      return body.width>=320 && body.height>=230 && states.length===2
+        && permission.getBoundingClientRect().bottom<coil.top
+        && flame.right<coil.left && flame.bottom<label.getBoundingClientRect().top
+        && states.every(s=>s.textContent==='') && label.getBoundingClientRect().bottom<mod.top
+        && Math.abs(center(mod)-center(label.getBoundingClientRect()))<1
+        && Math.abs(center(title)-center(front))<1 && title.bottom<display.top
+        && mod.bottom<display.bottom && coil.bottom<display.bottom && display.bottom<energy.top
         && display.left>front.left && display.right<front.right
         && !b.querySelector('.meter-track,.meter-burner,.modulation-label');
     }"""), 'boiler display, centered modulation and energy fields are separated')
@@ -673,9 +674,9 @@ with sync_playwright() as playwright:
             await document.fonts.ready;
             const b=card.shadowRoot.querySelector('.boiler-component'), box=e=>e.getBoundingClientRect();
             const frame=box(b.querySelector('.boiler-display')), mod=box(b.querySelector('.boiler-modulation'));
-            const states=[...b.querySelectorAll('.boiler-state')], unknown=box(states[1]);
-            const label=box(b.querySelectorAll('.boiler-label')[1]);
-            return states[1].textContent==='Unbekannt' && unknown.top>label.bottom && unknown.bottom<mod.top && mod.bottom<frame.bottom
+            const states=[...b.querySelectorAll('.boiler-state')], unknown=box(states[0]);
+            const label=box(b.querySelector('.flame').parentElement.querySelector('.boiler-label'));
+            return states[0].textContent==='Unbekannt' && unknown.top>label.bottom && unknown.bottom<mod.top && mod.bottom<frame.bottom
               && mod.left>frame.left && mod.right<frame.right
               && b.querySelector('.boiler-modulation').closest('.info-target')?.dataset.entity==='sensor.demo_burner_modulation'
               && getComputedStyle(b.querySelector('.boiler-display')).fill.includes('ht-boiler-display');
@@ -698,16 +699,18 @@ with sync_playwright() as playwright:
         [...r.querySelectorAll('.room-heading')].every(n=>box(n).bottom<box(n.nextElementSibling).top);
     }"""), '780px layout: larger controls and clear typography spacing')
     check(page.evaluate("""() => {
-      const coil=card.shadowRoot.querySelector('.heating-coil.enabled');
-      const light=coil?.querySelector('.heating-coil-warmth');
-      const animation=light?.getAnimations().find(a=>a.animationName==='ht-heating-warmth');
-      return coil.getAnimations().length===0 && animation?.effect.getTiming().duration===8000 &&
-        animation.effect.getKeyframes().every(frame=>!('transform' in frame) && !('opacity' in frame)) &&
-        animation.effect.getKeyframes().at(-1).strokeDashoffset==='-100px' &&
-        light.getAttribute('pathLength')==='100' &&
-        Number.parseFloat(getComputedStyle(coil.querySelector('.heating-coil-tube')).strokeWidth)<4 &&
-        getComputedStyle(coil).opacity==='1';
-    }"""), 'slender heating coil with steady base and slow travelling highlight')
+      const r=card.shadowRoot, coil=r.querySelector('.boiler-heat-exchanger');
+      const tube=coil.querySelector('.boiler-coil-tube'), motion=coil.querySelector('.boiler-flow-motion');
+      const returnPipe=[...r.querySelectorAll('svg.topology > g > path.pipe.return')].find(p=>{
+        const e=p.getPointAtLength(p.getTotalLength());return e.x===374 && e.y===220;
+      });
+      const supply=r.querySelector('.primary-supply .pipe');
+      const a=tube.getPointAtLength(0), b=tube.getPointAtLength(tube.getTotalLength());
+      const c=returnPipe.getPointAtLength(returnPipe.getTotalLength()), d=supply.getPointAtLength(0);
+      return coil.dataset.flow==='measured' && a.x===c.x && a.y===c.y && b.x===d.x && b.y===d.y && a.y>b.y
+        && motion.getAttribute('d')===tube.getAttribute('d') && motion.getAnimations().length>=1
+        && getComputedStyle(tube).stroke.includes('ht-boiler-coil');
+    }"""), 'continuous primary exchanger matches both external ports and animates return to supply')
     if args.screenshots:
         page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-780px.png'), animations='disabled')
     page.set_viewport_size({'width': 620, 'height': 650})
@@ -912,17 +915,24 @@ with sync_playwright() as playwright:
       flameConfig.animations=true;
       flameConfig.entities.heating_enabled='binary_sensor.demo_heating_enabled';
       controlHass.states['binary_sensor.demo_heating_enabled'].state='on';
+      controlHass.states['sensor.demo_flow'].state='620';
       flameCard.setConfig(flameConfig); flameCard.hass=controlHass;
-      window.warmLight=flameCard.shadowRoot.querySelector('.heating-coil-warmth');
+      window.warmLight=flameCard.shadowRoot.querySelector('.boiler-flow-motion');
       window.warmStart=getComputedStyle(warmLight).strokeDashoffset;
-      window.warmAnimation=warmLight.getAnimations().find(a=>a.animationName==='ht-heating-warmth');
+      window.warmAnimation=warmLight.getAnimations().find(a=>a.animationName==='ht-flow');
     }""")
     page.wait_for_timeout(350)
-    check(page.evaluate("!!warmAnimation && getComputedStyle(warmLight).strokeDashoffset!==warmStart"), 'warmth highlight advances along coil')
+    check(page.evaluate("!!warmAnimation && getComputedStyle(warmLight).strokeDashoffset!==warmStart"), 'primary exchanger flow advances along continuous path')
     page.evaluate("controlHass.states['sensor.demo_supply'].state='39.4'; flameCard.hass=controlHass")
-    check(page.evaluate("warmLight===flameCard.shadowRoot.querySelector('.heating-coil-warmth') && warmAnimation===warmLight.getAnimations().find(a=>a.animationName==='ht-heating-warmth')"), 'warmth motion survives sensor updates')
+    check(page.evaluate("warmLight===flameCard.shadowRoot.querySelector('.boiler-flow-motion') && warmAnimation===warmLight.getAnimations().find(a=>a.animationName==='ht-flow')"), 'primary exchanger motion survives sensor updates')
     page.evaluate("controlHass.states['binary_sensor.demo_heating_enabled'].state='off'; flameCard.hass=controlHass")
-    check(page.evaluate("warmLight.getAnimations().length===0 && getComputedStyle(warmLight).opacity==='0'"), 'disabled heating coil stays static')
+    check(page.evaluate("warmLight===flameCard.shadowRoot.querySelector('.boiler-flow-motion') && warmLight.getAnimations().includes(warmAnimation) && flameCard.shadowRoot.querySelector('.heating-status').dataset.state==='state-off'"), 'primary flow persists independently of heating permission')
+    page.evaluate("controlHass.states['sensor.demo_flow'].state='0'; flameCard.hass=controlHass")
+    check(page.evaluate("!flameCard.shadowRoot.querySelector('.boiler-flow-motion') && flameCard.shadowRoot.querySelector('.boiler-heat-exchanger').dataset.flow==='stopped'"), 'primary exchanger stops at zero measured flow')
+    page.evaluate("controlHass.states['sensor.demo_flow'].state='unavailable'; flameCard.hass=controlHass")
+    check(page.evaluate("!flameCard.shadowRoot.querySelector('.boiler-flow-motion') && flameCard.shadowRoot.querySelector('.boiler-heat-exchanger').dataset.flow==='unknown'"), 'primary exchanger does not invent flow when unavailable')
+    page.evaluate("controlHass.states['sensor.demo_flow'].state='620'; flameCard.hass=controlHass")
+    check(page.evaluate("!!flameCard.shadowRoot.querySelector('.boiler-flow-motion')"), 'primary exchanger resumes after flow recovery')
     page.evaluate("flameCard.remove()")
     # Alpha.16: keep a physical radiator even without an electronic actuator.
     page.evaluate("""() => {
