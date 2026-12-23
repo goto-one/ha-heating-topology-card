@@ -2,7 +2,7 @@
 
 ## Allgemein
 
-Kartentitel, Name des Wärmeerzeugers, Theme und Animationen einstellen.
+Kartentitel, Name des Wärmeerzeugers, Theme, Animationen und Legende einstellen. Die Legende ist standardmäßig ausgeblendet (`show_legend: false`).
 Die SVG-Anordnung ist automatisch. Schmale Dashboards erlauben horizontales
 Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 
@@ -19,8 +19,8 @@ Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 | Rücklauftemperatur | Sensor, optional | Temperatur der Rücklaufleitung |
 | Anlagendruck | Sensor | Druckmesswert |
 | Außentemperatur | Sensor | Kartenkopf |
-| Gasverbrauch heute | Sensor | Unveränderter Tageswert mit Einheit |
-| Stromverbrauch heute | Sensor | Unveränderter Tageswert mit Einheit |
+| Gasverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
+| Stromverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
 
 Die vier hydraulischen Messstellen sind an den gemeinsamen Vor- und Rücklauf angeheftet. Der Volumenstrom zeigt bis zu drei Nachkommastellen in der originalen Einheit (z. B. 0,66 m³/h). Eine fehlende Rücklauftemperatur bleibt als Gedankenstrich sichtbar.
 
@@ -56,16 +56,36 @@ Kreismessung wird keine Verteilung des Gesamtvolumenstroms auf mehrere Kreise
 oder Heizflächen behauptet. Bei einem einzigen Heizkreis ohne separat konfigurierte Durchflussentität wird der gemessene Gesamtvolumenstrom auch als Grundlage für die schematische Animation der Verteilerleitungen verwendet. Eine explizit konfigurierte, aber fehlende oder auf null stehende Kreismessung wird nicht durch den Gesamtfluss ersetzt. Bei mehreren Kreisen benötigen die Verteiler jeweils eigene Durchflusswerte. Die Animation gibt keine gemessenen Teilströme in einzelnen Reihen oder Heizflächen wieder.
 
 Ein Heizkörper wird an eine `climate`-Entität gebunden. `current_temperature`,
-`temperature` und – sofern vorhanden – `hvac_action` werden ausgewertet. Ist keine
-Heizanforderung verfügbar, kann im Heizmodus die Soll-Ist-Abweichung ab 0,3 K
-(0,54 °F) als **geschätzter Bedarf** angezeigt werden. Das sagt nichts über eine
-Ventilstellung aus. Das neutrale Thermostatventilsymbol zeigt keine gemessene Stellung. Eine explizite Raumtemperatur- oder Sollwert-Entität kann die
-jeweils erste verfügbare Thermostattemperatur im Raumkopf ersetzen.
+`temperature` und – sofern vorhanden – `hvac_action` werden ausgewertet.
+Ohne verfügbare Heizanforderung kann im Heizmodus die Soll-Ist-Abweichung ab
+0,3 K (0,54 °F) als geschätzter Bedarf verwendet werden.
 
-Für die Fußbodenheizung die Shelly-Schaltzustandsentität wählen. `Shelly EIN`
-bedeutet nur, dass der Schaltausgang aktiv ist, nicht, dass bereits Wasser durch
-Heizschlangen fließt. Eine Anforderung färbt das Symbol bei verfügbarem Heizpfad;
-die Heizflächenzweige bleiben ohne eigene Durchflussmessung statisch und grau.
+Für die Fußbodenheizung kann im Feld **Fußbodenheizung: Climate oder Schaltausgang**
+ein Climate-Thermostat oder die bisherige Schaltentität hinterlegt werden. Eine
+zusätzliche Schaltentität (`switch_entity`, z. B. Shelly) ist optional. Ist deren
+Zustand bekannt, hat er Vorrang bei der EIN/AUS-Anzeige; bei unbekanntem Zustand
+wird auf die Climate-Information zurückgegriffen. Bestehende reine
+Shelly-Konfigurationen funktionieren unverändert.
+
+Der Raumkopf zeigt nur noch einen Ist- und Sollwert. Für beide Messgrößen wird
+unabhängig der erste gültige Wert eines Heizkörperthermostats bevorzugt. Fehlt
+er, wird ein gültiger Wert der Fußbodenheizung verwendet. Explizit konfigurierte
+Raumtemperatur- und Sollwertentitäten behalten ihren Vorrang.
+
+| Anzeige | Bedeutung |
+| --- | --- |
+| EIN | Heizanforderung (gegebenenfalls geschätzt) oder aktiver Schaltausgang |
+| AUS | Keine Heizanforderung oder inaktiver Schaltausgang |
+| — | Zustand unbekannt |
+
+Das Ventilsymbol zeigt eine daraus abgeleitete Auf-/Zu-Funktion, **keine gemessene
+Ventilstellung**. Die farbigen Vor- und Rücklaufanschlüsse und ihre Animation
+sind nur dann aktiv, wenn zugleich eine Heizanforderung und gemessener
+Heizkreisfluss vorliegen. Bei Speicherladung, fehlendem Kreisfluss oder
+unbekanntem Heizflächenzustand bleiben die Zweige grau und statisch. Die
+Geschwindigkeit der Teilzweiganimation ist fest und behauptet keinen
+individuellen Volumenstrom. Der Symbol-Tooltip und die optionale Legende
+kennzeichnen die Ableitung.
 
 ![Editor mit simulierten Entitäten](screenshots/demo-editor.png)
 

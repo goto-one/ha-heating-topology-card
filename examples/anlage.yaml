@@ -5,6 +5,7 @@ title: Heizungsanlage
 boiler_name: Vitodens 300
 theme: auto
 animations: true
+show_legend: false
 show_storage: true
 storage_name: Warmwasserspeicher
 entities:
@@ -49,7 +50,8 @@ circuits:
       inactive_value: ''
     - type: floor
       name: Fußbodenheizung
-      entity: ''
+      entity: ''  # Climate oder bisheriger Schaltausgang
+      switch_entity: ''  # Optionaler zusätzlicher Schaltausgang
       active_value: ''
       inactive_value: ''
   - name: Bad-groß
@@ -63,7 +65,8 @@ circuits:
       inactive_value: ''
     - type: floor
       name: Fußbodenheizung
-      entity: ''
+      entity: ''  # Climate oder bisheriger Schaltausgang
+      switch_entity: ''  # Optionaler zusätzlicher Schaltausgang
       active_value: ''
       inactive_value: ''
   - name: Raum 3

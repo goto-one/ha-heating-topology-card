@@ -1,14 +1,13 @@
-# v0.1.0-alpha.3
+# v0.1.0-alpha.4
 
-Hydraulisches Funktionsschema statt generischer Komponentensymbole.
+Kompaktere Station Overview mit funktionaler Heizflächenanzeige.
 
-- Pumpenkreis mit festem Förderrichtungsdreieck und separater Rotationsanzeige.
-- Dreiwegeventil mit aus der Speicherladung abgeleitetem Schaltpfad.
-- Zylindrischer Speicher mit durchgehender Primärwendel: Vorlauf unten hinein, Rücklauf oben heraus.
-- Animation der Wendel und Ladeleitungen ausschließlich bei gemessenem Volumenstrom.
-- Instrumentensymbole T, F und P direkt an den Leitungen.
-- Heizkörper mit Vorlauf oben, Rücklauf unten und neutralem Thermostatventil; durchgehende Fußbodenheizschlange.
-- Strukturelle Anpassungen der Raumgruppen und zusätzliche Anschlussprüfungen.
-- Konfiguration, Entitätszuordnung, Live-Update-Logik und CI-Runner Ubuntu 24.04 bleiben unverändert.
+- Legende optional, Betriebsstatustext und Verteilungshinweis entfernt.
+- Gas- und Stromverbrauch direkt am Wärmeerzeuger.
+- Climate-Thermostate für Fußbodenheizungen, alte Schaltausgänge bleiben kompatibel.
+- Gemeinsame Ist-/Sollwerte mit Vorrang des Heizkörperthermostats.
+- EIN/AUS, abgeleitete Ventilfunktion und schematisch animierte rote/blaue Heizflächenzweige bei gemessenem Heizkreisfluss.
+- Keine gemessenen Teilvolumenströme oder Ventilstellungen behauptet; unbekannte Zustände bleiben unbekannt.
+- Live-Update- und Hydraulikregressionen erhalten, Ubuntu 24.04 CI-Runner unverändert.
 
-45 JavaScript-Tests und 57 Browserprüfungen lokal erfolgreich. Die Symbole sind an gebräuchliche hydraulische Funktionsdarstellungen angelehnt, nicht normgeprüft. GitHub-Validierung und erneuter HA-Praxistest stehen aus. Keine HACS-Einreichung.
+Private Alpha, keine HACS-Einreichung. Reale HA-Prüfung steht aus.

@@ -17,13 +17,13 @@ export function buildLayout(aCircuits)
 	{
 		const iCircuitTop = iY;
 		const aRows = [];
-		iY += 58;
+		iY += 40;
 		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += 3)
 		{
 			const aRooms = oCircuit.rooms.slice(iStart, iStart + 3);
 			const iRowTop = iY;
 			const iSupplyY = iRowTop + 54;
-			const iReturnY = iRowTop + 193;
+			const iReturnY = iRowTop + 177;
 			const aRoomLayouts = aRooms.map((oRoom, iColumn) =>
 			{
 				const iX = 58 + iColumn * (iRoomWidth + 8);
@@ -35,7 +35,7 @@ export function buildLayout(aCircuits)
 					const iEmitterCenter = iCenter + (iEmitter - (iCount - 1) / 2) * iEmitterWidth;
 					return { index: iEmitter, x: iEmitterCenter, y: iRowTop + 121, width: iEmitterWidth };
 				});
-				return { index: iStart + iColumn, x: iX, y: iRowTop, width: iRoomWidth, height: 180, emitters: aEmitters };
+				return { index: iStart + iColumn, x: iX, y: iRowTop, width: iRoomWidth, height: 164, emitters: aEmitters };
 			});
 			aRows.push({ supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
 			iY = iReturnY + 25;

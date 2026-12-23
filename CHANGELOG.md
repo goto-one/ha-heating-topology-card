@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.0-alpha.4
+
+- Kompakter Kartenkopf ohne Betriebsstatustext, Heizkreis ohne Verteilungshinweis.
+- Optionale Legende (standardmäßig ausgeblendet).
+- Tagesverbrauch von Gas und Strom direkt im Wärmeerzeuger.
+- Fußbodenheizung mit Climate-Entität oder bisherigem Schaltausgang; optionaler zusätzlicher Schaltausgang.
+- Gemeinsame Raumwerte mit Vorrang gültiger Heizkörperwerte, keine doppelten Temperaturanzeigen.
+- EIN/AUS und schematische Ventilstellung; aktive Teilzweige rot/blau und animiert, nur bei gemessenem Heizkreisfluss.
+- Erweiterte Engine- und Browserregressionen; bestehende Entitätszuordnungen und CI-Fix erhalten.
+
 ## v0.1.0-alpha.3
 
 - Technische, an hydraulische Funktionssymbole angelehnte Darstellung.

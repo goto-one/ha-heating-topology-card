@@ -104,6 +104,7 @@ export class HeatingTopologyEditor extends HTMLElement
 			const oDefault = createEmitter(vValue);
 			oEmitter.name = oDefault.name;
 			oEmitter.entity = '';
+			oEmitter.switch_entity = '';
 			oEmitter.active_value = '';
 			oEmitter.inactive_value = '';
 		}

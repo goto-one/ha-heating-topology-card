@@ -3,6 +3,40 @@ import { readMeasurement, readBinary, flowLitresPerHour } from './entities.js';
 import { readThermostat } from './thermostat.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     deriveEmitter
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Read climate or legacy floor switch; an optional real output
+//               takes priority over an inferred heating request.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function deriveEmitter(oEmitter, oHass)
+{
+	const bClimate = oEmitter.type === 'radiator' || String(oEmitter.entity).startsWith('climate.');
+	const oThermostat = bClimate ? readThermostat(oHass, oEmitter.entity) : {};
+	const sSwitch = oEmitter.type === 'floor' ? (oEmitter.switch_entity || (!bClimate ? oEmitter.entity : '')) : '';
+	const bSwitch = readBinary(oHass, sSwitch, oEmitter.active_value, oEmitter.inactive_value);
+	const oResult = { ...oEmitter, kind: 'unknown', status: 'Unbekannt', ...oThermostat };
+	if (bSwitch !== null)
+	{
+		oResult.kind = bSwitch ? 'request' : 'off';
+		oResult.status = bSwitch ? 'Schaltausgang EIN' : 'Schaltausgang AUS';
+	}
+	return oResult;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     selectRoomMeasurement
+// Date:         2026-12-23
+// Return Value: object|undefined
+// Comments:     Prefer a valid radiator reading independently of array order.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function selectRoomMeasurement(aEmitters, sKey)
+{
+	const fnValid = (oEmitter) => Number.isFinite(oEmitter[sKey]?.value);
+	return (aEmitters.find((oEmitter) => oEmitter.type === 'radiator' && fnValid(oEmitter)) || aEmitters.find(fnValid))?.[sKey];
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     deriveProcessData
 // Date:         2026-12-23
 // Return Value: object
@@ -44,21 +78,13 @@ export function deriveProcessData(oConfig, oHass)
 			return: readMeasurement(oHass, oCircuit.return_entity, sTemperatureUnit),
 			rooms: oCircuit.rooms.map((oRoom) =>
 			{
-				const aEmitters = oRoom.emitters.map((oEmitter) =>
-				{
-					if (oEmitter.type === 'floor')
-					{
-						const bSwitch = readBinary(oHass, oEmitter.entity, oEmitter.active_value, oEmitter.inactive_value);
-						return { ...oEmitter, kind: bSwitch === true ? 'request' : bSwitch === false ? 'off' : 'unknown', status: bSwitch === true ? 'Shelly EIN' : bSwitch === false ? 'Shelly AUS' : 'Unbekannt' };
-					}
-					return { ...oEmitter, ...readThermostat(oHass, oEmitter.entity) };
-				});
-				const oActualThermostat = aEmitters.find((oEmitter) => oEmitter.actual?.value !== null && oEmitter.actual?.value !== undefined);
-				const oTargetThermostat = aEmitters.find((oEmitter) => oEmitter.target?.value !== null && oEmitter.target?.value !== undefined);
+				const aEmitters = oRoom.emitters.map((oEmitter) => deriveEmitter(oEmitter, oHass));
+				const oActualThermostat = selectRoomMeasurement(aEmitters, 'actual');
+				const oTargetThermostat = selectRoomMeasurement(aEmitters, 'target');
 				return {
 					name: oRoom.name,
-					actual: oRoom.temperature_entity ? readMeasurement(oHass, oRoom.temperature_entity, sTemperatureUnit) : oActualThermostat?.actual,
-					target: oRoom.target_entity ? readMeasurement(oHass, oRoom.target_entity, sTemperatureUnit) : oTargetThermostat?.target,
+					actual: oRoom.temperature_entity ? readMeasurement(oHass, oRoom.temperature_entity, sTemperatureUnit) : oActualThermostat,
+					target: oRoom.target_entity ? readMeasurement(oHass, oRoom.target_entity, sTemperatureUnit) : oTargetThermostat,
 					emitters: aEmitters,
 				};
 			}),

@@ -12,6 +12,7 @@ export function createEmitter(sType = 'radiator')
 		type: sType === 'floor' ? 'floor' : 'radiator',
 		name: sType === 'floor' ? 'Fußbodenheizung' : 'Heizkörper',
 		entity: '',
+		switch_entity: '', // Optional actual output for a floor thermostat.
 		active_value: '',
 		inactive_value: '',
 	};
@@ -67,6 +68,7 @@ export function createDefaultConfig()
 		boiler_name: 'Vitodens 300',
 		theme: 'auto',
 		animations: true,
+		show_legend: false,
 		show_storage: true,
 		storage_name: 'Warmwasserspeicher',
 		entities: {

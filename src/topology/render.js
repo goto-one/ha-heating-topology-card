@@ -8,14 +8,14 @@ import { boiler } from '../components/boiler.js';
 import { pump } from '../components/pump.js';
 import { storageTank, storagePorts } from '../components/storage-tank.js';
 import { emitterSymbol, emitterPorts } from '../components/emitters.js';
-import { changeoverValve } from '../components/valve.js';
+import { changeoverValve, emitterValve } from '../components/valve.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderTopology
 // Date:         2026-12-23
 // Return Value: string
 // Comments:     Build a closed, schematic hydraulic loop with separate supply
-//               and return. Only measured main or circuit flow is animated.
+//               and return. Branch animations require measured circuit flow and demand.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function renderTopology(oConfig, oData)
 {
@@ -93,7 +93,6 @@ export function renderTopology(oConfig, oData)
 		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
 		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
 		aContent.push(svgText(iWidth - 60, oCircuitLayout.top + 23, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
-		aContent.push(svgText(61, oCircuitLayout.top + 42, bCircuitMeasured ? 'Kreisfluss gemessen · Verteilung schematisch' : bUseMainFlow ? 'Gesamtfluss gemessen · Verteilung schematisch' : 'Verteilung schematisch', 'tiny muted'));
 		if (!oCircuitLayout.rows.length)
 		{
 			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + 83, 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
@@ -125,17 +124,16 @@ export function renderTopology(oConfig, oData)
 					const iIn = oEmitterLayout.x - 51;
 					const iOut = oEmitterLayout.x + 51;
 					const oPorts = emitterPorts(oEmitterLayout);
-					// The neutral branch pipes are static. Only the surface symbol
-					// indicates demand, not measured hydraulic distribution.
-					aContent.push(pipe(`M${iIn} ${oRow.supplyY} V${oPorts.inlet.y} H${oPorts.inlet.x}`, 'supply', false));
-					aContent.push(pipe(`M${oPorts.outlet.x} ${oPorts.outlet.y} H${iOut} V${oRow.returnY}`, 'return', false));
-					aContent.push(junction(iIn, oRow.supplyY, 'supply'), junction(iOut, oRow.returnY, 'return'));
-					if (oEmitter.type === 'radiator')
-					{
-						const iValveY = oRow.supplyY + 15;
-						aContent.push(`<g class="radiator-valve" transform="translate(${iIn} ${iValveY})"><title>Thermostatventil · Stellung nicht gemessen</title><path class="valve-port" d="M-6 -8 H6 L0 0 Z M-6 8 H6 L0 0 Z"/><path class="valve-actuator" d="M0 0 H-9 V-4 H-15 V4 H-9 V0"/></g>`);
-					}
-					aContent.push(emitterSymbol(oEmitter, oEmitterLayout, bCircuitAvailable));
+					// Model branch delivery only when a request and measured circuit flow
+					// coincide. No individual volume flow or valve feedback is claimed.
+					const bRequested = ['request', 'estimate'].includes(oEmitter.kind);
+					const bBranch = bRequested && bCircuitMotion;
+					aContent.push(`<g class="emitter-branch" data-branch-state="${bBranch ? 'modeled' : 'idle'}"><title>Schematischer Teilstrom, nicht gemessen</title>` +
+						pipe(`M${iIn} ${oRow.supplyY} V${oPorts.inlet.y} H${oPorts.inlet.x}`, 'supply', bBranch, null, bAnimate, false, true, true) +
+						pipe(`M${oPorts.outlet.x} ${oPorts.outlet.y} H${iOut} V${oRow.returnY}`, 'return', bBranch, null, bAnimate, false, true, true) +
+						junction(iIn, oRow.supplyY, 'supply', bBranch) + junction(iOut, oRow.returnY, 'return', bBranch) +
+						emitterValve(oEmitter, iIn, oRow.supplyY + 15) + '</g>');
+					aContent.push(emitterSymbol(oEmitter, oEmitterLayout, bBranch));
 				}
 				if (!oRoomLayout.emitters.length) aContent.push(svgText(iCenter, oRoomLayout.y + 97, 'Keine Heizfläche', 'tiny muted', 'middle'));
 			}

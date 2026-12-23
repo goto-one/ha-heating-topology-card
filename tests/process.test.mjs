@@ -52,7 +52,7 @@ test('unknown route only common supply animated', () => { const { oConfig, oData
 test('WW mode no red heating path', () => { const { oConfig, oData } = fnFixture('on','on','on','620'); const sSvg = renderTopology(oConfig,oData); assert.match(sSvg, /class="pipe supply" d="M\d+ 190 V238 H28 V\d+"/); assert.doesNotMatch(sSvg, /class="pipe supply conducting" d="M\d+ 190 V238 H28 V\d+"/); assert.doesNotMatch(sSvg, /class="flow-motion schematic"/); });
 test('animation disabled', () => { const { oConfig, oData } = fnFixture(); oConfig.animations = false; assert.ok(!renderTopology(oConfig,oData).includes('class="flow-motion"')); });
 test('heater actions and estimated demand', () => { const oHass = { states: { 'climate.test': { state: 'heat', attributes: { current_temperature: 20, temperature: 22 } } } }; assert.equal(readThermostat(oHass,'climate.test').kind,'estimate'); oHass.states['climate.test'].attributes.hvac_action='idle'; assert.equal(readThermostat(oHass,'climate.test').kind,'off'); oHass.states['climate.test'].attributes.hvac_action='heating'; assert.equal(readThermostat(oHass,'climate.test').kind,'request'); oHass.states['climate.test'].state='off'; assert.equal(readThermostat(oHass,'climate.test').kind,'off'); });
-test('room thermometer override and floor switch', () => { const { oConfig, oHass }=fnFixture(); const oRoom=oConfig.circuits[0].rooms[0]; oRoom.temperature_entity='sensor.room'; oRoom.emitters[0].entity='climate.test'; oRoom.emitters[1].entity='switch.floor'; Object.assign(oHass.states, {'sensor.room':{state:'21.6',attributes:{unit_of_measurement:'°C'}},'climate.test':{state:'heat',attributes:{current_temperature:20,temperature:22}},'switch.floor':{state:'on'}}); const oData=deriveProcessData(oConfig,oHass); assert.equal(oData.circuits[0].rooms[0].actual.value,21.6); assert.equal(oData.circuits[0].rooms[0].target.value,22); assert.equal(oData.circuits[0].rooms[0].emitters[1].status,'Shelly EIN'); });
+test('room thermometer override and floor switch', () => { const { oConfig, oHass }=fnFixture(); const oRoom=oConfig.circuits[0].rooms[0]; oRoom.temperature_entity='sensor.room'; oRoom.emitters[0].entity='climate.test'; oRoom.emitters[1].entity='switch.floor'; Object.assign(oHass.states, {'sensor.room':{state:'21.6',attributes:{unit_of_measurement:'°C'}},'climate.test':{state:'heat',attributes:{current_temperature:20,temperature:22}},'switch.floor':{state:'on'}}); const oData=deriveProcessData(oConfig,oHass); assert.equal(oData.circuits[0].rooms[0].actual.value,21.6); assert.equal(oData.circuits[0].rooms[0].target.value,22); assert.equal(oData.circuits[0].rooms[0].emitters[1].status,'Schaltausgang EIN'); });
 test('escaped SVG input and editor path guard', () => { const { oConfig, oHass }=fnFixture(); oConfig.boiler_name='<script>alert(1)</script>'; const sSvg=renderTopology(oConfig,deriveProcessData(oConfig,oHass)); assert.ok(!sSvg.includes('<script>')); assert.equal(escapeHtml('"<>&'), '&quot;&lt;&gt;&amp;'); setConfigValue(oConfig,'__proto__.polluted',true); assert.equal({}.polluted,undefined); });
 test('animation durations bounded', () => { assert.ok(flowDuration(620)<flowDuration(100)); assert.equal(flowDuration(100000),.45); assert.ok(pumpDuration({value:80})<pumpDuration({value:10})); });
 
@@ -78,7 +78,7 @@ test('single circuit manifold uses measured aggregate flow symbolically', () =>
 	const { oConfig, oData } = fnFixture('off', 'on', 'off', '0.66', 'm³/h');
 	const sSvg = renderTopology(oConfig, oData);
 	assert.equal((sSvg.match(/class="flow-motion schematic"/g) || []).length, 4);
-	assert.ok(sSvg.includes('Gesamtfluss gemessen · Verteilung schematisch'));
+	assert.ok(!sSvg.includes('Gesamtfluss gemessen · Verteilung schematisch'));
 });
 test('missing or zero explicit circuit flow does not fall back to aggregate', () =>
 {
@@ -147,5 +147,75 @@ test('radiator and floor branches connect to their defined ports', () =>
 			assert.ok(sSvg.includes(`M${oPorts.outlet.x} ${oPorts.outlet.y} H${oEmitter.x + 51}`));
 		}
 	}
-	assert.equal((sSvg.match(/class="radiator-valve"/g) || []).length, 6);
+	assert.equal((sSvg.match(/class="emitter-valve /g) || []).length, 8);
+});
+
+// Alpha.4: radiator-first room values, independent heater status and schematic flow.
+function configureRoomFixture(oConfig, oHass)
+{
+	const oRoom = oConfig.circuits[0].rooms[0];
+	oRoom.emitters[0].entity = 'climate.radiator';
+	oRoom.emitters[1].entity = 'climate.floor';
+	Object.assign(oHass.states, {
+		'climate.radiator': { state: 'heat', attributes: { current_temperature: 20.5, temperature: 21.5, hvac_action: 'heating' } },
+		'climate.floor': { state: 'heat', attributes: { current_temperature: 20.1, temperature: 23, hvac_action: 'idle' } },
+		'switch.floor': { state: 'on' },
+	});
+	return oRoom;
+}
+test('radiator has priority regardless of emitter order', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	configureRoomFixture(oConfig, oHass).emitters.reverse();
+	const oRoom = deriveProcessData(oConfig, oHass).circuits[0].rooms[0];
+	assert.equal(oRoom.actual.value, 20.5);
+	assert.equal(oRoom.target.value, 21.5);
+	assert.equal(oRoom.emitters[0].kind, 'off');
+	assert.equal(oRoom.emitters[1].kind, 'request');
+});
+test('missing radiator values fall back to floor independently', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	configureRoomFixture(oConfig, oHass);
+	delete oHass.states['climate.radiator'].attributes.temperature;
+	let oRoom = deriveProcessData(oConfig, oHass).circuits[0].rooms[0];
+	assert.equal(oRoom.actual.value, 20.5);
+	assert.equal(oRoom.target.value, 23);
+	oHass.states['climate.radiator'].state = 'unavailable';
+	oRoom = deriveProcessData(oConfig, oHass).circuits[0].rooms[0];
+	assert.equal(oRoom.actual.value, 20.1);
+	assert.equal(oRoom.target.value, 23);
+});
+test('floor climate and optional switch retain temperatures but use switch status', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	const oConfigRoom = configureRoomFixture(oConfig, oHass);
+	oConfigRoom.emitters[1].switch_entity = 'switch.floor';
+	let oFloor = deriveProcessData(oConfig, oHass).circuits[0].rooms[0].emitters[1];
+	assert.equal(oFloor.kind, 'request');
+	assert.equal(oFloor.target.value, 23);
+	oHass.states['switch.floor'].state = 'off';
+	assert.equal(deriveProcessData(oConfig, oHass).circuits[0].rooms[0].emitters[1].kind, 'off');
+	oHass.states['switch.floor'].state = 'unavailable';
+	assert.equal(deriveProcessData(oConfig, oHass).circuits[0].rooms[0].emitters[1].kind, 'off');
+});
+test('branch motion requires request plus measured heating flow', () =>
+{
+	for (const [sCharge, sFlow, iExpected] of [['off','620',2],['on','620',0],['off','0',0],['off','unknown',0],['unknown','620',0]])
+	{
+		const { oConfig, oHass } = fnFixture('off','on',sCharge,sFlow);
+		configureRoomFixture(oConfig,oHass);
+		const sSvg=renderTopology(oConfig,deriveProcessData(oConfig,oHass));
+		assert.equal((sSvg.match(/class="flow-motion schematic branch-motion"/g)||[]).length, iExpected);
+		assert.match(sSvg,/data-valve-state="open"/);
+		assert.match(sSvg,/data-valve-state="closed"/);
+		assert.match(sSvg,/data-valve-state="unknown"/);
+		oConfig.animations=false;
+		assert.doesNotMatch(renderTopology(oConfig,deriveProcessData(oConfig,oHass)),/class="flow-motion/);
+	}
+});
+test('legend default disabled and explicit option preserved', () =>
+{
+	assert.equal(normalizeConfig({}).show_legend, false);
+	assert.equal(normalizeConfig({show_legend:true}).show_legend,true);
 });

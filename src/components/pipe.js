@@ -5,12 +5,12 @@ import { flowDuration } from '../animation/flow.js';
 // Date:         2026-12-23
 // Return Value: string
 // Comments:     Draw directional pipes. Animation requires measured flow.
-//               Direction follows the SVG path; no implied flow on emitters.
+//               Branch motion is schematic at fixed speed when enabled.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-export function pipe(sPath, sType, bActive = false, dFlow = null, bAnimate = false, bBridge = false, bSchematic = false)
+export function pipe(sPath, sType, bActive = false, dFlow = null, bAnimate = false, bBridge = false, bSchematic = false, bBranch = false)
 {
 	const sClass = `pipe ${sType}${bActive ? ' conducting' : ''}`;
-	return `<g>${bBridge ? `<path class="pipe-bridge" d="${sPath}"/>` : ''}<path class="${sClass}" d="${sPath}"/>${bActive && bAnimate && Number.isFinite(dFlow) ? `<path class="flow-motion${bSchematic ? ' schematic' : ''}" d="${sPath}" style="--flow-duration:${flowDuration(dFlow).toFixed(2)}s"/>` : ''}</g>`;
+	return `<g>${bBridge ? `<path class="pipe-bridge" d="${sPath}"/>` : ''}<path class="${sClass}" d="${sPath}"/>${bActive && bAnimate && (bBranch || Number.isFinite(dFlow)) ? `<path class="flow-motion${bSchematic ? ' schematic' : ''}${bBranch ? ' branch-motion' : ''}" d="${sPath}" style="--flow-duration:${bBranch ? '2.20' : flowDuration(dFlow).toFixed(2)}s"/>` : ''}</g>`;
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

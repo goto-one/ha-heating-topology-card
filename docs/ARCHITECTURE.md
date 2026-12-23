@@ -29,4 +29,14 @@ Berechnung. Die Zustandsableitung ist separat testbar. `storagePorts` und `emitt
 Dateien die eigenständige Installationsdatei. Die generierten Dateien sind im
 Repository enthalten. `npm run check` prüft bytegenau auf reproduzierbaren Build.
 
-Unveränderte Prozessdaten erzeugen keine neue Darstellung. Bei Änderungen erzeugt der Renderer neues Markup in einem inerten Template. `core/dom-update.js` gleicht vorhandene Knoten und Attribute ab; unveränderte Scrollcontainer, SVG-Elemente und Animationsknoten bleiben bestehen. Damit entfallen vollständige DOM-Wechsel bei normalen Live-Updates. Scrollposition, Fokus und laufende Animationen werden im Browser-Regressionstest geprüft. Der Test in der realen HA-Dashboardumgebung steht noch aus.
+Unveränderte Prozessdaten erzeugen keine neue Darstellung. Bei Änderungen erzeugt der Renderer neues Markup in einem inerten Template. `core/dom-update.js` gleicht vorhandene Knoten und Attribute ab; unveränderte Scrollcontainer, SVG-Elemente und Animationsknoten bleiben bestehen. Damit entfallen vollständige DOM-Wechsel bei normalen Live-Updates. Scrollposition, Fokus und laufende Animationen werden im Browser-Regressionstest geprüft. Der erste Praxistest der Alpha.3 zeigte keine erneuten Scrollsprünge.
+
+
+`deriveEmitter` unterstützt Climate-Entitäten und alte Schaltentitäten der
+Fußbodenheizung. `selectRoomMeasurement` priorisiert Heizkörperwerte unabhängig
+von der Reihenfolge der Heizflächen. Der Renderer verwendet für Heizflächen
+abgeleitete Betriebszustände; `emitterValve` zeigt eine funktionale Stellung.
+Bei Heizanforderung und gemessenem Heizkreisfluss werden die zugehörigen Zweige
+schematisch rot/blau animiert. Die Zweiganimation verwendet eine feste
+Geschwindigkeit ohne erfundenen Teilvolumenstrom. Bei Warmwasserladung bleiben
+Heizflächenzweige statisch. Alle Änderungen sind rein lesend.

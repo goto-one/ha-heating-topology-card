@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.3 · Private Alpha · Deutsch · Nur lesend**
+**v0.1.0-alpha.4 · Private Alpha · Deutsch · Nur lesend**
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
@@ -20,10 +20,11 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Volumenstrom mit bis zu drei Nachkommastellen in der originalen Einheit.
 - Live-Updates ohne Austausch des gesamten Karten-DOMs.
 - Zylindrischer Warmwasserspeicher mit interner animierter Heizwasserwendel, optionalen Temperaturwerten und Ladezustand.
-- Außentemperatur sowie Gas- und Stromverbrauch des aktuellen Tages.
+- Außentemperatur im Kartenkopf; Gas- und Stromverbrauch des aktuellen Tages direkt am Wärmeerzeuger.
 - Mehrere Heizkreise, Räume und Heizflächen, über den Editor hinzufügbar.
-- Heizkörperthermostate und schaltbare Fußbodenheizungen (z. B. Shelly).
-- Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus und deaktivierbare Animationen.
+- Heizkörperthermostate und Fußbodenheizungen mit Climate-Entität oder Schaltausgang; gemeinsame Raumwerte mit Vorrang des Heizkörperthermostats.
+- Kompakte EIN/AUS-Anzeigen, schematisch geschaltete Ventile und animierte Heizflächenzweige bei Heizanforderung und gemessenem Kreisfluss.
+- Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
 - Keine Serviceaufrufe, externen Datenquellen oder Zusatzintegrationen.
 
@@ -34,7 +35,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.3`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.4`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -80,7 +81,7 @@ python tests/browser_test.py
 ```
 
 Die Browserprüfungen verwenden simulierte HA-Zustände und einen vereinfachten
-Entity-Picker-Adapter. Alpha.1 wurde bereits in Home Assistant installiert; der Praxistest der Änderungen in Alpha.2 und Alpha.3 steht noch aus.
+Entity-Picker-Adapter. Alpha.3 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich im ersten Praxistest erfolgreich. Der Praxistest der Alpha.4 steht noch aus.
 
 ## Alpha-Status
 
@@ -89,7 +90,7 @@ oder Installationsschema. Eine Speicherladung schaltet in diesem Modell den
 Heizpfad auf den Speicherpfad um. Die genaue hydraulische Ausführung und die
 Bedeutung der Shelly-Ausgänge müssen vor weiteren Details praktisch überprüft
 werden. Die Wendel bildet die vom Anwender beschriebene Primärseite ab: Vorlauf unten hinein, Rücklauf oben heraus. Die Symbole sind an gebräuchliche hydraulische Funktionssymbole angelehnt, aber nicht normgeprüft. Der gemessene Gesamtvolumenstrom beweist keinen Teilstrom durch einzelne
-Heizkörper oder Fußbodenheizungen. Ventilstellungen werden nicht geschätzt.
+Heizkörper oder Fußbodenheizungen. EIN/AUS und die Ventilsymbole sind funktionale Anzeigen aus der Heizanforderung bzw. dem Schaltausgang. Farbliche und animierte Heizflächenzweige werden bei gemessenem Kreisfluss schematisch abgeleitet, nicht als gemessener Teilstrom oder gemessene Ventilstellung ausgegeben. Details stehen in den Symbol-Tooltips und der optionalen Legende.
 
 Private Entwicklung; keine HACS-Einreichung, keine öffentliche Freigabelizenz
 festgelegt. Eine spätere Veröffentlichung und Lizenzierung sind separate Entscheidungen.

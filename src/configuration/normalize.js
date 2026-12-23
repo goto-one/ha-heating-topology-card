@@ -16,6 +16,7 @@ export function normalizeConfig(oInput = {})
 		entities: { ...oDefaults.entities, ...oInput.entities },
 		states: { ...oDefaults.states, ...oInput.states },
 	};
+	oConfig.show_legend = oConfig.show_legend === true;
 	oConfig.theme = ['auto', 'light', 'dark'].includes(oConfig.theme) ? oConfig.theme : 'auto';
 	const aCircuits = Array.isArray(oInput.circuits) ? oInput.circuits : oDefaults.circuits;
 	if (aCircuits.length > MAX_CIRCUITS)

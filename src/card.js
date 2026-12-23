@@ -63,8 +63,9 @@ export class HeatingTopologyCard extends HTMLElement
 
 	getCardSize()
 	{
-		const oLayout = buildLayout((this._oConfig || createDefaultConfig()).circuits);
-		return Math.max(5, Math.ceil((oLayout.height * .71 + 125) / 50));
+		const oConfig = this._oConfig || createDefaultConfig();
+		const oLayout = buildLayout(oConfig.circuits);
+		return Math.max(5, Math.ceil((oLayout.height * .71 + (oConfig.show_legend ? 100 : 60)) / 50));
 	}
 
 	getGridOptions()
@@ -91,10 +92,9 @@ export class HeatingTopologyCard extends HTMLElement
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2><div class="subtitle">${escapeHtml(oData.status)}</div></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
+			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema, horizontal scrollbar">${renderTopology(oConfig, oData)}</div>
-			<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktiv / Teilstrom unbekannt</span><span><i class="request-key"></i>Heizanforderung (kein Durchflussnachweis)</span><span>Animation: gemessener Gesamt-/Kreisfluss · Verteilung schematisch</span></div>
-			<footer class="energy"><div class="html-info"${fnInfo(oData.gas)}><div class="energy-label">Gas heute</div><div class="energy-value gas">${escapeHtml(formatValue(oData.gas, 2))}</div></div><div class="html-info"${fnInfo(oData.electricity)}><div class="energy-label">Strom heute</div><div class="energy-value electricity">${escapeHtml(formatValue(oData.electricity, 2))}</div></div></footer>
+			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktiv / unbekannt</span><span>Heizflächen: EIN/AUS und Ventilstellung aus Heizanforderung bzw. Schaltausgang abgeleitet; Teilströme schematisch.</span></div>' : ''}
 			</div></ha-card>`;
 		updateMarkup(this.shadowRoot, sMarkup);
 	}

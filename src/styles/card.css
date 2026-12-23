@@ -48,7 +48,6 @@ ha-card { display: block; overflow: hidden; }
 .shell { background: var(--ht-bg); color: var(--ht-text); }
 .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }
 .title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }
-.subtitle { font-size: 12px; margin-top: 5px; color: var(--ht-muted); }
 .outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }
 .outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }
 .diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }
@@ -121,11 +120,17 @@ ha-card { display: block; overflow: hidden; }
 .legend .supply-key { background: var(--ht-red); }
 .legend .return-key { background: var(--ht-blue); }
 .legend .request-key { background: var(--ht-demand); }
-.energy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 20px 18px; border-top: 1px solid var(--ht-line); }
-.energy-label { font-size: 11px; color: var(--ht-muted); }
-.energy-value { font-weight: 650; font-size: 19px; font-variant-numeric: tabular-nums; margin-top: 3px; }
-.energy-value.gas { color: var(--ht-warm-text); }
-.energy-value.electricity { color: var(--ht-cool-text); }
 .no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame { animation: none !important; } }
 .info-target text { pointer-events: visiblePainted; }
+
+/* Schematic valve indicator: open line, closed crossbar, unknown cross. */
+.emitter-valve .valve-port { fill: var(--ht-bg); }
+.emitter-valve.open .valve-port { stroke: var(--ht-active); }
+.emitter-valve.closed .valve-port { fill: var(--ht-pipe-idle); }
+.valve-indicator { fill: none; stroke: var(--ht-muted); stroke-width: 2; stroke-linecap: round; }
+.emitter-valve.open .valve-indicator { stroke: var(--ht-active); }
+.emitter-valve.unknown .valve-port { stroke-dasharray: 2 2; }
+.emitter-valve.unknown .valve-indicator { stroke: var(--ht-unknown); }
+.flow-motion.branch-motion { stroke-opacity: .55; }
+.topology .energy-reading { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
