@@ -206,11 +206,13 @@ test('branch motion requires request plus measured heating flow', () =>
 	{
 		const { oConfig, oHass } = fnFixture('off','on',sCharge,sFlow);
 		configureRoomFixture(oConfig,oHass);
+		oConfig.circuits[0].rooms[2].emitters[0].entity = 'climate.unavailable';
 		const sSvg=renderTopology(oConfig,deriveProcessData(oConfig,oHass));
 		assert.equal((sSvg.match(/class="flow-motion schematic branch-motion"/g)||[]).length, iExpected);
 		assert.match(sSvg,/data-valve-state="open"/);
 		assert.match(sSvg,/data-valve-state="closed"/);
 		assert.match(sSvg,/data-valve-state="unknown"/);
+		assert.match(sSvg,/data-valve-state="unmonitored"/);
 		oConfig.animations=false;
 		assert.doesNotMatch(renderTopology(oConfig,deriveProcessData(oConfig,oHass)),/class="flow-motion/);
 	}
@@ -414,3 +416,38 @@ for (const iEmitterCount of [0, 1, 2, 4, 8])
 		}
 	});
 }
+
+test('manual radiator remains physically visible without unknown warning, actuator or false branch flow', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	const oRoom = oConfig.circuits[0].rooms[2];
+	oRoom.name = 'Küche';
+	oRoom.temperature_entity = 'sensor.kitchen';
+	oRoom.emitters[0].entity = '';
+	oHass.states['sensor.kitchen'] = { state: '21', attributes: { unit_of_measurement: '°C' } };
+	const oData = deriveProcessData(oConfig, oHass);
+	assert.equal(oData.circuits[0].rooms[2].emitters[0].kind, 'unmonitored');
+	assert.equal(buildLayout(oData.circuits).circuits[0].rows[0].rooms[2].emitters.length, 1);
+	const sSvg = renderTopology(oConfig, oData);
+	assert.match(sSvg, /data-entity="sensor.kitchen"[^>]*>[^]*?Ist 21 °C<\/text>/);
+	assert.equal((sSvg.match(/class="emitter-branch"/g) || []).length, 8);
+	assert.equal((sSvg.match(/data-emitter-state="unmonitored"/g) || []).length, 8);
+	assert.equal((sSvg.match(/data-valve-state="unmonitored"/g) || []).length, 8);
+	assert.doesNotMatch(sSvg, /emitter-status state-unknown|valve-actuator|class="emitter-branch" data-branch-state="modeled"/);
+});
+test('missing electronic thermostat stays unknown; a floor switch without climate stays monitored', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	const aEmitters = oConfig.circuits[0].rooms[0].emitters;
+	aEmitters[0].entity = 'climate.disconnected';
+	aEmitters[1].entity = ''; aEmitters[1].switch_entity = 'switch.floor';
+	oHass.states['climate.disconnected'] = { state: 'unavailable' };
+	oHass.states['switch.floor'] = { state: 'on' };
+	const oData = deriveProcessData(oConfig, oHass);
+	assert.equal(oData.circuits[0].rooms[0].emitters[0].kind, 'unknown');
+	assert.equal(oData.circuits[0].rooms[0].emitters[1].kind, 'request');
+	const sSvg = renderTopology(oConfig, oData);
+	assert.match(sSvg, /data-entity="climate.disconnected"/);
+	assert.match(sSvg, /data-emitter-state="unknown"/);
+	assert.match(sSvg, /data-entity="switch.floor"/);
+});

@@ -27,6 +27,8 @@ export class HeatingTopologyCard extends HTMLElement
 		this._sConfig = '';
 		this._oPending = new Map();
 		this._oErrors = new Map();
+		this._fnKeyboardFocus = () => this.removeAttribute('data-pointer-focus');
+		this.shadowRoot.addEventListener('pointerdown', () => this.setAttribute('data-pointer-focus', ''));
 		this.shadowRoot.addEventListener('click', (oEvent) => this._activate(oEvent));
 		this.shadowRoot.addEventListener('keydown', (oEvent) =>
 		{
@@ -153,8 +155,15 @@ export class HeatingTopologyCard extends HTMLElement
 		}
 	}
 
+	connectedCallback()
+	{
+		this.ownerDocument.addEventListener('keydown', this._fnKeyboardFocus, true);
+	}
+
 	disconnectedCallback()
 	{
+		this.ownerDocument.removeEventListener('keydown', this._fnKeyboardFocus, true);
+		this.removeAttribute('data-pointer-focus');
 		for (const oPending of this._oPending.values()) clearTimeout(oPending.timer);
 		this._oPending.clear();
 		this._sSnapshot = '';
@@ -182,7 +191,7 @@ export class HeatingTopologyCard extends HTMLElement
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card style="${escapeHtml(cardAppearance(oConfig, bDark))}"><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
 			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema, horizontal scrollbar">${renderTopology(oConfig, oData)}</div>
-			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
+			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
 			</div></ha-card>`;
 		updateMarkup(this.shadowRoot, sMarkup);
 	}

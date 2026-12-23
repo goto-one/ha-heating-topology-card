@@ -38,7 +38,7 @@ export function renderTopology(oConfig, oData)
 	const bStorage = oConfig.show_storage && oData.route === 'storage' && oData.flowing === true;
 	const bMain = oData.flowing === true;
 	const bAnimate = oConfig.animations !== false;
-	const aRows = oLayout.circuits.flatMap((oCircuit) => oCircuit.rows);
+	const aRows = oLayout.circuits.flatMap((oCircuit) => oCircuit.rows).filter((oRow) => oRow.rooms.some((oRoom) => oRoom.emitters.length > 0));
 	const iLastSupply = aRows.length ? aRows.at(-1).supplyY : iSupplyY;
 	const iLastReturn = aRows.length ? aRows.at(-1).returnY : iReturnY;
 	const aContent = [surfaceDefinitions()];
@@ -66,8 +66,8 @@ export function renderTopology(oConfig, oData)
 	aContent.push(pump(oConfig, oData, 420, oBoilerPorts.supply.y));
 	if (oLayout.circuits[0]?.parameters)
 	{
-		const iPanelX = 494;
-		const iPanelWidth = Math.min(320, iValveX - iPanelX - 25);
+		const iPanelX = 518;
+		const iPanelWidth = Math.min(302, iValveX - iPanelX - 22);
 		aContent.push(circuitParameterPanel(oData.circuits[0], 0, iPanelX, 25, iPanelWidth));
 	}
 	if (oConfig.show_storage)
@@ -132,7 +132,9 @@ export function renderTopology(oConfig, oData)
 				const oRoom = oCircuit.rooms[oRoomLayout.index];
 				const iCenter = oRoomLayout.x + oRoomLayout.width / 2;
 				aContent.push(svgText(iCenter, oRoomLayout.y + 28, oRoom.name, 'room-heading', 'middle', 40));
-				aContent.push(infoGroup(oRoom.actual?.entity || oRoom.target?.entity, 'Raumtemperatur und Sollwert', svgText(iCenter, oRoomLayout.y + 54, `Ist ${formatValue(oRoom.actual)}  /  Soll ${formatValue(oRoom.target)}`, 'room-temperature', 'middle', 42)));
+				const bTarget = oRoomLayout.emitters.length > 0 && Boolean(oRoom.target?.entity);
+				const sTemperature = `Ist ${formatValue(oRoom.actual)}${bTarget ? `  /  Soll ${formatValue(oRoom.target)}` : ''}`;
+				aContent.push(infoGroup(oRoom.actual?.entity || (bTarget ? oRoom.target?.entity : ''), bTarget ? 'Raumtemperatur und Sollwert' : 'Raumtemperatur', svgText(iCenter, oRoomLayout.y + 54, sTemperature, 'room-temperature', 'middle', 42)));
 				for (const oEmitterLayout of oRoomLayout.emitters)
 				{
 					const oEmitter = oRoom.emitters[oEmitterLayout.index];
@@ -150,7 +152,6 @@ export function renderTopology(oConfig, oData)
 						emitterValve(oEmitter, iIn, oRow.supplyY + 15) + '</g>');
 					aContent.push(emitterSymbol(oEmitter, oEmitterLayout));
 				}
-				if (!oRoomLayout.emitters.length) aContent.push(svgText(iCenter, oRoomLayout.y + 97, 'Keine Heizfläche', 'tiny muted', 'middle'));
 			}
 		}
 	}

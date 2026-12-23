@@ -202,3 +202,7 @@ die je nach Entität eigene Bedienelemente enthalten können. Die Verschaltung i
 für eine Anlage mit Heizkreis-/Speicherumschaltung, keine elektrische oder
 hydraulische Installationsanleitung. Druckwarnschwellen, freie Platzierung,
 Verlaufsanalysen und eine mögliche HACS-Aufnahme sind nicht Teil dieser Alpha.
+
+### Heizflächen ohne elektronische Überwachung (Alpha.16)
+
+Eine konfigurierte Heizfläche darf eine leere `entity` besitzen (z. B. ein Heizkörper mit manuellem Ventil). Sie bleibt in der hydraulischen Darstellung neutral sichtbar, einschließlich Vor- und Rücklauf, jedoch ohne elektrischen Antrieb, Fragezeichen, behauptete Ventilstellung oder Entitätsdialog. Eine vorhandene Raumtemperatur bleibt sichtbar; ohne Sollwertzuordnung wird kein Sollwert ergänzt. Erst eine zugeordnete, nicht verfügbare Entität gilt als unbekannter Zustand.

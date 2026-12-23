@@ -331,3 +331,39 @@ ha-card { box-sizing: border-box; }
 .parameter-button rect { fill: url(#ht-panel-face); }
 .parameter-button:not(.disabled):hover rect { stroke: var(--ht-cool-text); }
 .heating-coil.enabled .heating-coil-light { stroke-opacity: .85; }
+
+
+/* Alpha.16: quiet header, inline circuit settings and touch-safe focus. */
+.header { align-items: baseline; padding-block: 15px 9px; gap: 8px 14px; }
+.title { font-size: 19px; font-weight: 500; letter-spacing: 0; line-height: 1.35; }
+.outdoor { gap: 8px; }
+.outdoor small { font-size: 13px; }
+.outdoor-value { font-size: 17px; font-weight: 550; }
+.settings-panel { stroke-opacity: .38; stroke-width: 1; }
+.topology .settings-heading { font-size: 17px; font-weight: 600; }
+.topology .settings-label { font-size: 15px; fill: var(--ht-text); }
+.settings-rule { fill: none; stroke: var(--ht-line); stroke-opacity: .4; stroke-width: 1; pointer-events: none; }
+.settings-row:last-child .settings-rule { display: none; }
+.settings-row .parameter-body, .shell.light .settings-row .parameter-body { fill: transparent; stroke: none; }
+.settings-row .parameter-button rect { fill: var(--ht-component); fill-opacity: .32; stroke: var(--ht-line); stroke-opacity: .65; }
+.topology .settings-row .parameter-value { font-size: 18px; font-weight: 600; }
+.topology .settings-row .parameter-sign { font-size: 20px; font-weight: 500; }
+.settings-row .parameter-control.pending .parameter-body { stroke: var(--ht-unknown); stroke-width: 1.5; }
+.settings-row .parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }
+.surface.requested .floor-coil-shine { stroke-opacity: .48; }
+/* Touch highlights are distinct from keyboard focus; keep keyboard navigation visible. */
+:host, .shell, .diagram-scroll, .topology, .info-target, .html-info, .parameter-button { -webkit-tap-highlight-color: transparent; }
+.topology .info-target text { pointer-events: auto; }
+.info-target:focus, .html-info:focus, .parameter-button:focus, .diagram-scroll:focus { outline: none; }
+.info-target:focus-visible, .html-info:focus-visible, .parameter-button:focus-visible, .diagram-scroll:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }
+:host([data-pointer-focus]) .info-target:focus,
+:host([data-pointer-focus]) .html-info:focus,
+:host([data-pointer-focus]) .parameter-button:focus,
+:host([data-pointer-focus]) .diagram-scroll:focus { outline: none; }
+@media (hover: none) {
+  .info-target:hover text { text-decoration: none; }
+  .parameter-button:not(.disabled):hover rect { stroke: var(--ht-line); stroke-width: 1; }
+}
+
+/* A manual/unmonitored valve has no electronic actuator or position indicator. */
+.emitter-valve.unmonitored .valve-port { fill: var(--ht-component); stroke: var(--ht-muted); }

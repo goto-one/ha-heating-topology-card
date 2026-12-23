@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.16
+
+- Ruhiger Kartenkopf mit dezenter Überschrift und Außentemperatur.
+- Nach rechts verschobene, offene Heizkurveneinstellungen mit leichten Bedienelementen.
+- Heizflächen ohne elektronische Entität bleiben hydraulisch angeschlossen und neutral dargestellt, ohne Fragezeichen oder Entitätsaktion. Räume ohne Sollwert zeigen nur die Ist-Temperatur. Zugeordnete, nicht verfügbare Entitäten bleiben als unbekannt erkennbar.
+- Touch-Hervorhebung ohne störenden Fokusrahmen; Tastaturfokus und Entitätsdetails bleiben erhalten.
+- Keine Änderung an HA-Sollwertdiensten, hydraulischer Zustandslogik oder gespeicherten Zuordnungen.
+
 ## v0.1.0-alpha.15
 
 - Überarbeitete Proportionen und Typografie: größere Messwerte, Sollwerttasten und Heizflächen, mehr vertikaler Abstand.

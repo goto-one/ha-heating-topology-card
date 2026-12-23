@@ -31,6 +31,10 @@ export function changeoverValve(sEntity, sRoute, iX, iY)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function emitterValve(oEmitter, iX, iY)
 {
+	if (oEmitter.kind === 'unmonitored')
+	{
+		return `<g class="emitter-valve unmonitored" data-valve-state="unmonitored" transform="translate(${iX} ${iY})"><title>Ventilstellung nicht überwacht</title><path class="valve-port" d="M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z"/></g>`;
+	}
 	const sState = oEmitter.kind === 'unknown' ? 'unknown' : oEmitter.kind === 'off' ? 'closed' : 'open';
 	const sLabel = sState === 'open' ? 'Auf (abgeleitet)' : sState === 'closed' ? 'Zu (abgeleitet)' : 'Stellung unbekannt';
 	return `<g class="emitter-valve ${sState}" data-valve-state="${sState}" transform="translate(${iX} ${iY})"><title>${sLabel}; keine Stellungsrückmeldung</title><path class="valve-port" d="M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z"/><path class="valve-actuator-stem" d="M0 0 H-9"/><rect class="valve-actuator" x="-15" y="-4" width="6" height="8"/><path class="valve-indicator" d="${sState === 'open' ? 'M0 -9 V9' : sState === 'closed' ? 'M-8 0 H8' : 'M-3 -3 L3 3 M3 -3 L-3 3'}"/></g>`;

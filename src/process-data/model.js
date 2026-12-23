@@ -15,6 +15,11 @@ export function deriveEmitter(oEmitter, oHass)
 	const bClimate = oEmitter.type === 'radiator' || String(oEmitter.entity).startsWith('climate.');
 	const oThermostat = bClimate ? readThermostat(oHass, oEmitter.entity) : {};
 	const sSwitch = oEmitter.type === 'floor' ? (oEmitter.switch_entity || (!bClimate ? oEmitter.entity : '')) : '';
+	// A physical emitter is independent of its optional electronic monitoring.
+	if (!(typeof oEmitter.entity === 'string' && oEmitter.entity.trim()) && !(typeof sSwitch === 'string' && sSwitch.trim()))
+	{
+		return { ...oEmitter, kind: 'unmonitored', status: 'Nicht überwacht' };
+	}
 	const bSwitch = readBinary(oHass, sSwitch, oEmitter.active_value, oEmitter.inactive_value);
 	const oResult = { ...oEmitter, kind: 'unknown', status: 'Unbekannt', ...oThermostat };
 	if (bSwitch !== null)

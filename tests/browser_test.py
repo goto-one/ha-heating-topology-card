@@ -186,7 +186,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.15'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.16'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -698,6 +698,52 @@ with sync_playwright() as playwright:
     page.evaluate("flameConfig.animations=true; controlHass.states['binary_sensor.demo_burner'].state='off'; flameCard.setConfig(flameConfig); flameCard.hass=controlHass")
     check(page.evaluate("flameCard.shadowRoot.querySelector('.flame').getAnimations({subtree:true}).length===0"), 'inactive burner is static')
     page.evaluate("flameCard.remove()")
+    # Alpha.16: keep a physical radiator even without an electronic actuator.
+    page.evaluate("""() => {
+      window.manualConfig=structuredClone(controlConfig); window.manualHass=structuredClone({states:controlHass.states,themes:controlHass.themes,config:controlHass.config});
+      const room=manualConfig.circuits[0].rooms[2];
+      room.name='Küche'; room.temperature_entity='sensor.kitchen'; room.target_entity=''; room.emitters[0].entity=''; room.emitters[0].switch_entity='';
+      manualHass.states['sensor.kitchen']={state:'21',attributes:{unit_of_measurement:'°C'}};
+      card.setConfig(manualConfig); card.hass=manualHass; window.manualEvents=[];
+      card.addEventListener('hass-more-info',e=>manualEvents.push(e.detail.entityId));
+    }""")
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, surface=r.querySelector('.surface[data-emitter-state=unmonitored]');
+      const valve=r.querySelector('.emitter-valve.unmonitored');
+      return !!surface?.querySelector('.radiator-body') && !surface.closest('[data-entity]') &&
+        surface.parentElement.querySelector('.emitter-status').textContent==='' &&
+        !!valve && !valve.querySelector('.valve-actuator,.valve-indicator') &&
+        valve.closest('.emitter-branch').querySelectorAll('.pipe').length===2 &&
+        !valve.closest('.emitter-branch').querySelector('.branch-motion') &&
+        [...r.querySelectorAll('.room-heading')].find(t=>t.textContent==='Küche').nextElementSibling.querySelector('text').textContent==='Ist 21 °C';
+    }"""), 'unmonitored radiator remains connected without fake electrical state or target')
+    page.locator('#card .surface[data-emitter-state=unmonitored] .radiator-body').first.click()
+    check(page.evaluate('manualEvents.length===0'), 'unmonitored radiator has no more-info action')
+    if args.screenshots:
+        page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-manual-radiator.png'), animations='disabled')
+    page.evaluate("manualConfig.circuits[0].rooms[2].emitters[0].entity='climate.kitchen'; manualHass.states['climate.kitchen']={state:'unavailable'}; card.setConfig(manualConfig); card.hass=manualHass")
+    check(page.locator('#card [data-entity="climate.kitchen"] .emitter-status.state-unknown').text_content()=='?' and page.locator('#card .emitter-valve.unknown').count()>0, 'configured unavailable thermostat remains visibly unknown')
+    # Real touch input in a Chromium mobile context, rather than a synthetic click.
+    touch_page=browser.new_page(viewport={'width':390,'height':844}, device_scale_factor=1, is_mobile=True, has_touch=True)
+    touch_page.on('pageerror', lambda error: errors.append(str(error)))
+    touch_page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}ha-heating-topology-card{display:block;width:100%}</style><ha-heating-topology-card id="card"></ha-heating-topology-card>')
+    touch_page.add_script_tag(path=str(ROOT / 'ha-heating-topology-card.js'))
+    touch_page.evaluate("""fixture => {
+      window.card=document.querySelector('#card'); card.setConfig(fixture.config); card.hass=fixture.hass;
+      window.tapped=[]; card.addEventListener('hass-more-info',e=>tapped.push(e.detail.entityId));
+    }""", fixture)
+    touch_page.locator('#card [data-entity="climate.demo_room_1"] .radiator-body').tap()
+    check(touch_page.evaluate("tapped.length===1 && tapped[0]==='climate.demo_room_1'"), 'mobile tap opens the correct radiator details once')
+    check(touch_page.evaluate("""() => {
+      const r=card.shadowRoot, target=r.querySelector('[data-entity="climate.demo_room_1"]:has(.radiator-body)');
+      return card.hasAttribute('data-pointer-focus') && [target,r.querySelector('.diagram-scroll')].every(e=>getComputedStyle(e).outlineStyle==='none' && getComputedStyle(e).webkitTapHighlightColor==='rgba(0, 0, 0, 0)');
+    }"""), 'mobile tap suppresses white outline and native tap highlight')
+    touch_page.keyboard.press('Tab')
+    check(touch_page.evaluate("""() => {
+      const active=card.shadowRoot.activeElement;
+      return !card.hasAttribute('data-pointer-focus') && !!active && active.matches(':focus-visible') && getComputedStyle(active).outlineStyle==='solid';
+    }"""), 'keyboard navigation restores visible focus after touch')
+    touch_page.close()
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')
     browser.close()

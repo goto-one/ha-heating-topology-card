@@ -38,9 +38,9 @@ export function circuitParameterPanel(oCircuit, iIndex, iX, iY, iWidth)
 	const aRows = aParameters.filter(([sKey]) => oCircuit.parameters[sKey]?.entity);
 	if (!aRows.length) return '';
 	const iHeight = 38 + aRows.length * 50;
-	const iControlWidth = 170;
-	return `<g class="circuit-parameters" data-circuit="${iIndex}"><rect class="settings-panel" x="${iX}" y="${iY}" width="${iWidth}" height="${iHeight}" rx="6"/>${svgText(iX + 13, iY + 25, `${oCircuit.name} · Einstellungen`, 'heading', 'start', 35)}${aRows.map(([sKey, sLabel], iRow) => {
+	const iControlWidth = 156;
+	return `<g class="circuit-parameters" data-circuit="${iIndex}"><rect class="settings-panel" x="${iX}" y="${iY}" width="${iWidth}" height="${iHeight}" rx="6"/>${svgText(iX + 13, iY + 25, `${oCircuit.name} · Heizkurve`, 'settings-heading', 'start', 35)}${aRows.map(([sKey, sLabel], iRow) => {
 		const iCenterY = iY + 54 + iRow * 50;
-		return `<g class="settings-row">${svgText(iX + 13, iCenterY + 5, sLabel, 'label')}${parameterControl(iX + iWidth - iControlWidth / 2 - 12, iCenterY, iControlWidth, sLabel, `${iIndex}.${sKey}`, oCircuit.parameters[sKey], false, true)}</g>`;
+		return `<g class="settings-row"><path class="settings-rule" d="M${iX + 13} ${iCenterY + 24} H${iX + iWidth - 12}"/>${svgText(iX + 13, iCenterY + 5, sLabel, 'settings-label')}${parameterControl(iX + iWidth - iControlWidth / 2 - 12, iCenterY, iControlWidth, sLabel, `${iIndex}.${sKey}`, oCircuit.parameters[sKey], false, true)}</g>`;
 	}).join('')}</g>`;
 }
