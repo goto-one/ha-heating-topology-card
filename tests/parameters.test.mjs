@@ -4,6 +4,7 @@ import { readParameter, parameterChange } from '../src/controls/parameters.js';
 import { normalizeConfig } from '../src/configuration/normalize.js';
 import { deriveProcessData } from '../src/process-data/model.js';
 import { buildLayout } from '../src/topology/layout.js';
+import { renderTopology } from '../src/topology/render.js';
 
 // A fake HA API: no request is sent to an actual heating system.
 const fnHass = (sId = 'number.slope', vState = '0.7', oAttributes = { min: .2, max: 3.5, step: .1 }) => ({
@@ -63,4 +64,14 @@ test('configured settings enlarge only their circuit and preserve live geometry'
 	assert.deepEqual(oLayout,buildLayout(oData.circuits));
 	assert.equal(oLayout.circuits[0].parameters,true);
 	assert.equal(oLayout.circuits[1].parameters,false);
+});
+
+test('first circuit settings do not expand room section; later circuits reserve their own panel', () => {
+	const oConfig=normalizeConfig({circuits:[{room_target_entity:'number.room'}, {room_target_entity:'number.room2'}]});
+	const oLayout=buildLayout(oConfig.circuits);
+	assert.equal(oLayout.circuits[0].rows[0].rooms[0].y-oLayout.circuits[0].top,40);
+	assert.ok(oLayout.circuits[1].rows[0].rooms[0].y-oLayout.circuits[1].top>=185);
+	const sSvg=renderTopology(oConfig,deriveProcessData(oConfig,fnHass('number.room','20',{min:5,max:30,step:.5})));
+	assert.equal((sSvg.match(/class="circuit-parameters"/g)||[]).length,2);
+	assert.ok(sSvg.includes('data-setting="0.room"') && sSvg.includes('data-setting="1.room"'));
 });

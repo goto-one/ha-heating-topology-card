@@ -1,12 +1,11 @@
-# v0.1.0-alpha.6
+# v0.1.0-alpha.7
 
-Station Overview mit optionalen Heizungsparametern.
+Kompaktere Station Overview mit verbessertem Wärmeerzeuger und Warmwasserspeicher.
 
-- Raumheizungsfreigabe im Kartenkopf, unabhängig von Brenner und Pumpe.
-- Raum-Soll, Niveau und Neigung am Heizkreis; Warmwasser-Soll direkt im Speicher.
-- Plus/Minus standardmäßig deaktiviert. Optionale Bedienung nur für ausdrücklich zugeordnete Entitäten mit gültigen HA-Grenzen, Schrittweiten und Diensten.
-- Bestätigter Ist-Stand der Einstellungen, Sperre bei ausstehender Rückmeldung und Fehleranzeige.
-- Alpha.5-Hydraulik, Modulationsformatierung und Live-Updates bleiben erhalten.
-- Erweiterte Engine- und Browserprüfungen, deutsche Dokumentation und YAML-Beispiel.
+- Raumheizungsfreigabe als animierte Heizschlange im Vitodens-Block, unabhängig von der Brennerflamme. Climate-Modus wird direkt unterstützt.
+- Heizkennlinienparameter als kompakter Block mit drei Zeilen im Anlagenkopf; weitere Heizkreise erhalten eigene Panels.
+- Höherer Warmwasserspeicher mit mehr Abstand zwischen Deckel, Istwert, Sollwertbedienung und Wendel; sauberer waagerechter Rücklaufanschluss.
+- Bestehende Entitätszuordnungen und optionale Sollwertbedienung bleiben erhalten.
+- Zusätzliche Engine- und Browserregressionen; aktualisierte deutsche Dokumentation und Screenshots.
 
-Private Alpha, keine HACS-Einreichung. Reale HA-Prüfung der Sollwertbedienung steht aus.
+Private Alpha, keine HACS-Einreichung. Reale HA-Prüfung der neuen Darstellung und Sollwertbedienung steht aus.

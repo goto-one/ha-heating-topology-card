@@ -1,5 +1,5 @@
 import { FLOW_THRESHOLD } from '../core/constants.js';
-import { readMeasurement, readBinary, flowLitresPerHour } from './entities.js';
+import { readMeasurement, readBinary, readHeatingEnabled, flowLitresPerHour } from './entities.js';
 import { readThermostat } from './thermostat.js';
 import { readParameter } from '../controls/parameters.js';
 
@@ -97,7 +97,7 @@ export function deriveProcessData(oConfig, oHass)
 		};
 	});
 	return {
-		heatingEnabled: fnSwitch('heating_enabled'), burner: bBurner, pump: bPump, charge: bCharge, route: sRoute, flowing: bFlow, flowLph: dFlow, status: sStatus,
+		heatingEnabled: readHeatingEnabled(oHass, oE.heating_enabled, oS.heating_enabled_active, oS.heating_enabled_inactive), burner: bBurner, pump: bPump, charge: bCharge, route: sRoute, flowing: bFlow, flowLph: dFlow, status: sStatus,
 		burnerModulation: fnMeasure('burner_modulation', '%'), pumpModulation: fnMeasure('pump_modulation', '%'),
 		flow: oFlow, supply: fnMeasure('supply', sTemperatureUnit), return: fnMeasure('return', sTemperatureUnit),
 		pressure: fnMeasure('pressure', 'bar'), outdoor: fnMeasure('outdoor', sTemperatureUnit),

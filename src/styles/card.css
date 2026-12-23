@@ -87,7 +87,7 @@ ha-card { display: block; overflow: hidden; }
 .pump-rotor.spinning .pump-motion-ring { stroke: var(--ht-active); }
 .pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }
 @keyframes ht-spin { to { transform: rotate(360deg); } }
-.flame { fill: var(--ht-pipe-idle); transform-origin: 95px 107px; }
+.flame { fill: var(--ht-pipe-idle); transform-origin: 225px 104px; }
 .flame .flame-inner { fill: var(--ht-component); }
 .flame.burning { fill: #e08b36; animation: ht-flame 1.15s ease-in-out infinite alternate; }
 .flame.burning .flame-inner { fill: #ffd58a; }
@@ -121,8 +121,8 @@ ha-card { display: block; overflow: hidden; }
 .legend .supply-key { background: var(--ht-red); }
 .legend .return-key { background: var(--ht-blue); }
 .legend .request-key { background: var(--ht-demand); }
-.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame { animation: none !important; } }
+.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame, .no-animations .heating-coil { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame, .heating-coil { animation: none !important; } }
 .info-target text { pointer-events: visiblePainted; }
 
 /* Schematic valve indicator: open line, closed crossbar, unknown cross. */
@@ -137,9 +137,6 @@ ha-card { display: block; overflow: hidden; }
 .topology .energy-reading { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 /* Optional setpoint operator controls: independent of hydraulic animations. */
-.heating-status { margin-top: 5px; font-size: 12px; color: var(--ht-muted); }
-.heating-status.state-active { color: var(--ht-active); }
-.heating-status.state-unknown { color: var(--ht-unknown); }
 .parameter-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1; }
 .parameter-button { cursor: pointer; }
 .parameter-button rect { fill: var(--ht-meter); stroke: var(--ht-line); stroke-width: 1; }
@@ -150,3 +147,11 @@ ha-card { display: block; overflow: hidden; }
 .topology .parameter-value.tiny { font-size: 11px; }
 .parameter-control.pending .parameter-body { stroke: var(--ht-unknown); }
 .parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }
+
+/* Independent space-heating permission symbol and compact settings rows. */
+.heating-coil { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.heating-coil.enabled { stroke: #e5a044; animation: ht-heating-pulse 2.4s ease-in-out infinite; }
+@keyframes ht-heating-pulse { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+.settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }
+.settings-row .parameter-value { font-size: 16px; }
+.topology .storage-value { font-size: 13px; }

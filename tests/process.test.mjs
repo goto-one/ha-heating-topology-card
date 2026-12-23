@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDefaultConfig, createCircuit, createRoom } from '../src/configuration/defaults.js';
 import { normalizeConfig } from '../src/configuration/normalize.js';
-import { parseBinary, readMeasurement, flowLitresPerHour } from '../src/process-data/entities.js';
+import { parseBinary, readMeasurement, readHeatingEnabled, flowLitresPerHour } from '../src/process-data/entities.js';
 import { readThermostat } from '../src/process-data/thermostat.js';
 import { deriveProcessData } from '../src/process-data/model.js';
 import { buildLayout } from '../src/topology/layout.js';
@@ -49,7 +49,7 @@ for (const [sName, aInput, sRoute, bFlow, bPump, bBurner] of [
 }
 test('no animation without measured flow', () => { const { oConfig, oData } = fnFixture('on','on','on','0'); assert.ok(!renderTopology(oConfig,oData).includes('class="flow-motion"')); });
 test('unknown route only common supply animated', () => { const { oConfig, oData } = fnFixture('on','on','unknown','620'); assert.equal((renderTopology(oConfig,oData).match(/class="flow-motion"/g) || []).length, 1); });
-test('WW mode no red heating path', () => { const { oConfig, oData } = fnFixture('on','on','on','620'); const sSvg = renderTopology(oConfig,oData); assert.match(sSvg, /class="pipe supply" d="M\d+ 190 V238 H28 V\d+"/); assert.doesNotMatch(sSvg, /class="pipe supply conducting" d="M\d+ 190 V238 H28 V\d+"/); assert.doesNotMatch(sSvg, /class="flow-motion schematic"/); });
+test('WW mode no red heating path', () => { const { oConfig, oData } = fnFixture('on','on','on','620'); const sSvg = renderTopology(oConfig,oData); assert.match(sSvg, /class="pipe supply" d="M\d+ 252 V294 H28 V\d+"/); assert.doesNotMatch(sSvg, /class="pipe supply conducting" d="M\d+ 252 V294 H28 V\d+"/); assert.doesNotMatch(sSvg, /class="flow-motion schematic"/); });
 test('animation disabled', () => { const { oConfig, oData } = fnFixture(); oConfig.animations = false; assert.ok(!renderTopology(oConfig,oData).includes('class="flow-motion"')); });
 test('heater actions and estimated demand', () => { const oHass = { states: { 'climate.test': { state: 'heat', attributes: { current_temperature: 20, temperature: 22 } } } }; assert.equal(readThermostat(oHass,'climate.test').kind,'estimate'); oHass.states['climate.test'].attributes.hvac_action='idle'; assert.equal(readThermostat(oHass,'climate.test').kind,'off'); oHass.states['climate.test'].attributes.hvac_action='heating'; assert.equal(readThermostat(oHass,'climate.test').kind,'request'); oHass.states['climate.test'].state='off'; assert.equal(readThermostat(oHass,'climate.test').kind,'off'); });
 test('room thermometer override and floor switch', () => { const { oConfig, oHass }=fnFixture(); const oRoom=oConfig.circuits[0].rooms[0]; oRoom.temperature_entity='sensor.room'; oRoom.emitters[0].entity='climate.test'; oRoom.emitters[1].entity='switch.floor'; Object.assign(oHass.states, {'sensor.room':{state:'21.6',attributes:{unit_of_measurement:'°C'}},'climate.test':{state:'heat',attributes:{current_temperature:20,temperature:22}},'switch.floor':{state:'on'}}); const oData=deriveProcessData(oConfig,oHass); assert.equal(oData.circuits[0].rooms[0].actual.value,21.6); assert.equal(oData.circuits[0].rooms[0].target.value,22); assert.equal(oData.circuits[0].rooms[0].emitters[1].status,'Schaltausgang EIN'); });
@@ -253,10 +253,10 @@ test('storage return and heating return meet at a single direct T junction', () 
 		const sSvg = renderTopology(oConfig, oData);
 		const sStorageClass = sCharge === 'on' ? ' conducting' : '';
 		const sHeatingClass = sCharge === 'off' ? ' conducting' : '';
-		assert.ok(sSvg.includes(`class="pipe return${sStorageClass}" d="M${oOutlet.x} ${oOutlet.y} H${iX} V280"`));
-		assert.ok(sSvg.includes(`class="pipe return${sHeatingClass}" d="M${iX} ${iLastReturn} V280"`));
-		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 280 H122 V163"`));
-		assert.equal((sSvg.match(new RegExp(`cx="${iX}" cy="280" r="5" class="junction return conducting"`, 'g')) || []).length, 1);
+		assert.ok(sSvg.includes(`class="pipe return${sStorageClass}" d="M${oOutlet.x} ${oOutlet.y} H${iX} V336"`));
+		assert.ok(sSvg.includes(`class="pipe return${sHeatingClass}" d="M${iX} ${iLastReturn} V336"`));
+		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 336 H122 V207"`));
+		assert.equal((sSvg.match(new RegExp(`cx="${iX}" cy="336" r="5" class="junction return conducting"`, 'g')) || []).length, 1);
 	}
 });
 test('storage-only and heating-only configurations do not display a false T junction', () =>
@@ -265,10 +265,49 @@ test('storage-only and heating-only configurations do not display a false T junc
 	oConfig.circuits = [];
 	let oData = deriveProcessData(oConfig, oHass);
 	let iX = buildLayout(oData.circuits).returnX;
-	assert.doesNotMatch(renderTopology(oConfig, oData), new RegExp(`cx="${iX}" cy="280" r="5" class="junction`));
+	assert.doesNotMatch(renderTopology(oConfig, oData), new RegExp(`cx="${iX}" cy="336" r="5" class="junction`));
 	const oHeating = fnFixture();
 	oHeating.oConfig.show_storage = false;
 	oData = deriveProcessData(oHeating.oConfig, oHeating.oHass);
 	iX = buildLayout(oData.circuits).returnX;
-	assert.doesNotMatch(renderTopology(oHeating.oConfig, oData), new RegExp(`cx="${iX}" cy="280" r="5" class="junction`));
+	assert.doesNotMatch(renderTopology(oHeating.oConfig, oData), new RegExp(`cx="${iX}" cy="336" r="5" class="junction`));
+});
+
+// Alpha.7: climate mode describes permission, not the current heat demand.
+test('climate heating permission is independent of hvac_action', () =>
+{
+	const { oConfig, oHass } = fnFixture('off', 'on');
+	oConfig.entities.heating_enabled = 'climate.heating';
+	for (const sAction of ['heating', 'idle', 'off', undefined])
+	{
+		oHass.states['climate.heating'] = { state: 'heat', attributes: { hvac_action: sAction, temperature: 20 } };
+		const oData = deriveProcessData(oConfig, oHass);
+		assert.equal(oData.heatingEnabled, true);
+		assert.equal(oData.burner, false);
+		assert.equal(oData.pump, true);
+		assert.match(renderTopology(oConfig, oData), /class="heating-coil enabled"/);
+		assert.doesNotMatch(renderTopology(oConfig, oData), /class="flame burning"/);
+	}
+});
+test('climate heating mode, off, unavailable and ambiguous auto', () =>
+{
+	const sId = 'climate.heating';
+	const oHass = { states: { [sId]: { state: 'heat' } } };
+	for (const [sState, vExpected] of [['heat',true],['heat_cool',true],['off',false],['cool',false],['dry',false],['fan_only',false],['auto',null],['unknown',null],['unavailable',null]])
+	{
+		oHass.states[sId].state = sState;
+		assert.equal(readHeatingEnabled(oHass, sId), vExpected);
+	}
+	assert.equal(readHeatingEnabled(oHass, 'climate.absent'), null);
+});
+test('heating permission preserves explicit mappings and legacy binary states', () =>
+{
+	const oHass = { states: { 'climate.heating': { state: 'auto' }, 'binary_sensor.enabled': { state: 'on' } } };
+	assert.equal(readHeatingEnabled(oHass, 'climate.heating', 'auto', 'off'), true);
+	assert.equal(readHeatingEnabled(oHass, 'climate.heating', 'heat', 'auto'), false);
+	assert.equal(readHeatingEnabled(oHass, 'climate.heating', 'auto', 'auto'), null);
+	assert.equal(readHeatingEnabled(oHass, 'binary_sensor.enabled'), true);
+	oHass.states['binary_sensor.enabled'].state = 'off';
+	assert.equal(readHeatingEnabled(oHass, 'binary_sensor.enabled'), false);
+	assert.equal(parseBinary('heat'), null);
 });

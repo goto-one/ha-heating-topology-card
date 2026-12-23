@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-alpha.7
+
+- Animierte Heizschlange und Flamme unabhängig voneinander im Wärmeerzeuger.
+- Heizfreigabe über Climate-Modus (`heat`, `off`) sowie bestehende Ein-/Aus-Entitäten.
+- Kompaktes dreizeiliges Einstellpanel im Anlagenkopf; weitere Kreise erhalten eigene Panels.
+- Deutlich höherer Warmwasserspeicher mit freier Temperatur- und Sollwertanzeige sowie sauber horizontal geführtem Rücklaufanschluss.
+- Bestehende Entitätskonfiguration, Sollwertdienste, Live-Updates und Heizflächenlogik unverändert.
+- Aktualisierte Vorschauen in Hell und Dunkel sowie zusätzliche Layout- und Zustandsregressionen.
+
 ## v0.1.0-alpha.6
 
 - Optionale Anzeige der Raumheizungsfreigabe im Kartenkopf, unabhängig von Brenner und Pumpe.

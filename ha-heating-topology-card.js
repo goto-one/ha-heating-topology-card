@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.1.0-alpha.6 | Generated from src/ | Alpha */
+/* Heating Topology Card v0.1.0-alpha.7 | Generated from src/ | Alpha */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.1.0-alpha.6';
+const VERSION = '0.1.0-alpha.7';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
@@ -377,6 +377,26 @@ function readBinary(oHass, sEntity, sActive = '', sInactive = '')
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     readHeatingEnabled
+// Date:         2026-12-23
+// Return Value: boolean|null
+// Comments:     Read heating permission, not the current hvac_action. Explicit
+//               mappings take precedence; ambiguous auto mode stays unknown.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function readHeatingEnabled(oHass, sEntity, sActive = '', sInactive = '')
+{
+	const sState = String(getEntity(oHass, sEntity)?.state ?? '').trim().toLowerCase();
+	const bBinary = parseBinary(sState, sActive, sInactive);
+	if (bBinary !== null || !String(sEntity).startsWith('climate.')) return bBinary;
+	const sOn = String(sActive ?? '').trim().toLowerCase();
+	const sOff = String(sInactive ?? '').trim().toLowerCase();
+	if (sOn && sOff && sOn === sOff) return null;
+	if (!sOn && ['heat', 'heat_cool'].includes(sState)) return true;
+	if (!sOff && ['cool', 'dry', 'fan_only'].includes(sState)) return false;
+	return null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     flowLitresPerHour
 // Date:         2026-12-23
 // Return Value: number|null
@@ -574,7 +594,7 @@ function deriveProcessData(oConfig, oHass)
 		};
 	});
 	return {
-		heatingEnabled: fnSwitch('heating_enabled'), burner: bBurner, pump: bPump, charge: bCharge, route: sRoute, flowing: bFlow, flowLph: dFlow, status: sStatus,
+		heatingEnabled: readHeatingEnabled(oHass, oE.heating_enabled, oS.heating_enabled_active, oS.heating_enabled_inactive), burner: bBurner, pump: bPump, charge: bCharge, route: sRoute, flowing: bFlow, flowLph: dFlow, status: sStatus,
 		burnerModulation: fnMeasure('burner_modulation', '%'), pumpModulation: fnMeasure('pump_modulation', '%'),
 		flow: oFlow, supply: fnMeasure('supply', sTemperatureUnit), return: fnMeasure('return', sTemperatureUnit),
 		pressure: fnMeasure('pressure', 'bar'), outdoor: fnMeasure('outdoor', sTemperatureUnit),
@@ -598,13 +618,13 @@ function buildLayout(aCircuits)
 	const iWidth = Math.max(1040, 3 * iRoomWidth + 116);
 	const iSupplyX = 28;
 	const iReturnX = iWidth - 28;
-	let iY = 345;
+	let iY = 402;
 	const aLayout = aCircuits.map((oCircuit, iCircuit) =>
 	{
 		const iCircuitTop = iY;
 		const aRows = [];
 		const bParameters = Boolean(oCircuit.room_target_entity || oCircuit.level_entity || oCircuit.slope_entity || Object.values(oCircuit.parameters || {}).some((oValue) => oValue.entity));
-		iY += bParameters ? 104 : 40;
+		iY += bParameters && iCircuit > 0 ? 210 : 40;
 		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += 3)
 		{
 			const aRooms = oCircuit.rooms.slice(iStart, iStart + 3);
@@ -632,7 +652,7 @@ function buildLayout(aCircuits)
 		iY += 18;
 		return oLayout;
 	});
-	return { width: iWidth, height: Math.max(365, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
+	return { width: iWidth, height: Math.max(422, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
 }
 
 // --- src/components/svg.js ---
@@ -692,10 +712,10 @@ function stateLabel(bState)
 // Comments:     Compact SVG setpoint with optional accessible step buttons.
 //               The displayed value is always the last confirmed HA state.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-function parameterControl(iX, iY, iWidth, sLabel, sKey, oValue, bCompact = false)
+function parameterControl(iX, iY, iWidth, sLabel, sKey, oValue, bCompact = false, bInline = false)
 {
-	const iHeight = bCompact ? 23 : 29;
-	const iButton = bCompact ? 24 : 34;
+	const iHeight = bCompact ? 29 : bInline ? 34 : 29;
+	const iButton = bCompact ? 29 : bInline ? 39 : 34;
 	const sValue = formatValue(oValue, 3);
 	const sButtons = oValue?.write ? [-1, 1].map((iDirection) =>
 	{
@@ -705,7 +725,27 @@ function parameterControl(iX, iY, iWidth, sLabel, sKey, oValue, bCompact = false
 		return `<g class="parameter-button${bAllowed ? '' : ' disabled'}" data-parameter="${escapeHtml(sKey)}" data-direction="${iDirection}" role="button" tabindex="${bAllowed ? 0 : -1}" aria-disabled="${!bAllowed}" aria-label="${escapeHtml(sLabel)} ${sAction}"><title>${escapeHtml(sLabel)} ${sAction}</title><rect x="${iLeft}" y="${-iHeight / 2}" width="${iButton}" height="${iHeight}" rx="4"/>${svgText(iLeft + iButton / 2, 5, iDirection < 0 ? '−' : '+', 'parameter-sign', 'middle')}</g>`;
 	}).join('') : '';
 	const sTitle = oValue?.pending ? 'Warte auf Bestätigung von Home Assistant' : oValue?.error || sLabel;
-	return `<g class="parameter-control${oValue?.pending ? ' pending' : ''}${oValue?.error ? ' parameter-error' : ''}" data-setting="${escapeHtml(sKey)}" transform="translate(${iX} ${iY})"><title>${escapeHtml(sTitle)}</title><rect class="parameter-body" x="${-iWidth / 2}" y="${-iHeight / 2}" width="${iWidth}" height="${iHeight}" rx="5"/>${bCompact ? '' : svgText(0, -iHeight / 2 - 7, sLabel, 'tiny muted', 'middle')}${infoGroup(oValue?.entity, sLabel, svgText(0, 5, `${bCompact ? 'Soll ' : ''}${sValue}${oValue?.pending ? ' …' : oValue?.error ? ' !' : ''}`, bCompact ? 'tiny parameter-value' : 'parameter-value', 'middle', 24))}${sButtons}</g>`;
+	return `<g class="parameter-control${oValue?.pending ? ' pending' : ''}${oValue?.error ? ' parameter-error' : ''}" data-setting="${escapeHtml(sKey)}" transform="translate(${iX} ${iY})"><title>${escapeHtml(sTitle)}</title><rect class="parameter-body" x="${-iWidth / 2}" y="${-iHeight / 2}" width="${iWidth}" height="${iHeight}" rx="5"/>${bCompact || bInline ? '' : svgText(0, -iHeight / 2 - 7, sLabel, 'tiny muted', 'middle')}${infoGroup(oValue?.entity, sLabel, svgText(0, 5, `${bCompact ? 'Soll ' : ''}${sValue}${oValue?.pending ? ' …' : oValue?.error ? ' !' : ''}`, bCompact ? 'parameter-value storage-value' : 'parameter-value', 'middle', 24))}${sButtons}</g>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     circuitParameterPanel
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Three compact labeled rows; no controls for unbound entities.
+//               First circuit sits in the header, others in their own section.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function circuitParameterPanel(oCircuit, iIndex, iX, iY, iWidth)
+{
+	const aParameters = [['room', 'Raum-Soll'], ['level', 'Verschiebung'], ['slope', 'Neigung']];
+	const aRows = aParameters.filter(([sKey]) => oCircuit.parameters[sKey]?.entity);
+	if (!aRows.length) return '';
+	const iHeight = 38 + aRows.length * 42;
+	const iControlWidth = 158;
+	return `<g class="circuit-parameters" data-circuit="${iIndex}"><rect class="settings-panel" x="${iX}" y="${iY}" width="${iWidth}" height="${iHeight}" rx="6"/>${svgText(iX + 13, iY + 22, `${oCircuit.name} · Einstellungen`, 'heading', 'start', 35)}${aRows.map(([sKey, sLabel], iRow) => {
+		const iCenterY = iY + 51 + iRow * 42;
+		return `<g class="settings-row">${svgText(iX + 13, iCenterY + 5, sLabel, 'label')}${parameterControl(iX + iWidth - iControlWidth / 2 - 12, iCenterY, iControlWidth, sLabel, `${iIndex}.${sKey}`, oCircuit.parameters[sKey], false, true)}</g>`;
+	}).join('')}</g>`;
 }
 
 // --- src/animation/flow.js ---
@@ -778,20 +818,24 @@ function measurement(dX, dPipeY, sLabel, oValue, iDigits = 1, sColor = '', bBelo
 // Function:     boiler
 // Date:         2026-12-23
 // Return Value: string
-// Comments:     Show burner state and its measured modulation independently.
+// Comments:     Show heating permission and burner operation independently.
+//               The heating coil indicates permission, not measured flow.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function boiler(oConfig, oData)
 {
 	const bActive = oData.burner === true;
+	const bHeating = oData.heatingEnabled === true;
 	const dPercent = oData.burnerModulation.value;
-	const sFlame = `<g class="flame ${bActive ? 'burning' : ''}"><path d="M94 61 C112 78 117 91 107 104 C96 118 72 109 73 94 C74 82 85 77 84 68 L91 81 C97 72 96 65 94 61Z"/><path class="flame-inner" d="M94 86 C104 98 99 108 91 106 C83 103 85 96 94 86Z"/></g>`;
-	return `<g class="boiler-component"><rect class="component-body" x="46" y="27" width="254" height="136" rx="2"/>
+	const sHeating = `<g class="heating-coil${bHeating ? ' enabled' : ''}"><path d="M91 64 V108 M139 64 V108 M82 70 H139 Q151 70 151 80 Q151 90 139 90 H91 Q79 90 79 100 Q79 110 91 110 H148"/></g>`;
+	const sFlame = `<g class="flame ${bActive ? 'burning' : ''}"><path d="M225 58 C243 75 248 88 238 101 C227 115 203 106 204 91 C205 79 216 74 215 65 L222 78 C228 69 227 62 225 58Z"/><path class="flame-inner" d="M225 83 C235 95 230 105 222 103 C214 100 216 93 225 83Z"/></g>`;
+	return `<g class="boiler-component"><rect class="component-body" x="46" y="27" width="254" height="180" rx="3"/>
 		${svgText(62, 49, oConfig.boiler_name || 'Wärmeerzeuger', 'heading', 'start', 25)}
-		${infoGroup(oConfig.entities.burner, 'Brenner', `<rect class="generator-symbol" x="64" y="60" width="55" height="63" rx="2"/>` + sFlame + svgText(122, 76, `Brenner ${stateLabel(oData.burner)}`, `label ${stateClass(oData.burner)}`, 'start', 24))}
-		${infoGroup(oData.burnerModulation.entity, 'Brennermodulation', svgText(122, 103, formatValue(oData.burnerModulation, 1, 1), 'large-value') + svgText(122, 115, 'Modulation', 'tiny muted'))}
-		<rect class="meter-track" x="62" y="122" width="220" height="5" rx="2.5"/><rect class="meter-burner" x="62" y="122" width="${dPercent === null ? 0 : clamp(dPercent, 0, 100) * 2.2}" height="5" rx="2.5"/>
-		${oData.gas.entity ? infoGroup(oData.gas.entity, 'Gasverbrauch heute', `<g class="boiler-energy">${svgText(62, 139, 'Gas heute', 'tiny muted')}${svgText(62, 155, formatValue(oData.gas, 2), 'energy-reading warm-text')}</g>`) : ''}
-		${oData.electricity.entity ? infoGroup(oData.electricity.entity, 'Stromverbrauch heute', `<g class="boiler-energy">${svgText(177, 139, 'Strom heute', 'tiny muted')}${svgText(177, 155, formatValue(oData.electricity, 2), 'energy-reading cool-text')}</g>`) : ''}
+		${infoGroup(oConfig.entities.heating_enabled, 'Raumheizung: Freigabe, nicht Heizanforderung', `<g class="heating-status">${sHeating}${svgText(115, 128, 'Raumheizung', 'label', 'middle')}${svgText(115, 147, stateLabel(oData.heatingEnabled), `value ${stateClass(oData.heatingEnabled)}`, 'middle')}</g>`)}
+		${infoGroup(oConfig.entities.burner, 'Brenner', sFlame + svgText(225, 128, `Brenner ${stateLabel(oData.burner)}`, `label ${stateClass(oData.burner)}`, 'middle', 24))}
+		${infoGroup(oData.burnerModulation.entity, 'Brennermodulation', svgText(225, 149, formatValue(oData.burnerModulation, 1, 1), 'large-value', 'middle'))}
+		<rect class="meter-track" x="62" y="156" width="220" height="5" rx="2.5"/><rect class="meter-burner" x="62" y="156" width="${dPercent === null ? 0 : clamp(dPercent, 0, 100) * 2.2}" height="5" rx="2.5"/>
+		${oData.gas.entity ? infoGroup(oData.gas.entity, 'Gasverbrauch heute', `<g class="boiler-energy">${svgText(62, 177, 'Gas heute', 'tiny muted')}${svgText(62, 196, formatValue(oData.gas, 2), 'energy-reading warm-text')}</g>`) : ''}
+		${oData.electricity.entity ? infoGroup(oData.electricity.entity, 'Stromverbrauch heute', `<g class="boiler-energy">${svgText(177, 177, 'Strom heute', 'tiny muted')}${svgText(177, 196, formatValue(oData.electricity, 2), 'energy-reading cool-text')}</g>`) : ''}
 		<title>${escapeHtml(oConfig.boiler_name)} · Wärmeerzeuger</title></g>`;
 }
 
@@ -821,7 +865,7 @@ function pump(oConfig, oData, iX, iY)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function storagePorts(iX)
 {
-	return { inlet: { x: iX, y: 160 }, outlet: { x: iX + 190, y: 90 } };
+	return { inlet: { x: iX, y: 213 }, outlet: { x: iX + 190, y: 143 } };
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -837,14 +881,14 @@ function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 	const oPorts = storagePorts(iX);
 	const iCenter = iX + 95;
 	const sStatus = oData.charge === true ? 'Ladung aktiv' : oData.charge === false ? 'Keine Ladung' : 'Ladezustand unbekannt';
-	const sSupply = `M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 152} Q${iX + 166} 160 ${iX + 166} 146 Q${iX + 166} 132 ${iX + 152} 132 H${iX + 38}`;
-	const sReturn = `M${iX + 38} 132 Q${iX + 24} 132 ${iX + 24} 118 Q${iX + 24} 104 ${iX + 38} 104 H${iX + 152} Q${iX + 166} 104 ${iX + 166} 90 H${oPorts.outlet.x}`;
+	const sSupply = `M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 152} Q${iX + 166} 213 ${iX + 166} 199 Q${iX + 166} 185 ${iX + 152} 185 H${iX + 38}`;
+	const sReturn = `M${iX + 38} 185 Q${iX + 24} 185 ${iX + 24} 171 Q${iX + 24} 157 ${iX + 38} 157 H${iX + 146} Q${iX + 160} 157 ${iX + 160} 143 H${oPorts.outlet.x}`;
 	return `<g class="storage-component">
-		<path class="tank-vessel" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 V171 Q${iCenter} 201 ${iX} 171 Z"/>
+		<path class="tank-vessel" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 V229 Q${iCenter} 259 ${iX} 229 Z"/>
 		<path class="tank-seam" d="M${iX} 38 Q${iCenter} 68 ${iX + 190} 38"/>
 		${svgText(iCenter, 17, oConfig.storage_name, 'heading', 'middle', 25)}
-		${infoGroup(oData.storageTemperature.entity, 'Speichertemperatur', svgText(iCenter, 69, formatValue(oData.storageTemperature), 'large-value', 'middle'))}
-		${oData.storageTarget.write ? parameterControl(iCenter, 86, 150, 'Warmwasser-Soll', 'storage', oData.storageTarget, true) : infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iCenter, 86, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
+		${infoGroup(oData.storageTemperature.entity, 'Speichertemperatur', svgText(iCenter, 84, formatValue(oData.storageTemperature), 'large-value', 'middle'))}
+		${oData.storageTarget.write ? parameterControl(iCenter, 112, 166, 'Warmwasser-Soll', 'storage', oData.storageTarget, true) : infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iCenter, 117, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
 		<g class="storage-coil ${oData.charge === true ? 'charging' : ''}" data-primary-inlet="lower" data-primary-outlet="upper">
 			<title>Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus</title>
 			<g class="coil-inlet">${pipe(sSupply, 'supply', bFlow, oData.flowLph, bAnimate)}</g>
@@ -852,7 +896,7 @@ function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 		</g>
 		<circle class="hydraulic-port" cx="${oPorts.inlet.x}" cy="${oPorts.inlet.y}" r="5"/>
 		<circle class="hydraulic-port" cx="${oPorts.outlet.x}" cy="${oPorts.outlet.y}" r="5"/>
-		${infoGroup(oConfig.entities.charge, 'Warmwasserladung', svgText(iCenter, 178, sStatus, `tiny ${stateClass(oData.charge)}`, 'middle', 27))}
+		${infoGroup(oConfig.entities.charge, 'Warmwasserladung', svgText(iCenter, 231, sStatus, `tiny ${stateClass(oData.charge)}`, 'middle', 27))}
 	</g>`;
 }
 
@@ -955,9 +999,9 @@ function renderTopology(oConfig, oData)
 	// The vertical heating return and horizontal common return meet at this T.
 	const iReturnJoinX = iReturnX;
 	const iValveX = iTankX - 54;
-	const iCommonSupplyY = 190;
-	const iSupplyY = 238;
-	const iReturnY = 280;
+	const iCommonSupplyY = 252;
+	const iSupplyY = 294;
+	const iReturnY = 336;
 	const bHeating = oData.route === 'heating' && oData.flowing === true;
 	const bStorage = oConfig.show_storage && oData.route === 'storage' && oData.flowing === true;
 	const bMain = oData.flowing === true;
@@ -973,7 +1017,7 @@ function renderTopology(oConfig, oData)
 	{
 		aContent.push(pipe(`M${iReturnX} ${iLastReturn} V${iReturnY}`, 'return', bHeating, oData.flowLph, bAnimate));
 	}
-	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H122 V163`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
+	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H122 V207`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
 	if (oConfig.show_storage)
 	{
 		aContent.push(pipe(`M${oTankPorts.outlet.x} ${oTankPorts.outlet.y} H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
@@ -988,6 +1032,12 @@ function renderTopology(oConfig, oData)
 	aContent.push(pipe(`M300 95 H450 V${iCommonSupplyY} H${iValveX}`, 'supply', bMain, oData.flowLph, bAnimate));
 	aContent.push(boiler(oConfig, oData));
 	aContent.push(pump(oConfig, oData, 394, 95));
+	if (oLayout.circuits[0]?.parameters)
+	{
+		const iPanelWidth = Math.min(320, iValveX - 489);
+		const iPanelX = Math.round((465 + iValveX - 24 - iPanelWidth) / 2);
+		aContent.push(circuitParameterPanel(oData.circuits[0], 0, iPanelX, 22, iPanelWidth));
+	}
 	if (oConfig.show_storage)
 	{
 		aContent.push(storageTank(oConfig, oData, iTankX, bStorage, bAnimate));
@@ -1021,18 +1071,13 @@ function renderTopology(oConfig, oData)
 		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
 		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
 		aContent.push(svgText(iWidth - 60, oCircuitLayout.top + 23, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
-		if (oCircuitLayout.parameters)
+		if (oCircuitLayout.parameters && oCircuitLayout.index > 0)
 		{
-			const aParameters = [['room', 'Raum-Soll'], ['level', 'Verschiebung'], ['slope', 'Neigung']];
-			for (let iIndex = 0; iIndex < aParameters.length; iIndex++)
-			{
-				const [sKey, sLabel] = aParameters[iIndex];
-				if (oCircuit.parameters[sKey]?.entity) aContent.push(parameterControl(61 + (iWidth - 122) * (iIndex + .5) / 3, oCircuitLayout.top + 77, Math.min(230, (iWidth - 146) / 3), sLabel, `${oCircuitLayout.index}.${sKey}`, oCircuit.parameters[sKey]));
-			}
+			aContent.push(circuitParameterPanel(oCircuit, oCircuitLayout.index, iWidth - 385, oCircuitLayout.top + 32, 310));
 		}
 		if (!oCircuitLayout.rows.length)
 		{
-			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + (oCircuitLayout.parameters ? 145 : 83), 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
+			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + (oCircuitLayout.parameters && oCircuitLayout.index > 0 ? 250 : 83), 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{
@@ -1076,13 +1121,13 @@ function renderTopology(oConfig, oData)
 			}
 		}
 	}
-	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 340, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
+	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 397, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
 	return `<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="min-width:${Math.round(iWidth * 0.71)}px">${aContent.join('')}</svg>`;
 }
 
 // --- src/styles/generated.js ---
 // Generated by tools/build.mjs; edit CSS sources instead.
-const CARD_CSS = ":host {\n\t--ht-bg: var(--ha-card-background, var(--card-background-color, #fff));\n\t--ht-text: var(--primary-text-color, #25313b);\n\t--ht-muted: var(--secondary-text-color, #64717e);\n\t--ht-line: #b7c0c7;\n\t--ht-panel: #e8edf0;\n\t--ht-component: #f0f3f5;\n\t--ht-room: #fafbfc;\n\t--ht-pipe-idle: #8c959f;\n\t--ht-red: #be4d36;\n\t--ht-blue: #2874ad;\n\t--ht-warm-text: #a63e2a;\n\t--ht-cool-text: #23689a;\n\t--ht-active: #24784b;\n\t--ht-unknown: #8b681f;\n\t--ht-demand: #8c5521;\n\t--ht-rotor: #586976;\n\t--ht-meter: #c1cbd2;\n\tdisplay: block;\n\tfont-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);\n\tcolor: var(--ht-text);\n}\n.shell.dark {\n\t--ht-bg: #171b20;\n\t--ht-text: #e0e6eb;\n\t--ht-muted: #a6b0bb;\n\t--ht-line: #465360;\n\t--ht-panel: #202831;\n\t--ht-component: #2a333c;\n\t--ht-room: #1b222a;\n\t--ht-pipe-idle: #68737d;\n\t--ht-red: #dd725d;\n\t--ht-blue: #629bce;\n\t--ht-warm-text: #f19b86;\n\t--ht-cool-text: #9ac9f0;\n\t--ht-active: #82cba1;\n\t--ht-unknown: #ddbc79;\n\t--ht-demand: #e9b77e;\n\t--ht-rotor: #c4cbd1;\n\t--ht-meter: #414d58;\n}\n.shell.light {\n\t--ht-bg: #fff;\n\t--ht-text: #25313b;\n\t--ht-muted: #5e6d79;\n}\nha-card { display: block; overflow: hidden; }\n.shell { background: var(--ht-bg); color: var(--ht-text); }\n.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }\n.title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }\n.outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }\n.outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }\n.diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }\n.topology { display: block; width: 100%; height: auto; color: var(--ht-text); overflow: visible; }\n.topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }\n.topology .heading { font-size: 15px; font-weight: 650; }\n.topology .room-heading { font-size: 14px; font-weight: 650; }\n.topology .label { font-size: 12.5px; }\n.topology .tiny { font-size: 11px; }\n.topology .value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .large-value { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .muted, .topology .state-off { fill: var(--ht-muted); }\n.topology .warm-text { fill: var(--ht-warm-text); }\n.topology .cool-text { fill: var(--ht-cool-text); }\n.topology .state-active { fill: var(--ht-active); }\n.topology .state-unknown { fill: var(--ht-unknown); }\n.topology .request-text { fill: var(--ht-demand); }\n.component-body, .pump-body, .valve-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.6; }\n.circuit-body { fill: var(--ht-panel); fill-opacity: .18; stroke: var(--ht-line); stroke-width: 1; }\n.room-body { fill: none; stroke: var(--ht-line); stroke-width: .8; stroke-dasharray: 4 4; }\n.instrument-leader { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }\n.instrument-tap { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.pipe, .pipe-bridge, .flow-motion { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe { stroke: var(--ht-pipe-idle); stroke-width: 4; }\n.pipe-bridge { stroke: var(--ht-bg); stroke-width: 10; }\n.pipe.supply.conducting { stroke: var(--ht-red); stroke-width: 5; }\n.pipe.return.conducting { stroke: var(--ht-blue); stroke-width: 5; }\n.junction { fill: var(--ht-pipe-idle); }\n.junction.supply.conducting { fill: var(--ht-red); }\n.junction.return.conducting { fill: var(--ht-blue); }\n.flow-motion { stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow var(--flow-duration, 1.8s) linear infinite; }\n.flow-motion.schematic { stroke-opacity: .55; }\n@keyframes ht-flow { to { stroke-dashoffset: -19; } }\n.pump-direction { fill: var(--ht-pipe-idle); }\n.pump-direction.running { fill: var(--ht-active); }\n.pump-motion-ring { fill: none; stroke: var(--ht-muted); stroke-width: 1.8; stroke-dasharray: 5 10 2 10; }\n.pump-rotor.spinning .pump-motion-ring { stroke: var(--ht-active); }\n.pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }\n@keyframes ht-spin { to { transform: rotate(360deg); } }\n.flame { fill: var(--ht-pipe-idle); transform-origin: 95px 107px; }\n.flame .flame-inner { fill: var(--ht-component); }\n.flame.burning { fill: #e08b36; animation: ht-flame 1.15s ease-in-out infinite alternate; }\n.flame.burning .flame-inner { fill: #ffd58a; }\n@keyframes ht-flame { to { transform: scale(.93, 1.06); } }\n.meter-track { fill: var(--ht-meter); }\n.meter-burner { fill: #da8c41; }\n/* Functional hydraulic symbols (not a certified standard drawing). */\n.tank-vessel { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.8; }\n.tank-seam { fill: none; stroke: var(--ht-line); stroke-width: 1.3; }\n.hydraulic-port { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.valve-port { fill: var(--ht-bg); stroke: var(--ht-muted); stroke-width: 1.5; stroke-linejoin: round; }\n.valve-port.selected { fill: var(--ht-red); stroke: var(--ht-warm-text); }\n.valve-actuator, .valve-actuator-stem { fill: none; stroke: var(--ht-muted); stroke-width: 1.2; }\n.emitter-valve.open .valve-actuator { fill: var(--ht-active); stroke: var(--ht-active); }\n.generator-symbol { fill: none; stroke: var(--ht-line); stroke-width: 1.5; }\n.instrument-bubble { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.3; }\n.topology .instrument-letter { font-size: 10px; font-weight: 650; }\n.radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }\n.radiator-fin, .radiator-manifold { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 2.8; stroke-linecap: round; }\n.floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }\n.surface.requested .radiator-body, .surface.requested .floor-body { stroke: var(--ht-demand); }\n.surface.requested .radiator-fin, .surface.requested .radiator-manifold { stroke: var(--ht-red); }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.info-target, .html-info { cursor: pointer; }\n.info-target:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 3px; }\n.info-target:hover text { text-decoration: underline; }\n.html-info:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n.legend { padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: var(--ht-muted); }\n.legend span { display: flex; align-items: center; gap: 6px; }\n.legend i { width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: var(--ht-pipe-idle); }\n.legend .supply-key { background: var(--ht-red); }\n.legend .return-key { background: var(--ht-blue); }\n.legend .request-key { background: var(--ht-demand); }\n.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame { animation: none !important; } }\n.info-target text { pointer-events: visiblePainted; }\n\n/* Schematic valve indicator: open line, closed crossbar, unknown cross. */\n.emitter-valve .valve-port { fill: var(--ht-bg); }\n.emitter-valve.open .valve-port { stroke: var(--ht-active); }\n.emitter-valve.closed .valve-port { fill: var(--ht-pipe-idle); }\n.valve-indicator { fill: none; stroke: var(--ht-muted); stroke-width: 2; stroke-linecap: round; }\n.emitter-valve.open .valve-indicator { stroke: var(--ht-active); }\n.emitter-valve.unknown .valve-port { stroke-dasharray: 2 2; }\n.emitter-valve.unknown .valve-indicator { stroke: var(--ht-unknown); }\n.flow-motion.branch-motion { stroke-opacity: .55; }\n.topology .energy-reading { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }\n\n/* Optional setpoint operator controls: independent of hydraulic animations. */\n.heating-status { margin-top: 5px; font-size: 12px; color: var(--ht-muted); }\n.heating-status.state-active { color: var(--ht-active); }\n.heating-status.state-unknown { color: var(--ht-unknown); }\n.parameter-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button { cursor: pointer; }\n.parameter-button rect { fill: var(--ht-meter); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button:not(.disabled):hover rect, .parameter-button:focus-visible rect { stroke: var(--ht-cool-text); stroke-width: 2; }\n.parameter-button.disabled { cursor: default; opacity: .35; }\n.topology .parameter-sign { font-size: 16px; font-weight: 650; }\n.topology .parameter-value { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.topology .parameter-value.tiny { font-size: 11px; }\n.parameter-control.pending .parameter-body { stroke: var(--ht-unknown); }\n.parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }\n";
+const CARD_CSS = ":host {\n\t--ht-bg: var(--ha-card-background, var(--card-background-color, #fff));\n\t--ht-text: var(--primary-text-color, #25313b);\n\t--ht-muted: var(--secondary-text-color, #64717e);\n\t--ht-line: #b7c0c7;\n\t--ht-panel: #e8edf0;\n\t--ht-component: #f0f3f5;\n\t--ht-room: #fafbfc;\n\t--ht-pipe-idle: #8c959f;\n\t--ht-red: #be4d36;\n\t--ht-blue: #2874ad;\n\t--ht-warm-text: #a63e2a;\n\t--ht-cool-text: #23689a;\n\t--ht-active: #24784b;\n\t--ht-unknown: #8b681f;\n\t--ht-demand: #8c5521;\n\t--ht-rotor: #586976;\n\t--ht-meter: #c1cbd2;\n\tdisplay: block;\n\tfont-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);\n\tcolor: var(--ht-text);\n}\n.shell.dark {\n\t--ht-bg: #171b20;\n\t--ht-text: #e0e6eb;\n\t--ht-muted: #a6b0bb;\n\t--ht-line: #465360;\n\t--ht-panel: #202831;\n\t--ht-component: #2a333c;\n\t--ht-room: #1b222a;\n\t--ht-pipe-idle: #68737d;\n\t--ht-red: #dd725d;\n\t--ht-blue: #629bce;\n\t--ht-warm-text: #f19b86;\n\t--ht-cool-text: #9ac9f0;\n\t--ht-active: #82cba1;\n\t--ht-unknown: #ddbc79;\n\t--ht-demand: #e9b77e;\n\t--ht-rotor: #c4cbd1;\n\t--ht-meter: #414d58;\n}\n.shell.light {\n\t--ht-bg: #fff;\n\t--ht-text: #25313b;\n\t--ht-muted: #5e6d79;\n}\nha-card { display: block; overflow: hidden; }\n.shell { background: var(--ht-bg); color: var(--ht-text); }\n.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }\n.title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }\n.outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }\n.outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }\n.diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }\n.topology { display: block; width: 100%; height: auto; color: var(--ht-text); overflow: visible; }\n.topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }\n.topology .heading { font-size: 15px; font-weight: 650; }\n.topology .room-heading { font-size: 14px; font-weight: 650; }\n.topology .label { font-size: 12.5px; }\n.topology .tiny { font-size: 11px; }\n.topology .value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .large-value { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .muted, .topology .state-off { fill: var(--ht-muted); }\n.topology .warm-text { fill: var(--ht-warm-text); }\n.topology .cool-text { fill: var(--ht-cool-text); }\n.topology .state-active { fill: var(--ht-active); }\n.topology .state-unknown { fill: var(--ht-unknown); }\n.topology .request-text { fill: var(--ht-demand); }\n.component-body, .pump-body, .valve-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.6; }\n.circuit-body { fill: var(--ht-panel); fill-opacity: .18; stroke: var(--ht-line); stroke-width: 1; }\n.room-body { fill: none; stroke: var(--ht-line); stroke-width: .8; stroke-dasharray: 4 4; }\n.instrument-leader { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }\n.instrument-tap { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.pipe, .pipe-bridge, .flow-motion { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe { stroke: var(--ht-pipe-idle); stroke-width: 4; }\n.pipe-bridge { stroke: var(--ht-bg); stroke-width: 10; }\n.pipe.supply.conducting { stroke: var(--ht-red); stroke-width: 5; }\n.pipe.return.conducting { stroke: var(--ht-blue); stroke-width: 5; }\n.junction { fill: var(--ht-pipe-idle); }\n.junction.supply.conducting { fill: var(--ht-red); }\n.junction.return.conducting { fill: var(--ht-blue); }\n.flow-motion { stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow var(--flow-duration, 1.8s) linear infinite; }\n.flow-motion.schematic { stroke-opacity: .55; }\n@keyframes ht-flow { to { stroke-dashoffset: -19; } }\n.pump-direction { fill: var(--ht-pipe-idle); }\n.pump-direction.running { fill: var(--ht-active); }\n.pump-motion-ring { fill: none; stroke: var(--ht-muted); stroke-width: 1.8; stroke-dasharray: 5 10 2 10; }\n.pump-rotor.spinning .pump-motion-ring { stroke: var(--ht-active); }\n.pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }\n@keyframes ht-spin { to { transform: rotate(360deg); } }\n.flame { fill: var(--ht-pipe-idle); transform-origin: 225px 104px; }\n.flame .flame-inner { fill: var(--ht-component); }\n.flame.burning { fill: #e08b36; animation: ht-flame 1.15s ease-in-out infinite alternate; }\n.flame.burning .flame-inner { fill: #ffd58a; }\n@keyframes ht-flame { to { transform: scale(.93, 1.06); } }\n.meter-track { fill: var(--ht-meter); }\n.meter-burner { fill: #da8c41; }\n/* Functional hydraulic symbols (not a certified standard drawing). */\n.tank-vessel { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.8; }\n.tank-seam { fill: none; stroke: var(--ht-line); stroke-width: 1.3; }\n.hydraulic-port { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.valve-port { fill: var(--ht-bg); stroke: var(--ht-muted); stroke-width: 1.5; stroke-linejoin: round; }\n.valve-port.selected { fill: var(--ht-red); stroke: var(--ht-warm-text); }\n.valve-actuator, .valve-actuator-stem { fill: none; stroke: var(--ht-muted); stroke-width: 1.2; }\n.emitter-valve.open .valve-actuator { fill: var(--ht-active); stroke: var(--ht-active); }\n.generator-symbol { fill: none; stroke: var(--ht-line); stroke-width: 1.5; }\n.instrument-bubble { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.3; }\n.topology .instrument-letter { font-size: 10px; font-weight: 650; }\n.radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }\n.radiator-fin, .radiator-manifold { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 2.8; stroke-linecap: round; }\n.floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }\n.surface.requested .radiator-body, .surface.requested .floor-body { stroke: var(--ht-demand); }\n.surface.requested .radiator-fin, .surface.requested .radiator-manifold { stroke: var(--ht-red); }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.info-target, .html-info { cursor: pointer; }\n.info-target:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 3px; }\n.info-target:hover text { text-decoration: underline; }\n.html-info:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n.legend { padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: var(--ht-muted); }\n.legend span { display: flex; align-items: center; gap: 6px; }\n.legend i { width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: var(--ht-pipe-idle); }\n.legend .supply-key { background: var(--ht-red); }\n.legend .return-key { background: var(--ht-blue); }\n.legend .request-key { background: var(--ht-demand); }\n.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame, .no-animations .heating-coil { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame, .heating-coil { animation: none !important; } }\n.info-target text { pointer-events: visiblePainted; }\n\n/* Schematic valve indicator: open line, closed crossbar, unknown cross. */\n.emitter-valve .valve-port { fill: var(--ht-bg); }\n.emitter-valve.open .valve-port { stroke: var(--ht-active); }\n.emitter-valve.closed .valve-port { fill: var(--ht-pipe-idle); }\n.valve-indicator { fill: none; stroke: var(--ht-muted); stroke-width: 2; stroke-linecap: round; }\n.emitter-valve.open .valve-indicator { stroke: var(--ht-active); }\n.emitter-valve.unknown .valve-port { stroke-dasharray: 2 2; }\n.emitter-valve.unknown .valve-indicator { stroke: var(--ht-unknown); }\n.flow-motion.branch-motion { stroke-opacity: .55; }\n.topology .energy-reading { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }\n\n/* Optional setpoint operator controls: independent of hydraulic animations. */\n.parameter-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button { cursor: pointer; }\n.parameter-button rect { fill: var(--ht-meter); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button:not(.disabled):hover rect, .parameter-button:focus-visible rect { stroke: var(--ht-cool-text); stroke-width: 2; }\n.parameter-button.disabled { cursor: default; opacity: .35; }\n.topology .parameter-sign { font-size: 16px; font-weight: 650; }\n.topology .parameter-value { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.topology .parameter-value.tiny { font-size: 11px; }\n.parameter-control.pending .parameter-body { stroke: var(--ht-unknown); }\n.parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }\n\n/* Independent space-heating permission symbol and compact settings rows. */\n.heating-coil { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }\n.heating-coil.enabled { stroke: #e5a044; animation: ht-heating-pulse 2.4s ease-in-out infinite; }\n@keyframes ht-heating-pulse { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }\n.settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }\n.settings-row .parameter-value { font-size: 16px; }\n.topology .storage-value { font-size: 13px; }\n";
 const EDITOR_CSS = ":host { display: block; color: var(--primary-text-color, #25313b); font: inherit; }\n.editor { padding: 2px; }\n.editor-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0 15px; font-weight:600; }\n.editor-header small { font-size:11px; font-weight:400; color:var(--secondary-text-color, #687786); }\n.intro { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.55; margin:0 0 12px; }\ndetails { border:1px solid var(--divider-color, #b8c0c7); border-radius:7px; padding:0 10px 10px; margin:8px 0; }\nsummary { padding:12px 0 3px; cursor:pointer; font-weight:600; }\ndetails:not([open]) { padding-bottom:0; } details:not([open]) summary { padding-bottom:12px; }\n.field { display:flex; flex-direction:column; gap:5px; margin:10px 0; font-size:12px; }\n.field span { color:var(--secondary-text-color, #687786); }\ninput:not([type=checkbox]), select { font:inherit; font-size:14px; color:var(--primary-text-color, #25313b); background:var(--secondary-background-color, #edf0f3); border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; min-height:38px; box-sizing:border-box; width:100%; padding:8px; }\nha-entity-picker { display:block; min-width:0; }\n.check-field { display:flex; align-items:center; gap:10px; margin:10px 0; font-size:14px; }\ninput[type=checkbox] { width:18px; height:18px; accent-color:var(--primary-color, #257daf); }\n.actions { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }\nbutton { color:var(--primary-color, #257daf); background:transparent; border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; padding:8px 11px; font:inherit; font-size:12px; cursor:pointer; }\nbutton:disabled { opacity:.45; cursor:not-allowed; }\nbutton.remove { color:var(--error-color, #c44e43); }\n.sub-label { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.5; }\n.room-editor { margin-left:5px; }\n.emitter-editor { margin-left:5px; }\n";
 
 // --- src/card.js ---
@@ -1255,9 +1300,8 @@ class HeatingTopologyCard extends HTMLElement
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
-		const sHeatingStatus = oConfig.entities.heating_enabled ? `<div class="heating-status ${stateClass(oData.heatingEnabled)} html-info" data-entity="${escapeHtml(oConfig.entities.heating_enabled)}" role="button" tabindex="0">● Raumheizung ${stateLabel(oData.heatingEnabled)}</div>` : '';
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${sHeatingStatus}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
+			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema, horizontal scrollbar">${renderTopology(oConfig, oData)}</div>
 			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktiv / unbekannt</span><span>Heizflächen: EIN/AUS und Ventilstellung aus Heizanforderung bzw. Schaltausgang abgeleitet; Teilströme schematisch.</span></div>' : ''}
 			</div></ha-card>`;
@@ -1349,7 +1393,7 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 	const fnEntity = (sLabel, sPath, sValue, sDomains = 'sensor,binary_sensor,switch,input_boolean,input_number,number,climate') => editorField(sLabel, sPath, sValue, 'entity', sDomains);
 	const aGeneral = [editorField('Kartentitel', 'title', oConfig.title), editorField('Name des Wärmeerzeugers', 'boiler_name', oConfig.boiler_name), editorSelect('Darstellung', 'theme', oConfig.theme, [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]), editorField('Animationen aktivieren', 'animations', oConfig.animations, 'checkbox'), editorField('Legende anzeigen', 'show_legend', oConfig.show_legend, 'checkbox'), editorField('Sollwerte über Plus/Minus verändern (optional)', 'allow_controls', oConfig.allow_controls, 'checkbox'), '<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>'];
 	const aMain = [
-		['heating_enabled', 'Raumheizung freigegeben Ein/Aus (optional)'], ['burner', 'Brenner Ein/Aus'], ['burner_modulation', 'Brennermodulation'], ['pump', 'Pumpe Ein/Aus'], ['pump_modulation', 'Pumpenmodulation'],
+		['heating_enabled', 'Raumheizung freigegeben (Climate oder Ein/Aus, optional)'], ['burner', 'Brenner Ein/Aus'], ['burner_modulation', 'Brennermodulation'], ['pump', 'Pumpe Ein/Aus'], ['pump_modulation', 'Pumpenmodulation'],
 		['flow', 'Volumenstrom'], ['supply', 'Vorlauftemperatur'], ['return', 'Rücklauftemperatur (optional)'], ['pressure', 'Anlagendruck'], ['outdoor', 'Außentemperatur'],
 		['gas_today', 'Gasverbrauch heute'], ['electricity_today', 'Stromverbrauch heute'],
 	].map(([sKey, sLabel]) => fnEntity(sLabel, `entities.${sKey}`, oConfig.entities[sKey]));

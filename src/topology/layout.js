@@ -12,13 +12,13 @@ export function buildLayout(aCircuits)
 	const iWidth = Math.max(1040, 3 * iRoomWidth + 116);
 	const iSupplyX = 28;
 	const iReturnX = iWidth - 28;
-	let iY = 345;
+	let iY = 402;
 	const aLayout = aCircuits.map((oCircuit, iCircuit) =>
 	{
 		const iCircuitTop = iY;
 		const aRows = [];
 		const bParameters = Boolean(oCircuit.room_target_entity || oCircuit.level_entity || oCircuit.slope_entity || Object.values(oCircuit.parameters || {}).some((oValue) => oValue.entity));
-		iY += bParameters ? 104 : 40;
+		iY += bParameters && iCircuit > 0 ? 210 : 40;
 		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += 3)
 		{
 			const aRooms = oCircuit.rooms.slice(iStart, iStart + 3);
@@ -46,5 +46,5 @@ export function buildLayout(aCircuits)
 		iY += 18;
 		return oLayout;
 	});
-	return { width: iWidth, height: Math.max(365, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
+	return { width: iWidth, height: Math.max(422, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
 }

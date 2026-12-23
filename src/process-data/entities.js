@@ -70,6 +70,26 @@ export function readBinary(oHass, sEntity, sActive = '', sInactive = '')
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     readHeatingEnabled
+// Date:         2026-12-23
+// Return Value: boolean|null
+// Comments:     Read heating permission, not the current hvac_action. Explicit
+//               mappings take precedence; ambiguous auto mode stays unknown.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function readHeatingEnabled(oHass, sEntity, sActive = '', sInactive = '')
+{
+	const sState = String(getEntity(oHass, sEntity)?.state ?? '').trim().toLowerCase();
+	const bBinary = parseBinary(sState, sActive, sInactive);
+	if (bBinary !== null || !String(sEntity).startsWith('climate.')) return bBinary;
+	const sOn = String(sActive ?? '').trim().toLowerCase();
+	const sOff = String(sInactive ?? '').trim().toLowerCase();
+	if (sOn && sOff && sOn === sOff) return null;
+	if (!sOn && ['heat', 'heat_cool'].includes(sState)) return true;
+	if (!sOff && ['cool', 'dry', 'fan_only'].includes(sState)) return false;
+	return null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     flowLitresPerHour
 // Date:         2026-12-23
 // Return Value: number|null

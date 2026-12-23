@@ -6,7 +6,6 @@ import { normalizeConfig } from './configuration/normalize.js';
 import { deriveProcessData } from './process-data/model.js';
 import { renderTopology } from './topology/render.js';
 import { buildLayout } from './topology/layout.js';
-import { stateClass, stateLabel } from './components/svg.js';
 import { parameterChange } from './controls/parameters.js';
 import { CARD_CSS } from './styles/generated.js';
 
@@ -179,9 +178,8 @@ export class HeatingTopologyCard extends HTMLElement
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
-		const sHeatingStatus = oConfig.entities.heating_enabled ? `<div class="heating-status ${stateClass(oData.heatingEnabled)} html-info" data-entity="${escapeHtml(oConfig.entities.heating_enabled)}" role="button" tabindex="0">● Raumheizung ${stateLabel(oData.heatingEnabled)}</div>` : '';
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${sHeatingStatus}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
+			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema, horizontal scrollbar">${renderTopology(oConfig, oData)}</div>
 			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktiv / unbekannt</span><span>Heizflächen: EIN/AUS und Ventilstellung aus Heizanforderung bzw. Schaltausgang abgeleitet; Teilströme schematisch.</span></div>' : ''}
 			</div></ha-card>`;

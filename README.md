@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.6 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.7 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
@@ -11,7 +11,7 @@ Dies ist eine private Entwicklungsfassung, keine freigegebene HACS-Card.
 *Alle Abbildungen in diesem Repository stammen aus dem Browser-Test mit fiktiven
 Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 
-[Hellmodus](docs/screenshots/demo-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png)
+[Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png)
 
 ## Funktionsumfang
 
@@ -26,8 +26,8 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Kompakte EIN/AUS-Anzeigen, schematisch geschaltete Ventile mit grünen aktiven Antrieben und animierte Heizflächenzweige bei Heizanforderung und gemessenem Kreisfluss.
 - Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
-- Optionale Raumheizungsfreigabe im Kartenkopf, unabhängige Anzeige von Brenner und Pumpe.
-- Sollwerte direkt im Heizkreis (Raum-Soll, Niveau, Neigung) und Speicher (Warmwasser-Soll). Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
+- Animierte Heizschlange und Flamme direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand, unabhängig von Brenner und Pumpe.
+- Kompaktes dreizeiliges Bedienpanel für den ersten Heizkreis zwischen Wärmeerzeuger und Speicher (Raum-Soll, Niveau, Neigung); weitere Kreise mit eigenen Panels. Warmwasser-Soll direkt im höheren Speicher, getrennt von Istwert und Wendel. Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
 - Keine externen Datenquellen oder Zusatzintegrationen.
 
 ## Installation und Update (ohne HACS)
@@ -37,7 +37,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.6`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.7`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -86,7 +86,7 @@ python tests/browser_test.py
 ```
 
 Die Browserprüfungen verwenden simulierte HA-Zustände und einen vereinfachten
-Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 und insbesondere die neuen Sollwertdienste wurden mit simulierten HA-Entitäten geprüft; der reale HA-Test steht noch aus.
+Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 wurde in Home Assistant angezeigt. Die neue Alpha.7 und die Sollwertdienste wurden mit simulierten HA-Entitäten geprüft; die reale Überprüfung der neuen Darstellung und der Schreibdienste steht noch aus.
 
 ## Alpha-Status
 

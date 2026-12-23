@@ -46,3 +46,9 @@ Bei Heizanforderung und gemessenem Heizkreisfluss werden die zugehörigen Zweige
 schematisch rot/blau animiert. Die Zweiganimation verwendet eine feste
 Geschwindigkeit ohne erfundenen Teilvolumenstrom. Bei Warmwasserladung bleiben
 Heizflächenzweige statisch. Die hydraulische Zustandsanzeige ist rein lesend.
+
+Alpha.7: `readHeatingEnabled` trennt Climate-Modus und aktuelle Brenner- bzw.
+Pumpenaktivität. `circuitParameterPanel` rendert kompakte Zeilen und ordnet sie
+im Kopfbereich (erster Kreis) bzw. im jeweiligen weiteren Kreis an. Die
+Sollwert-Serviceplanung bleibt unverändert. Speicherports und interne Wendel
+sind für den höheren Behälter neu positioniert.

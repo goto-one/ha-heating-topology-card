@@ -9,7 +9,7 @@ import { pump } from '../components/pump.js';
 import { storageTank, storagePorts } from '../components/storage-tank.js';
 import { emitterSymbol, emitterPorts } from '../components/emitters.js';
 import { changeoverValve, emitterValve } from '../components/valve.js';
-import { parameterControl } from '../components/parameter.js';
+import { circuitParameterPanel } from '../components/parameter.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderTopology
@@ -30,9 +30,9 @@ export function renderTopology(oConfig, oData)
 	// The vertical heating return and horizontal common return meet at this T.
 	const iReturnJoinX = iReturnX;
 	const iValveX = iTankX - 54;
-	const iCommonSupplyY = 190;
-	const iSupplyY = 238;
-	const iReturnY = 280;
+	const iCommonSupplyY = 252;
+	const iSupplyY = 294;
+	const iReturnY = 336;
 	const bHeating = oData.route === 'heating' && oData.flowing === true;
 	const bStorage = oConfig.show_storage && oData.route === 'storage' && oData.flowing === true;
 	const bMain = oData.flowing === true;
@@ -48,7 +48,7 @@ export function renderTopology(oConfig, oData)
 	{
 		aContent.push(pipe(`M${iReturnX} ${iLastReturn} V${iReturnY}`, 'return', bHeating, oData.flowLph, bAnimate));
 	}
-	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H122 V163`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
+	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H122 V207`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
 	if (oConfig.show_storage)
 	{
 		aContent.push(pipe(`M${oTankPorts.outlet.x} ${oTankPorts.outlet.y} H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
@@ -63,6 +63,12 @@ export function renderTopology(oConfig, oData)
 	aContent.push(pipe(`M300 95 H450 V${iCommonSupplyY} H${iValveX}`, 'supply', bMain, oData.flowLph, bAnimate));
 	aContent.push(boiler(oConfig, oData));
 	aContent.push(pump(oConfig, oData, 394, 95));
+	if (oLayout.circuits[0]?.parameters)
+	{
+		const iPanelWidth = Math.min(320, iValveX - 489);
+		const iPanelX = Math.round((465 + iValveX - 24 - iPanelWidth) / 2);
+		aContent.push(circuitParameterPanel(oData.circuits[0], 0, iPanelX, 22, iPanelWidth));
+	}
 	if (oConfig.show_storage)
 	{
 		aContent.push(storageTank(oConfig, oData, iTankX, bStorage, bAnimate));
@@ -96,18 +102,13 @@ export function renderTopology(oConfig, oData)
 		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
 		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
 		aContent.push(svgText(iWidth - 60, oCircuitLayout.top + 23, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
-		if (oCircuitLayout.parameters)
+		if (oCircuitLayout.parameters && oCircuitLayout.index > 0)
 		{
-			const aParameters = [['room', 'Raum-Soll'], ['level', 'Verschiebung'], ['slope', 'Neigung']];
-			for (let iIndex = 0; iIndex < aParameters.length; iIndex++)
-			{
-				const [sKey, sLabel] = aParameters[iIndex];
-				if (oCircuit.parameters[sKey]?.entity) aContent.push(parameterControl(61 + (iWidth - 122) * (iIndex + .5) / 3, oCircuitLayout.top + 77, Math.min(230, (iWidth - 146) / 3), sLabel, `${oCircuitLayout.index}.${sKey}`, oCircuit.parameters[sKey]));
-			}
+			aContent.push(circuitParameterPanel(oCircuit, oCircuitLayout.index, iWidth - 385, oCircuitLayout.top + 32, 310));
 		}
 		if (!oCircuitLayout.rows.length)
 		{
-			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + (oCircuitLayout.parameters ? 145 : 83), 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
+			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + (oCircuitLayout.parameters && oCircuitLayout.index > 0 ? 250 : 83), 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{
@@ -151,6 +152,6 @@ export function renderTopology(oConfig, oData)
 			}
 		}
 	}
-	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 340, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
+	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 397, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
 	return `<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="min-width:${Math.round(iWidth * 0.71)}px">${aContent.join('')}</svg>`;
 }

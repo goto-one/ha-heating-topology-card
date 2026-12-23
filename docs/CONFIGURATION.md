@@ -11,7 +11,7 @@ Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 
 | Feld | Passende Entität | Verwendung |
 | --- | --- | --- |
-| Raumheizung freigegeben Ein/Aus | Binary Sensor, Switch, Sensor | Optionale Statusanzeige im Kartenkopf, unabhängig von Brenner und Pumpe |
+| Raumheizung freigegeben | Climate, Binary Sensor, Switch, Sensor | Animierte Heizschlange im Wärmeerzeuger, unabhängig von Brenner und Pumpe |
 | Brenner Ein/Aus | Binary Sensor, Switch, Sensor | Flammensymbol und Zustand |
 | Brennermodulation | Sensor (%) | Messwert und Balken |
 | Pumpe Ein/Aus | Binary Sensor, Switch, Sensor | Pumpensymbol und Rotation |
@@ -105,9 +105,19 @@ auf die eigenen HA-Entitäten setzen. Die grafische Konfiguration benötigt kein
 
 ## Sollwerte und optionale Bedienung
 
-Die Raumheizung im Kartenkopf (`entities.heating_enabled`) zeigt ausschließlich
-an, ob die zugeordnete Entität die Raumheizung als freigegeben meldet. Der Status
-schaltet die Heizung nicht und beeinflusst die Flussanimationen nicht.
+Die Heizschlange im Wärmeerzeuger (`entities.heating_enabled`) zeigt ausschließlich
+an, ob die zugeordnete Entität die Raumheizung als freigegeben meldet. Bei einer
+Climate-Entität bedeutet `heat` oder `heat_cool` Heizfreigabe, `off`, `cool`,
+`dry` und `fan_only` keine Raumheizungsfreigabe. `auto` bleibt ohne ausdrücklich
+hinterlegte Zustandszuordnung unbekannt. Die aktuelle `hvac_action` (z. B.
+`idle`) ändert diese Freigabe nicht. Eigene EIN-/AUS-Zuordnungen werden weiterhin
+berücksichtigt. Die Heizschlange schaltet die Heizung nicht und beeinflusst die
+Flussanimationen nicht. Die Animation kann wie bisher global ausgeschaltet werden.
+
+Die Raum-Solltemperatur, Verschiebung und Neigung des ersten Heizkreises liegen
+als kompaktes Bedienpanel zwischen Wärmeerzeuger und Speicher. Weitere Heizkreise
+haben jeweils ihr eigenes Bedienpanel im Kreisbereich. Der höhere Speicher bietet
+getrennte Flächen für Isttemperatur, Warmwasser-Sollwert und Wärmetauscher.
 
 | Einstellung | Konfigurationsschlüssel | Geeignete Entitäten |
 | --- | --- | --- |
