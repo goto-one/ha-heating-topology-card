@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.24 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.25 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.25: Kompakte Rücklaufmessstelle rechts oberhalb der blauen Sammelleitung, mit Thermometer, Bezeichnung und blauem Istwert in einer Zeile. Der Heizkreisbereich beginnt 76 SVG-Einheiten weiter oben (rund 51 px bei 780 px Kartenbreite). Rohrkreuzung, Wärmeerzeuger, Speicher, Messwerte, Animationen und Bedienung bleiben unverändert.
 
 Alpha.24: Brenner links, durchgehender primärer Wärmetauscher rechts mit sechs Rohrgängen, direkt an den unteren Rücklauf und oberen Vorlauf angeschlossen. Durchflussanimation ausschließlich bei gemessenem Volumenstrom, auch bei Brennerpause oder Warmwasserladung. Farbverlauf schematisch, keine gemessene Temperaturverteilung. Separate Statusanzeige für die Raumheizungsfreigabe. Zentrierter Gerätename.
 
@@ -59,7 +61,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.24`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.25`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

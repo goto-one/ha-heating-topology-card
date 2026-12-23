@@ -77,3 +77,5 @@ seiner externen Leitungen konsistent. Seit Alpha.20 animiert die Flamme zusätzl
 ## Messstellen und Flamme (Alpha.20)
 
 `components/measurement.js` zeichnet drei Messsymboltypen aus nativen SVG-Pfaden. Die gemeinsame Vorlauf-/Rücklaufgeometrie und die Prozesswerte bleiben unverändert. Der Inline-Durchflussmesser deckt die Leitung nur grafisch ab; die Animation bleibt auf dem gemeinsamen Rohrpfad. `components/boiler.js` und `card.css` halten die Flammengruppe stabil und animieren fünf einzelne Flammenpfade unabhängig. CSS-Animationen werden bei abgeschaltetem Brenner, deaktivierter Animation und reduzierter Bewegung unterdrückt.
+
+Alpha.25: `compactReturnMeasurement` zeichnet die Rücklaufmessstelle oberhalb der gemeinsamen Rücklaufleitung; der Messpunkt bleibt an die tatsächliche Rohrkoordinate angeschlossen. `buildLayout` liefert die gemeinsame Rücklaufhöhe und beginnt den Heizkreisbereich 22 SVG-Einheiten darunter. Abstände und Anordnung der Raumgruppen und nachfolgenden Kreise bleiben unverändert.

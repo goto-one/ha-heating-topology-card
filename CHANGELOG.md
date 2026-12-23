@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.25
+
+- Rücklaufmessstelle rechts oberhalb des gemeinsamen Rücklaufs, Thermometer, Beschriftung und blauer Messwert nebeneinander; Messanschluss, Entitätsdetails und unbekannte Werte bleiben erhalten.
+- Heizkreisrahmen und alle Stränge um 76 SVG-Einheiten nach oben verschoben; bei 780 px Kartenbreite rund 51 px weniger Höhe. Vorlauf- und Rücklaufhauptleitungen sowie alle Bauteilanschlüsse bleiben unverändert.
+- Keine Änderung an Prozessdaten, Animationslogik, Heizkurven-/Warmwasserbedienung oder Konfigurationsschema.
+- 104 JavaScript-Tests und 221 lokale Chromium-Browserprüfungen bestanden; zusätzliche Tests für Messstellenabstände, Heizkreisgeometrie und fehlende Messwerte.
+
 ## v0.1.0-alpha.24
 
 - Brenner links, durchgehender primärer Wärmetauscher rechts, mit sechs Rohrgängen zwischen unterem Rücklauf und oberem Vorlauf; zentrierter Gerätename.

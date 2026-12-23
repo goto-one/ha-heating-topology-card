@@ -25,7 +25,10 @@ export function buildLayout(aCircuits)
 	const iCollectorInset = 34;
 	const iSupplyX = iCollectorInset;
 	const iReturnX = iWidth - iCollectorInset;
-	let iY = 498;
+	// Compact return instrument sits above the common return. Only the
+	// clearance to the first circuit frame remains below that pipe.
+	const iMainReturnY = 400;
+	let iY = iMainReturnY + 22;
 	const aLayout = aCircuits.map((oCircuit, iCircuit) =>
 	{
 		const iCircuitTop = iY;
@@ -62,5 +65,5 @@ export function buildLayout(aCircuits)
 		iY += 18;
 		return oLayout;
 	});
-	return { width: iWidth, height: Math.max(518, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
+	return { width: iWidth, height: Math.max(480, iY), mainReturnY: iMainReturnY, supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
 }

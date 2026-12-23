@@ -437,3 +437,6 @@ ha-card { box-sizing: border-box; }
 .boiler-display-divider { stroke: var(--ht-line); stroke-width: 1; stroke-opacity: .75; }
 .topology .boiler-state.state-exception { font-size: 13px; }
 .topology .boiler-modulation { font-size: 27px; font-weight: 680; }
+
+/* Alpha.25: one-line return reading above the common return collector. */
+.topology .metric-value.return-value { font-size: 22px; }

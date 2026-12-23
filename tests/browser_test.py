@@ -106,7 +106,7 @@ with sync_playwright() as playwright:
           && (below?c.f>pipeY(p):c.f<pipeY(p));
       };
       return supply.querySelector('.thermometer') && ret.querySelector('.thermometer')
-        && connected(supply,false) && connected(ret,true) && connected(pressure,false)
+        && connected(supply,false) && connected(ret,false) && connected(pressure,false)
         && pressure.querySelector('.pressure-arrow').getAttribute('d')==='M-7 7 L5.7 -5.7' && pressure.querySelector('.instrument-arrowhead')
         && center(flow).f===pipeY(flow) && !flow.querySelector('.instrument-leader')
         && flow.querySelectorAll('.flow-arc').length===2
@@ -138,7 +138,8 @@ with sync_playwright() as playwright:
       const points=[...r.querySelectorAll('.measurement-point')];
       const box=e=>e.getBoundingClientRect();
       return points.slice(0,3).every(p=>box(p.querySelector('.metric-value')).bottom<box(p.querySelector('.instrument-bubble')).top)
-        && box(points[3].querySelector('.instrument-bubble')).bottom<box(points[3].querySelector('.metric-label')).top
+        && box(points[3].querySelector('.instrument-bubble')).right<box(points[3].querySelector('.metric-label')).left
+        && box(points[3].querySelector('.metric-label')).right<box(points[3].querySelector('.metric-value')).left
         && box(points[3].querySelector('.metric-value')).bottom<box(r.querySelector('.circuit-body')).top;
     }"""), 'instrument circles and readings retain clear vertical spacing')
     for font in ('DejaVu Sans, sans-serif', 'Arial, sans-serif', 'monospace'):
@@ -152,13 +153,39 @@ with sync_playwright() as playwright:
             const box=e=>e.getBoundingClientRect();
             return points.slice(0,3).every(p=>box(p.querySelector('.metric-label')).bottom<box(p.querySelector('.metric-value')).top
               && box(p.querySelector('.metric-value')).bottom<box(p.querySelector('.instrument-bubble')).top)
-              && box(points[3].querySelector('.instrument-bubble')).bottom<box(points[3].querySelector('.metric-label')).top
+              && box(points[3].querySelector('.instrument-bubble')).right<box(points[3].querySelector('.metric-label')).left
+              && box(points[3].querySelector('.metric-label')).right<box(points[3].querySelector('.metric-value')).left
               && box(points[3].querySelector('.metric-value')).bottom<box(r.querySelector('.circuit-body')).top;
           } finally {
             if(old) card.style.setProperty(property,old,priority);
             else card.style.removeProperty(property);
           }
         }""",font), f'instrument and value spacing with {font}')
+    # Alpha.25: the return instrument is attached above the same pipe, while
+    # the complete circuit layout moves up as a unit (no squeezed room rows).
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, p=r.querySelector('[data-layout="compact-return"]');
+      const y=+p.dataset.pipeY, label=p.querySelector('.metric-label'), value=p.querySelector('.metric-value');
+      const x=p.querySelector('.instrument-symbol').transform.baseVal.getItem(0).matrix.e;
+      const vb=r.querySelector('.topology').viewBox.baseVal;
+      const circ=r.querySelector('.circuit-body'), rooms=[...r.querySelectorAll('.room-body')];
+      const group=p.getBBox(), storage=r.querySelector('.storage-component').getBBox();
+      return y===400 && +circ.getAttribute('y')===y+22 && x===vb.width-34-224 &&
+        +label.getAttribute('y')===+value.getAttribute('y') && +value.getAttribute('y')<y &&
+        group.y>storage.y+storage.height && group.x+group.width<vb.width-34 &&
+        value.classList.contains('cool-text') && value.getAttribute('text-anchor')==='start' &&
+        rooms.every(e=>+e.getAttribute('height')===208) &&
+        +rooms[3].getAttribute('y')-+rooms[0].getAttribute('y')===248 &&
+        p.closest('[data-entity]').dataset.entity==='sensor.demo_return';
+    }"""), 'compact return measurement keeps correct tap, sensor, color, and room geometry')
+    for value, unit, expected in [('unavailable','°C','—'), ('0','°C','0 °C'), ('-10.1','°C','-10,1 °C'), ('100.4','°F','100,4 °F')]:
+        page.evaluate("""([value,unit])=>{const s=fixture.hass.states['sensor.demo_return'];s.state=value;s.attributes.unit_of_measurement=unit;card.hass=fixture.hass}""", [value,unit])
+        check(page.locator('#card [data-layout="compact-return"] .metric-value').text_content()==expected and page.evaluate("""() => {
+          const p=card.shadowRoot.querySelector('[data-layout="compact-return"]');
+          const box=e=>e.getBoundingClientRect();
+          return box(p.querySelector('.metric-label')).right<box(p.querySelector('.metric-value')).left && box(p.querySelector('.metric-value')).bottom<box(p.querySelector('.instrument-tap')).top;
+        }"""), f'compact return shows {expected} without overlap')
+    page.evaluate("fixture.hass.states['sensor.demo_return'].state='30.1'; fixture.hass.states['sensor.demo_return'].attributes.unit_of_measurement='°C'; card.hass=fixture.hass")
     check(page.locator('#card .flow-motion.schematic:not(.branch-motion)').count() == 4, 'single-circuit manifolds animated schematically')
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='0.66'; fixture.hass.states['sensor.demo_flow'].attributes.unit_of_measurement='m³/h'; card.hass=fixture.hass")
     check('0,66 m³/h' in page.locator('#card .topology').text_content(), 'fractional volume flow in original unit')
@@ -285,7 +312,8 @@ with sync_playwright() as playwright:
       const storage=card.shadowRoot.querySelector('.storage-component');
       const vessel=storage.querySelector('.tank-vessel').getBBox();
       const warning=storage.querySelector('.storage-status').getBBox();
-      return warning.y>vessel.y+vessel.height+3 && warning.y+warning.height<390;
+      const meter=card.shadowRoot.querySelector('[data-layout=compact-return]').getBBox();
+      return warning.y>vessel.y+vessel.height+3 && warning.y+warning.height<meter.y;
     }"""), 'unknown charging status has its own space below the cylinder')
     page.evaluate("window.moreInfo=''; card.addEventListener('hass-more-info',e=>window.moreInfo=e.detail.entityId)")
     page.locator('#card [data-entity="sensor.demo_pressure"] text').last.click()

@@ -476,7 +476,7 @@ test('side return is continuous and crosses the supply without a junction', () =
 		assert.ok(sSvg.includes(`class="pipe-crossing-cutout" x="${iRiserX - 6.5}" y="344" width="13" height="24"`));
 		assert.ok(sSvg.includes('class="heating-supply-underpass" mask="url(#ht-heating-supply-crossing)"'));
 		assert.doesNotMatch(sSvg, new RegExp(`cx="${iRiserX}" cy="356"[^>]*class="junction`));
-		assert.ok(sSvg.includes(`data-instrument="temperature" transform="translate(${Math.round(oLayout.width * .60)} 417)"`));
+		assert.ok(sSvg.includes(`data-instrument="temperature" transform="translate(${oLayout.returnX - 224} 383)"`));
 	}
 });
 test('side return also remains valid with storage hidden or heating branches absent', () =>
@@ -558,4 +558,19 @@ test('primary heat exchanger is static at zero or unavailable flow, including a 
 	const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
 	assert.match(sSvg, /class="boiler-heat-exchanger conducting"/);
 	assert.doesNotMatch(sSvg, /boiler-flow-motion/);
+});
+
+
+test('compact return layout retains common pipe height and moves circuits up by 76 units', () =>
+{
+	const { oConfig, oData } = fnFixture();
+	const oLayout = buildLayout(oData.circuits);
+	assert.equal(oLayout.mainReturnY, 400);
+	assert.equal(oLayout.circuits[0].top, 422);
+	assert.equal(oLayout.circuits[0].rows[1].rooms[0].y - oLayout.circuits[0].rows[0].rooms[0].y, 248);
+	assert.equal(oLayout.height, 1058 - 76); // original default: 498 + 46 + 2 * 248 + 18
+	const sSvg = renderTopology(oConfig, oData);
+	assert.match(sSvg, /data-pipe-y="400" data-layout="compact-return"/);
+	assert.match(sSvg, /class="value metric-value cool-text return-value" text-anchor="start">—<\/text>/);
+	assert.ok(sSvg.includes(`cx="${oLayout.returnX - 224}" cy="400" r="2.6"`));
 });

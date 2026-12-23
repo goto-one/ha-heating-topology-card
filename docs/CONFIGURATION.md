@@ -50,7 +50,7 @@ Leere Farben übernehmen die Hell-/Dunkel-Standardwerte. Farbwähler und Hex-Fel
 | Gasverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
 | Stromverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
 
-Die vier hydraulischen Messstellen sind an den gemeinsamen Vor- und Rücklauf angeheftet. Vor- und Rücklauftemperatur nutzen Thermometersymbole mit Anschlussstrich, der Druck einen diagonalen Pfeil im Kreis und der Volumenstrom zwei Halbbögen im Kreis direkt auf der Leitung. Die Symbole folgen der gewünschten schematischen Darstellung, nicht einer zertifizierten Normzeichnung. Der Volumenstrom zeigt bis zu drei Nachkommastellen in der originalen Einheit (z. B. 0,66 m³/h). Eine fehlende Rücklauftemperatur bleibt als Gedankenstrich sichtbar. Brenner- und Pumpenmodulation werden mit genau einer Nachkommastelle angezeigt.
+Die vier hydraulischen Messstellen sind an den gemeinsamen Vor- und Rücklauf angeheftet. Vor- und Rücklauftemperatur nutzen Thermometersymbole mit Anschlussstrich, der Druck einen diagonalen Pfeil im Kreis und der Volumenstrom zwei Halbbögen im Kreis direkt auf der Leitung. Die Symbole folgen der gewünschten schematischen Darstellung, nicht einer zertifizierten Normzeichnung. Der Volumenstrom zeigt bis zu drei Nachkommastellen in der originalen Einheit (z. B. 0,66 m³/h). Die Rücklaufmessstelle steht rechts oberhalb der gemeinsamen Rücklaufleitung: Thermometer, Bezeichnung und blauer Messwert in einer Zeile. Eine fehlende Rücklauftemperatur bleibt als Gedankenstrich sichtbar. Brenner- und Pumpenmodulation werden mit genau einer Nachkommastelle angezeigt.
 
 Die Einheit kommt aus `unit_of_measurement`. Fehlt sie, wird für Temperatur
 HA-Temperatureinheit (sonst °C), Volumenstrom l/h, Druck bar und Modulation %

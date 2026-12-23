@@ -60,3 +60,19 @@ export function measurement(dX, dPipeY, sLabel, oValue, iDigits = 1, sColor = ''
 	return infoGroup(oValue?.entity, `${sLabel}: ${formatValue(oValue, iDigits)}`,
 		`<g class="measurement-point" data-pipe-y="${dPipeY}">${instrumentSymbol(dX, dPipeY, bBelow, sKind)}${svgText(dX, dLabelY, sLabel, 'metric-label muted', 'middle', 24)}${svgText(dX, dValueY, formatValue(oValue, iDigits), `value metric-value ${sColor}`, 'middle', 20)}</g>`);
 }
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     compactReturnMeasurement
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Place the return thermometer, caption and reading side by side
+//               above the common return, aligned to the right-hand collector.
+//               Keep the actual measuring tap, entity and original sensor value.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function compactReturnMeasurement(dX, dPipeY, oValue)
+{
+	const dBaselineY = dPipeY - 13;
+	const sValue = formatValue(oValue, 1);
+	return infoGroup(oValue?.entity, `Rücklauf: ${sValue}`,
+		`<g class="measurement-point" data-pipe-y="${dPipeY}" data-layout="compact-return">${instrumentSymbol(dX, dPipeY, false, 'temperature')}${svgText(dX + 20, dBaselineY, 'Rücklauf', 'metric-label muted', 'start', 24)}${svgText(dX + 103, dBaselineY, sValue, 'value metric-value cool-text return-value', 'start', 20)}</g>`);
+}

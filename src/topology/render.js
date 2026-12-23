@@ -3,7 +3,7 @@ import { formatValue } from '../core/helpers.js';
 import { buildLayout } from './layout.js';
 import { svgText, infoGroup, stateClass, stateLabel, surfaceDefinitions } from '../components/svg.js';
 import { pipe, junction, pipeCrossingMask } from '../components/pipe.js';
-import { measurement, inlineMeterMask } from '../components/measurement.js';
+import { measurement, compactReturnMeasurement, inlineMeterMask } from '../components/measurement.js';
 import { boiler, boilerPorts } from '../components/boiler.js';
 import { pump } from '../components/pump.js';
 import { storageTank, storagePorts } from '../components/storage-tank.js';
@@ -33,11 +33,11 @@ export function renderTopology(oConfig, oData)
 	const iValveX = iTankX - 54;
 	const iCommonSupplyY = 310;
 	const iSupplyY = 356;
-	const iReturnY = 400;
+	const iReturnY = oLayout.mainReturnY;
 	// Both boiler ports are on the right. The return riser sits below the
 	// pump and crosses the heating supply without a hydraulic connection.
 	const iBoilerReturnRiserX = oBoilerPorts.return.x + 34;
-	const iReturnMetricX = Math.round(iWidth * .60);
+	const iReturnMetricX = iReturnX - 224;
 	const bHeating = oData.route === 'heating' && oData.flowing === true;
 	const bStorage = oConfig.show_storage && oData.route === 'storage' && oData.flowing === true;
 	const bMain = oData.flowing === true;
@@ -88,7 +88,7 @@ export function renderTopology(oConfig, oData)
 	aContent.push(measurement(iMetricFirst, iCommonSupplyY, 'Vorlauf', oData.supply, 1, 'warm-text'));
 	aContent.push(measurement(dFlowMeterX, iCommonSupplyY, 'Volumenstrom', oData.flow, 3, '', false, 'flow'));
 	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, 'Anlagendruck', oData.pressure, 2, '', false, 'pressure'));
-	aContent.push(measurement(iReturnMetricX, iReturnY, 'Rücklauf', oData.return, 1, 'cool-text', true));
+	aContent.push(compactReturnMeasurement(iReturnMetricX, iReturnY, oData.return));
 
 	// Each row is a supply/return manifold with parallel emitters. Multiple
 	// circuits get their own branch; no separate circuit flow is invented.
@@ -160,6 +160,6 @@ export function renderTopology(oConfig, oData)
 			}
 		}
 	}
-	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 470, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
+	if (!oLayout.circuits.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 453, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
 	return `<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="--ht-diagram-min-width:${Math.round(iWidth * 0.65)}px">${aContent.join('')}</svg>`;
 }

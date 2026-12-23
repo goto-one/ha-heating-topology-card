@@ -1,3 +1,10 @@
+# v0.1.0-alpha.25
+
+- Kompakte Rücklaufmessstelle rechts über der blauen Leitung: Thermometer, Text und blauer Istwert in einer Zeile.
+- Heizkreisbereich 76 SVG-Einheiten weiter oben; rund 51 px Höhenersparnis bei 780 px Kartenbreite.
+- Unveränderte hydraulische Hauptleitungen, Wärmetauscher, Ventil- und Strömungslogik, Sollwertbedienung und gespeicherte Konfiguration.
+- Geometrie- und Regressionstests für die kompakte Messstelle: 104 JavaScript-Tests und 221 lokale Chromium-Browserprüfungen bestanden.
+
 # v0.1.0-alpha.24
 
 - Durchgehender Wärmetauscher rechts, sechs Rohrgänge vom unteren Rücklauf zum oberen Vorlauf. Brenner und Prozentwert links, Gerätename zentriert.
