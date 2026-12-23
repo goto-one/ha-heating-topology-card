@@ -1,0 +1,118 @@
+:host {
+	--ht-bg: var(--ha-card-background, var(--card-background-color, #fff));
+	--ht-text: var(--primary-text-color, #25313b);
+	--ht-muted: var(--secondary-text-color, #64717e);
+	--ht-line: #b7c0c7;
+	--ht-panel: #e8edf0;
+	--ht-component: #f0f3f5;
+	--ht-room: #fafbfc;
+	--ht-pipe-idle: #8c959f;
+	--ht-red: #be4d36;
+	--ht-blue: #2874ad;
+	--ht-warm-text: #a63e2a;
+	--ht-cool-text: #23689a;
+	--ht-active: #24784b;
+	--ht-unknown: #8b681f;
+	--ht-demand: #8c5521;
+	--ht-rotor: #586976;
+	--ht-meter: #c1cbd2;
+	display: block;
+	font-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);
+	color: var(--ht-text);
+}
+.shell.dark {
+	--ht-bg: #171b20;
+	--ht-text: #e0e6eb;
+	--ht-muted: #a6b0bb;
+	--ht-line: #465360;
+	--ht-panel: #202831;
+	--ht-component: #2a333c;
+	--ht-room: #1b222a;
+	--ht-pipe-idle: #68737d;
+	--ht-red: #dd725d;
+	--ht-blue: #629bce;
+	--ht-warm-text: #f19b86;
+	--ht-cool-text: #9ac9f0;
+	--ht-active: #82cba1;
+	--ht-unknown: #ddbc79;
+	--ht-demand: #e9b77e;
+	--ht-rotor: #c4cbd1;
+	--ht-meter: #414d58;
+}
+.shell.light {
+	--ht-bg: #fff;
+	--ht-text: #25313b;
+	--ht-muted: #5e6d79;
+}
+ha-card { display: block; overflow: hidden; }
+.shell { background: var(--ht-bg); color: var(--ht-text); }
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }
+.title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }
+.subtitle { font-size: 12px; margin-top: 5px; color: var(--ht-muted); }
+.outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }
+.outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }
+.diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }
+.topology { display: block; width: 100%; height: auto; color: var(--ht-text); overflow: visible; }
+.topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }
+.topology .heading { font-size: 15px; font-weight: 650; }
+.topology .room-heading { font-size: 14px; font-weight: 650; }
+.topology .label { font-size: 12.5px; }
+.topology .tiny { font-size: 11px; }
+.topology .value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.topology .large-value { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.topology .muted, .topology .state-off { fill: var(--ht-muted); }
+.topology .warm-text { fill: var(--ht-warm-text); }
+.topology .cool-text { fill: var(--ht-cool-text); }
+.topology .state-active { fill: var(--ht-active); }
+.topology .state-unknown { fill: var(--ht-unknown); }
+.topology .request-text { fill: var(--ht-demand); }
+.component-body, .pump-body, .valve-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.6; }
+.circuit-body { fill: var(--ht-panel); fill-opacity: .55; stroke: var(--ht-line); stroke-width: 1; }
+.room-body { fill: var(--ht-room); stroke: var(--ht-line); stroke-width: .8; }
+.measurement-band { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: .8; }
+.pipe, .pipe-bridge, .flow-motion { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pipe { stroke: var(--ht-pipe-idle); stroke-width: 4; }
+.pipe-bridge { stroke: var(--ht-bg); stroke-width: 10; }
+.pipe.supply.conducting { stroke: var(--ht-red); stroke-width: 5; }
+.pipe.return.conducting { stroke: var(--ht-blue); stroke-width: 5; }
+.junction { fill: var(--ht-pipe-idle); }
+.junction.supply.conducting { fill: var(--ht-red); }
+.junction.return.conducting { fill: var(--ht-blue); }
+.flow-motion { stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow var(--flow-duration, 1.8s) linear infinite; }
+@keyframes ht-flow { to { stroke-dashoffset: -19; } }
+.pump-rotor { fill: var(--ht-rotor); }
+.pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }
+@keyframes ht-spin { to { transform: rotate(360deg); } }
+.flame { fill: var(--ht-pipe-idle); transform-origin: 95px 107px; }
+.flame .flame-inner { fill: var(--ht-component); }
+.flame.burning { fill: #e08b36; animation: ht-flame 1.15s ease-in-out infinite alternate; }
+.flame.burning .flame-inner { fill: #ffd58a; }
+@keyframes ht-flame { to { transform: scale(.93, 1.06); } }
+.meter-track { fill: var(--ht-meter); }
+.meter-burner { fill: #da8c41; }
+.storage-coil, .valve-symbol { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 3; stroke-linejoin: round; }
+.storage-coil.charging { stroke: var(--ht-red); }
+.radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }
+.radiator-fin, .thermostat-head { fill: var(--ht-pipe-idle); }
+.floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.surface.requested .radiator-body, .surface.requested .floor-body { stroke: var(--ht-demand); }
+.surface.requested .radiator-fin, .surface.requested .thermostat-head { fill: var(--ht-red); }
+.surface.requested .floor-coil { stroke: var(--ht-red); }
+.info-target, .html-info { cursor: pointer; }
+.info-target:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 3px; }
+.info-target:hover text { text-decoration: underline; }
+.html-info:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }
+.legend { padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: var(--ht-muted); }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: var(--ht-pipe-idle); }
+.legend .supply-key { background: var(--ht-red); }
+.legend .return-key { background: var(--ht-blue); }
+.legend .request-key { background: var(--ht-demand); }
+.energy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 20px 18px; border-top: 1px solid var(--ht-line); }
+.energy-label { font-size: 11px; color: var(--ht-muted); }
+.energy-value { font-weight: 650; font-size: 19px; font-variant-numeric: tabular-nums; margin-top: 3px; }
+.energy-value.gas { color: var(--ht-warm-text); }
+.energy-value.electricity { color: var(--ht-cool-text); }
+.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame { animation: none !important; } }
+.info-target text { pointer-events: visiblePainted; }

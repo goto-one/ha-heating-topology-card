@@ -1,0 +1,88 @@
+import { CARD_TYPE } from '../core/constants.js';
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     createEmitter
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Create a heating surface without invented entity IDs.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function createEmitter(sType = 'radiator')
+{
+	return {
+		type: sType === 'floor' ? 'floor' : 'radiator',
+		name: sType === 'floor' ? 'Fußbodenheizung' : 'Heizkörper',
+		entity: '',
+		active_value: '',
+		inactive_value: '',
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     createRoom
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     A room can contain multiple independently bound surfaces.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function createRoom(sName = 'Neuer Raum', bFloor = false)
+{
+	return {
+		name: sName,
+		temperature_entity: '',
+		target_entity: '',
+		emitters: bFloor ? [createEmitter(), createEmitter('floor')] : [createEmitter()],
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     createCircuit
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Optional circuit-local measurements do not imply global flow.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function createCircuit(sName = 'Heizkreis 1', aRooms = [createRoom()])
+{
+	return {
+		name: sName,
+		pump_entity: '',
+		pump_active_value: '',
+		pump_inactive_value: '',
+		flow_entity: '',
+		supply_entity: '',
+		return_entity: '',
+		rooms: aRooms,
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     createDefaultConfig
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Initial six-room layout for the current alpha test installation.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function createDefaultConfig()
+{
+	return {
+		type: `custom:${CARD_TYPE}`,
+		title: 'Heizungsanlage',
+		boiler_name: 'Vitodens 300',
+		theme: 'auto',
+		animations: true,
+		show_storage: true,
+		storage_name: 'Warmwasserspeicher',
+		entities: {
+			burner: '', burner_modulation: '', pump: '', pump_modulation: '',
+			flow: '', supply: '', return: '', pressure: '', outdoor: '',
+			charge: '', storage_temperature: '', storage_target: '',
+			gas_today: '', electricity_today: '',
+		},
+		states: {
+			burner_active: '', burner_inactive: '', pump_active: '', pump_inactive: '',
+			charge_active: '', charge_inactive: '',
+		},
+		circuits: [createCircuit('Heizkreis 1', [
+			createRoom('Wohnzimmer', true), createRoom('Bad-groß', true),
+			createRoom('Raum 3'), createRoom('Raum 4'),
+			createRoom('Raum 5'), createRoom('Raum 6'),
+		])],
+	};
+}

@@ -1,0 +1,55 @@
+import { MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
+import { createDefaultConfig, createCircuit, createRoom, createEmitter } from './defaults.js';
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     normalizeConfig
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Merge defaults without mutating incoming Lovelace configuration.
+//               Preserve empty lists intentionally and reject oversized layouts.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function normalizeConfig(oInput = {})
+{
+	const oDefaults = createDefaultConfig();
+	const oConfig = {
+		...oDefaults, ...oInput,
+		entities: { ...oDefaults.entities, ...oInput.entities },
+		states: { ...oDefaults.states, ...oInput.states },
+	};
+	oConfig.theme = ['auto', 'light', 'dark'].includes(oConfig.theme) ? oConfig.theme : 'auto';
+	const aCircuits = Array.isArray(oInput.circuits) ? oInput.circuits : oDefaults.circuits;
+	if (aCircuits.length > MAX_CIRCUITS)
+	{
+		throw new Error(`Maximal ${MAX_CIRCUITS} Heizkreise in dieser Alpha-Version.`);
+	}
+	oConfig.circuits = aCircuits.map((oCircuit, iCircuit) =>
+	{
+		const oBase = createCircuit(`Heizkreis ${iCircuit + 1}`);
+		const aRooms = Array.isArray(oCircuit?.rooms) ? oCircuit.rooms : oBase.rooms;
+		if (aRooms.length > MAX_ROOMS)
+		{
+			throw new Error(`Maximal ${MAX_ROOMS} Räume je Heizkreis.`);
+		}
+		return {
+			...oBase, ...oCircuit,
+			rooms: aRooms.map((oRoom, iRoom) =>
+			{
+				const oBaseRoom = createRoom(`Raum ${iRoom + 1}`);
+				const aEmitters = Array.isArray(oRoom?.emitters) ? oRoom.emitters : oBaseRoom.emitters;
+				if (aEmitters.length > MAX_EMITTERS)
+				{
+					throw new Error(`Maximal ${MAX_EMITTERS} Heizflächen je Raum.`);
+				}
+				return {
+					...oBaseRoom, ...oRoom,
+					emitters: aEmitters.map((oEmitter) =>
+					{
+						const sType = oEmitter?.type === 'floor' ? 'floor' : 'radiator';
+						return { ...createEmitter(sType), ...oEmitter, type: sType };
+					}),
+				};
+			}),
+		};
+	});
+	return oConfig;
+}

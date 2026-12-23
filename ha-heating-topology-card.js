@@ -1,0 +1,1184 @@
+/* Heating Topology Card v0.1.0-alpha.1 | Generated from src/ | Alpha */
+(() => {
+'use strict';
+
+// --- src/core/constants.js ---
+const VERSION = '0.1.0-alpha.1';
+const CARD_TYPE = 'ha-heating-topology-card';
+const EDITOR_TYPE = `${CARD_TYPE}-editor`;
+const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
+const REQUEST_DEADBAND = 0.3; // K: estimated heat demand only.
+const MAX_CIRCUITS = 8;
+const MAX_ROOMS = 24;
+const MAX_EMITTERS = 6;
+
+// --- src/core/helpers.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     escapeHtml
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Encode untrusted configuration and Home Assistant text.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function escapeHtml(vValue)
+{
+	return String(vValue ?? '').replace(/[&<>"']/g, (sChar) =>
+	({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[sChar]));
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     finiteNumber
+// Date:         2026-12-23
+// Return Value: number|null
+// Comments:     Reject absent values instead of converting them to zero.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function finiteNumber(vValue)
+{
+	if (typeof vValue !== 'number' && typeof vValue !== 'string')
+	{
+		return null;
+	}
+	if (String(vValue).trim() === '')
+	{
+		return null;
+	}
+	const dValue = Number(vValue);
+	return Number.isFinite(dValue) ? dValue : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     clamp
+// Date:         2026-12-23
+// Return Value: number
+// Comments:     Constrain display geometry without changing measured values.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function clamp(dValue, dMinimum, dMaximum)
+{
+	return Math.min(dMaximum, Math.max(dMinimum, dValue));
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     formatValue
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Format a measurement in German, including its original unit.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function formatValue(oValue, iDigits = 1)
+{
+	if (!oValue || oValue.value === null)
+	{
+		return '—';
+	}
+	const sNumber = new Intl.NumberFormat('de-DE',
+	{
+		minimumFractionDigits: 0,
+		maximumFractionDigits: iDigits,
+	}).format(oValue.value);
+	return `${sNumber}${oValue.unit ? ` ${oValue.unit}` : ''}`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     shortLabel
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Limit visible SVG label length; full text stays in tooltips.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function shortLabel(sValue, iLimit = 28)
+{
+	const aChars = Array.from(String(sValue ?? ''));
+	return aChars.length > iLimit ? `${aChars.slice(0, iLimit - 1).join('')}…` : aChars.join('');
+}
+
+// --- src/configuration/defaults.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     createEmitter
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Create a heating surface without invented entity IDs.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function createEmitter(sType = 'radiator')
+{
+	return {
+		type: sType === 'floor' ? 'floor' : 'radiator',
+		name: sType === 'floor' ? 'Fußbodenheizung' : 'Heizkörper',
+		entity: '',
+		active_value: '',
+		inactive_value: '',
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     createRoom
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     A room can contain multiple independently bound surfaces.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function createRoom(sName = 'Neuer Raum', bFloor = false)
+{
+	return {
+		name: sName,
+		temperature_entity: '',
+		target_entity: '',
+		emitters: bFloor ? [createEmitter(), createEmitter('floor')] : [createEmitter()],
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     createCircuit
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Optional circuit-local measurements do not imply global flow.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function createCircuit(sName = 'Heizkreis 1', aRooms = [createRoom()])
+{
+	return {
+		name: sName,
+		pump_entity: '',
+		pump_active_value: '',
+		pump_inactive_value: '',
+		flow_entity: '',
+		supply_entity: '',
+		return_entity: '',
+		rooms: aRooms,
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     createDefaultConfig
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Initial six-room layout for the current alpha test installation.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function createDefaultConfig()
+{
+	return {
+		type: `custom:${CARD_TYPE}`,
+		title: 'Heizungsanlage',
+		boiler_name: 'Vitodens 300',
+		theme: 'auto',
+		animations: true,
+		show_storage: true,
+		storage_name: 'Warmwasserspeicher',
+		entities: {
+			burner: '', burner_modulation: '', pump: '', pump_modulation: '',
+			flow: '', supply: '', return: '', pressure: '', outdoor: '',
+			charge: '', storage_temperature: '', storage_target: '',
+			gas_today: '', electricity_today: '',
+		},
+		states: {
+			burner_active: '', burner_inactive: '', pump_active: '', pump_inactive: '',
+			charge_active: '', charge_inactive: '',
+		},
+		circuits: [createCircuit('Heizkreis 1', [
+			createRoom('Wohnzimmer', true), createRoom('Bad-groß', true),
+			createRoom('Raum 3'), createRoom('Raum 4'),
+			createRoom('Raum 5'), createRoom('Raum 6'),
+		])],
+	};
+}
+
+// --- src/configuration/normalize.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     normalizeConfig
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Merge defaults without mutating incoming Lovelace configuration.
+//               Preserve empty lists intentionally and reject oversized layouts.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function normalizeConfig(oInput = {})
+{
+	const oDefaults = createDefaultConfig();
+	const oConfig = {
+		...oDefaults, ...oInput,
+		entities: { ...oDefaults.entities, ...oInput.entities },
+		states: { ...oDefaults.states, ...oInput.states },
+	};
+	oConfig.theme = ['auto', 'light', 'dark'].includes(oConfig.theme) ? oConfig.theme : 'auto';
+	const aCircuits = Array.isArray(oInput.circuits) ? oInput.circuits : oDefaults.circuits;
+	if (aCircuits.length > MAX_CIRCUITS)
+	{
+		throw new Error(`Maximal ${MAX_CIRCUITS} Heizkreise in dieser Alpha-Version.`);
+	}
+	oConfig.circuits = aCircuits.map((oCircuit, iCircuit) =>
+	{
+		const oBase = createCircuit(`Heizkreis ${iCircuit + 1}`);
+		const aRooms = Array.isArray(oCircuit?.rooms) ? oCircuit.rooms : oBase.rooms;
+		if (aRooms.length > MAX_ROOMS)
+		{
+			throw new Error(`Maximal ${MAX_ROOMS} Räume je Heizkreis.`);
+		}
+		return {
+			...oBase, ...oCircuit,
+			rooms: aRooms.map((oRoom, iRoom) =>
+			{
+				const oBaseRoom = createRoom(`Raum ${iRoom + 1}`);
+				const aEmitters = Array.isArray(oRoom?.emitters) ? oRoom.emitters : oBaseRoom.emitters;
+				if (aEmitters.length > MAX_EMITTERS)
+				{
+					throw new Error(`Maximal ${MAX_EMITTERS} Heizflächen je Raum.`);
+				}
+				return {
+					...oBaseRoom, ...oRoom,
+					emitters: aEmitters.map((oEmitter) =>
+					{
+						const sType = oEmitter?.type === 'floor' ? 'floor' : 'radiator';
+						return { ...createEmitter(sType), ...oEmitter, type: sType };
+					}),
+				};
+			}),
+		};
+	});
+	return oConfig;
+}
+
+// --- src/process-data/entities.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     getEntity
+// Date:         2026-12-23
+// Return Value: object|null
+// Comments:     Read local HA state only; no service or network calls.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function getEntity(oHass, sEntity)
+{
+	if (!sEntity || typeof sEntity !== 'string')
+	{
+		return null;
+	}
+	const oEntity = oHass?.states?.[sEntity];
+	return oEntity && !['unknown', 'unavailable'].includes(String(oEntity.state).toLowerCase()) ? oEntity : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     readMeasurement
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Keep HA units; the fallback applies only to unitless entities.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function readMeasurement(oHass, sEntity, sUnit = '')
+{
+	const oEntity = getEntity(oHass, sEntity);
+	return {
+		value: finiteNumber(oEntity?.state),
+		unit: String(oEntity?.attributes?.unit_of_measurement ?? sUnit),
+		entity: sEntity || '',
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     parseBinary
+// Date:         2026-12-23
+// Return Value: boolean|null
+// Comments:     Unknown is not OFF. Optional exact custom state mappings.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function parseBinary(vState, sActive = '', sInactive = '')
+{
+	const sState = String(vState ?? '').trim().toLowerCase();
+	if (['', 'unknown', 'unavailable'].includes(sState))
+	{
+		return null;
+	}
+	const sOn = String(sActive ?? '').trim().toLowerCase();
+	const sOff = String(sInactive ?? '').trim().toLowerCase();
+	if (sOn && sOff && sOn === sOff)
+	{
+		return null;
+	}
+	if (sOn && sState === sOn) return true;
+	if (sOff && sState === sOff) return false;
+	if (!sOn && ['on', 'true', '1', 'ein', 'an', 'aktiv', 'in betrieb', 'running', 'active', 'heating'].includes(sState)) return true;
+	if (!sOff && ['off', 'false', '0', 'aus', 'inaktiv', 'nicht in betrieb', 'außer betrieb', 'inactive', 'stopped', 'idle'].includes(sState)) return false;
+	return null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     readBinary
+// Date:         2026-12-23
+// Return Value: boolean|null
+// Comments:     Decode configured entity's current state.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function readBinary(oHass, sEntity, sActive = '', sInactive = '')
+{
+	return parseBinary(getEntity(oHass, sEntity)?.state, sActive, sInactive);
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     flowLitresPerHour
+// Date:         2026-12-23
+// Return Value: number|null
+// Comments:     Convert known volume-flow units; reject unsupported units.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function flowLitresPerHour(oMeasurement)
+{
+	if (oMeasurement?.value === null || !Number.isFinite(oMeasurement?.value) || oMeasurement.value < 0)
+	{
+		return null;
+	}
+	const sUnit = String(oMeasurement.unit).toLowerCase().replace(/\s/g, '').replace(/³/g, '3').replace(/ℓ/g, 'l');
+	const oFactors = { 'l/h': 1, 'l/min': 60, 'l/s': 3600, 'm3/h': 1000, 'm3/min': 60000, 'm3/s': 3600000, 'ml/s': 3.6 };
+	return Object.hasOwn(oFactors, sUnit) ? oMeasurement.value * oFactors[sUnit] : null;
+}
+
+// --- src/process-data/thermostat.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     readThermostat
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     A heating request is not a measured valve position or flow.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function readThermostat(oHass, sEntity)
+{
+	const oEntity = getEntity(oHass, sEntity);
+	const oAttributes = oEntity?.attributes ?? {};
+	const dActual = finiteNumber(oAttributes.current_temperature);
+	const dTarget = finiteNumber(oAttributes.temperature);
+	const sMode = String(oEntity?.state ?? '').toLowerCase();
+	const sAction = String(oAttributes.hvac_action ?? '').toLowerCase();
+	const sUnit = String(oAttributes.temperature_unit || oHass?.config?.unit_system?.temperature || '°C');
+	let sStatus = 'Unbekannt';
+	let sKind = 'unknown';
+	if (sMode === 'off' || sAction === 'off' || sAction === 'idle' || sMode === 'cool')
+	{
+		sStatus = 'Keine Anforderung';
+		sKind = 'off';
+	}
+	else if (sAction === 'heating')
+	{
+		sStatus = 'Heizanforderung';
+		sKind = 'request';
+	}
+	else if (['', 'unknown', 'unavailable'].includes(sAction) && ['heat', 'auto'].includes(sMode) && dActual !== null && dTarget !== null)
+	{
+		const dDeadband = sUnit.includes('F') ? REQUEST_DEADBAND * 1.8 : REQUEST_DEADBAND;
+		const bDemand = dTarget - dActual >= dDeadband;
+		sStatus = bDemand ? 'Bedarf (geschätzt)' : 'Kein Bedarf (geschätzt)';
+		sKind = bDemand ? 'estimate' : 'off';
+	}
+	return { actual: { value: dActual, unit: sUnit, entity: sEntity }, target: { value: dTarget, unit: sUnit, entity: sEntity }, status: sStatus, kind: sKind, entity: sEntity };
+}
+
+// --- src/process-data/model.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     deriveProcessData
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Independent burner, pump and hydraulic states. The route is a
+//               model of a changeover system, not a measured branch flow.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function deriveProcessData(oConfig, oHass)
+{
+	const oE = oConfig.entities;
+	const oS = oConfig.states;
+	const sTemperatureUnit = oHass?.config?.unit_system?.temperature || '°C';
+	const fnMeasure = (sKey, sUnit = '') => readMeasurement(oHass, oE[sKey], sUnit);
+	const fnSwitch = (sKey) => readBinary(oHass, oE[sKey], oS[`${sKey}_active`], oS[`${sKey}_inactive`]);
+	const bBurner = fnSwitch('burner');
+	const bPump = fnSwitch('pump');
+	const bCharge = oConfig.show_storage ? fnSwitch('charge') : false;
+	const oFlow = fnMeasure('flow', 'l/h');
+	const dFlow = flowLitresPerHour(oFlow);
+	const bFlow = dFlow === null ? null : dFlow > FLOW_THRESHOLD;
+	const sRoute = bCharge === true ? 'storage' : bCharge === false ? 'heating' : 'unknown';
+	let sStatus = 'Betriebszustand unbekannt';
+	if (bCharge === true) sStatus = bFlow === false ? 'WW-Ladung · kein Durchfluss' : 'Warmwasserladung';
+	else if (bCharge === null && bFlow === true) sStatus = 'Durchfluss · Ziel unbekannt';
+	else if (bFlow === true && bCharge === false) sStatus = 'Heizkreislauf aktiv';
+	else if (bFlow === false) sStatus = 'Kein gemessener Durchfluss';
+	else if (bPump === true) sStatus = 'Pumpe läuft · Durchfluss unbekannt';
+	else if (bPump === false && bBurner === false) sStatus = 'Aggregate aus · Durchfluss unbekannt';
+	const aCircuits = oConfig.circuits.map((oCircuit) =>
+	{
+		const oCircuitFlow = readMeasurement(oHass, oCircuit.flow_entity, 'l/h');
+		const dCircuitFlow = flowLitresPerHour(oCircuitFlow);
+		return {
+			name: oCircuit.name,
+			pump: readBinary(oHass, oCircuit.pump_entity, oCircuit.pump_active_value, oCircuit.pump_inactive_value),
+			pumpEntity: oCircuit.pump_entity,
+			flow: oCircuitFlow,
+			flowLph: dCircuitFlow,
+			supply: readMeasurement(oHass, oCircuit.supply_entity, sTemperatureUnit),
+			return: readMeasurement(oHass, oCircuit.return_entity, sTemperatureUnit),
+			rooms: oCircuit.rooms.map((oRoom) =>
+			{
+				const aEmitters = oRoom.emitters.map((oEmitter) =>
+				{
+					if (oEmitter.type === 'floor')
+					{
+						const bSwitch = readBinary(oHass, oEmitter.entity, oEmitter.active_value, oEmitter.inactive_value);
+						return { ...oEmitter, kind: bSwitch === true ? 'request' : bSwitch === false ? 'off' : 'unknown', status: bSwitch === true ? 'Shelly EIN' : bSwitch === false ? 'Shelly AUS' : 'Unbekannt' };
+					}
+					return { ...oEmitter, ...readThermostat(oHass, oEmitter.entity) };
+				});
+				const oActualThermostat = aEmitters.find((oEmitter) => oEmitter.actual?.value !== null && oEmitter.actual?.value !== undefined);
+				const oTargetThermostat = aEmitters.find((oEmitter) => oEmitter.target?.value !== null && oEmitter.target?.value !== undefined);
+				return {
+					name: oRoom.name,
+					actual: oRoom.temperature_entity ? readMeasurement(oHass, oRoom.temperature_entity, sTemperatureUnit) : oActualThermostat?.actual,
+					target: oRoom.target_entity ? readMeasurement(oHass, oRoom.target_entity, sTemperatureUnit) : oTargetThermostat?.target,
+					emitters: aEmitters,
+				};
+			}),
+		};
+	});
+	return {
+		burner: bBurner, pump: bPump, charge: bCharge, route: sRoute, flowing: bFlow, flowLph: dFlow, status: sStatus,
+		burnerModulation: fnMeasure('burner_modulation', '%'), pumpModulation: fnMeasure('pump_modulation', '%'),
+		flow: oFlow, supply: fnMeasure('supply', sTemperatureUnit), return: fnMeasure('return', sTemperatureUnit),
+		pressure: fnMeasure('pressure', 'bar'), outdoor: fnMeasure('outdoor', sTemperatureUnit),
+		storageTemperature: fnMeasure('storage_temperature', sTemperatureUnit), storageTarget: fnMeasure('storage_target', sTemperatureUnit),
+		gas: fnMeasure('gas_today'), electricity: fnMeasure('electricity_today'), circuits: aCircuits,
+	};
+}
+
+// --- src/topology/layout.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     buildLayout
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Arrange parallel room branches in rows of up to three rooms.
+//               All positions depend on the configuration, not entity states.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function buildLayout(aCircuits)
+{
+	const iMaxEmitters = Math.max(2, ...aCircuits.flatMap((oCircuit) => oCircuit.rooms.map((oRoom) => oRoom.emitters.length)));
+	const iRoomWidth = Math.max(300, iMaxEmitters * 138 + 20);
+	const iWidth = Math.max(1040, 3 * iRoomWidth + 116);
+	const iSupplyX = 28;
+	const iReturnX = iWidth - 28;
+	let iY = 311;
+	const aLayout = aCircuits.map((oCircuit, iCircuit) =>
+	{
+		const iCircuitTop = iY;
+		const aRows = [];
+		iY += 58;
+		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += 3)
+		{
+			const aRooms = oCircuit.rooms.slice(iStart, iStart + 3);
+			const iRowTop = iY;
+			const iSupplyY = iRowTop + 54;
+			const iReturnY = iRowTop + 193;
+			const aRoomLayouts = aRooms.map((oRoom, iColumn) =>
+			{
+				const iX = 58 + iColumn * (iRoomWidth + 8);
+				const iCount = oRoom.emitters.length;
+				const iEmitterWidth = Math.min(132, (iRoomWidth - 20) / Math.max(1, iCount));
+				const iCenter = iX + iRoomWidth / 2;
+				const aEmitters = oRoom.emitters.map((oEmitter, iEmitter) =>
+				{
+					const iEmitterCenter = iCenter + (iEmitter - (iCount - 1) / 2) * iEmitterWidth;
+					return { index: iEmitter, x: iEmitterCenter, y: iRowTop + 113, width: iEmitterWidth };
+				});
+				return { index: iStart + iColumn, x: iX, y: iRowTop, width: iRoomWidth, height: 180, emitters: aEmitters };
+			});
+			aRows.push({ supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
+			iY = iReturnY + 25;
+		}
+		if (aRows.length === 0) iY += 52;
+		const oLayout = { index: iCircuit, top: iCircuitTop, bottom: iY - 5, rows: aRows };
+		iY += 18;
+		return oLayout;
+	});
+	return { width: iWidth, height: Math.max(330, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
+}
+
+// --- src/components/svg.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     svgText
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Safely construct SVG text labels.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function svgText(dX, dY, sText, sClass = 'label', sAnchor = 'start', iLimit = 45)
+{
+	return `<text x="${dX}" y="${dY}" class="${sClass}" text-anchor="${sAnchor}">${escapeHtml(shortLabel(sText, iLimit))}</text>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     infoGroup
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Optional HA more-info target. Never invokes a control service.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function infoGroup(sEntity, sLabel, sContent)
+{
+	if (!sEntity)
+	{
+		return `<g><title>${escapeHtml(sLabel)}</title>${sContent}</g>`;
+	}
+	return `<g class="info-target" tabindex="0" role="button" aria-label="${escapeHtml(sLabel)}: Entitätsdetails" data-entity="${escapeHtml(sEntity)}"><title>${escapeHtml(sLabel)}</title>${sContent}</g>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     stateClass
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Distinguish an unavailable signal from a known inactive state.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function stateClass(bState)
+{
+	return bState === true ? 'state-active' : bState === false ? 'state-off' : 'state-unknown';
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     stateLabel
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     German discrete-state label.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function stateLabel(bState)
+{
+	return bState === true ? 'EIN' : bState === false ? 'AUS' : 'Unbekannt';
+}
+
+// --- src/animation/flow.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     flowDuration
+// Date:         2026-12-23
+// Return Value: number
+// Comments:     Visual speed only, not a physical velocity calculation.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function flowDuration(dFlowLph)
+{
+	return clamp(2.7 - (Number.isFinite(dFlowLph) ? dFlowLph : 0) / 750, 0.45, 2.7);
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     pumpDuration
+// Date:         2026-12-23
+// Return Value: number
+// Comments:     Visual rotational speed; the pump is independently switched.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function pumpDuration(oModulation)
+{
+	return clamp(3.2 - (oModulation?.value ?? 25) * 0.026, 0.55, 3.2);
+}
+
+// --- src/components/pipe.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     pipe
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Draw directional pipes. Animation requires measured flow.
+//               Direction follows the SVG path; no implied flow on emitters.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function pipe(sPath, sType, bActive = false, dFlow = null, bAnimate = false, bBridge = false)
+{
+	const sClass = `pipe ${sType}${bActive ? ' conducting' : ''}`;
+	return `<g>${bBridge ? `<path class="pipe-bridge" d="${sPath}"/>` : ''}<path class="${sClass}" d="${sPath}"/>${bActive && bAnimate && Number.isFinite(dFlow) ? `<path class="flow-motion" d="${sPath}" style="--flow-duration:${flowDuration(dFlow).toFixed(2)}s"/>` : ''}</g>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     junction
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     A filled junction explicitly indicates a hydraulic connection.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function junction(iX, iY, sType, bActive = false)
+{
+	return `<circle cx="${iX}" cy="${iY}" r="5" class="junction ${sType}${bActive ? ' conducting' : ''}"/>`;
+}
+
+// --- src/components/measurement.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     measurement
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Place a measurement beside its process component.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function measurement(dX, dY, sLabel, oValue, iDigits = 1, sColor = '')
+{
+	return infoGroup(oValue?.entity, `${sLabel}: ${formatValue(oValue, iDigits)}`,
+		`${svgText(dX, dY, sLabel, 'tiny muted', 'middle', 24)}${svgText(dX, dY + 22, formatValue(oValue, iDigits), `value ${sColor}`, 'middle', 20)}`);
+}
+
+// --- src/components/boiler.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     boiler
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Show burner state and its measured modulation independently.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function boiler(oConfig, oData)
+{
+	const bActive = oData.burner === true;
+	const dPercent = oData.burnerModulation.value;
+	const sFlame = `<g class="flame ${bActive ? 'burning' : ''}"><path d="M94 61 C112 78 117 91 107 104 C96 118 72 109 73 94 C74 82 85 77 84 68 L91 81 C97 72 96 65 94 61Z"/><path class="flame-inner" d="M94 86 C104 98 99 108 91 106 C83 103 85 96 94 86Z"/></g>`;
+	return `<g class="boiler-component"><rect class="component-body" x="46" y="27" width="254" height="136" rx="8"/>
+		${svgText(62, 49, oConfig.boiler_name || 'Wärmeerzeuger', 'heading', 'start', 25)}
+		${infoGroup(oConfig.entities.burner, 'Brenner', sFlame + svgText(122, 76, `Brenner ${stateLabel(oData.burner)}`, `label ${stateClass(oData.burner)}`, 'start', 24))}
+		${infoGroup(oData.burnerModulation.entity, 'Brennermodulation', svgText(122, 103, formatValue(oData.burnerModulation, 0), 'large-value') + svgText(122, 119, 'Modulation', 'tiny muted'))}
+		<rect class="meter-track" x="62" y="135" width="220" height="7" rx="3.5"/><rect class="meter-burner" x="62" y="135" width="${dPercent === null ? 0 : clamp(dPercent, 0, 100) * 2.2}" height="7" rx="3.5"/>
+		<title>${escapeHtml(oConfig.boiler_name)} · Wärmeerzeuger</title></g>`;
+}
+
+// --- src/components/pump.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     pump
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Rotation follows the pump bit, not burner status or flow.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function pump(oConfig, oData, iX, iY)
+{
+	const sSpin = oData.pump === true ? ' spinning' : '';
+	const sSymbol = `<g transform="translate(${iX} ${iY})"><circle class="pump-body" r="24"/><g class="pump-rotor${sSpin}" style="--pump-duration:${pumpDuration(oData.pumpModulation).toFixed(2)}s"><path d="M0 -16 Q18 -16 7 -1 L0 0Z M16 0 Q16 18 1 7 L0 0Z M0 16 Q-18 16 -7 1 L0 0Z M-16 0 Q-16 -18 -1 -7 L0 0Z"/><circle r="4"/></g></g>`;
+	return infoGroup(oConfig.entities.pump, 'Umwälzpumpe', sSymbol + svgText(iX, iY - 34, `Pumpe ${stateLabel(oData.pump)}`, `label ${stateClass(oData.pump)}`, 'middle', 24)) + infoGroup(oData.pumpModulation.entity, 'Pumpenmodulation', svgText(iX, iY + 45, formatValue(oData.pumpModulation, 0), 'value', 'middle'));
+}
+
+// --- src/components/storage-tank.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     storageTank
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Symbolic indirect DHW tank. No water-level estimation.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function storageTank(oConfig, oData, iX)
+{
+	const sStatus = oData.charge === true ? 'Ladung aktiv' : oData.charge === false ? 'Keine Ladung' : 'Ladezustand unbekannt';
+	return `<g class="storage-component"><rect x="${iX}" y="24" width="208" height="140" rx="17" class="component-body"/>
+		${svgText(iX + 104, 46, oConfig.storage_name, 'heading', 'middle', 25)}
+		${infoGroup(oData.storageTemperature.entity, 'Speichertemperatur', svgText(iX + 104, 76, formatValue(oData.storageTemperature), 'large-value', 'middle'))}
+		${infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iX + 104, 94, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
+		<path d="M${iX} 108 H${iX + 24} Q${iX + 37} 108 ${iX + 37} 117 V128 Q${iX + 37} 137 ${iX + 48} 137 H${iX + 156} Q${iX + 170} 137 ${iX + 170} 128 Q${iX + 170} 119 ${iX + 157} 119 H${iX + 58} Q${iX + 45} 119 ${iX + 45} 142 H${iX}" class="storage-coil ${oData.charge === true ? 'charging' : ''}"/>
+		${infoGroup(oConfig.entities.charge, 'Warmwasserladung', svgText(iX + 104, 155, sStatus, `tiny ${stateClass(oData.charge)}`, 'middle', 27))}
+	</g>`;
+}
+
+// --- src/components/emitters.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     emitterSymbol
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Radiator or floor loop, with requested-state indication only.
+//               Neither a valve opening nor branch flow is invented.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function emitterSymbol(oEmitter, oPosition, bHeatingAvailable)
+{
+	const iX = oPosition.x;
+	const iY = oPosition.y;
+	const sKind = oEmitter.kind;
+	const bRequested = sKind === 'request' || sKind === 'estimate';
+	const sStatusClass = sKind === 'unknown' ? 'state-unknown' : bRequested ? 'request-text' : 'state-off';
+	const sSurfaceClass = `surface ${bRequested && bHeatingAvailable ? 'requested' : ''}`;
+	let sSymbol;
+	if (oEmitter.type === 'floor')
+	{
+		sSymbol = `<rect class="floor-body" x="${iX - 40}" y="${iY - 22}" width="80" height="45" rx="4"/><path class="floor-coil" d="M${iX - 40} ${iY} H${iX - 29} V${iY - 15} H${iX + 28} V${iY + 15} H${iX - 19} V${iY - 5} H${iX + 18} V${iY + 6} H${iX + 40} V${iY}"/>`;
+	}
+	else
+	{
+		const sFins = Array.from({ length: 10 }, (_, iIndex) => `<rect class="radiator-fin" x="${iX - 36 + iIndex * 7.3}" y="${iY - 16}" width="5" height="32" rx="1.7"/>`).join('');
+		sSymbol = `<rect class="radiator-body" x="${iX - 40}" y="${iY - 20}" width="80" height="40" rx="4"/>${sFins}<rect class="thermostat-head" x="${iX + 38}" y="${iY - 17}" width="10" height="12" rx="2"/>`;
+	}
+	const sTemperatures = oEmitter.type === 'radiator' && (oEmitter.actual?.value != null || oEmitter.target?.value != null)
+		? svgText(iX, iY + 55, `${formatValue(oEmitter.actual)} / ${formatValue(oEmitter.target)}`, 'tiny muted', 'middle', 25) : '';
+	return infoGroup(oEmitter.entity, `${oEmitter.name}: ${oEmitter.status}`, `<g class="${sSurfaceClass}">${sSymbol}</g>${svgText(iX, iY + 36, oEmitter.name, 'tiny', 'middle', 22)}${svgText(iX, iY - 31, oEmitter.status, `tiny ${sStatusClass}`, 'middle', 20)}${sTemperatures}<title>${escapeHtml(oEmitter.name)} · ${escapeHtml(oEmitter.status)}</title>`);
+}
+
+// --- src/topology/render.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderTopology
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Build a closed, schematic hydraulic loop with separate supply
+//               and return. Only measured main or circuit flow is animated.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function renderTopology(oConfig, oData)
+{
+	const oLayout = buildLayout(oData.circuits);
+	const iWidth = oLayout.width;
+	const iSupplyX = oLayout.supplyX;
+	const iReturnX = oLayout.returnX;
+	const iTankX = iWidth - 246;
+	const iReturnJoinX = iTankX - 75;
+	const iValveX = 500;
+	const iSupplyY = 190;
+	const iReturnY = 238;
+	const bHeating = oData.route === 'heating' && oData.flowing === true;
+	const bStorage = oConfig.show_storage && oData.route === 'storage' && oData.flowing === true;
+	const bMain = oData.flowing === true;
+	const bAnimate = oConfig.animations !== false;
+	const aRows = oLayout.circuits.flatMap((oCircuit) => oCircuit.rows);
+	const iLastSupply = aRows.length ? aRows.at(-1).supplyY : iSupplyY;
+	const iLastReturn = aRows.length ? aRows.at(-1).returnY : iReturnY;
+	const aContent = [];
+
+	// The return joins beneath the changeover valve. The supply crosses the
+	// boiler return with a visible bridge (no junction at the crossover).
+	if (aRows.length)
+	{
+		aContent.push(pipe(`M${iReturnX} ${iLastReturn} V${iReturnY} H122 V163`, 'return', bHeating, oData.flowLph, bAnimate));
+	}
+	else if (oConfig.show_storage)
+	{
+		aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H122 V163`, 'return', bStorage, oData.flowLph, bAnimate));
+	}
+	if (oConfig.show_storage)
+	{
+		aContent.push(pipe(`M${iTankX} 142 H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
+		aContent.push(junction(iReturnJoinX, iReturnY, 'return', bStorage || bHeating));
+		// The common return is active in either mode, even when the heating
+		// trunk is inactive. Redraw only that shared portion.
+		if (aRows.length && bStorage)
+		{
+			aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H122 V163`, 'return', true, oData.flowLph, bAnimate));
+		}
+		aContent.push(pipe(`M${iValveX} 95 H${iTankX - 42} V108 H${iTankX}`, 'supply', bStorage, oData.flowLph, bAnimate));
+	}
+	if (aRows.length)
+	{
+		aContent.push(pipe(`M${iValveX} 95 V${iSupplyY} H${iSupplyX} V${iLastSupply}`, 'supply', bHeating, oData.flowLph, bAnimate, true));
+	}
+	aContent.push(pipe(`M300 95 H${iValveX}`, 'supply', bMain, oData.flowLph, bAnimate));
+	aContent.push(boiler(oConfig, oData));
+	aContent.push(pump(oConfig, oData, 394, 95));
+	if (oConfig.show_storage)
+	{
+		aContent.push(storageTank(oConfig, oData, iTankX));
+		aContent.push(infoGroup(oConfig.entities.charge, 'Umschaltpfad Warmwasser / Heizkreis', `<circle class="valve-body" cx="${iValveX}" cy="95" r="13"/><path d="M${iValveX - 8} 87 L${iValveX + 8} 95 L${iValveX - 8} 103 Z M${iValveX} 95 V108" class="valve-symbol"/>${svgText(iValveX, 75, 'Umschaltung', 'tiny muted', 'middle')}`));
+	}
+
+	// Process measurement panel is close to the common supply and return.
+	const iMetricStart = 160;
+	const iMetricGap = (iWidth - 320) / 3;
+	aContent.push(`<rect class="measurement-band" x="62" y="251" width="${iWidth - 124}" height="47" rx="4"/>`);
+	const aMeasurements = [
+		['Vorlauf', oData.supply, 1, 'warm-text'], ['Rücklauf', oData.return, 1, 'cool-text'],
+		['Volumenstrom', oData.flow, 0, ''], ['Anlagendruck', oData.pressure, 2, ''],
+	];
+	aMeasurements.forEach((aValue, iIndex) => aContent.push(measurement(iMetricStart + iIndex * iMetricGap, 267, ...aValue)));
+
+	// Each row is a supply/return manifold with parallel emitters. Multiple
+	// circuits get their own branch; no separate circuit flow is invented.
+	for (const oCircuitLayout of oLayout.circuits)
+	{
+		const oCircuit = oData.circuits[oCircuitLayout.index];
+		const bCircuitMeasured = Number.isFinite(oCircuit.flowLph) && oCircuit.flowLph > FLOW_THRESHOLD;
+		const bCircuitAvailable = oData.route === 'heating' && (bCircuitMeasured || (bHeating && oData.circuits.length === 1));
+		const bCircuitMotion = bCircuitAvailable && bCircuitMeasured;
+		aContent.push(`<rect class="circuit-body" x="44" y="${oCircuitLayout.top}" width="${iWidth - 88}" height="${oCircuitLayout.bottom - oCircuitLayout.top}" rx="9"/>`);
+		aContent.push(svgText(61, oCircuitLayout.top + 23, oCircuit.name, 'heading', 'start', 40));
+		const aCircuitLabels = [];
+		if (oCircuit.pumpEntity) aCircuitLabels.push(`Pumpe ${stateLabel(oCircuit.pump)}`);
+		if (oCircuit.flow.entity) aCircuitLabels.push(`Durchfluss ${formatValue(oCircuit.flow, 0)}`);
+		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
+		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
+		aContent.push(svgText(iWidth - 60, oCircuitLayout.top + 23, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
+		aContent.push(svgText(61, oCircuitLayout.top + 42, bCircuitMeasured ? 'Kreis-Durchfluss gemessen' : 'Verteilung schematisch', 'tiny muted'));
+		if (!oCircuitLayout.rows.length)
+		{
+			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + 83, 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
+		}
+		for (const oRow of oCircuitLayout.rows)
+		{
+			for (const oRoomLayout of oRow.rooms)
+			{
+				aContent.push(`<rect class="room-body" x="${oRoomLayout.x}" y="${oRoomLayout.y}" width="${oRoomLayout.width}" height="${oRoomLayout.height}" rx="5"/>`);
+			}
+			const aEmitters = oRow.rooms.flatMap((oRoom) => oRoom.emitters);
+			if (aEmitters.length)
+			{
+				const iEnd = Math.max(...aEmitters.map((oEmitter) => oEmitter.x - 51));
+				const iStart = Math.min(...aEmitters.map((oEmitter) => oEmitter.x + 51));
+				aContent.push(pipe(`M${iSupplyX} ${oRow.supplyY} H${iEnd}`, 'supply', bCircuitAvailable, oCircuit.flowLph, bCircuitMotion && bAnimate));
+				aContent.push(pipe(`M${iStart} ${oRow.returnY} H${iReturnX}`, 'return', bCircuitAvailable, oCircuit.flowLph, bCircuitMotion && bAnimate));
+				aContent.push(junction(iSupplyX, oRow.supplyY, 'supply', bCircuitAvailable), junction(iReturnX, oRow.returnY, 'return', bCircuitAvailable));
+			}
+			for (const oRoomLayout of oRow.rooms)
+			{
+				const oRoom = oCircuit.rooms[oRoomLayout.index];
+				const iCenter = oRoomLayout.x + oRoomLayout.width / 2;
+				aContent.push(svgText(iCenter, oRoomLayout.y + 21, oRoom.name, 'room-heading', 'middle', 40));
+				aContent.push(infoGroup(oRoom.actual?.entity || oRoom.target?.entity, 'Raumtemperatur und Sollwert', svgText(iCenter, oRoomLayout.y + 42, `Ist ${formatValue(oRoom.actual)}  /  Soll ${formatValue(oRoom.target)}`, 'label', 'middle', 42)));
+				for (const oEmitterLayout of oRoomLayout.emitters)
+				{
+					const oEmitter = oRoom.emitters[oEmitterLayout.index];
+					const iIn = oEmitterLayout.x - 51;
+					const iOut = oEmitterLayout.x + 51;
+					// The neutral branch pipes are static. Only the surface symbol
+					// indicates demand, not measured hydraulic distribution.
+					aContent.push(pipe(`M${iIn} ${oRow.supplyY} V${oEmitterLayout.y} H${oEmitterLayout.x - 40}`, 'supply', false));
+					aContent.push(pipe(`M${oEmitterLayout.x + 40} ${oEmitterLayout.y} H${iOut} V${oRow.returnY}`, 'return', false));
+					aContent.push(junction(iIn, oRow.supplyY, 'supply'), junction(iOut, oRow.returnY, 'return'));
+					aContent.push(emitterSymbol(oEmitter, oEmitterLayout, bCircuitAvailable));
+				}
+				if (!oRoomLayout.emitters.length) aContent.push(svgText(iCenter, oRoomLayout.y + 97, 'Keine Heizfläche', 'tiny muted', 'middle'));
+			}
+		}
+	}
+	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 306, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
+	return `<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="min-width:${Math.round(iWidth * 0.71)}px">${aContent.join('')}</svg>`;
+}
+
+// --- src/styles/generated.js ---
+// Generated by tools/build.mjs; edit CSS sources instead.
+const CARD_CSS = ":host {\n\t--ht-bg: var(--ha-card-background, var(--card-background-color, #fff));\n\t--ht-text: var(--primary-text-color, #25313b);\n\t--ht-muted: var(--secondary-text-color, #64717e);\n\t--ht-line: #b7c0c7;\n\t--ht-panel: #e8edf0;\n\t--ht-component: #f0f3f5;\n\t--ht-room: #fafbfc;\n\t--ht-pipe-idle: #8c959f;\n\t--ht-red: #be4d36;\n\t--ht-blue: #2874ad;\n\t--ht-warm-text: #a63e2a;\n\t--ht-cool-text: #23689a;\n\t--ht-active: #24784b;\n\t--ht-unknown: #8b681f;\n\t--ht-demand: #8c5521;\n\t--ht-rotor: #586976;\n\t--ht-meter: #c1cbd2;\n\tdisplay: block;\n\tfont-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);\n\tcolor: var(--ht-text);\n}\n.shell.dark {\n\t--ht-bg: #171b20;\n\t--ht-text: #e0e6eb;\n\t--ht-muted: #a6b0bb;\n\t--ht-line: #465360;\n\t--ht-panel: #202831;\n\t--ht-component: #2a333c;\n\t--ht-room: #1b222a;\n\t--ht-pipe-idle: #68737d;\n\t--ht-red: #dd725d;\n\t--ht-blue: #629bce;\n\t--ht-warm-text: #f19b86;\n\t--ht-cool-text: #9ac9f0;\n\t--ht-active: #82cba1;\n\t--ht-unknown: #ddbc79;\n\t--ht-demand: #e9b77e;\n\t--ht-rotor: #c4cbd1;\n\t--ht-meter: #414d58;\n}\n.shell.light {\n\t--ht-bg: #fff;\n\t--ht-text: #25313b;\n\t--ht-muted: #5e6d79;\n}\nha-card { display: block; overflow: hidden; }\n.shell { background: var(--ht-bg); color: var(--ht-text); }\n.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }\n.title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }\n.subtitle { font-size: 12px; margin-top: 5px; color: var(--ht-muted); }\n.outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }\n.outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }\n.diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }\n.topology { display: block; width: 100%; height: auto; color: var(--ht-text); overflow: visible; }\n.topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }\n.topology .heading { font-size: 15px; font-weight: 650; }\n.topology .room-heading { font-size: 14px; font-weight: 650; }\n.topology .label { font-size: 12.5px; }\n.topology .tiny { font-size: 11px; }\n.topology .value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .large-value { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .muted, .topology .state-off { fill: var(--ht-muted); }\n.topology .warm-text { fill: var(--ht-warm-text); }\n.topology .cool-text { fill: var(--ht-cool-text); }\n.topology .state-active { fill: var(--ht-active); }\n.topology .state-unknown { fill: var(--ht-unknown); }\n.topology .request-text { fill: var(--ht-demand); }\n.component-body, .pump-body, .valve-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.6; }\n.circuit-body { fill: var(--ht-panel); fill-opacity: .55; stroke: var(--ht-line); stroke-width: 1; }\n.room-body { fill: var(--ht-room); stroke: var(--ht-line); stroke-width: .8; }\n.measurement-band { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: .8; }\n.pipe, .pipe-bridge, .flow-motion { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe { stroke: var(--ht-pipe-idle); stroke-width: 4; }\n.pipe-bridge { stroke: var(--ht-bg); stroke-width: 10; }\n.pipe.supply.conducting { stroke: var(--ht-red); stroke-width: 5; }\n.pipe.return.conducting { stroke: var(--ht-blue); stroke-width: 5; }\n.junction { fill: var(--ht-pipe-idle); }\n.junction.supply.conducting { fill: var(--ht-red); }\n.junction.return.conducting { fill: var(--ht-blue); }\n.flow-motion { stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow var(--flow-duration, 1.8s) linear infinite; }\n@keyframes ht-flow { to { stroke-dashoffset: -19; } }\n.pump-rotor { fill: var(--ht-rotor); }\n.pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }\n@keyframes ht-spin { to { transform: rotate(360deg); } }\n.flame { fill: var(--ht-pipe-idle); transform-origin: 95px 107px; }\n.flame .flame-inner { fill: var(--ht-component); }\n.flame.burning { fill: #e08b36; animation: ht-flame 1.15s ease-in-out infinite alternate; }\n.flame.burning .flame-inner { fill: #ffd58a; }\n@keyframes ht-flame { to { transform: scale(.93, 1.06); } }\n.meter-track { fill: var(--ht-meter); }\n.meter-burner { fill: #da8c41; }\n.storage-coil, .valve-symbol { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 3; stroke-linejoin: round; }\n.storage-coil.charging { stroke: var(--ht-red); }\n.radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }\n.radiator-fin, .thermostat-head { fill: var(--ht-pipe-idle); }\n.floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }\n.surface.requested .radiator-body, .surface.requested .floor-body { stroke: var(--ht-demand); }\n.surface.requested .radiator-fin, .surface.requested .thermostat-head { fill: var(--ht-red); }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.info-target, .html-info { cursor: pointer; }\n.info-target:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 3px; }\n.info-target:hover text { text-decoration: underline; }\n.html-info:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n.legend { padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: var(--ht-muted); }\n.legend span { display: flex; align-items: center; gap: 6px; }\n.legend i { width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: var(--ht-pipe-idle); }\n.legend .supply-key { background: var(--ht-red); }\n.legend .return-key { background: var(--ht-blue); }\n.legend .request-key { background: var(--ht-demand); }\n.energy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 20px 18px; border-top: 1px solid var(--ht-line); }\n.energy-label { font-size: 11px; color: var(--ht-muted); }\n.energy-value { font-weight: 650; font-size: 19px; font-variant-numeric: tabular-nums; margin-top: 3px; }\n.energy-value.gas { color: var(--ht-warm-text); }\n.energy-value.electricity { color: var(--ht-cool-text); }\n.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame { animation: none !important; } }\n.info-target text { pointer-events: visiblePainted; }\n";
+const EDITOR_CSS = ":host { display: block; color: var(--primary-text-color, #25313b); font: inherit; }\n.editor { padding: 2px; }\n.editor-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0 15px; font-weight:600; }\n.editor-header small { font-size:11px; font-weight:400; color:var(--secondary-text-color, #687786); }\n.intro { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.55; margin:0 0 12px; }\ndetails { border:1px solid var(--divider-color, #b8c0c7); border-radius:7px; padding:0 10px 10px; margin:8px 0; }\nsummary { padding:12px 0 3px; cursor:pointer; font-weight:600; }\ndetails:not([open]) { padding-bottom:0; } details:not([open]) summary { padding-bottom:12px; }\n.field { display:flex; flex-direction:column; gap:5px; margin:10px 0; font-size:12px; }\n.field span { color:var(--secondary-text-color, #687786); }\ninput:not([type=checkbox]), select { font:inherit; font-size:14px; color:var(--primary-text-color, #25313b); background:var(--secondary-background-color, #edf0f3); border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; min-height:38px; box-sizing:border-box; width:100%; padding:8px; }\nha-entity-picker { display:block; min-width:0; }\n.check-field { display:flex; align-items:center; gap:10px; margin:10px 0; font-size:14px; }\ninput[type=checkbox] { width:18px; height:18px; accent-color:var(--primary-color, #257daf); }\n.actions { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }\nbutton { color:var(--primary-color, #257daf); background:transparent; border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; padding:8px 11px; font:inherit; font-size:12px; cursor:pointer; }\nbutton:disabled { opacity:.45; cursor:not-allowed; }\nbutton.remove { color:var(--error-color, #c44e43); }\n.sub-label { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.5; }\n.room-editor { margin-left:5px; }\n.emitter-editor { margin-left:5px; }\n";
+
+// --- src/card.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Class:        HeatingTopologyCard
+// Date:         2026-12-23
+// Comments:     Standalone HA custom element, exclusively read-only.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+class HeatingTopologyCard extends HTMLElement
+{
+	constructor()
+	{
+		super();
+		this.attachShadow({ mode: 'open' });
+		this._oConfig = null;
+		this._oHass = null;
+		this._sSnapshot = '';
+		this.shadowRoot.addEventListener('click', (oEvent) => this._openInfo(oEvent));
+		this.shadowRoot.addEventListener('keydown', (oEvent) =>
+		{
+			if (['Enter', ' '].includes(oEvent.key) && oEvent.target.closest?.('[data-entity]'))
+			{
+				oEvent.preventDefault();
+				this._openInfo(oEvent);
+			}
+		});
+	}
+
+	static getStubConfig()
+	{
+		return createDefaultConfig();
+	}
+
+	static getConfigElement()
+	{
+		return document.createElement(EDITOR_TYPE);
+	}
+
+	setConfig(oConfig)
+	{
+		this._oConfig = normalizeConfig(oConfig);
+		this._sSnapshot = '';
+		this._render();
+	}
+
+	set hass(oHass)
+	{
+		this._oHass = oHass;
+		this._render();
+	}
+
+	getCardSize()
+	{
+		const oLayout = buildLayout((this._oConfig || createDefaultConfig()).circuits);
+		return Math.max(5, Math.ceil((oLayout.height * .71 + 125) / 50));
+	}
+
+	getGridOptions()
+	{
+		return { columns: 12, min_columns: 6, rows: 'auto', min_rows: 4 };
+	}
+
+	_openInfo(oEvent)
+	{
+		const sEntity = oEvent.target.closest?.('[data-entity]')?.dataset.entity;
+		if (!sEntity) return;
+		this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: sEntity }, bubbles: true, composed: true }));
+	}
+
+	_render()
+	{
+		if (!this._oConfig) return;
+		const oConfig = this._oConfig;
+		const oData = deriveProcessData(oConfig, this._oHass);
+		const bDark = oConfig.theme === 'dark' || (oConfig.theme === 'auto' && this._oHass?.themes?.darkMode === true);
+		const sTheme = bDark ? 'dark' : 'light';
+		const sSnapshot = JSON.stringify([oData, sTheme]);
+		if (sSnapshot === this._sSnapshot) return;
+		this._sSnapshot = sSnapshot;
+		const dScrollLeft = this.shadowRoot.querySelector('.diagram-scroll')?.scrollLeft || 0;
+		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
+		this.shadowRoot.innerHTML = `<style>${CARD_CSS}</style><ha-card><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
+			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2><div class="subtitle">${escapeHtml(oData.status)}</div></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
+			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema, horizontal scrollbar">${renderTopology(oConfig, oData)}</div>
+			<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktiv / Teilstrom unbekannt</span><span><i class="request-key"></i>Heizanforderung (kein Durchflussnachweis)</span><span>Animation: gemessener Durchfluss · Pfad schematisch</span></div>
+			<footer class="energy"><div class="html-info"${fnInfo(oData.gas)}><div class="energy-label">Gas heute</div><div class="energy-value gas">${escapeHtml(formatValue(oData.gas, 2))}</div></div><div class="html-info"${fnInfo(oData.electricity)}><div class="energy-label">Strom heute</div><div class="energy-value electricity">${escapeHtml(formatValue(oData.electricity, 2))}</div></div></footer>
+			</div></ha-card>`;
+		this.shadowRoot.querySelector('.diagram-scroll').scrollLeft = dScrollLeft;
+	}
+}
+
+// --- src/editor/fields.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     editorField
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Native entity picker when available, datalist fallback otherwise.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = '')
+{
+	const sKey = escapeHtml(sPath);
+	const sValue = escapeHtml(vValue);
+	const sSafeLabel = escapeHtml(sLabel);
+	if (sKind === 'checkbox')
+	{
+		return `<label class="check-field"><input type="checkbox" data-path="${sKey}" ${vValue ? 'checked' : ''}/>${sSafeLabel}</label>`;
+	}
+	if (sKind === 'entity' && globalThis.customElements?.get('ha-entity-picker'))
+	{
+		return `<label class="field"><span>${sSafeLabel}</span><ha-entity-picker data-picker="${sKey}" data-domains="${escapeHtml(sDomains)}" aria-label="${sSafeLabel}"></ha-entity-picker></label>`;
+	}
+	return `<label class="field"><span>${sSafeLabel}</span><input type="text" data-path="${sKey}" value="${sValue}" ${sKind === 'entity' ? 'list="entity-ids" placeholder="sensor.…" autocomplete="off"' : ''}/></label>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     editorSelect
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Render a configuration select with explicit allowed values.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function editorSelect(sLabel, sPath, sValue, aOptions)
+{
+	return `<label class="field"><span>${escapeHtml(sLabel)}</span><select data-path="${escapeHtml(sPath)}">${aOptions.map(([sOption, sText]) => `<option value="${escapeHtml(sOption)}" ${sOption === sValue ? 'selected' : ''}>${escapeHtml(sText)}</option>`).join('')}</select></label>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     getConfigValue
+// Date:         2026-12-23
+// Return Value: any
+// Comments:     Resolve a path generated internally by the visual editor.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function getConfigValue(oConfig, sPath)
+{
+	return sPath.split('.').reduce((vCurrent, sKey) => vCurrent?.[sKey], oConfig);
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     setConfigValue
+// Date:         2026-12-23
+// Return Value: void
+// Comments:     Update an existing config property; never construct arbitrary paths.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function setConfigValue(oConfig, sPath, vValue)
+{
+	const aParts = sPath.split('.');
+	if (aParts.some((sKey) => ['__proto__', 'prototype', 'constructor'].includes(sKey))) return;
+	const sLast = aParts.pop();
+	const oParent = aParts.reduce((vCurrent, sKey) => vCurrent?.[sKey], oConfig);
+	if (oParent && Object.hasOwn(oParent, sLast)) oParent[sLast] = vValue;
+}
+
+// --- src/editor/view.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     editorButton
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Structural actions are local configuration edits only.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function editorButton(sAction, sPath, sLabel, bDisabled = false, sClass = '')
+{
+	return `<button type="button" class="${sClass}" data-action="${sAction}" data-list="${escapeHtml(sPath)}" ${bDisabled ? 'disabled' : ''}>${escapeHtml(sLabel)}</button>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderEditor
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Nested editor for arbitrary circuits, rooms and surfaces.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function renderEditor(oConfig, aOpen, aEntityIds)
+{
+	const fnDetails = (sKey, sTitle, sBody) => `<details data-section="${escapeHtml(sKey)}" ${aOpen.includes(sKey) ? 'open' : ''}><summary>${escapeHtml(sTitle)}</summary>${sBody}</details>`;
+	const fnEntity = (sLabel, sPath, sValue, sDomains = 'sensor,binary_sensor,switch,input_boolean,input_number,number,climate') => editorField(sLabel, sPath, sValue, 'entity', sDomains);
+	const aGeneral = [editorField('Kartentitel', 'title', oConfig.title), editorField('Name des Wärmeerzeugers', 'boiler_name', oConfig.boiler_name), editorSelect('Darstellung', 'theme', oConfig.theme, [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]), editorField('Animationen aktivieren', 'animations', oConfig.animations, 'checkbox')];
+	const aMain = [
+		['burner', 'Brenner Ein/Aus'], ['burner_modulation', 'Brennermodulation'], ['pump', 'Pumpe Ein/Aus'], ['pump_modulation', 'Pumpenmodulation'],
+		['flow', 'Volumenstrom'], ['supply', 'Vorlauftemperatur'], ['return', 'Rücklauftemperatur (optional)'], ['pressure', 'Anlagendruck'], ['outdoor', 'Außentemperatur'],
+		['gas_today', 'Gasverbrauch heute'], ['electricity_today', 'Stromverbrauch heute'],
+	].map(([sKey, sLabel]) => fnEntity(sLabel, `entities.${sKey}`, oConfig.entities[sKey]));
+	const aStates = ['burner', 'pump', 'charge'].map((sKey) =>
+	{
+		const sLabel = { burner: 'Brenner', pump: 'Pumpe', charge: 'Speicherladung' }[sKey];
+		return editorField(`${sLabel}: EIN-Zustand (optional)`, `states.${sKey}_active`, oConfig.states[`${sKey}_active`]) + editorField(`${sLabel}: AUS-Zustand (optional)`, `states.${sKey}_inactive`, oConfig.states[`${sKey}_inactive`]);
+	});
+	const aStorage = [editorField('Warmwasserspeicher darstellen', 'show_storage', oConfig.show_storage, 'checkbox'), editorField('Name des Speichers', 'storage_name', oConfig.storage_name), fnEntity('Warmwasserladung aktiv/inaktiv', 'entities.charge', oConfig.entities.charge), fnEntity('Speichertemperatur (optional)', 'entities.storage_temperature', oConfig.entities.storage_temperature), fnEntity('Speicher-Solltemperatur (optional)', 'entities.storage_target', oConfig.entities.storage_target), '<p class="sub-label">Das Schema nimmt eine Anlage mit Umschaltung zwischen Heizkreis und Speicherladung an. Die Ladeentität muss die tatsächliche Ladephase abbilden.</p>'];
+	const sCircuits = oConfig.circuits.map((oCircuit, iCircuit) =>
+	{
+		const sC = `circuits.${iCircuit}`;
+		const aFields = [editorField('Name', `${sC}.name`, oCircuit.name), fnEntity('Eigene Kreispumpe (optional)', `${sC}.pump_entity`, oCircuit.pump_entity), editorField('Kreispumpe: EIN-Zustand (optional)', `${sC}.pump_active_value`, oCircuit.pump_active_value), editorField('Kreispumpe: AUS-Zustand (optional)', `${sC}.pump_inactive_value`, oCircuit.pump_inactive_value), fnEntity('Volumenstrom des Kreises (optional)', `${sC}.flow_entity`, oCircuit.flow_entity), fnEntity('Vorlauf des Kreises (optional)', `${sC}.supply_entity`, oCircuit.supply_entity), fnEntity('Rücklauf des Kreises (optional)', `${sC}.return_entity`, oCircuit.return_entity)];
+		const sRooms = oCircuit.rooms.map((oRoom, iRoom) =>
+		{
+			const sR = `${sC}.rooms.${iRoom}`;
+			const aRoomFields = [editorField('Raumname', `${sR}.name`, oRoom.name), fnEntity('Raumtemperatur (optional, sonst Thermostat)', `${sR}.temperature_entity`, oRoom.temperature_entity, 'sensor'), fnEntity('Raum-Sollwert (optional, sonst Thermostat)', `${sR}.target_entity`, oRoom.target_entity, 'sensor,input_number,number')];
+			const sEmitters = oRoom.emitters.map((oEmitter, iEmitter) =>
+			{
+				const sE = `${sR}.emitters.${iEmitter}`;
+				const bFloor = oEmitter.type === 'floor';
+				const sFields = editorSelect('Heizfläche', `${sE}.type`, oEmitter.type, [['radiator', 'Heizkörper'], ['floor', 'Fußbodenheizung']]) + editorField('Bezeichnung', `${sE}.name`, oEmitter.name) + fnEntity(bFloor ? 'Shelly-Schaltzustand' : 'Heizkörperthermostat', `${sE}.entity`, oEmitter.entity, bFloor ? 'switch,binary_sensor,input_boolean,sensor' : 'climate') + (bFloor ? editorField('EIN-Zustand (optional)', `${sE}.active_value`, oEmitter.active_value) + editorField('AUS-Zustand (optional)', `${sE}.inactive_value`, oEmitter.inactive_value) : '<p class="sub-label">Ist/Soll und hvac_action; ohne Heizanforderung wird der Bedarf nur geschätzt.</p>') + editorButton('remove', sE, 'Heizfläche entfernen', false, 'remove');
+				return fnDetails(sE, oEmitter.name || `Heizfläche ${iEmitter + 1}`, sFields);
+			}).join('');
+			return fnDetails(sR, oRoom.name || `Raum ${iRoom + 1}`, aRoomFields.join('') + sEmitters + `<div class="actions">${editorButton('add-radiator', `${sR}.emitters`, '+ Heizkörper', oRoom.emitters.length >= MAX_EMITTERS)}${editorButton('add-floor', `${sR}.emitters`, '+ Fußbodenheizung', oRoom.emitters.length >= MAX_EMITTERS)}${editorButton('remove', sR, 'Raum entfernen', false, 'remove')}</div>`);
+		}).join('');
+		return fnDetails(sC, oCircuit.name || `Heizkreis ${iCircuit + 1}`, aFields.join('') + sRooms + `<div class="actions">${editorButton('add-room', `${sC}.rooms`, '+ Raum hinzufügen', oCircuit.rooms.length >= MAX_ROOMS)}${editorButton('remove', sC, 'Heizkreis entfernen', false, 'remove')}</div>`);
+	}).join('');
+	return `<div class="editor"><div class="editor-header"><span>Heating Topology Card</span><small>v${VERSION}</small></div><p class="intro">Alpha · nur lesend · hydraulisches Schema. Keine erfundenen Ventilstellungen oder Teilströme.</p><datalist id="entity-ids">${aEntityIds.map((sId) => `<option value="${escapeHtml(sId)}"></option>`).join('')}</datalist>${fnDetails('general', 'Allgemein', aGeneral.join(''))}${fnDetails('main', 'Wärmeerzeuger, Hydraulik und Energie', aMain.join('') + fnDetails('states', 'Abweichende Zustandswerte (optional)', '<p class="sub-label">Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.</p>' + aStates.join('')))}${fnDetails('storage', 'Warmwasserbereitung', aStorage.join(''))}${fnDetails('circuits', 'Heizkreise und Räume', sCircuits + editorButton('add-circuit', 'circuits', '+ Heizkreis hinzufügen', oConfig.circuits.length >= MAX_CIRCUITS))}</div>`;
+}
+
+// --- src/editor/editor.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Class:        HeatingTopologyEditor
+// Date:         2026-12-23
+// Comments:     HA visual editor with nested, repeatable configuration elements.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+class HeatingTopologyEditor extends HTMLElement
+{
+	constructor()
+	{
+		super();
+		this.attachShadow({ mode: 'open' });
+		this._oConfig = null;
+		this._oHass = null;
+		this._sRenderedConfig = '';
+		this._aOpen = ['general', 'main'];
+		this._bInitialized = false;
+		this.shadowRoot.addEventListener('change', (oEvent) => this._change(oEvent));
+		this.shadowRoot.addEventListener('click', (oEvent) => this._action(oEvent));
+	}
+
+	setConfig(oConfig)
+	{
+		this._oConfig = normalizeConfig(oConfig);
+		if (JSON.stringify(this._oConfig) !== this._sRenderedConfig) this._render();
+	}
+
+	set hass(oHass)
+	{
+		this._oHass = oHass;
+		if (!this._bInitialized && this._oConfig) this._render();
+		for (const oPicker of this.shadowRoot.querySelectorAll('[data-picker]')) oPicker.hass = oHass;
+		const oDatalist = this.shadowRoot.querySelector('datalist');
+		if (oDatalist)
+		{
+			const aIds = Object.keys(oHass?.states ?? {}).sort();
+			const sIds = aIds.join('\n');
+			if (sIds !== this._sEntityIds)
+			{
+				this._sEntityIds = sIds;
+				oDatalist.replaceChildren(...aIds.map((sId) =>
+				{
+					const oOption = document.createElement('option');
+					oOption.value = sId;
+					return oOption;
+				}));
+			}
+		}
+	}
+
+	_rememberSections()
+	{
+		if (this._bInitialized) this._aOpen = [...this.shadowRoot.querySelectorAll('details[open]')].map((oDetails) => oDetails.dataset.section);
+	}
+
+	_render()
+	{
+		this._rememberSections();
+		const oConfig = this._oConfig || createDefaultConfig();
+		const aIds = Object.keys(this._oHass?.states ?? {}).sort();
+		this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>${renderEditor(oConfig, this._aOpen, aIds)}`;
+		this._sRenderedConfig = JSON.stringify(oConfig);
+		this._sEntityIds = aIds.join('\n');
+		this._bInitialized = true;
+		for (const oPicker of this.shadowRoot.querySelectorAll('[data-picker]'))
+		{
+			const sPath = oPicker.dataset.picker;
+			oPicker.hass = this._oHass;
+			oPicker.value = getConfigValue(oConfig, sPath) || '';
+			oPicker.allowCustomEntity = true;
+			oPicker.includeDomains = oPicker.dataset.domains.split(',').filter(Boolean);
+			oPicker.addEventListener('value-changed', (oEvent) =>
+			{
+				oEvent.stopPropagation();
+				if (typeof oEvent.detail?.value !== 'string' && oEvent.detail?.value != null) return;
+				this._setField(sPath, oEvent.detail?.value || '');
+			});
+		}
+	}
+
+	_emit(oNext, bRender = false)
+	{
+		this._oConfig = normalizeConfig(oNext);
+		if (bRender) this._render();
+		else this._sRenderedConfig = JSON.stringify(this._oConfig);
+		this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: structuredClone(this._oConfig) }, bubbles: true, composed: true }));
+	}
+
+	_setField(sPath, vValue)
+	{
+		if (!this._oConfig || getConfigValue(this._oConfig, sPath) === vValue) return;
+		const oNext = structuredClone(this._oConfig);
+		setConfigValue(oNext, sPath, vValue);
+		const bTypeChange = sPath.endsWith('.type');
+		if (bTypeChange)
+		{
+			const oEmitter = getConfigValue(oNext, sPath.slice(0, -5));
+			const oDefault = createEmitter(vValue);
+			oEmitter.name = oDefault.name;
+			oEmitter.entity = '';
+			oEmitter.active_value = '';
+			oEmitter.inactive_value = '';
+		}
+		this._emit(oNext, bTypeChange || sPath.endsWith('.name'));
+	}
+
+	_change(oEvent)
+	{
+		const oField = oEvent.target;
+		const sPath = oField?.dataset?.path;
+		if (!sPath) return;
+		this._setField(sPath, oField.type === 'checkbox' ? oField.checked : oField.value);
+	}
+
+	_action(oEvent)
+	{
+		const oButton = oEvent.target.closest?.('[data-action]');
+		if (!oButton || !this._oConfig || oButton.disabled) return;
+		const sAction = oButton.dataset.action;
+		const sPath = oButton.dataset.list;
+		const oNext = structuredClone(this._oConfig);
+		if (sAction === 'remove')
+		{
+			const aPath = sPath.split('.');
+			const iIndex = Number(aPath.pop());
+			const aList = getConfigValue(oNext, aPath.join('.'));
+			if (!Array.isArray(aList) || !Number.isInteger(iIndex) || iIndex < 0 || iIndex >= aList.length) return;
+			aList.splice(iIndex, 1);
+		}
+		else
+		{
+			const aList = getConfigValue(oNext, sPath);
+			if (!Array.isArray(aList)) return;
+			if (sAction === 'add-circuit' && aList.length < MAX_CIRCUITS) aList.push(createCircuit(`Heizkreis ${aList.length + 1}`));
+			else if (sAction === 'add-room' && aList.length < MAX_ROOMS) aList.push(createRoom(`Raum ${aList.length + 1}`));
+			else if (sAction === 'add-radiator' && aList.length < MAX_EMITTERS) aList.push(createEmitter());
+			else if (sAction === 'add-floor' && aList.length < MAX_EMITTERS) aList.push(createEmitter('floor'));
+			else return;
+		}
+		this._emit(oNext, true);
+	}
+}
+
+// --- src/register.js ---
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     registerCard
+// Date:         2026-12-23
+// Return Value: void
+// Comments:     Register custom elements exactly once; no external dependencies.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function registerCard()
+{
+	if (!customElements.get(EDITOR_TYPE)) customElements.define(EDITOR_TYPE, HeatingTopologyEditor);
+	if (!customElements.get(CARD_TYPE)) customElements.define(CARD_TYPE, HeatingTopologyCard);
+	window.customCards = window.customCards || [];
+	if (!window.customCards.some((oCard) => oCard.type === CARD_TYPE))
+	{
+		window.customCards.push({ type: CARD_TYPE, name: 'Heating Topology Card', description: 'Hydraulisches Anlagenbild mit Live-Zuständen, Heizkreisen und Räumen (Alpha).', preview: true });
+	}
+	console.info(`%c HEATING TOPOLOGY CARD %c ${VERSION} `, 'background:#344a5c;color:white;font-weight:bold;', 'background:#59656f;color:white;');
+}
+registerCard();
+
+})();

@@ -1,0 +1,104 @@
+# Alpha-Startkonfiguration: IDs im Editor zuordnen.
+# Vier weitere Raeume sind Platzhalter; Heizflaechen nach Bedarf anpassen.
+type: custom:ha-heating-topology-card
+title: Heizungsanlage
+boiler_name: Vitodens 300
+theme: auto
+animations: true
+show_storage: true
+storage_name: Warmwasserspeicher
+entities:
+  burner: ''
+  burner_modulation: ''
+  pump: ''
+  pump_modulation: ''
+  flow: ''
+  supply: ''
+  return: ''
+  pressure: ''
+  outdoor: ''
+  charge: ''
+  storage_temperature: ''
+  storage_target: ''
+  gas_today: ''
+  electricity_today: ''
+states:
+  burner_active: ''
+  burner_inactive: ''
+  pump_active: ''
+  pump_inactive: ''
+  charge_active: ''
+  charge_inactive: ''
+circuits:
+- name: Heizkreis 1
+  pump_entity: ''
+  pump_active_value: ''
+  pump_inactive_value: ''
+  flow_entity: ''
+  supply_entity: ''
+  return_entity: ''
+  rooms:
+  - name: Wohnzimmer
+    temperature_entity: ''
+    target_entity: ''
+    emitters:
+    - type: radiator
+      name: Heizkörper
+      entity: ''
+      active_value: ''
+      inactive_value: ''
+    - type: floor
+      name: Fußbodenheizung
+      entity: ''
+      active_value: ''
+      inactive_value: ''
+  - name: Bad-groß
+    temperature_entity: ''
+    target_entity: ''
+    emitters:
+    - type: radiator
+      name: Heizkörper
+      entity: ''
+      active_value: ''
+      inactive_value: ''
+    - type: floor
+      name: Fußbodenheizung
+      entity: ''
+      active_value: ''
+      inactive_value: ''
+  - name: Raum 3
+    temperature_entity: ''
+    target_entity: ''
+    emitters:
+    - type: radiator
+      name: Heizkörper
+      entity: ''
+      active_value: ''
+      inactive_value: ''
+  - name: Raum 4
+    temperature_entity: ''
+    target_entity: ''
+    emitters:
+    - type: radiator
+      name: Heizkörper
+      entity: ''
+      active_value: ''
+      inactive_value: ''
+  - name: Raum 5
+    temperature_entity: ''
+    target_entity: ''
+    emitters:
+    - type: radiator
+      name: Heizkörper
+      entity: ''
+      active_value: ''
+      inactive_value: ''
+  - name: Raum 6
+    temperature_entity: ''
+    target_entity: ''
+    emitters:
+    - type: radiator
+      name: Heizkörper
+      entity: ''
+      active_value: ''
+      inactive_value: ''
