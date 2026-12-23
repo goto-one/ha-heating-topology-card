@@ -1,6 +1,10 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.22 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.23 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.23: Plastisches Wandgerätegehäuse mit eingelassener Displayfläche, zentraler Modulationswert unter der Flamme ohne Text und Balken; engere transparente Rohrkreuzung mit schmalem Freiraum neben dem Rücklauf. Hydraulik, Anschlusskoordinaten, Entitätsdetails und Animationen bleiben unverändert.
+
+Alpha.22: Vor- und Rücklauf seitlich am Wärmeerzeuger, transparente Rohrkreuzung ohne Verbindung.
 
 Alpha.21: Filigrane Heizwendel mit fünf Rohrgängen und einem langsamen wandernden Lichtakzent (8 Sekunden je Umlauf) statt Pulsieren der ganzen Wendel. Verfeinerte Temperatur- und Drucksymbole, Durchflussmesser mit oberen und unteren Bögen nach der Referenz. Instrumentenflächen standardmäßig transparent, separat einstellbare Farbe und Deckkraft. Umschaltventil ohne sichtbare Beschriftung. Die Brennerflamme der Alpha.20 bleibt unverändert.
 
@@ -53,7 +57,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.22`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.23`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

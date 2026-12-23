@@ -74,8 +74,10 @@ with sync_playwright() as playwright:
           start.y===400 && ret.getAttribute('d')===`M${start.x} 400 H${x} V236 H${b}` &&
           under?.getAttribute('mask')==='url(#ht-heating-supply-crossing)' && underPath &&
           underPath.getAttribute('d').includes(' V356 H') &&
-          +hole.getAttribute('x')===x-14 && +hole.getAttribute('y')===y-12 && +hole.getAttribute('width')===28 &&
+          +hole.getAttribute('x')===x-6.5 && +hole.getAttribute('y')===y-12 && +hole.getAttribute('width')===13 &&
           +hole.getAttribute('height')===24 && hole.getAttribute('fill')==='black' &&
+          (+hole.getAttribute('width')-parseFloat(getComputedStyle(ret.previousElementSibling).strokeWidth))/2>=1.5 &&
+          (+hole.getAttribute('width')-parseFloat(getComputedStyle(ret.previousElementSibling).strokeWidth))/2<=2.5 &&
           ![...r.querySelectorAll('.junction')].some(e=>+e.getAttribute('cx')===x && +e.getAttribute('cy')===y) &&
           meterX>x+200 && +metric.dataset.pipeY===400;
       };
@@ -642,7 +644,9 @@ with sync_playwright() as playwright:
       const labels=[...b.querySelectorAll('.boiler-label')];
       const states=[...b.querySelectorAll('.boiler-state')];
       const mod=b.querySelector('.boiler-modulation').getBoundingClientRect();
-      const meter=b.querySelector('.meter-track').getBoundingClientRect();
+      const display=b.querySelector('.boiler-display').getBoundingClientRect();
+      const center=e=>e.x+e.width/2;
+      const front=b.querySelector('.boiler-front').getBoundingClientRect();
       const energy=b.querySelector('.energy-panel').getBoundingClientRect();
       const coil=b.querySelector('.heating-coil').getBoundingClientRect();
       const flame=b.querySelector('.flame').getBoundingClientRect();
@@ -651,9 +655,35 @@ with sync_playwright() as playwright:
         && states[0].getAttribute('y')===states[1].getAttribute('y')
         && coil.bottom<labels[0].getBoundingClientRect().top
         && flame.bottom<labels[1].getBoundingClientRect().top
-        && states.every(s=>s.textContent==='') && labels[1].getBoundingClientRect().bottom<mod.top && mod.bottom<meter.top
-        && meter.bottom<energy.top;
-    }"""), 'boiler rows, smaller symbols, modulation bar and energy fields are separated')
+        && states.every(s=>s.textContent==='') && labels[1].getBoundingClientRect().bottom<mod.top
+        && Math.abs(center(mod)-center(labels[1].getBoundingClientRect()))<1
+        && Math.abs(center(display)-((center(labels[0].getBoundingClientRect())+center(labels[1].getBoundingClientRect()))/2))<1
+        && mod.bottom<display.bottom && display.bottom<energy.top
+        && display.left>front.left && display.right<front.right
+        && !b.querySelector('.meter-track,.meter-burner,.modulation-label');
+    }"""), 'boiler display, centered modulation and energy fields are separated')
+    # Device display and the unknown-state row must fit with common runner and HA fonts.
+    for font in ('DejaVu Sans, sans-serif', 'Arial, sans-serif', 'monospace'):
+        check(page.evaluate("""async font => {
+          const property='--paper-font-body1_-_font-family', previous=card.style.getPropertyValue(property);
+          const burner=controlHass.states['binary_sensor.demo_burner'];
+          const saved=burner.state;
+          try {
+            card.style.setProperty(property,font); burner.state='unavailable'; card.hass=controlHass;
+            await document.fonts.ready;
+            const b=card.shadowRoot.querySelector('.boiler-component'), box=e=>e.getBoundingClientRect();
+            const frame=box(b.querySelector('.boiler-display')), mod=box(b.querySelector('.boiler-modulation'));
+            const states=[...b.querySelectorAll('.boiler-state')], unknown=box(states[1]);
+            const label=box(b.querySelectorAll('.boiler-label')[1]);
+            return states[1].textContent==='Unbekannt' && unknown.top>label.bottom && unknown.bottom<mod.top && mod.bottom<frame.bottom
+              && mod.left>frame.left && mod.right<frame.right
+              && b.querySelector('.boiler-modulation').closest('.info-target')?.dataset.entity==='sensor.demo_burner_modulation'
+              && getComputedStyle(b.querySelector('.boiler-display')).fill.includes('ht-boiler-display');
+          } finally {
+            burner.state=saved; card.hass=controlHass;
+            if(previous) card.style.setProperty(property,previous); else card.style.removeProperty(property);
+          }
+        }""",font), f'boiler unknown state and centered modulation fit with {font}')
     check(page.evaluate("""() => {
       const r=card.shadowRoot;
       return [...r.querySelectorAll('.topology text')].every(e=>!/(^|\\s)(EIN|AUS)(\\s|$)/.test(e.textContent)) &&

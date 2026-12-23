@@ -58,6 +58,8 @@ export function surfaceDefinitions()
 {
 	return `<defs>
 		<linearGradient id="ht-panel-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-surface-top)"/><stop offset="1" stop-color="var(--ht-surface-bottom)"/></linearGradient>
+		<linearGradient id="ht-boiler-front" x1="0" y1="0" x2="1" y2=".8"><stop offset="0" stop-color="var(--ht-boiler-front-light)"/><stop offset=".17" stop-color="var(--ht-boiler-front-mid)"/><stop offset=".84" stop-color="var(--ht-boiler-front-mid)"/><stop offset="1" stop-color="var(--ht-boiler-front-edge)"/></linearGradient>
+		<linearGradient id="ht-boiler-display" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-boiler-display-top)"/><stop offset="1" stop-color="var(--ht-boiler-display-bottom)"/></linearGradient>
 		<linearGradient id="ht-metal-face" x1="0" y1="0" x2="1" y2=".16"><stop offset="0" stop-color="var(--ht-metal-edge)"/><stop offset=".12" stop-color="var(--ht-metal-light)"/><stop offset=".32" stop-color="var(--ht-metal-mid)"/><stop offset=".77" stop-color="var(--ht-metal-mid)"/><stop offset=".93" stop-color="var(--ht-metal-light)"/><stop offset="1" stop-color="var(--ht-metal-edge)"/></linearGradient>
 		<linearGradient id="ht-lid-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-metal-light)"/><stop offset="1" stop-color="var(--ht-metal-edge)"/></linearGradient>
 		<linearGradient id="ht-room-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ht-room-top)"/><stop offset="1" stop-color="var(--ht-room-bottom)"/></linearGradient>

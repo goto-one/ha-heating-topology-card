@@ -473,7 +473,7 @@ test('side return is continuous and crosses the supply without a junction', () =
 		const sSvg = renderTopology(oConfig, oData);
 		assert.ok(sSvg.includes(`class="pipe return${bActive ? ' conducting' : ''}" d="${sPath}"`));
 		assert.equal(sSvg.includes(`class="flow-motion" d="${sPath}"`), bActive);
-		assert.ok(sSvg.includes(`class="pipe-crossing-cutout" x="${iRiserX - 14}" y="344" width="28" height="24"`));
+		assert.ok(sSvg.includes(`class="pipe-crossing-cutout" x="${iRiserX - 6.5}" y="344" width="13" height="24"`));
 		assert.ok(sSvg.includes('class="heating-supply-underpass" mask="url(#ht-heating-supply-crossing)"'));
 		assert.doesNotMatch(sSvg, new RegExp(`cx="${iRiserX}" cy="356"[^>]*class="junction`));
 		assert.ok(sSvg.includes(`data-instrument="temperature" transform="translate(${Math.round(oLayout.width * .60)} 417)"`));
@@ -496,5 +496,23 @@ test('side return also remains valid with storage hidden or heating branches abs
 		const sSvg = renderTopology(oConfig, oData);
 		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${oLayout.returnX} 400 H${oPorts.return.x + 34} V${oPorts.return.y} H${oPorts.return.x}"`));
 		assert.equal(sSvg.includes('class="heating-supply-underpass"'), !bStorageOnly);
+	}
+});
+
+
+// Alpha.23: one centered reading, no redundant meter or visible modulation label.
+test('wall appliance display retains the independently bound burner modulation', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	oConfig.entities.burner_modulation = 'sensor.modulation';
+	oHass.states['sensor.modulation'] = { state: '21.4', attributes: { unit_of_measurement: '%' } };
+	for (const sState of ['on', 'off', 'unavailable'])
+	{
+		oHass.states['binary_sensor.burner'].state = sState;
+		const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
+		assert.ok(sSvg.includes('class="boiler-display"'));
+		assert.match(sSvg, /data-entity="sensor.modulation"[^>]*><title>Brennermodulation<\/title><text x="282" y="231" class="large-value boiler-modulation" text-anchor="middle">21,4 %<\/text>/);
+		assert.doesNotMatch(sSvg, /class="(?:meter-track|meter-burner|modulation-label)/);
+		assert.equal(sSvg.includes('class="flame burning"'), sState === 'on');
 	}
 });

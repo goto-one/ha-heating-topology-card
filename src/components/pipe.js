@@ -33,5 +33,5 @@ export function junction(iX, iY, sType, bActive = false)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function pipeCrossingMask(iX, iY, iWidth, iHeight)
 {
-	return `<defs><mask id="ht-heating-supply-crossing" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="${iWidth}" height="${iHeight}" style="mask-type:luminance"><rect width="${iWidth}" height="${iHeight}" fill="white"/><rect class="pipe-crossing-cutout" x="${iX - 14}" y="${iY - 12}" width="28" height="24" fill="black"/></mask></defs>`;
+	return `<defs><mask id="ht-heating-supply-crossing" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="${iWidth}" height="${iHeight}" style="mask-type:luminance"><rect width="${iWidth}" height="${iHeight}" fill="white"/><rect class="pipe-crossing-cutout" x="${iX - 6.5}" y="${iY - 12}" width="13" height="24" fill="black"/></mask></defs>`;
 }

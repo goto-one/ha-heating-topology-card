@@ -1,3 +1,10 @@
+# v0.1.0-alpha.23
+
+- Plastisches Wärmeerzeuger-Gehäuse mit eingelassener Displayfläche; zentraler Modulationswert unter dem Brenner statt separater Textzeile und Balken.
+- Engere transparente Rohrkreuzung (13 statt 28 SVG-Einheiten); keine hydraulische Verbindung.
+- Prozessdaten, Anschlüsse, Entitätsaktionen und Animationen bleiben unverändert.
+- Erweiterte Geometrie- und Schrifttests für Display und Kreuzung.
+
 # v0.1.0-alpha.22
 
 - Rücklaufanschluss seitlich unter dem Vorlauf am Wärmeerzeuger; Rücklaufmessstelle weiter rechts.

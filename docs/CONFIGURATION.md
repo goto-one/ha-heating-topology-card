@@ -39,7 +39,7 @@ Leere Farben übernehmen die Hell-/Dunkel-Standardwerte. Farbwähler und Hex-Fel
 | --- | --- | --- |
 | Raumheizung freigegeben | Climate, Binary Sensor, Switch, Sensor | Animierte Heizschlange im Wärmeerzeuger, unabhängig von Brenner und Pumpe |
 | Brenner Ein/Aus | Binary Sensor, Switch, Sensor | Flammensymbol und Zustand |
-| Brennermodulation | Sensor (%) | Messwert und Balken |
+| Brennermodulation | Sensor (%) | Prozentwert unter dem Brennersymbol |
 | Pumpe Ein/Aus | Binary Sensor, Switch, Sensor | Pumpensymbol und Rotation |
 | Pumpenmodulation | Sensor (%) | Messwert, visuelle Rotationsgeschwindigkeit |
 | Volumenstrom | Sensor | Messwert und Flussanimation |

@@ -127,8 +127,6 @@ ha-card { display: block; overflow: hidden; }
 	0%, 100% { transform: skewX(-4deg) scale(1,.96); opacity: .96; }
 	50% { transform: skewX(7deg) scale(.93,1.16); opacity: 1; }
 }
-.meter-track { fill: var(--ht-meter); }
-.meter-burner { fill: #da8c41; }
 /* Functional hydraulic symbols (not a certified standard drawing). */
 .tank-vessel { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.8; }
 .tank-seam { fill: none; stroke: var(--ht-line); stroke-width: 1.3; }
@@ -257,7 +255,6 @@ ha-card { display: block; overflow: hidden; }
 .topology .storage-value { font-size: 15px; }
 .topology .parameter-sign { font-size: 19px; }
 .component-body,.settings-panel { fill: url(#ht-panel-face); stroke-width: 1.6; }
-.boiler-inset { fill: none; stroke: var(--ht-highlight); stroke-opacity: .14; }
 .component-divider { stroke: var(--ht-line); stroke-width: 1; }
 .energy-panel,.parameter-body { fill: var(--ht-metal-edge); stroke: var(--ht-line); stroke-width: 1; }
 .shell.light .energy-panel,.shell.light .parameter-body { fill: var(--ht-component); }
@@ -359,7 +356,6 @@ ha-card { box-sizing: border-box; }
 .topology .storage-value { font-size: 16px; }
 .topology .storage-status { font-size: 15px; font-weight: 550; }
 .topology .emitter-label { font-size: 14px; }
-.topology .modulation-label { font-size: 15px; }
 .topology .emitter-status { font-size: 20px; font-weight: 700; }
 .topology .state-exception { font-size: 15px; font-weight: 650; }
 .topology .pump-label { font-size: 16px; }
@@ -411,3 +407,31 @@ ha-card { box-sizing: border-box; }
 :host([data-editor-preview]) { min-width: 0; max-width: 100%; }
 :host([data-editor-preview]) .topology { min-width: 0; max-width: 100%; }
 :host([data-editor-preview]) .diagram-scroll { min-width: 0; }
+
+
+/* Alpha.23: wall-mounted enclosure and recessed appliance display. */
+:host {
+	--ht-boiler-front-light: #fafafa;
+	--ht-boiler-front-mid: #e2e4e6;
+	--ht-boiler-front-edge: #b6b9bc;
+	--ht-boiler-display-top: #f9fafa;
+	--ht-boiler-display-bottom: #e8eaec;
+	--ht-boiler-display-rim: #b4b8bc;
+}
+.shell.dark {
+	--ht-boiler-front-light: #55595d;
+	--ht-boiler-front-mid: #303337;
+	--ht-boiler-front-edge: #1c1e20;
+	--ht-boiler-display-top: #222629;
+	--ht-boiler-display-bottom: #111416;
+	--ht-boiler-display-rim: #101214;
+}
+.boiler-front { fill: url(#ht-boiler-front); stroke: var(--ht-line); stroke-width: 1.1; }
+.boiler-case-highlight, .boiler-case-edge, .boiler-display-divider { fill: none; stroke-linecap: round; pointer-events: none; }
+.boiler-case-highlight { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .35; }
+.boiler-case-edge { stroke: var(--ht-pipe-shadow); stroke-width: 1.4; stroke-opacity: .8; }
+.boiler-display-rim { fill: var(--ht-boiler-display-rim); stroke: var(--ht-line); stroke-width: 1; }
+.boiler-display { fill: url(#ht-boiler-display); stroke: var(--ht-highlight); stroke-width: .8; stroke-opacity: .16; }
+.boiler-display-divider { stroke: var(--ht-line); stroke-width: 1; stroke-opacity: .75; }
+.topology .boiler-state.state-exception { font-size: 13px; }
+.topology .boiler-modulation { font-size: 27px; font-weight: 680; }
