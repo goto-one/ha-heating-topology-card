@@ -14,7 +14,7 @@ jobs:
     uses: ./.github/workflows/tests.yml
   publish:
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
