@@ -87,7 +87,7 @@ with sync_playwright() as playwright:
     page.evaluate("fixture.hass.states['sensor.demo_supply'].state='38.2'; card.hass=fixture.hass; savedScroll.blur(); savedScroll.scrollLeft=0; window.scrollTo(0,0)")
     page.set_viewport_size({'width': 1200, 'height': 1200})
     check('1,6 bar' in page.locator('#card .topology').text_content(), 'system pressure')
-    check(page.locator('#card .emitter-status').all_text_contents().count('EIN') == 5, 'compact heating request labels')
+    check(page.locator('#card .surface.requested').count() == 5 and not any(page.locator('#card .emitter-status').all_text_contents()), 'active heating surfaces use symbols without binary text')
     check(page.locator('#card .emitter-branch[data-branch-state=modeled] .branch-motion').count() == 10, 'active branches have two schematic flow paths each')
     check(page.locator('#card .emitter-branch[data-branch-state=modeled] .pipe.supply.conducting').count() == 5 and page.locator('#card .emitter-branch[data-branch-state=modeled] .pipe.return.conducting').count() == 5, 'active branches use supply and return colors')
     check(page.locator('#card .emitter-valve.open .valve-indicator').count() == 5 and page.locator('#card .emitter-valve.closed .valve-indicator').count() == 3, 'open and closed function symbols')
@@ -105,6 +105,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("[...card.shadowRoot.querySelectorAll('.emitter-valve.closed rect.valve-actuator')].every(x=>getComputedStyle(x).fill==='none')"), 'live switch off clears actuator fill')
     page.evaluate("fixture.hass.states['switch.demo_floor_1'].state='unavailable'; card.hass=fixture.hass")
     check(page.evaluate("[...card.shadowRoot.querySelectorAll('.emitter-valve.unknown rect.valve-actuator')].length===1 && getComputedStyle(card.shadowRoot.querySelector('.emitter-valve.unknown rect.valve-actuator')).fill==='none'"), 'unknown actuator neutral')
+    check(page.locator('#card .emitter-status.state-unknown').text_content()=='?', 'unknown local heating request remains visible')
     page.evaluate("fixture.hass.states['switch.demo_floor_1'].state='on'; card.hass=fixture.hass")
 
     check('42,8 kWh' in page.locator('#card .boiler-component').text_content() and page.locator('#card footer').count()==0, 'daily energy integrated into boiler')
@@ -113,7 +114,7 @@ with sync_playwright() as playwright:
     page.evaluate("fixture.config.show_legend=false; card.setConfig(fixture.config)")
     check(page.locator('#card .legend').count()==0, 'legend hides again')
     page.evaluate("fixture.config.circuits[0].rooms[0].emitters[1].entity='climate.floor_test'; fixture.hass.states['climate.floor_test']={state:'heat',attributes:{current_temperature:20,temperature:24,hvac_action:'idle'}}; card.setConfig(fixture.config); card.hass=fixture.hass")
-    check(page.locator('#card .emitter-status').all_text_contents().count('EIN')==4, 'floor climate idle')
+    check(page.locator('#card .surface.requested').count()==4, 'floor climate idle')
     check('Soll 22 °C' in page.locator('#card .topology').text_content(), 'radiator target still preferred')
     page.evaluate("fixture.hass.states['climate.demo_room_1'].attributes.temperature=null; card.hass=fixture.hass")
     check('Soll 24 °C' in page.locator('#card .topology').text_content(), 'floor target fallback')
@@ -129,7 +130,7 @@ with sync_playwright() as playwright:
     check(page.locator('#card .flame.burning').count() == 0 and page.locator('#card .flow-motion').count() > 0, 'afterrun independent of burner')
     page.evaluate("fixture.hass.states['binary_sensor.demo_charge'].state='on'; fixture.hass.states['binary_sensor.demo_burner'].state='on'; fixture.hass.states['sensor.demo_supply'].state='60.2'; fixture.hass.states['sensor.demo_return'].state='48.6'; card.hass=fixture.hass")
     check(page.locator('#card .emitter-branch .branch-motion').count() == 0, 'DHW mode stops all emitter branches')
-    check(page.locator('#card path.pipe.supply[d*=" 252 V294 H34 V"]').count() == 1 and page.locator('#card path.pipe.supply.conducting[d*=" 252 V294 H34 V"]').count() == 0, 'heating branch present but inactive in DHW')
+    check(page.locator('#card path.pipe.supply[d*=" 310 V356 H34 V"]').count() == 1 and page.locator('#card path.pipe.supply.conducting[d*=" 310 V356 H34 V"]').count() == 0, 'heating branch present but inactive in DHW')
     check(page.locator('#card .flow-motion.schematic').count() == 0, 'DHW stops heating manifold motion')
     check(page.evaluate("savedScroll===card.shadowRoot.querySelector('.diagram-scroll') && savedSvg===card.shadowRoot.querySelector('.topology')"), 'DHW change preserves diagram nodes')
     check(page.locator('#card .storage-coil.charging').count() == 1, 'tank charging indicated')
@@ -185,7 +186,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.14'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.15'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -253,7 +254,7 @@ with sync_playwright() as playwright:
       card.setConfig(config); card.hass=hass;
       window.setControlMode=(enabled)=>{controlConfig.allow_controls=enabled; card.setConfig(controlConfig);};
     }''')
-    check(page.locator('#card .boiler-component .heating-coil.enabled').count()==1 and page.locator('#card .heating-status .value').text_content()=='EIN', 'independent configured heating enable state')
+    check(page.locator('#card .boiler-component .heating-coil.enabled').count()==1 and page.locator('#card .heating-status').get_attribute('data-state')=='state-active' and page.locator('#card .heating-status .value').text_content()=='', 'independent configured heating enable state')
     check(page.locator('#card .parameter-control').count()==3 and page.locator('#card .parameter-button').count()==0, 'configured settings read only by default')
     check(page.evaluate('controlCalls.length===0'), 'configuration and rendering never invoke services')
     page.evaluate('setControlMode(true)')
@@ -312,7 +313,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("controlCalls.at(-1).data.entity_id==='number.demo_dhw_target' && controlCalls.at(-1).data.value===47"), 'tank minus targets only configured DHW entity')
     page.evaluate("controlHass.states['number.demo_dhw_target'].state='47'; card.hass=controlHass")
     page.evaluate("controlHass.states['binary_sensor.demo_heating_enabled'].state='off'; card.hass=controlHass")
-    check(page.locator('#card .heating-status .value').text_content()=='AUS' and page.locator('#card .pump-rotor.spinning').count()==1, 'heating enable independent of running pump')
+    check(page.locator('#card .heating-status').get_attribute('data-state')=='state-off' and page.locator('#card .heating-status .value').text_content()=='' and page.locator('#card .pump-rotor.spinning').count()==1, 'heating enable independent of running pump')
     page.evaluate("""() => {
       controlConfig.entities.heating_enabled='climate.demo_heating';
       controlHass.states['climate.demo_heating']={state:'heat',attributes:{hvac_action:'idle',temperature:20}};
@@ -322,7 +323,7 @@ with sync_playwright() as playwright:
     check(page.locator('#card .boiler-component .heating-coil.enabled').count()==1 and page.locator('#card .flame.burning').count()==0, 'climate heat mode remains enabled during burner pause')
     check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations().length===1"), 'heating permission symbol independently animated')
     page.evaluate("controlHass.states['climate.demo_heating'].state='off'; controlHass.states['binary_sensor.demo_burner'].state='on'; card.hass=controlHass")
-    check(page.locator('#card .heating-status .value').text_content()=='AUS' and page.locator('#card .heating-coil.enabled').count()==0 and page.locator('#card .flame.burning').count()==1, 'burner operation independent of heating permission')
+    check(page.locator('#card .heating-status').get_attribute('data-state')=='state-off' and page.locator('#card .heating-status .value').text_content()=='' and page.locator('#card .heating-coil.enabled').count()==0 and page.locator('#card .flame.burning').count()==1, 'burner operation independent of heating permission')
     page.evaluate("controlHass.states['climate.demo_heating'].state='unavailable'; card.hass=controlHass")
     check(page.locator('#card .heating-status .value').text_content()=='Unbekannt' and page.locator('#card .heating-coil.enabled').count()==0, 'unavailable climate mode is not represented as off')
     page.evaluate("controlHass.states['climate.demo_heating'].state='heat'; controlConfig.animations=false; card.setConfig(controlConfig); card.hass=controlHass")
@@ -353,9 +354,9 @@ with sync_playwright() as playwright:
       controlHass.states['binary_sensor.demo_burner'].state='off';
       card.setConfig(controlConfig); card.hass=controlHass;
     }""")
-    check(page.locator('#card .heating-status .value').text_content()=='EIN' and page.locator('#card .flame.burning').count()==0, 'ViCare auto heating remains enabled during burner pause')
+    check(page.locator('#card .heating-status').get_attribute('data-state')=='state-active' and page.locator('#card .heating-status .value').text_content()=='' and page.locator('#card .flame.burning').count()==0, 'ViCare auto heating remains enabled during burner pause')
     page.evaluate("controlHass.states['climate.demo_vicare'].attributes.active_vicare_mode='standby'; card.hass=controlHass")
-    check(page.locator('#card .heating-status .value').text_content()=='AUS', 'ViCare standby disables heating indication')
+    check(page.locator('#card .heating-status').get_attribute('data-state')=='state-off' and page.locator('#card .heating-status .value').text_content()=='', 'ViCare standby disables heating indication')
     page.evaluate("controlHass.states['climate.demo_vicare'].attributes.active_vicare_mode='heating'; controlHass.states['binary_sensor.demo_burner'].state='on'; card.hass=controlHass")
     check(page.evaluate("""() => {
       const flame=card.shadowRoot.querySelector('.flame.burning');
@@ -396,7 +397,7 @@ with sync_playwright() as playwright:
         page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-outage.png'), animations='disabled')
     page.evaluate("for(const [id,state] of Object.entries(savedPlant)) controlHass.states[id].state=state; card.hass=controlHass")
     check(page.locator('#card .plant-data-status[data-plant-status=ok]').count()==1 and page.locator('#card .branch-motion').count()>0, 'recovery clears indication and restores modeled flow automatically')
-    check(page.locator('#card .heating-status .value').text_content()=='EIN', 'ViCare permission recovers automatically')
+    check(page.locator('#card .heating-status').get_attribute('data-state')=='state-active' and page.locator('#card .heating-status .value').text_content()=='', 'ViCare permission recovers automatically')
     page.evaluate("controlHass.states['sensor.demo_flow'].state='unknown'; card.hass=controlHass")
     check(page.locator('#card .plant-data-status[data-plant-status=partial]').count()==1 and page.locator('#card .flow-motion').count()==0 and page.locator('#card .surface.requested').count()>0, 'partial outage preserves local demand without inventing flow')
 
@@ -414,7 +415,7 @@ with sync_playwright() as playwright:
       return get(r.querySelector('.tank-vessel')).fill.includes('ht-metal-face') &&
         get(r.querySelector('.boiler-component .component-body')).fill.includes('ht-panel-face') &&
         get(r.querySelector('.room-body')).fill==='rgba(0, 0, 0, 0)' &&
-        [...r.querySelectorAll('.emitter-state-pill')].every(p=>get(p).fill!==get(p.nextElementSibling).fill) &&
+        [...r.querySelectorAll('.emitter-status')].every(p=>p.textContent==='' || (p.textContent==='?' && p.classList.contains('state-unknown'))) &&
         parseFloat(get(r.querySelector('.room-heading')).fontSize)>=18;
     }"""), 'vector material layers and state text contrast')
     check(page.evaluate("""() => {
@@ -495,9 +496,22 @@ with sync_playwright() as playwright:
         && states[0].getAttribute('y')===states[1].getAttribute('y')
         && coil.bottom<labels[0].getBoundingClientRect().top
         && flame.bottom<labels[1].getBoundingClientRect().top
-        && states[1].getBoundingClientRect().bottom<mod.top && mod.bottom<meter.top
+        && states.every(s=>s.textContent==='') && labels[1].getBoundingClientRect().bottom<mod.top && mod.bottom<meter.top
         && meter.bottom<energy.top;
     }"""), 'boiler rows, smaller symbols, modulation bar and energy fields are separated')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      return [...r.querySelectorAll('.topology text')].every(e=>!/(^|\\s)(EIN|AUS)(\\s|$)/.test(e.textContent)) &&
+        r.querySelector('.heating-status').closest('.info-target').getAttribute('aria-label').includes('EIN') &&
+        r.querySelector('.emitter-state-pill')===null;
+    }"""), 'known binary states are symbol-only; accessibility retains text')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, box=e=>e.getBoundingClientRect();
+      const panel=r.querySelector('.settings-panel'), metric=[...r.querySelectorAll('.measurement-point')].slice(0,3);
+      return metric.every(m=>box(m.querySelector('.metric-label')).top>box(panel).bottom && box(m.querySelector('.metric-label')).bottom<box(m.querySelector('.metric-value')).top) &&
+        [...r.querySelectorAll('.settings-row .parameter-button rect')].every(b=>box(b).width>=26 && box(b).height>=26) &&
+        [...r.querySelectorAll('.room-heading')].every(n=>box(n).bottom<box(n.nextElementSibling).top);
+    }"""), '780px layout: larger controls and clear typography spacing')
     check(page.evaluate("""() => {
       const coil=card.shadowRoot.querySelector('.heating-coil.enabled');
       const animation=coil?.getAnimations()[0];

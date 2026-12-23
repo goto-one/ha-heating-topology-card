@@ -69,8 +69,8 @@ test('configured settings enlarge only their circuit and preserve live geometry'
 test('first circuit settings do not expand room section; later circuits reserve their own panel', () => {
 	const oConfig=normalizeConfig({circuits:[{room_target_entity:'number.room'}, {room_target_entity:'number.room2'}]});
 	const oLayout=buildLayout(oConfig.circuits);
-	assert.equal(oLayout.circuits[0].rows[0].rooms[0].y-oLayout.circuits[0].top,40);
-	assert.ok(oLayout.circuits[1].rows[0].rooms[0].y-oLayout.circuits[1].top>=185);
+	assert.equal(oLayout.circuits[0].rows[0].rooms[0].y-oLayout.circuits[0].top,46);
+	assert.ok(oLayout.circuits[1].rows[0].rooms[0].y-oLayout.circuits[1].top>=242);
 	const sSvg=renderTopology(oConfig,deriveProcessData(oConfig,fnHass('number.room','20',{min:5,max:30,step:.5})));
 	assert.equal((sSvg.match(/class="circuit-parameters"/g)||[]).length,2);
 	assert.ok(sSvg.includes('data-setting="0.room"') && sSvg.includes('data-setting="1.room"'));

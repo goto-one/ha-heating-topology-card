@@ -103,7 +103,7 @@ Ohne verfügbare Heizanforderung kann im Heizmodus die Soll-Ist-Abweichung ab
 Für die Fußbodenheizung kann im Feld **Fußbodenheizung: Climate oder Schaltausgang**
 ein Climate-Thermostat oder die bisherige Schaltentität hinterlegt werden. Eine
 zusätzliche Schaltentität (`switch_entity`, z. B. Shelly) ist optional. Ist deren
-Zustand bekannt, hat er Vorrang bei der EIN/AUS-Anzeige; bei unbekanntem Zustand
+Zustand bekannt, hat er Vorrang bei der Zustandsanzeige; bei unbekanntem Zustand
 wird auf die Climate-Information zurückgegriffen. Bestehende reine
 Shelly-Konfigurationen funktionieren unverändert.
 
@@ -119,7 +119,7 @@ Raumtemperatur- und Sollwertentitäten behalten ihren Vorrang.
 | — | Zustand unbekannt |
 
 Die rechteckigen Antriebe aktiver Heizflächen werden grün gefüllt, inaktive und unbekannte bleiben neutral. Das Ventilsymbol zeigt eine daraus abgeleitete Auf-/Zu-Funktion, **keine gemessene
-Ventilstellung**. Die Heizflächen selbst bleiben bei lokaler Heizanforderung farbig, auch wenn die Anlagenkommunikation ausfällt oder die Anlage gerade keinen Durchfluss meldet. Farbe und EIN/AUS sind keine gemessene Heizflächentemperatur. Die farbigen Vor- und Rücklaufanschlüsse und ihre Animation
+Ventilstellung**. Die Heizflächen selbst bleiben bei lokaler Heizanforderung farbig, auch wenn die Anlagenkommunikation ausfällt oder die Anlage gerade keinen Durchfluss meldet. Die Symbolfarbe ist keine gemessene Heizflächentemperatur. Gelbe Fragezeichen kennzeichnen unbekannte Heizflächenzustände. Die farbigen Vor- und Rücklaufanschlüsse und ihre Animation
 sind nur dann aktiv, wenn zugleich eine Heizanforderung und gemessener
 Heizkreisfluss vorliegen. Bei Speicherladung, fehlendem Kreisfluss oder
 unbekanntem Heizflächenzustand bleiben die Zweige grau und statisch. Die

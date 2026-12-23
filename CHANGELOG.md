@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.0-alpha.15
+
+- Überarbeitete Proportionen und Typografie: größere Messwerte, Sollwerttasten und Heizflächen, mehr vertikaler Abstand.
+- Bekannte EIN/AUS-Zustände werden ausschließlich über die Symbole dargestellt; unbekannte Zustände bleiben sichtbar. Zustandsinformationen bleiben in Tooltips und Entitätsdetails verfügbar.
+- Keine Änderung an Prozessdaten, Steuerdiensten, Strangzuordnungen oder Darstellungsparametern.
+
 ## v0.1.0-alpha.14
 
 - Transparente Raum-, Heizkreis- und Einstellflächen mit dezenten Konturen als Standard.

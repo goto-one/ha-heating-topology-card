@@ -1,3 +1,3 @@
-# v0.1.0-alpha.14
+# v0.1.0-alpha.15
 
-Transparent schematic room, circuit and settings surfaces by default, with independently configurable colors and opacity. Physical components, setpoint controls and process colors retain their dimensional graphite styling. Existing entity assignments, strand names and hydraulic state logic remain unchanged.
+Symbol-first visual hierarchy, larger process readings and setpoint controls, more spacious boiler, storage and rooms. Known binary states use their existing active/inactive symbols; explicit unknown states and accessible descriptions remain. Hydraulic and control logic and configuration are unchanged.

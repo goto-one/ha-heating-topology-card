@@ -298,3 +298,36 @@ ha-card { box-sizing: border-box; }
 .circuit-body { fill: var(--ht-circuit-fill, transparent); fill-opacity: 1; stroke-opacity: .75; }
 .room-body { fill: var(--ht-room-fill, transparent); fill-opacity: 1; stroke-opacity: .65; }
 .settings-panel { fill: var(--ht-settings-fill, transparent); fill-opacity: 1; stroke-opacity: .8; }
+
+/* Alpha.15: symbol-first hierarchy, larger readings and aligned operator controls. */
+.title { font-size: 24px; font-weight: 720; }
+.outdoor small { font-size: 14px; }
+.outdoor-value { font-size: 20px; }
+.topology .heading { font-size: 19px; font-weight: 700; }
+.topology .boiler-heading { font-size: 21px; }
+.topology .boiler-label { font-size: 18px; font-weight: 550; }
+.topology .room-heading { font-size: 21px; font-weight: 700; }
+.topology .room-temperature { font-size: 17px; font-variant-numeric: tabular-nums; }
+.topology .strand-label { font-size: 17px; font-weight: 650; }
+.topology .label { font-size: 17px; }
+.topology .tiny { font-size: 14px; }
+.topology .metric-label { font-size: 16px; }
+.topology .value { font-size: 22px; }
+.topology .metric-value { font-size: 24px; }
+.topology .large-value { font-size: 30px; }
+.topology .boiler-modulation { font-size: 27px; }
+.topology .energy-reading { font-size: 21px; }
+.topology .parameter-value { font-size: 19px; }
+.topology .settings-row .parameter-value { font-size: 19px; }
+.topology .parameter-sign { font-size: 22px; }
+.topology .storage-value { font-size: 16px; }
+.topology .storage-status { font-size: 15px; font-weight: 550; }
+.topology .emitter-label { font-size: 14px; }
+.topology .modulation-label { font-size: 15px; }
+.topology .emitter-status { font-size: 20px; font-weight: 700; }
+.topology .state-exception { font-size: 15px; font-weight: 650; }
+.topology .pump-label { font-size: 16px; }
+.parameter-body { stroke-width: 1.2; }
+.parameter-button rect { fill: url(#ht-panel-face); }
+.parameter-button:not(.disabled):hover rect { stroke: var(--ht-cool-text); }
+.heating-coil.enabled .heating-coil-light { stroke-opacity: .85; }

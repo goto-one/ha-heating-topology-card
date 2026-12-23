@@ -1,8 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.14 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.15 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
-Alpha.14: Offene Anlagenvisualisierung mit transparenten Raum-, Heizkreis- und Einstellflächen. Farbe und Deckkraft jeder Fläche sind separat einstellbar. Vitodens, Speicher und Bedienelemente behalten ihre plastische Darstellung; Prozesslogik und bestehende Konfigurationen bleiben erhalten.
+Alpha.15: Klarere visuelle Hierarchie mit größeren Messwerten, Sollwerttasten und Heizflächen, überarbeitetem Wärmeerzeuger und mehr Abstand. Die farbigen bzw. grauen Symbole ersetzen redundante EIN/AUS-Beschriftungen; unbekannte Zustände bleiben ausdrücklich sichtbar. Transparente Funktionsflächen und sämtliche Konfigurations- und Prozessfunktionen bleiben erhalten.
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
@@ -26,7 +26,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Mehrere Heizkreise, Räume und Heizflächen, über den Editor hinzufügbar.
 - Pro Heizkreis optional ein, zwei oder drei frei zugeordnete Stränge. Im Editor ganze Räume oder einzelne Heizflächen per Drag & Drop verschieben; Auswahlfelder und Pfeile als Alternative. Stränge können im manuellen Modus individuell benannt werden. Leere Stränge bleiben im normalen Schema unsichtbar.
 - Heizkörperthermostate und Fußbodenheizungen mit Climate-Entität oder Schaltausgang; gemeinsame Raumwerte mit Vorrang des Heizkörperthermostats.
-- Kompakte EIN/AUS-Anzeigen, schematisch geschaltete Ventile mit grünen aktiven Antrieben und animierte Heizflächenzweige bei Heizanforderung und gemessenem Kreisfluss.
+- Farbige bzw. graue Zustandssymbole, schematisch geschaltete Ventile mit grünen aktiven Antrieben und animierte Heizflächenzweige bei Heizanforderung und gemessenem Kreisfluss.
 - Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
 - Heizflächenfarbe und lokale Heizanforderung bleiben unabhängig von Anlagendaten sichtbar; Leitungsanimationen benötigen weiterhin gültigen Durchfluss. Hinweis im Wärmeerzeuger bei fehlenden konfigurierten Anlagendaten.
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
@@ -43,7 +43,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.14`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.15`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -101,7 +101,7 @@ oder Installationsschema. Eine Speicherladung schaltet in diesem Modell den
 Heizpfad auf den Speicherpfad um. Die genaue hydraulische Ausführung und die
 Bedeutung der Shelly-Ausgänge müssen vor weiteren Details praktisch überprüft
 werden. Die Wendel bildet die vom Anwender beschriebene Primärseite ab: Vorlauf unten hinein, Rücklauf oben heraus. Die Symbole sind an gebräuchliche hydraulische Funktionssymbole angelehnt, aber nicht normgeprüft. Der gemessene Gesamtvolumenstrom beweist keinen Teilstrom durch einzelne
-Heizkörper oder Fußbodenheizungen. EIN/AUS und die Ventilsymbole sind funktionale Anzeigen aus der Heizanforderung bzw. dem Schaltausgang. Die Farbe einer Heizfläche kennzeichnet die lokale Heizanforderung, nicht ihre tatsächliche Temperatur. Farbliche und animierte Anschlussleitungen werden bei gemessenem Kreisfluss schematisch abgeleitet, nicht als gemessener Teilstrom oder gemessene Ventilstellung ausgegeben. Der Hinweis auf fehlende Anlagendaten bezieht sich auf HA-Entitäten, die nicht verfügbar sind; eine konkrete Kommunikationsursache oder veraltete, aber weiterhin gültig gemeldete Zustände kann die Card nicht erkennen. Details stehen in den Symbol-Tooltips und der optionalen Legende.
+Heizkörper oder Fußbodenheizungen. Heizflächenfarbe und die Ventilsymbole sind funktionale Anzeigen aus der Heizanforderung bzw. dem Schaltausgang. Die Farbe einer Heizfläche kennzeichnet die lokale Heizanforderung, nicht ihre tatsächliche Temperatur. Farbliche und animierte Anschlussleitungen werden bei gemessenem Kreisfluss schematisch abgeleitet, nicht als gemessener Teilstrom oder gemessene Ventilstellung ausgegeben. Der Hinweis auf fehlende Anlagendaten bezieht sich auf HA-Entitäten, die nicht verfügbar sind; eine konkrete Kommunikationsursache oder veraltete, aber weiterhin gültig gemeldete Zustände kann die Card nicht erkennen. Details stehen in den Symbol-Tooltips und der optionalen Legende.
 
 Private Entwicklung; keine HACS-Einreichung, keine öffentliche Freigabelizenz
 festgelegt. Eine spätere Veröffentlichung und Lizenzierung sind separate Entscheidungen.

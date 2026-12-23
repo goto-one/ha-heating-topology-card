@@ -31,9 +31,9 @@ export function renderTopology(oConfig, oData)
 	// The vertical heating return and horizontal common return meet at this T.
 	const iReturnJoinX = iReturnX;
 	const iValveX = iTankX - 54;
-	const iCommonSupplyY = 252;
-	const iSupplyY = 294;
-	const iReturnY = 336;
+	const iCommonSupplyY = 310;
+	const iSupplyY = 356;
+	const iReturnY = 400;
 	const bHeating = oData.route === 'heating' && oData.flowing === true;
 	const bStorage = oConfig.show_storage && oData.route === 'storage' && oData.flowing === true;
 	const bMain = oData.flowing === true;
@@ -96,16 +96,16 @@ export function renderTopology(oConfig, oData)
 		const dManifoldFlow = bCircuitMeasured ? oCircuit.flowLph : bUseMainFlow ? oData.flowLph : null;
 		const bCircuitMotion = bCircuitAvailable && Number.isFinite(dManifoldFlow) && dManifoldFlow > FLOW_THRESHOLD;
 		aContent.push(`<rect class="circuit-body" x="${oCircuitLayout.x}" y="${oCircuitLayout.top}" width="${oCircuitLayout.width}" height="${oCircuitLayout.bottom - oCircuitLayout.top}" rx="9"/>`);
-		aContent.push(svgText(oCircuitLayout.x + 17, oCircuitLayout.top + 23, oCircuit.name, 'heading', 'start', 40));
+		aContent.push(svgText(oCircuitLayout.x + 17, oCircuitLayout.top + 29, oCircuit.name, 'heading', 'start', 40));
 		const aCircuitLabels = [];
 		if (oCircuit.pumpEntity) aCircuitLabels.push(`Pumpe ${stateLabel(oCircuit.pump)}`);
 		if (oCircuit.flow.entity) aCircuitLabels.push(`Durchfluss ${formatValue(oCircuit.flow, 3)}`);
 		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
 		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
-		aContent.push(svgText(oCircuitLayout.x + oCircuitLayout.width - 17, oCircuitLayout.top + 23, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
+		aContent.push(svgText(oCircuitLayout.x + oCircuitLayout.width - 17, oCircuitLayout.top + 29, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
 		if (oCircuitLayout.parameters && oCircuitLayout.index > 0)
 		{
-			aContent.push(circuitParameterPanel(oCircuit, oCircuitLayout.index, iWidth - 385, oCircuitLayout.top + 32, 310));
+			aContent.push(circuitParameterPanel(oCircuit, oCircuitLayout.index, iWidth - 385, oCircuitLayout.top + 38, 320));
 		}
 		if (!oCircuitLayout.rows.length)
 		{
@@ -121,8 +121,8 @@ export function renderTopology(oConfig, oData)
 			const aEmitters = oRow.rooms.flatMap((oRoom) => oRoom.emitters);
 			if (aEmitters.length)
 			{
-				const iEnd = Math.max(...aEmitters.map((oEmitter) => oEmitter.x - 51));
-				const iStart = Math.min(...aEmitters.map((oEmitter) => oEmitter.x + 51));
+				const iEnd = Math.max(...aEmitters.map((oEmitter) => oEmitter.x - 60));
+				const iStart = Math.min(...aEmitters.map((oEmitter) => oEmitter.x + 60));
 				aContent.push(pipe(`M${iSupplyX} ${oRow.supplyY} H${iEnd}`, 'supply', bCircuitAvailable, dManifoldFlow, bCircuitMotion && bAnimate, false, true));
 				aContent.push(pipe(`M${iStart} ${oRow.returnY} H${iReturnX}`, 'return', bCircuitAvailable, dManifoldFlow, bCircuitMotion && bAnimate, false, true));
 				aContent.push(junction(iSupplyX, oRow.supplyY, 'supply', bCircuitAvailable), junction(iReturnX, oRow.returnY, 'return', bCircuitAvailable));
@@ -131,13 +131,13 @@ export function renderTopology(oConfig, oData)
 			{
 				const oRoom = oCircuit.rooms[oRoomLayout.index];
 				const iCenter = oRoomLayout.x + oRoomLayout.width / 2;
-				aContent.push(svgText(iCenter, oRoomLayout.y + 24, oRoom.name, 'room-heading', 'middle', 40));
-				aContent.push(infoGroup(oRoom.actual?.entity || oRoom.target?.entity, 'Raumtemperatur und Sollwert', svgText(iCenter, oRoomLayout.y + 47, `Ist ${formatValue(oRoom.actual)}  /  Soll ${formatValue(oRoom.target)}`, 'label', 'middle', 42)));
+				aContent.push(svgText(iCenter, oRoomLayout.y + 28, oRoom.name, 'room-heading', 'middle', 40));
+				aContent.push(infoGroup(oRoom.actual?.entity || oRoom.target?.entity, 'Raumtemperatur und Sollwert', svgText(iCenter, oRoomLayout.y + 54, `Ist ${formatValue(oRoom.actual)}  /  Soll ${formatValue(oRoom.target)}`, 'room-temperature', 'middle', 42)));
 				for (const oEmitterLayout of oRoomLayout.emitters)
 				{
 					const oEmitter = oRoom.emitters[oEmitterLayout.index];
-					const iIn = oEmitterLayout.x - 51;
-					const iOut = oEmitterLayout.x + 51;
+					const iIn = oEmitterLayout.x - 60;
+					const iOut = oEmitterLayout.x + 60;
 					const oPorts = emitterPorts(oEmitterLayout);
 					// Model branch delivery only when a request and measured circuit flow
 					// coincide. No individual volume flow or valve feedback is claimed.
@@ -154,6 +154,6 @@ export function renderTopology(oConfig, oData)
 			}
 		}
 	}
-	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 397, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
+	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 470, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
 	return `<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="min-width:${Math.round(iWidth * 0.65)}px">${aContent.join('')}</svg>`;
 }

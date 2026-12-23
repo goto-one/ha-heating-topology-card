@@ -25,22 +25,22 @@ export function buildLayout(aCircuits)
 	const iCollectorInset = 34;
 	const iSupplyX = iCollectorInset;
 	const iReturnX = iWidth - iCollectorInset;
-	let iY = 402;
+	let iY = 498;
 	const aLayout = aCircuits.map((oCircuit, iCircuit) =>
 	{
 		const iCircuitTop = iY;
 		const aRows = [];
 		const bParameters = Boolean(oCircuit.room_target_entity || oCircuit.level_entity || oCircuit.slope_entity || Object.values(oCircuit.parameters || {}).some((oValue) => oValue.entity));
-		iY += bParameters && iCircuit > 0 ? 210 : 40;
+		iY += bParameters && iCircuit > 0 ? 242 : 46;
 		for (const oStrand of aGroups[iCircuit])
 		{
 			const aRooms = oStrand.rooms;
 			if (!aRooms.length) continue;
 			const bManual = strandCount(oCircuit.strand_count) !== null;
-			if (bManual) iY += 22;
+			if (bManual) iY += 27;
 			const iRowTop = iY;
-			const iSupplyY = iRowTop + 62;
-			const iReturnY = iRowTop + 197;
+			const iSupplyY = iRowTop + 73;
+			const iReturnY = iRowTop + 223;
 			const aRoomLayouts = aRooms.map((oRoom, iColumn) =>
 			{
 				const iX = iCircuitInset + iRoomInset + iColumn * (iRoomWidth + iRoomGap);
@@ -50,11 +50,11 @@ export function buildLayout(aCircuits)
 				const aEmitters = oRoom.emitters.map((iEmitterIndex, iEmitter) =>
 				{
 					const iEmitterCenter = iCenter + (iEmitter - (iCount - 1) / 2) * iEmitterWidth;
-					return { index: iEmitterIndex, x: iEmitterCenter, y: iRowTop + 136, width: iEmitterWidth };
+					return { index: iEmitterIndex, x: iEmitterCenter, y: iRowTop + 143, width: iEmitterWidth };
 				});
-				return { index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 184, emitters: aEmitters };
+				return { index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 208, emitters: aEmitters };
 			});
-			aRows.push({ number: oStrand.number, name: oStrand.name, labelY: bManual ? iRowTop - 7 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
+			aRows.push({ number: oStrand.number, name: oStrand.name, labelY: bManual ? iRowTop - 9 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
 			iY = iReturnY + 25;
 		}
 		if (aRows.length === 0) iY += 52;
@@ -62,5 +62,5 @@ export function buildLayout(aCircuits)
 		iY += 18;
 		return oLayout;
 	});
-	return { width: iWidth, height: Math.max(422, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
+	return { width: iWidth, height: Math.max(518, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
 }

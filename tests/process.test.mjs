@@ -50,7 +50,7 @@ for (const [sName, aInput, sRoute, bFlow, bPump, bBurner] of [
 }
 test('no animation without measured flow', () => { const { oConfig, oData } = fnFixture('on','on','on','0'); assert.ok(!renderTopology(oConfig,oData).includes('class="flow-motion"')); });
 test('unknown route only common supply animated', () => { const { oConfig, oData } = fnFixture('on','on','unknown','620'); assert.equal((renderTopology(oConfig,oData).match(/class="flow-motion"/g) || []).length, 1); });
-test('WW mode no red heating path', () => { const { oConfig, oData } = fnFixture('on','on','on','620'); const sSvg = renderTopology(oConfig,oData); assert.match(sSvg, /class="pipe supply" d="M\d+ 252 V294 H34 V\d+"/); assert.doesNotMatch(sSvg, /class="pipe supply conducting" d="M\d+ 252 V294 H34 V\d+"/); assert.doesNotMatch(sSvg, /class="flow-motion schematic"/); });
+test('WW mode no red heating path', () => { const { oConfig, oData } = fnFixture('on','on','on','620'); const sSvg = renderTopology(oConfig,oData); assert.match(sSvg, /class="pipe supply" d="M\d+ 310 V356 H34 V\d+"/); assert.doesNotMatch(sSvg, /class="pipe supply conducting" d="M\d+ 310 V356 H34 V\d+"/); assert.doesNotMatch(sSvg, /class="flow-motion schematic"/); });
 test('animation disabled', () => { const { oConfig, oData } = fnFixture(); oConfig.animations = false; assert.ok(!renderTopology(oConfig,oData).includes('class="flow-motion"')); });
 test('heater actions and estimated demand', () => { const oHass = { states: { 'climate.test': { state: 'heat', attributes: { current_temperature: 20, temperature: 22 } } } }; assert.equal(readThermostat(oHass,'climate.test').kind,'estimate'); oHass.states['climate.test'].attributes.hvac_action='idle'; assert.equal(readThermostat(oHass,'climate.test').kind,'off'); oHass.states['climate.test'].attributes.hvac_action='heating'; assert.equal(readThermostat(oHass,'climate.test').kind,'request'); oHass.states['climate.test'].state='off'; assert.equal(readThermostat(oHass,'climate.test').kind,'off'); });
 test('room thermometer override and floor switch', () => { const { oConfig, oHass }=fnFixture(); const oRoom=oConfig.circuits[0].rooms[0]; oRoom.temperature_entity='sensor.room'; oRoom.emitters[0].entity='climate.test'; oRoom.emitters[1].entity='switch.floor'; Object.assign(oHass.states, {'sensor.room':{state:'21.6',attributes:{unit_of_measurement:'°C'}},'climate.test':{state:'heat',attributes:{current_temperature:20,temperature:22}},'switch.floor':{state:'on'}}); const oData=deriveProcessData(oConfig,oHass); assert.equal(oData.circuits[0].rooms[0].actual.value,21.6); assert.equal(oData.circuits[0].rooms[0].target.value,22); assert.equal(oData.circuits[0].rooms[0].emitters[1].status,'Schaltausgang EIN'); });
@@ -145,7 +145,7 @@ test('radiator and floor branches connect to their defined ports', () =>
 		{
 			const oPorts = emitterPorts(oEmitter);
 			assert.ok(sSvg.includes(`V${oPorts.inlet.y} H${oPorts.inlet.x}`));
-			assert.ok(sSvg.includes(`M${oPorts.outlet.x} ${oPorts.outlet.y} H${oEmitter.x + 51}`));
+			assert.ok(sSvg.includes(`M${oPorts.outlet.x} ${oPorts.outlet.y} H${oEmitter.x + 60}`));
 		}
 	}
 	assert.equal((sSvg.match(/class="emitter-valve /g) || []).length, 8);
@@ -254,11 +254,11 @@ test('storage return and heating return meet at a single direct T junction', () 
 		const sSvg = renderTopology(oConfig, oData);
 		const sStorageClass = sCharge === 'on' ? ' conducting' : '';
 		const sHeatingClass = sCharge === 'off' ? ' conducting' : '';
-		assert.ok(sSvg.includes(`class="pipe return${sStorageClass}" d="M${oOutlet.x} ${oOutlet.y} H${iX} V336"`));
-		assert.ok(sSvg.includes(`class="pipe return${sHeatingClass}" d="M${iX} ${iLastReturn} V336"`));
+		assert.ok(sSvg.includes(`class="pipe return${sStorageClass}" d="M${oOutlet.x} ${oOutlet.y} H${iX} V400"`));
+		assert.ok(sSvg.includes(`class="pipe return${sHeatingClass}" d="M${iX} ${iLastReturn} V400"`));
 		const oPorts = boilerPorts();
-		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 336 H${oPorts.return.x} V${oPorts.return.y}"`));
-		assert.equal((sSvg.match(new RegExp(`cx="${iX}" cy="336" r="5" class="junction return conducting"`, 'g')) || []).length, 1);
+		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 400 H${oPorts.return.x} V${oPorts.return.y}"`));
+		assert.equal((sSvg.match(new RegExp(`cx="${iX}" cy="400" r="5" class="junction return conducting"`, 'g')) || []).length, 1);
 	}
 });
 test('storage-only and heating-only configurations do not display a false T junction', () =>
@@ -267,12 +267,12 @@ test('storage-only and heating-only configurations do not display a false T junc
 	oConfig.circuits = [];
 	let oData = deriveProcessData(oConfig, oHass);
 	let iX = buildLayout(oData.circuits).returnX;
-	assert.doesNotMatch(renderTopology(oConfig, oData), new RegExp(`cx="${iX}" cy="336" r="5" class="junction`));
+	assert.doesNotMatch(renderTopology(oConfig, oData), new RegExp(`cx="${iX}" cy="400" r="5" class="junction`));
 	const oHeating = fnFixture();
 	oHeating.oConfig.show_storage = false;
 	oData = deriveProcessData(oHeating.oConfig, oHeating.oHass);
 	iX = buildLayout(oData.circuits).returnX;
-	assert.doesNotMatch(renderTopology(oHeating.oConfig, oData), new RegExp(`cx="${iX}" cy="336" r="5" class="junction`));
+	assert.doesNotMatch(renderTopology(oHeating.oConfig, oData), new RegExp(`cx="${iX}" cy="400" r="5" class="junction`));
 });
 
 // Alpha.7: climate mode describes permission, not the current heat demand.

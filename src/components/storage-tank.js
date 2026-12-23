@@ -12,7 +12,7 @@ import { parameterControl } from './parameter.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function storagePorts(iX)
 {
-	return { inlet: { x: iX, y: 241 }, outlet: { x: iX + 190, y: 143 } };
+	return { inlet: { x: iX, y: 268 }, outlet: { x: iX + 190, y: 170 } };
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -28,14 +28,14 @@ export function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 	const oPorts = storagePorts(iX);
 	const iCenter = iX + 95;
 	const sStatus = oData.charge === true ? 'Ladung aktiv' : oData.charge === false ? 'Keine Ladung' : 'Ladezustand unbekannt';
-	const sSupply = `M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 152} Q${iX + 166} 241 ${iX + 166} 229 Q${iX + 166} 217 ${iX + 152} 217 H${iX + 38} Q${iX + 24} 217 ${iX + 24} 205 Q${iX + 24} 193 ${iX + 38} 193 H${iCenter}`;
-	const sReturn = `M${iCenter} 193 H${iX + 152} Q${iX + 166} 193 ${iX + 166} 181 Q${iX + 166} 169 ${iX + 152} 169 H${iX + 38} Q${iX + 24} 169 ${iX + 24} 156 Q${iX + 24} 143 ${iX + 38} 143 H${oPorts.outlet.x}`;
+	const sSupply = `M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 152} Q${iX + 166} 268 ${iX + 166} 256 Q${iX + 166} 244 ${iX + 152} 244 H${iX + 38} Q${iX + 24} 244 ${iX + 24} 232 Q${iX + 24} 220 ${iX + 38} 220 H${iCenter}`;
+	const sReturn = `M${iCenter} 220 H${iX + 152} Q${iX + 166} 220 ${iX + 166} 208 Q${iX + 166} 196 ${iX + 152} 196 H${iX + 38} Q${iX + 24} 196 ${iX + 24} 183 Q${iX + 24} 170 ${iX + 38} 170 H${oPorts.outlet.x}`;
 	return `<g class="storage-component">
-		<path class="tank-vessel" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 V259 Q${iCenter} 289 ${iX} 259 Z"/>
-		<path class="tank-lid" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 Q${iCenter} 68 ${iX} 38 Z"/><path class="tank-seam" d="M${iX} 38 Q${iCenter} 68 ${iX + 190} 38"/><path class="tank-bottom" d="M${iX} 250 Q${iCenter} 280 ${iX + 190} 250 V259 Q${iCenter} 289 ${iX} 259 Z"/>
+		<path class="tank-vessel" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 V299 Q${iCenter} 329 ${iX} 299 Z"/>
+		<path class="tank-lid" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 Q${iCenter} 68 ${iX} 38 Z"/><path class="tank-seam" d="M${iX} 38 Q${iCenter} 68 ${iX + 190} 38"/><path class="tank-bottom" d="M${iX} 290 Q${iCenter} 320 ${iX + 190} 290 V299 Q${iCenter} 329 ${iX} 299 Z"/>
 		${svgText(iCenter, 17, oConfig.storage_name, 'heading', 'middle', 25)}
-		${infoGroup(oData.storageTemperature.entity, 'Speichertemperatur', svgText(iCenter, 89, formatValue(oData.storageTemperature), 'large-value', 'middle'))}
-		${oData.storageTarget.write ? parameterControl(iCenter, 120, 166, 'Warmwasser-Soll', 'storage', oData.storageTarget, true) : infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iCenter, 121, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
+		${infoGroup(oData.storageTemperature.entity, 'Speichertemperatur', svgText(iCenter, 94, formatValue(oData.storageTemperature), 'large-value', 'middle'))}
+		${oData.storageTarget.write ? parameterControl(iCenter, 132, 166, 'Warmwasser-Soll', 'storage', oData.storageTarget, true) : infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iCenter, 133, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
 		<g class="storage-coil ${oData.charge === true ? 'charging' : ''}" data-primary-inlet="lower" data-primary-outlet="upper">
 			<title>Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus</title>
 			<g class="coil-inlet">${pipe(sSupply, 'supply', bFlow, oData.flowLph, bAnimate)}</g>
@@ -43,6 +43,6 @@ export function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 		</g>
 		<circle class="hydraulic-port" cx="${oPorts.inlet.x}" cy="${oPorts.inlet.y}" r="5"/>
 		<circle class="hydraulic-port" cx="${oPorts.outlet.x}" cy="${oPorts.outlet.y}" r="5"/>
-		${infoGroup(oConfig.entities.charge, 'Warmwasserladung', svgText(iCenter, 263, sStatus, `tiny ${stateClass(oData.charge)}`, 'middle', 27))}
+		${infoGroup(oConfig.entities.charge, 'Warmwasserladung', svgText(iCenter, 301, sStatus, `storage-status ${stateClass(oData.charge)}`, 'middle', 27))}
 	</g>`;
 }
