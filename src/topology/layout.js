@@ -17,7 +17,8 @@ export function buildLayout(aCircuits)
 	{
 		const iCircuitTop = iY;
 		const aRows = [];
-		iY += 40;
+		const bParameters = Boolean(oCircuit.room_target_entity || oCircuit.level_entity || oCircuit.slope_entity || Object.values(oCircuit.parameters || {}).some((oValue) => oValue.entity));
+		iY += bParameters ? 104 : 40;
 		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += 3)
 		{
 			const aRooms = oCircuit.rooms.slice(iStart, iStart + 3);
@@ -41,7 +42,7 @@ export function buildLayout(aCircuits)
 			iY = iReturnY + 25;
 		}
 		if (aRows.length === 0) iY += 52;
-		const oLayout = { index: iCircuit, top: iCircuitTop, bottom: iY - 5, rows: aRows };
+		const oLayout = { index: iCircuit, top: iCircuitTop, bottom: iY - 5, parameters: bParameters, rows: aRows };
 		iY += 18;
 		return oLayout;
 	});

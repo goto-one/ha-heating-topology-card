@@ -46,8 +46,9 @@ export function clamp(dValue, dMinimum, dMaximum)
 // Date:         2026-12-23
 // Return Value: string
 // Comments:     Format a measurement in German, including its original unit.
+//               Optional minimum digits retain trailing zeros for modulation.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-export function formatValue(oValue, iDigits = 1)
+export function formatValue(oValue, iDigits = 1, iMinimumDigits = 0)
 {
 	if (!oValue || oValue.value === null)
 	{
@@ -55,7 +56,7 @@ export function formatValue(oValue, iDigits = 1)
 	}
 	const sNumber = new Intl.NumberFormat('de-DE',
 	{
-		minimumFractionDigits: 0,
+		minimumFractionDigits: Math.min(iDigits, iMinimumDigits),
 		maximumFractionDigits: iDigits,
 	}).format(oValue.value);
 	return `${sNumber}${oValue.unit ? ` ${oValue.unit}` : ''}`;

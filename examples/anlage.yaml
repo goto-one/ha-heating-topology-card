@@ -6,9 +6,11 @@ boiler_name: Vitodens 300
 theme: auto
 animations: true
 show_legend: false
+allow_controls: false
 show_storage: true
 storage_name: Warmwasserspeicher
 entities:
+  heating_enabled: ''
   burner: ''
   burner_modulation: ''
   pump: ''
@@ -24,6 +26,8 @@ entities:
   gas_today: ''
   electricity_today: ''
 states:
+  heating_enabled_active: ''
+  heating_enabled_inactive: ''
   burner_active: ''
   burner_inactive: ''
   pump_active: ''
@@ -38,6 +42,9 @@ circuits:
   flow_entity: ''
   supply_entity: ''
   return_entity: ''
+  room_target_entity: ''
+  level_entity: ''
+  slope_entity: ''
   rooms:
   - name: Wohnzimmer
     temperature_entity: ''

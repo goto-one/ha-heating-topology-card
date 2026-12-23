@@ -1,6 +1,7 @@
 import { formatValue } from '../core/helpers.js';
 import { svgText, infoGroup, stateClass } from './svg.js';
 import { pipe } from './pipe.js';
+import { parameterControl } from './parameter.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     storagePorts
@@ -34,7 +35,7 @@ export function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 		<path class="tank-seam" d="M${iX} 38 Q${iCenter} 68 ${iX + 190} 38"/>
 		${svgText(iCenter, 17, oConfig.storage_name, 'heading', 'middle', 25)}
 		${infoGroup(oData.storageTemperature.entity, 'Speichertemperatur', svgText(iCenter, 69, formatValue(oData.storageTemperature), 'large-value', 'middle'))}
-		${infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iCenter, 86, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
+		${oData.storageTarget.write ? parameterControl(iCenter, 86, 150, 'Warmwasser-Soll', 'storage', oData.storageTarget, true) : infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iCenter, 86, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
 		<g class="storage-coil ${oData.charge === true ? 'charging' : ''}" data-primary-inlet="lower" data-primary-outlet="upper">
 			<title>Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus</title>
 			<g class="coil-inlet">${pipe(sSupply, 'supply', bFlow, oData.flowLph, bAnimate)}</g>

@@ -9,6 +9,7 @@ import { pump } from '../components/pump.js';
 import { storageTank, storagePorts } from '../components/storage-tank.js';
 import { emitterSymbol, emitterPorts } from '../components/emitters.js';
 import { changeoverValve, emitterValve } from '../components/valve.js';
+import { parameterControl } from '../components/parameter.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderTopology
@@ -25,8 +26,9 @@ export function renderTopology(oConfig, oData)
 	const iReturnX = oLayout.returnX;
 	const iTankX = iWidth - 246;
 	const oTankPorts = storagePorts(iTankX);
-	const iTankReturnX = oTankPorts.outlet.x + 14;
-	const iReturnJoinX = iTankX - 22;
+	// Join the storage return directly at the right-hand return collector.
+	// The vertical heating return and horizontal common return meet at this T.
+	const iReturnJoinX = iReturnX;
 	const iValveX = iTankX - 54;
 	const iCommonSupplyY = 190;
 	const iSupplyY = 238;
@@ -44,13 +46,14 @@ export function renderTopology(oConfig, oData)
 	// The heating supply crosses the boiler return with a visible bridge.
 	if (aRows.length)
 	{
-		aContent.push(pipe(`M${iReturnX} ${iLastReturn} V${iReturnY} H${iReturnJoinX}`, 'return', bHeating, oData.flowLph, bAnimate));
+		aContent.push(pipe(`M${iReturnX} ${iLastReturn} V${iReturnY}`, 'return', bHeating, oData.flowLph, bAnimate));
 	}
 	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H122 V163`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
 	if (oConfig.show_storage)
 	{
-		aContent.push(pipe(`M${oTankPorts.outlet.x} ${oTankPorts.outlet.y} H${iTankReturnX} V255 H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
-		aContent.push(junction(iReturnJoinX, iReturnY, 'return', bStorage || bHeating));
+		aContent.push(pipe(`M${oTankPorts.outlet.x} ${oTankPorts.outlet.y} H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
+		// Without heating branches this is simply an elbow, not a T.
+		if (aRows.length) aContent.push(junction(iReturnJoinX, iReturnY, 'return', bStorage || bHeating));
 		aContent.push(pipe(`M${iValveX} ${iCommonSupplyY} V${oTankPorts.inlet.y} H${oTankPorts.inlet.x}`, 'supply', bStorage, oData.flowLph, bAnimate));
 	}
 	if (aRows.length)
@@ -93,9 +96,18 @@ export function renderTopology(oConfig, oData)
 		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
 		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
 		aContent.push(svgText(iWidth - 60, oCircuitLayout.top + 23, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
+		if (oCircuitLayout.parameters)
+		{
+			const aParameters = [['room', 'Raum-Soll'], ['level', 'Verschiebung'], ['slope', 'Neigung']];
+			for (let iIndex = 0; iIndex < aParameters.length; iIndex++)
+			{
+				const [sKey, sLabel] = aParameters[iIndex];
+				if (oCircuit.parameters[sKey]?.entity) aContent.push(parameterControl(61 + (iWidth - 122) * (iIndex + .5) / 3, oCircuitLayout.top + 77, Math.min(230, (iWidth - 146) / 3), sLabel, `${oCircuitLayout.index}.${sKey}`, oCircuit.parameters[sKey]));
+			}
+		}
 		if (!oCircuitLayout.rows.length)
 		{
-			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + 83, 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
+			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + (oCircuitLayout.parameters ? 145 : 83), 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{

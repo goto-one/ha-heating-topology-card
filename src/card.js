@@ -6,12 +6,14 @@ import { normalizeConfig } from './configuration/normalize.js';
 import { deriveProcessData } from './process-data/model.js';
 import { renderTopology } from './topology/render.js';
 import { buildLayout } from './topology/layout.js';
+import { stateClass, stateLabel } from './components/svg.js';
+import { parameterChange } from './controls/parameters.js';
 import { CARD_CSS } from './styles/generated.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Class:        HeatingTopologyCard
 // Date:         2026-12-23
-// Comments:     Standalone HA custom element, exclusively read-only.
+// Comments:     Standalone HA custom element, optional explicit setpoint controls.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export class HeatingTopologyCard extends HTMLElement
 {
@@ -23,13 +25,15 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oHass = null;
 		this._sSnapshot = '';
 		this._sConfig = '';
-		this.shadowRoot.addEventListener('click', (oEvent) => this._openInfo(oEvent));
+		this._oPending = new Map();
+		this._oErrors = new Map();
+		this.shadowRoot.addEventListener('click', (oEvent) => this._activate(oEvent));
 		this.shadowRoot.addEventListener('keydown', (oEvent) =>
 		{
-			if (['Enter', ' '].includes(oEvent.key) && oEvent.target.closest?.('[data-entity]'))
+			if (!oEvent.repeat && ['Enter', ' '].includes(oEvent.key) && oEvent.target.closest?.('[data-entity], [data-parameter]'))
 			{
 				oEvent.preventDefault();
-				this._openInfo(oEvent);
+				this._activate(oEvent);
 			}
 		});
 	}
@@ -73,6 +77,89 @@ export class HeatingTopologyCard extends HTMLElement
 		return { columns: 12, min_columns: 6, rows: 'auto', min_rows: 4 };
 	}
 
+	// Resolve only parameters explicitly assigned in the current configuration.
+	_parameters(oData)
+	{
+		const oParameters = new Map([['storage', oData.storageTarget]]);
+		oData.circuits.forEach((oCircuit, iIndex) =>
+		{
+			for (const [sKey, oValue] of Object.entries(oCircuit.parameters)) oParameters.set(`${iIndex}.${sKey}`, oValue);
+		});
+		if (!this._oConfig.show_storage) oParameters.delete('storage');
+		return oParameters;
+	}
+
+	_applyPending(oData)
+	{
+		for (const oValue of this._parameters(oData).values())
+		{
+			const oPending = this._oPending.get(oValue.entity);
+			if (oPending && Number.isFinite(oValue.value) && Math.abs(oValue.value - oPending.value) < 1e-8)
+			{
+				clearTimeout(oPending.timer);
+				this._oPending.delete(oValue.entity);
+			}
+			oValue.pending = this._oPending.has(oValue.entity);
+			oValue.error = this._oErrors.get(oValue.entity) || '';
+		}
+	}
+
+	_activate(oEvent)
+	{
+		const oButton = oEvent.target.closest?.('[data-parameter]');
+		if (!oButton)
+		{
+			this._openInfo(oEvent);
+			return;
+		}
+		oEvent.preventDefault();
+		oEvent.stopPropagation();
+		if (oButton.getAttribute('aria-disabled') === 'true') return;
+		this._changeParameter(oButton.dataset.parameter, Number(oButton.dataset.direction));
+	}
+
+	// Never write on render, configuration changes or a HA state update.
+	// Recheck the latest state and service metadata at the time of each click.
+	_changeParameter(sKey, iDirection)
+	{
+		if (!this._oConfig?.allow_controls || !this._oHass) return;
+		const oData = deriveProcessData(this._oConfig, this._oHass);
+		this._applyPending(oData);
+		const oParameter = this._parameters(oData).get(sKey);
+		const oChange = parameterChange(oParameter, iDirection);
+		if (!oChange || this._oPending.has(oParameter.entity)) return;
+		const sEntity = oParameter.entity;
+		this._oErrors.delete(sEntity);
+		const oPending = { value: oChange.value, timer: null };
+		const fnFail = (sMessage) =>
+		{
+			if (this._oPending.get(sEntity) !== oPending) return;
+			clearTimeout(oPending.timer);
+			this._oPending.delete(sEntity);
+			this._oErrors.set(sEntity, sMessage);
+			this._render();
+		};
+		oPending.timer = setTimeout(() => fnFail('Keine Bestätigung von Home Assistant erhalten.'), 60000);
+		this._oPending.set(sEntity, oPending);
+		this._render();
+		try
+		{
+			Promise.resolve(this._oHass.callService(oChange.domain, oChange.service, oChange.data))
+				.catch(() => fnFail('Home Assistant hat die Änderung abgelehnt.'));
+		}
+		catch (oError)
+		{
+			fnFail('Home Assistant hat die Änderung abgelehnt.');
+		}
+	}
+
+	disconnectedCallback()
+	{
+		for (const oPending of this._oPending.values()) clearTimeout(oPending.timer);
+		this._oPending.clear();
+		this._sSnapshot = '';
+	}
+
 	_openInfo(oEvent)
 	{
 		const sEntity = oEvent.target.closest?.('[data-entity]')?.dataset.entity;
@@ -85,14 +172,16 @@ export class HeatingTopologyCard extends HTMLElement
 		if (!this._oConfig) return;
 		const oConfig = this._oConfig;
 		const oData = deriveProcessData(oConfig, this._oHass);
+		this._applyPending(oData);
 		const bDark = oConfig.theme === 'dark' || (oConfig.theme === 'auto' && this._oHass?.themes?.darkMode === true);
 		const sTheme = bDark ? 'dark' : 'light';
 		const sSnapshot = JSON.stringify([oData, sTheme]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
+		const sHeatingStatus = oConfig.entities.heating_enabled ? `<div class="heating-status ${stateClass(oData.heatingEnabled)} html-info" data-entity="${escapeHtml(oConfig.entities.heating_enabled)}" role="button" tabindex="0">● Raumheizung ${stateLabel(oData.heatingEnabled)}</div>` : '';
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
+			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${sHeatingStatus}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small>${escapeHtml(formatValue(oData.outdoor))}</div></header>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema, horizontal scrollbar">${renderTopology(oConfig, oData)}</div>
 			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktiv / unbekannt</span><span>Heizflächen: EIN/AUS und Ventilstellung aus Heizanforderung bzw. Schaltausgang abgeleitet; Teilströme schematisch.</span></div>' : ''}
 			</div></ha-card>`;

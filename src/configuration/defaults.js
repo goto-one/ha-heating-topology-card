@@ -50,6 +50,9 @@ export function createCircuit(sName = 'Heizkreis 1', aRooms = [createRoom()])
 		flow_entity: '',
 		supply_entity: '',
 		return_entity: '',
+		room_target_entity: '',
+		level_entity: '',
+		slope_entity: '',
 		rooms: aRooms,
 	};
 }
@@ -69,17 +72,18 @@ export function createDefaultConfig()
 		theme: 'auto',
 		animations: true,
 		show_legend: false,
+		allow_controls: false,
 		show_storage: true,
 		storage_name: 'Warmwasserspeicher',
 		entities: {
 			burner: '', burner_modulation: '', pump: '', pump_modulation: '',
 			flow: '', supply: '', return: '', pressure: '', outdoor: '',
 			charge: '', storage_temperature: '', storage_target: '',
-			gas_today: '', electricity_today: '',
+			gas_today: '', electricity_today: '', heating_enabled: '',
 		},
 		states: {
 			burner_active: '', burner_inactive: '', pump_active: '', pump_inactive: '',
-			charge_active: '', charge_inactive: '',
+			charge_active: '', charge_inactive: '', heating_enabled_active: '', heating_enabled_inactive: '',
 		},
 		circuits: [createCircuit('Heizkreis 1', [
 			createRoom('Wohnzimmer', true), createRoom('Bad-groß', true),

@@ -1,13 +1,12 @@
-# v0.1.0-alpha.4
+# v0.1.0-alpha.6
 
-Kompaktere Station Overview mit funktionaler Heizflächenanzeige.
+Station Overview mit optionalen Heizungsparametern.
 
-- Legende optional, Betriebsstatustext und Verteilungshinweis entfernt.
-- Gas- und Stromverbrauch direkt am Wärmeerzeuger.
-- Climate-Thermostate für Fußbodenheizungen, alte Schaltausgänge bleiben kompatibel.
-- Gemeinsame Ist-/Sollwerte mit Vorrang des Heizkörperthermostats.
-- EIN/AUS, abgeleitete Ventilfunktion und schematisch animierte rote/blaue Heizflächenzweige bei gemessenem Heizkreisfluss.
-- Keine gemessenen Teilvolumenströme oder Ventilstellungen behauptet; unbekannte Zustände bleiben unbekannt.
-- Live-Update- und Hydraulikregressionen erhalten, Ubuntu 24.04 CI-Runner unverändert.
+- Raumheizungsfreigabe im Kartenkopf, unabhängig von Brenner und Pumpe.
+- Raum-Soll, Niveau und Neigung am Heizkreis; Warmwasser-Soll direkt im Speicher.
+- Plus/Minus standardmäßig deaktiviert. Optionale Bedienung nur für ausdrücklich zugeordnete Entitäten mit gültigen HA-Grenzen, Schrittweiten und Diensten.
+- Bestätigter Ist-Stand der Einstellungen, Sperre bei ausstehender Rückmeldung und Fehleranzeige.
+- Alpha.5-Hydraulik, Modulationsformatierung und Live-Updates bleiben erhalten.
+- Erweiterte Engine- und Browserprüfungen, deutsche Dokumentation und YAML-Beispiel.
 
-Private Alpha, keine HACS-Einreichung. Reale HA-Prüfung steht aus.
+Private Alpha, keine HACS-Einreichung. Reale HA-Prüfung der Sollwertbedienung steht aus.

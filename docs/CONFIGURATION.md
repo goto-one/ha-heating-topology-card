@@ -3,6 +3,7 @@
 ## Allgemein
 
 Kartentitel, Name des Wärmeerzeugers, Theme, Animationen und Legende einstellen. Die Legende ist standardmäßig ausgeblendet (`show_legend: false`).
+Die Option **Sollwerte über Plus/Minus verändern (optional)** ist standardmäßig aus (`allow_controls: false`).
 Die SVG-Anordnung ist automatisch. Schmale Dashboards erlauben horizontales
 Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 
@@ -10,6 +11,7 @@ Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 
 | Feld | Passende Entität | Verwendung |
 | --- | --- | --- |
+| Raumheizung freigegeben Ein/Aus | Binary Sensor, Switch, Sensor | Optionale Statusanzeige im Kartenkopf, unabhängig von Brenner und Pumpe |
 | Brenner Ein/Aus | Binary Sensor, Switch, Sensor | Flammensymbol und Zustand |
 | Brennermodulation | Sensor (%) | Messwert und Balken |
 | Pumpe Ein/Aus | Binary Sensor, Switch, Sensor | Pumpensymbol und Rotation |
@@ -22,7 +24,7 @@ Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 | Gasverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
 | Stromverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
 
-Die vier hydraulischen Messstellen sind an den gemeinsamen Vor- und Rücklauf angeheftet. Der Volumenstrom zeigt bis zu drei Nachkommastellen in der originalen Einheit (z. B. 0,66 m³/h). Eine fehlende Rücklauftemperatur bleibt als Gedankenstrich sichtbar.
+Die vier hydraulischen Messstellen sind an den gemeinsamen Vor- und Rücklauf angeheftet. Der Volumenstrom zeigt bis zu drei Nachkommastellen in der originalen Einheit (z. B. 0,66 m³/h). Eine fehlende Rücklauftemperatur bleibt als Gedankenstrich sichtbar. Brenner- und Pumpenmodulation werden mit genau einer Nachkommastelle angezeigt.
 
 Die Einheit kommt aus `unit_of_measurement`. Fehlt sie, wird für Temperatur
 HA-Temperatureinheit (sonst °C), Volumenstrom l/h, Druck bar und Modulation %
@@ -78,7 +80,7 @@ Raumtemperatur- und Sollwertentitäten behalten ihren Vorrang.
 | AUS | Keine Heizanforderung oder inaktiver Schaltausgang |
 | — | Zustand unbekannt |
 
-Das Ventilsymbol zeigt eine daraus abgeleitete Auf-/Zu-Funktion, **keine gemessene
+Die rechteckigen Antriebe aktiver Heizflächen werden grün gefüllt, inaktive und unbekannte bleiben neutral. Das Ventilsymbol zeigt eine daraus abgeleitete Auf-/Zu-Funktion, **keine gemessene
 Ventilstellung**. Die farbigen Vor- und Rücklaufanschlüsse und ihre Animation
 sind nur dann aktiv, wenn zugleich eine Heizanforderung und gemessener
 Heizkreisfluss vorliegen. Bei Speicherladung, fehlendem Kreisfluss oder
@@ -101,11 +103,51 @@ Die [ausführliche Startkonfiguration](../examples/anlage.yaml) zeigt alle
 Entitätsfelder und die Hierarchie `circuits → rooms → emitters`. Die IDs bitte
 auf die eigenen HA-Entitäten setzen. Die grafische Konfiguration benötigt kein YAML.
 
+## Sollwerte und optionale Bedienung
+
+Die Raumheizung im Kartenkopf (`entities.heating_enabled`) zeigt ausschließlich
+an, ob die zugeordnete Entität die Raumheizung als freigegeben meldet. Der Status
+schaltet die Heizung nicht und beeinflusst die Flussanimationen nicht.
+
+| Einstellung | Konfigurationsschlüssel | Geeignete Entitäten |
+| --- | --- | --- |
+| Heizkreis-Raum-Solltemperatur | `circuits[].room_target_entity` | `number`, `input_number`, `sensor`, `climate` |
+| Heizkennlinienniveau | `circuits[].level_entity` | `number`, `input_number`, `sensor` |
+| Heizkennlinienneigung | `circuits[].slope_entity` | `number`, `input_number`, `sensor` |
+| Warmwasser-Solltemperatur | `entities.storage_target` | `number`, `input_number`, `sensor`, `water_heater` |
+
+Die Heizkreiswerte sind von den Raumthermostat-Sollwerten unabhängig. Sie werden
+nicht automatisch auf Heizkörper oder Fußbodenheizungen übertragen. Nicht
+zugeordnete Kreisparameter beanspruchen keinen Platz. Bei Sensoren bleibt die
+Anzeige immer lesend.
+
+Erst wenn die Option `allow_controls: true` gesetzt ist, erscheinen Plus/Minus
+bei beschreibbaren Entitäten mit gültigen Grenzen, Schrittweite und einem in HA
+verfügbaren Dienst. Für `number` und `input_number` wird `set_value` verwendet;
+für einen einzelnen Raum-Sollwert einer Climate-Entität bzw. Speicher-Sollwert
+einer Water-Heater-Entität `set_temperature`, wenn diese Funktion und die
+Temperaturgrenzen und Schrittweite explizit unterstützt werden. Bei fehlender
+Schrittweite (z. B. manchen Water-Heater-Entitäten), ungültigen Werten oder
+fehlenden Diensten bleibt die Einstellung lesend. Betriebsmodi und
+Doppelsollwerte werden nicht verändert. HA prüft die Benutzerberechtigungen.
+
+Ein Klick sendet genau einen Schritt an die ausdrücklich zugeordnete Entität.
+Grenzen kommen aus den HA-Attributen, nicht aus angenommenen Heizungswerten.
+Während auf die Rückmeldung gewartet wird, bleibt der letzte bestätigte Wert
+mit Auslassungszeichen sichtbar; weitere Änderungen derselben Entität sind
+vorübergehend blockiert. Bei Ablehnung oder fehlender Rückmeldung nach 60 s
+wird ein Ausrufezeichen angezeigt; der Tooltip erklärt den Fehler. Es erfolgen
+keine automatischen Wiederholungen und keine optimistischen Sollwertänderungen.
+Die Option verändert keine HA-Berechtigungen; die normalen HA-Entitätsdetails
+bleiben zugänglich.
+
+![Simuliertes Anlagenbild mit Heizkreisparametern und Speicher-Sollwert](screenshots/demo-controls.png)
+
 ## Grenzen
 
-Die Card sendet keine HA-Steuerbefehle und speichert keine Historie. Ein Klick
-öffnet nur das normale HA-Entitätsdialogfenster, das je nach Entität eigene
-Bedienelemente enthalten kann. Die Verschaltung ist ein vereinfachtes Schema
+Die Card speichert keine Historie. Ohne Bedienfreigabe sendet sie keine
+HA-Steuerbefehle. Klicks auf Messwerte öffnen die normalen HA-Entitätsdetails,
+die je nach Entität eigene Bedienelemente enthalten können. Die Verschaltung ist ein vereinfachtes Schema
 für eine Anlage mit Heizkreis-/Speicherumschaltung, keine elektrische oder
 hydraulische Installationsanleitung. Druckwarnschwellen, freie Platzierung,
 Verlaufsanalysen und eine mögliche HACS-Aufnahme sind nicht Teil dieser Alpha.

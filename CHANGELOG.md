@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.0-alpha.6
+
+- Optionale Anzeige der Raumheizungsfreigabe im Kartenkopf, unabhängig von Brenner und Pumpe.
+- Raum-Solltemperatur, Niveau und Neigung je Heizkreis; Warmwasser-Sollwert direkt im Speicher.
+- Standardmäßig lesend; optional Plus/Minus für explizit konfigurierte und unterstützte HA-Entitäten mit gültigen Grenzen und Schrittweiten.
+- Bestätigte Zustände statt optimistischer Aktualisierung, Sperre für doppelte Befehle, Fehler-/Timeout-Anzeige.
+- Grafische Konfiguration, zusätzliche Tests und Dokumentation; Alpha.5-Topologie und Live-Updates erhalten.
+
+## v0.1.0-alpha.5
+
+- Speicher-Rücklauf ohne seitlichen Versatz direkt an den rechten Rücklaufsammler geführt.
+- Brenner- und Pumpenmodulation mit genau einer Nachkommastelle, inklusive nachgestellter Null.
+- Rechteckige Antriebe aktiver Heizflächenventile grün gefüllt; inaktive und unbekannte Antriebe weiterhin neutral.
+- Live-Updates, hydraulische Zustandslogik und bestehende Konfigurationen unverändert.
+- Zusätzliche Engine- und Browserregressionen für die Anschlussgeometrie, Formatierung und Antriebsanzeige.
+
 ## v0.1.0-alpha.4
 
 - Kompakter Kartenkopf ohne Betriebsstatustext, Heizkreis ohne Verteilungshinweis.

@@ -9,7 +9,7 @@ Das Projekt ist zunächst privat. Es gibt keine HACS-Validierung oder -Einreichu
 5. Erst nach grünen Prüfungen den passenden Tag setzen, beispielsweise:
 
    ```bash
-   git push origin HEAD:refs/tags/v0.1.0-alpha.4
+   git push origin HEAD:refs/tags/v0.1.0-alpha.6
    ```
 
 6. Der Workflow **Publish alpha or beta prerelease** prüft Engine und Browser

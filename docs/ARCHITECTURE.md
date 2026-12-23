@@ -10,13 +10,19 @@ src/
   animation/      Darstellungsgeschwindigkeiten
   editor/         Felder, verschachtelter Editor und Konfigurationsereignisse
   styles/         Getrennte CSS-Quellen
-  card.js         HA-Karten-Lebenszyklus und Nur-Lese-Entitätsdetails
+  controls/       Sollwertmetadaten und begrenzte Serviceplanung
+  card.js         HA-Karten-Lebenszyklus, Entitätsdetails und optionale Bedienung
   register.js     Custom-Element-Registrierung
 ```
 
-Der Datenfluss ist einseitig: `hass.states` → `deriveProcessData` → Layout und
-SVG. Der Editor sendet ausschließlich `config-changed` und die Card
-`hass-more-info`. Es gibt keine REST-, WebSocket- oder Serviceaufrufe.
+Der Anzeigedatenfluss ist einseitig: `hass.states` → `deriveProcessData` → Layout
+und SVG. Der Editor sendet ausschließlich `config-changed`. Die Card öffnet
+`hass-more-info`. Optional kann eine ausdrückliche Plus-/Minus-Aktion einen
+begrenzten HA-Dienst über `hass.callService` auslösen. `controls/parameters.js`
+prüft die Entität und Metadaten und berechnet den nächsten zulässigen Wert;
+`card.js` wartet auf die Bestätigung über `hass.states` und blockiert doppelte
+Befehle. Kein direktes REST, WebSocket oder externer Dienst; keine automatischen
+Schreibvorgänge.
 
 Die Topologie erzeugt parallele Heizflächenzweige zwischen Vor- und Rücklauf.
 Ein gezeichneter Übergang ohne Verbindungspunkt ist eine Leitungskreuzung.
@@ -39,4 +45,4 @@ abgeleitete Betriebszustände; `emitterValve` zeigt eine funktionale Stellung.
 Bei Heizanforderung und gemessenem Heizkreisfluss werden die zugehörigen Zweige
 schematisch rot/blau animiert. Die Zweiganimation verwendet eine feste
 Geschwindigkeit ohne erfundenen Teilvolumenstrom. Bei Warmwasserladung bleiben
-Heizflächenzweige statisch. Alle Änderungen sind rein lesend.
+Heizflächenzweige statisch. Die hydraulische Zustandsanzeige ist rein lesend.

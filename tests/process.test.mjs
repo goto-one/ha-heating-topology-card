@@ -219,3 +219,56 @@ test('legend default disabled and explicit option preserved', () =>
 	assert.equal(normalizeConfig({}).show_legend, false);
 	assert.equal(normalizeConfig({show_legend:true}).show_legend,true);
 });
+
+// Alpha.5: fixed modulation precision and direct storage return collector.
+test('modulation format retains one decimal without changing other readings', () =>
+{
+	assert.equal(formatValue({value: 21, unit: '%'}, 1, 1), '21,0 %');
+	assert.equal(formatValue({value: 21.34, unit: '%'}, 1, 1), '21,3 %');
+	assert.equal(formatValue({value: 0, unit: '%'}, 1, 1), '0,0 %');
+	assert.equal(formatValue({value: null, unit: '%'}, 1, 1), '—');
+	assert.equal(formatValue({value: 21, unit: '%'}, 1), '21 %');
+});
+test('both modulation readings use exactly one decimal', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	Object.assign(oConfig.entities, { burner_modulation: 'sensor.burner_pct', pump_modulation: 'sensor.pump_pct' });
+	Object.assign(oHass.states, {
+		'sensor.burner_pct': { state: '21.34', attributes: { unit_of_measurement: '%' } },
+		'sensor.pump_pct': { state: '78', attributes: { unit_of_measurement: '%' } },
+	});
+	const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
+	assert.ok(sSvg.includes('21,3 %'));
+	assert.ok(sSvg.includes('78,0 %'));
+});
+test('storage return and heating return meet at a single direct T junction', () =>
+{
+	for (const sCharge of ['on', 'off'])
+	{
+		const { oConfig, oData } = fnFixture('on', 'on', sCharge, '620');
+		const oLayout = buildLayout(oData.circuits);
+		const oOutlet = storagePorts(oLayout.width - 246).outlet;
+		const iX = oLayout.returnX;
+		const iLastReturn = oLayout.circuits.at(-1).rows.at(-1).returnY;
+		const sSvg = renderTopology(oConfig, oData);
+		const sStorageClass = sCharge === 'on' ? ' conducting' : '';
+		const sHeatingClass = sCharge === 'off' ? ' conducting' : '';
+		assert.ok(sSvg.includes(`class="pipe return${sStorageClass}" d="M${oOutlet.x} ${oOutlet.y} H${iX} V280"`));
+		assert.ok(sSvg.includes(`class="pipe return${sHeatingClass}" d="M${iX} ${iLastReturn} V280"`));
+		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 280 H122 V163"`));
+		assert.equal((sSvg.match(new RegExp(`cx="${iX}" cy="280" r="5" class="junction return conducting"`, 'g')) || []).length, 1);
+	}
+});
+test('storage-only and heating-only configurations do not display a false T junction', () =>
+{
+	const { oConfig, oHass } = fnFixture('on', 'on', 'on', '620');
+	oConfig.circuits = [];
+	let oData = deriveProcessData(oConfig, oHass);
+	let iX = buildLayout(oData.circuits).returnX;
+	assert.doesNotMatch(renderTopology(oConfig, oData), new RegExp(`cx="${iX}" cy="280" r="5" class="junction`));
+	const oHeating = fnFixture();
+	oHeating.oConfig.show_storage = false;
+	oData = deriveProcessData(oHeating.oConfig, oHeating.oHass);
+	iX = buildLayout(oData.circuits).returnX;
+	assert.doesNotMatch(renderTopology(oHeating.oConfig, oData), new RegExp(`cx="${iX}" cy="280" r="5" class="junction`));
+});

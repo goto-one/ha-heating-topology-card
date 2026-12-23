@@ -1,12 +1,12 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.4 · Private Alpha · Deutsch · Nur lesend**
+**v0.1.0-alpha.6 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
 Dies ist eine private Entwicklungsfassung, keine freigegebene HACS-Card.
 
-![Dunkles Anlagenbild im simulierten Heizbetrieb](docs/screenshots/demo-dark.png)
+![Dunkles Anlagenbild mit optionaler Sollwertbedienung](docs/screenshots/demo-controls.png)
 
 *Alle Abbildungen in diesem Repository stammen aus dem Browser-Test mit fiktiven
 Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
@@ -15,18 +15,20 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 
 ## Funktionsumfang
 
-- Brenner und Pumpe mit getrennten Zuständen, Modulation und Animationen; festes Förderrichtungsdreieck und Dreiwege-Umschaltventil.
+- Brenner und Pumpe mit getrennten Zuständen, Modulation (eine Nachkommastelle) und Animationen; festes Förderrichtungsdreieck und Dreiwege-Umschaltventil.
 - Vorlauf, optionaler Rücklauf, Volumenstrom und Anlagendruck als direkt an den Leitungen angeordnete Messstellen.
 - Volumenstrom mit bis zu drei Nachkommastellen in der originalen Einheit.
 - Live-Updates ohne Austausch des gesamten Karten-DOMs.
-- Zylindrischer Warmwasserspeicher mit interner animierter Heizwasserwendel, optionalen Temperaturwerten und Ladezustand.
+- Zylindrischer Warmwasserspeicher mit interner animierter Heizwasserwendel, optionalen Temperaturwerten und Ladezustand. Der obere Rücklauf mündet direkt rechts in den gemeinsamen Rücklaufsammler.
 - Außentemperatur im Kartenkopf; Gas- und Stromverbrauch des aktuellen Tages direkt am Wärmeerzeuger.
 - Mehrere Heizkreise, Räume und Heizflächen, über den Editor hinzufügbar.
 - Heizkörperthermostate und Fußbodenheizungen mit Climate-Entität oder Schaltausgang; gemeinsame Raumwerte mit Vorrang des Heizkörperthermostats.
-- Kompakte EIN/AUS-Anzeigen, schematisch geschaltete Ventile und animierte Heizflächenzweige bei Heizanforderung und gemessenem Kreisfluss.
+- Kompakte EIN/AUS-Anzeigen, schematisch geschaltete Ventile mit grünen aktiven Antrieben und animierte Heizflächenzweige bei Heizanforderung und gemessenem Kreisfluss.
 - Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
-- Keine Serviceaufrufe, externen Datenquellen oder Zusatzintegrationen.
+- Optionale Raumheizungsfreigabe im Kartenkopf, unabhängige Anzeige von Brenner und Pumpe.
+- Sollwerte direkt im Heizkreis (Raum-Soll, Niveau, Neigung) und Speicher (Warmwasser-Soll). Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
+- Keine externen Datenquellen oder Zusatzintegrationen.
 
 ## Installation und Update (ohne HACS)
 
@@ -35,13 +37,16 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.4`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.6`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
    anlegen. Dann den grafischen Editor öffnen.
 4. Zuerst Wärmeerzeuger, Hydraulik, Energie und Speicherladung zuordnen.
    Anschließend die Heizkreise, Räume und Heizflächen konfigurieren.
+5. Optional die Heizfreigabe und vier Sollwert-Entitäten zuordnen. Erst nach
+   Kontrolle der Zuordnungen die Option **Sollwerte über Plus/Minus verändern
+   (optional)** aktivieren. Die Anzeige bleibt ohne Freigabe rein lesend.
 
 Beim Update die vorhandene JS-Datei ersetzen und die Versionsangabe der bestehenden Ressource aktualisieren. Die bereits gespeicherten Zuordnungen im Dashboard bleiben erhalten; die Card muss nicht neu angelegt werden.
 
@@ -81,7 +86,7 @@ python tests/browser_test.py
 ```
 
 Die Browserprüfungen verwenden simulierte HA-Zustände und einen vereinfachten
-Entity-Picker-Adapter. Alpha.3 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich im ersten Praxistest erfolgreich. Der Praxistest der Alpha.4 steht noch aus.
+Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 und insbesondere die neuen Sollwertdienste wurden mit simulierten HA-Entitäten geprüft; der reale HA-Test steht noch aus.
 
 ## Alpha-Status
 

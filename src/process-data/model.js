@@ -1,6 +1,7 @@
 import { FLOW_THRESHOLD } from '../core/constants.js';
 import { readMeasurement, readBinary, flowLitresPerHour } from './entities.js';
 import { readThermostat } from './thermostat.js';
+import { readParameter } from '../controls/parameters.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     deriveEmitter
@@ -70,6 +71,11 @@ export function deriveProcessData(oConfig, oHass)
 		const dCircuitFlow = flowLitresPerHour(oCircuitFlow);
 		return {
 			name: oCircuit.name,
+			parameters: {
+				room: readParameter(oHass, oCircuit.room_target_entity, sTemperatureUnit, 'room', oConfig.allow_controls),
+				level: readParameter(oHass, oCircuit.level_entity, 'K', 'number', oConfig.allow_controls),
+				slope: readParameter(oHass, oCircuit.slope_entity, '', 'number', oConfig.allow_controls),
+			},
 			pump: readBinary(oHass, oCircuit.pump_entity, oCircuit.pump_active_value, oCircuit.pump_inactive_value),
 			pumpEntity: oCircuit.pump_entity,
 			flow: oCircuitFlow,
@@ -91,11 +97,11 @@ export function deriveProcessData(oConfig, oHass)
 		};
 	});
 	return {
-		burner: bBurner, pump: bPump, charge: bCharge, route: sRoute, flowing: bFlow, flowLph: dFlow, status: sStatus,
+		heatingEnabled: fnSwitch('heating_enabled'), burner: bBurner, pump: bPump, charge: bCharge, route: sRoute, flowing: bFlow, flowLph: dFlow, status: sStatus,
 		burnerModulation: fnMeasure('burner_modulation', '%'), pumpModulation: fnMeasure('pump_modulation', '%'),
 		flow: oFlow, supply: fnMeasure('supply', sTemperatureUnit), return: fnMeasure('return', sTemperatureUnit),
 		pressure: fnMeasure('pressure', 'bar'), outdoor: fnMeasure('outdoor', sTemperatureUnit),
-		storageTemperature: fnMeasure('storage_temperature', sTemperatureUnit), storageTarget: fnMeasure('storage_target', sTemperatureUnit),
+		storageTemperature: fnMeasure('storage_temperature', sTemperatureUnit), storageTarget: readParameter(oHass, oE.storage_target, sTemperatureUnit, 'storage', oConfig.allow_controls),
 		gas: fnMeasure('gas_today'), electricity: fnMeasure('electricity_today'), circuits: aCircuits,
 	};
 }
