@@ -53,6 +53,41 @@ with sync_playwright() as playwright:
     check(page.locator('#card .storage-component text.storage-status').count() == 0 and page.locator('#card .storage-name').text_content() == fixture['config']['storage_name'], 'idle storage shows name instead of charge status')
     check(page.locator('#card .emitter-valve').count() == 8, 'eight functional valve symbols')
     check(page.locator('#card .instrument-bubble').count() == 4, 'four instrument bubbles')
+    # Alpha.22: the common return enters the boiler from the right and
+    # crosses the heating supply with transparent clearance, not a T.
+    page.evaluate("""() => {
+      window.sideReturnGeometry = () => {
+        const r=card.shadowRoot, body=r.querySelector('.boiler-component .component-body').getBBox();
+        const b=body.x+body.width, ret=[...r.querySelectorAll('svg.topology > g > path.pipe.return')].find(p=>{
+          const e=p.getPointAtLength(p.getTotalLength()); return e.x===b && e.y>body.y && e.y<body.y+body.height;
+        });
+        if(!ret) return false;
+        const end=ret.getPointAtLength(ret.getTotalLength()), before=ret.getPointAtLength(ret.getTotalLength()-20);
+        const start=ret.getPointAtLength(0), x=end.x+34, y=356;
+        const under=r.querySelector('.heating-supply-underpass'), hole=r.querySelector('.pipe-crossing-cutout');
+        const metric=[...r.querySelectorAll('.measurement-point')].at(-1);
+        const meterX=metric.querySelector('.instrument-symbol').transform.baseVal.getItem(0).matrix.e;
+        const supply=r.querySelector('.primary-supply .pipe');
+        const supplyStart=supply.getPointAtLength(0);
+        const underPath=under?.querySelector('.pipe');
+        return body.height===290 && end.x===supplyStart.x && end.y===236 && before.x>end.x && before.y===end.y &&
+          start.y===400 && ret.getAttribute('d')===`M${start.x} 400 H${x} V236 H${b}` &&
+          under?.getAttribute('mask')==='url(#ht-heating-supply-crossing)' && underPath &&
+          underPath.getAttribute('d').includes(' V356 H') &&
+          +hole.getAttribute('x')===x-14 && +hole.getAttribute('y')===y-12 && +hole.getAttribute('width')===28 &&
+          +hole.getAttribute('height')===24 && hole.getAttribute('fill')==='black' &&
+          ![...r.querySelectorAll('.junction')].some(e=>+e.getAttribute('cx')===x && +e.getAttribute('cy')===y) &&
+          meterX>x+200 && +metric.dataset.pipeY===400;
+      };
+      window.commonReturnMotion = () => {
+        const r=card.shadowRoot, body=r.querySelector('.boiler-component .component-body').getBBox();
+        const ret=[...r.querySelectorAll('svg.topology > g > path.pipe.return')].find(p=>{
+          const e=p.getPointAtLength(p.getTotalLength());return e.x===body.x+body.width && e.y===236;
+        });
+        return !!ret?.parentElement.querySelector('.flow-motion[d="'+ret.getAttribute('d')+'"]');
+      };
+    }""")
+    check(page.evaluate('sideReturnGeometry() && commonReturnMotion()'), 'side-connected return and transparent unconnected crossing in heating mode')
     check(page.locator('#card .flow-motion').count() >= 3, 'measured primary flow animated')
     check('620 l/h' in page.locator('#card .topology').text_content(), 'volume flow')
     check(page.locator('#card .measurement-point').count() == 4 and page.locator('#card .instrument-tap').count() == 3, 'four instruments with three measuring connections')
@@ -199,6 +234,7 @@ with sync_playwright() as playwright:
     check(page.locator('#card .emitter-branch .branch-motion').count() == 0, 'DHW mode stops all emitter branches')
     check(page.locator('#card path.pipe.supply[d*=" 310 V356 H34 V"]').count() == 1 and page.locator('#card path.pipe.supply.conducting[d*=" 310 V356 H34 V"]').count() == 0, 'heating branch present but inactive in DHW')
     check(page.locator('#card .flow-motion.schematic').count() == 0, 'DHW stops heating manifold motion')
+    check(page.evaluate("sideReturnGeometry() && commonReturnMotion() && !card.shadowRoot.querySelector('.heating-supply-underpass .flow-motion')"), 'DHW uses the same side return while crossed heating supply stays inactive')
     check(page.evaluate("savedScroll===card.shadowRoot.querySelector('.diagram-scroll') && savedSvg===card.shadowRoot.querySelector('.topology')"), 'DHW change preserves diagram nodes')
     check(page.locator('#card .storage-coil.charging').count() == 1, 'tank charging indicated')
     check(page.locator('#card .storage-component text.storage-status').count() == 0 and page.locator('#card .storage-name').count() == 1, 'active charge also uses graphics instead of status text')
@@ -236,6 +272,7 @@ with sync_playwright() as playwright:
         page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-storage.png'), animations='disabled')
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='0'; card.hass=fixture.hass")
     check(page.locator('#card .flow-motion').count() == 0, 'zero flow stops pipe animation')
+    check(page.evaluate('sideReturnGeometry() && !commonReturnMotion()'), 'side return stays connected and stationary when flow is zero')
     check(page.locator('#card .storage-coil.charging').count() == 1 and page.locator('#card .storage-coil .flow-motion').count() == 0, 'charge request without flow remains static')
     check(page.locator('#card .pump-rotor.spinning').count() == 1, 'pump bit remains independent')
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='unavailable'; fixture.hass.states['binary_sensor.demo_charge'].state='unavailable'; card.hass=fixture.hass")

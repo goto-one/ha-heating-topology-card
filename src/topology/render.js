@@ -2,7 +2,7 @@ import { FLOW_THRESHOLD } from '../core/constants.js';
 import { formatValue } from '../core/helpers.js';
 import { buildLayout } from './layout.js';
 import { svgText, infoGroup, stateClass, stateLabel, surfaceDefinitions } from '../components/svg.js';
-import { pipe, junction } from '../components/pipe.js';
+import { pipe, junction, pipeCrossingMask } from '../components/pipe.js';
 import { measurement, inlineMeterMask } from '../components/measurement.js';
 import { boiler, boilerPorts } from '../components/boiler.js';
 import { pump } from '../components/pump.js';
@@ -34,6 +34,10 @@ export function renderTopology(oConfig, oData)
 	const iCommonSupplyY = 310;
 	const iSupplyY = 356;
 	const iReturnY = 400;
+	// Both boiler ports are on the right. The return riser sits below the
+	// pump and crosses the heating supply without a hydraulic connection.
+	const iBoilerReturnRiserX = oBoilerPorts.return.x + 34;
+	const iReturnMetricX = Math.round(iWidth * .60);
 	const bHeating = oData.route === 'heating' && oData.flowing === true;
 	const bStorage = oConfig.show_storage && oData.route === 'storage' && oData.flowing === true;
 	const bMain = oData.flowing === true;
@@ -44,7 +48,7 @@ export function renderTopology(oConfig, oData)
 	const iMetricFirst = 510;
 	const dMetricGap = (iValveX - 55 - iMetricFirst) / 2;
 	const dFlowMeterX = iMetricFirst + dMetricGap;
-	const aContent = [surfaceDefinitions(), inlineMeterMask(dFlowMeterX, iCommonSupplyY, iWidth, oLayout.height)];
+	const aContent = [surfaceDefinitions(), inlineMeterMask(dFlowMeterX, iCommonSupplyY, iWidth, oLayout.height), pipeCrossingMask(iBoilerReturnRiserX, iSupplyY, iWidth, oLayout.height)];
 
 	// Shared supply and return are drawn once, regardless of operating mode.
 	// The heating supply crosses the boiler return with a visible bridge.
@@ -52,7 +56,7 @@ export function renderTopology(oConfig, oData)
 	{
 		aContent.push(pipe(`M${iReturnX} ${iLastReturn} V${iReturnY}`, 'return', bHeating, oData.flowLph, bAnimate));
 	}
-	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H${oBoilerPorts.return.x} V${oBoilerPorts.return.y}`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
+	aContent.push(pipe(`M${iReturnJoinX} ${iReturnY} H${iBoilerReturnRiserX} V${oBoilerPorts.return.y} H${oBoilerPorts.return.x}`, 'return', bHeating || bStorage, oData.flowLph, bAnimate));
 	if (oConfig.show_storage)
 	{
 		aContent.push(pipe(`M${oTankPorts.outlet.x} ${oTankPorts.outlet.y} H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
@@ -62,7 +66,7 @@ export function renderTopology(oConfig, oData)
 	}
 	if (aRows.length)
 	{
-		aContent.push(pipe(`M${iValveX} ${iCommonSupplyY} V${iSupplyY} H${iSupplyX} V${iLastSupply}`, 'supply', bHeating, oData.flowLph, bAnimate, true));
+		aContent.push(`<g class="heating-supply-underpass" mask="url(#ht-heating-supply-crossing)">${pipe(`M${iValveX} ${iCommonSupplyY} V${iSupplyY} H${iSupplyX} V${iLastSupply}`, 'supply', bHeating, oData.flowLph, bAnimate)}</g>`);
 	}
 	aContent.push(`<g class="primary-supply" mask="url(#ht-inline-meter-cutout)">${pipe(`M${oBoilerPorts.supply.x} ${oBoilerPorts.supply.y} H461 V${iCommonSupplyY} H${iValveX}`, 'supply', bMain, oData.flowLph, bAnimate)}</g>`);
 	aContent.push(boiler(oConfig, oData));
@@ -84,7 +88,7 @@ export function renderTopology(oConfig, oData)
 	aContent.push(measurement(iMetricFirst, iCommonSupplyY, 'Vorlauf', oData.supply, 1, 'warm-text'));
 	aContent.push(measurement(dFlowMeterX, iCommonSupplyY, 'Volumenstrom', oData.flow, 3, '', false, 'flow'));
 	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, 'Anlagendruck', oData.pressure, 2, '', false, 'pressure'));
-	aContent.push(measurement(Math.round(iWidth * .42), iReturnY, 'Rücklauf', oData.return, 1, 'cool-text', true));
+	aContent.push(measurement(iReturnMetricX, iReturnY, 'Rücklauf', oData.return, 1, 'cool-text', true));
 
 	// Each row is a supply/return manifold with parallel emitters. Multiple
 	// circuits get their own branch; no separate circuit flow is invented.

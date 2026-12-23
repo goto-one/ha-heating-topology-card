@@ -23,3 +23,15 @@ export function junction(iX, iY, sType, bActive = false)
 {
 	return `<circle cx="${iX}" cy="${iY}" r="5" class="junction ${sType}${bActive ? ' conducting' : ''}"/>`;
 }
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     pipeCrossingMask
+// Date:         2026-12-23
+// Return Value: string
+// Comments:     Leave a transparent clearance on the underpassing pipe.
+//               The continuous overpassing return has no junction here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function pipeCrossingMask(iX, iY, iWidth, iHeight)
+{
+	return `<defs><mask id="ht-heating-supply-crossing" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="${iWidth}" height="${iHeight}" style="mask-type:luminance"><rect width="${iWidth}" height="${iHeight}" fill="white"/><rect class="pipe-crossing-cutout" x="${iX - 14}" y="${iY - 12}" width="28" height="24" fill="black"/></mask></defs>`;
+}

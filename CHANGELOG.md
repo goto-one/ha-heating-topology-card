@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.22
+
+- Rücklaufanschluss seitlich unter dem Vorlauf am Wärmeerzeuger; Rücklaufmessstelle weiter rechts.
+- Transparente Rohrkreuzung ohne hydraulischen Verbindungspunkt; durchgängige Strömungspfade in Heiz- und Speicherbetrieb.
+- Gerätegeometrie, Prozesslogik, Entitäten, Sollwertbedienung und Editorvorschau unverändert.
+- 100 JavaScript-Tests und 209 lokale Chromium-Browserprüfungen bestanden.
+
 ## v0.1.0-alpha.21
 
 - Filigranere Heizwendel mit fünf Rohrgängen, ruhiger Grundfarbe und achtsekündigem wanderndem Lichtakzent statt pulsierendem Gesamtsymbol.

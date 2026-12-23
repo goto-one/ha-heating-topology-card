@@ -264,7 +264,7 @@ test('storage return and heating return meet at a single direct T junction', () 
 		assert.ok(sSvg.includes(`class="pipe return${sStorageClass}" d="M${oOutlet.x} ${oOutlet.y} H${iX} V400"`));
 		assert.ok(sSvg.includes(`class="pipe return${sHeatingClass}" d="M${iX} ${iLastReturn} V400"`));
 		const oPorts = boilerPorts();
-		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 400 H${oPorts.return.x} V${oPorts.return.y}"`));
+		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${iX} 400 H${oPorts.return.x + 34} V${oPorts.return.y} H${oPorts.return.x}"`));
 		assert.equal((sSvg.match(new RegExp(`cx="${iX}" cy="400" r="5" class="junction return conducting"`, 'g')) || []).length, 1);
 	}
 });
@@ -455,4 +455,46 @@ test('missing electronic thermostat stays unknown; a floor switch without climat
 	assert.match(sSvg, /data-entity="climate.disconnected"/);
 	assert.match(sSvg, /data-emitter-state="unknown"/);
 	assert.match(sSvg, /data-entity="switch.floor"/);
+});
+
+// Alpha.22: side-connected boiler return and unconnected pipe crossing.
+test('side return is continuous and crosses the supply without a junction', () =>
+{
+	const oPorts = boilerPorts();
+	const iRiserX = oPorts.return.x + 34;
+	assert.equal(oPorts.return.x, oPorts.supply.x);
+	assert.ok(oPorts.return.y > oPorts.supply.y && oPorts.return.y < 312);
+	for (const [sCharge, sFlow] of [['off', '620'], ['on', '620'], ['off', '0'], ['on', 'unknown'], ['unknown', '620']])
+	{
+		const { oConfig, oData } = fnFixture('on', 'on', sCharge, sFlow);
+		const oLayout = buildLayout(oData.circuits);
+		const sPath = `M${oLayout.returnX} 400 H${iRiserX} V${oPorts.return.y} H${oPorts.return.x}`;
+		const bActive = oData.flowing === true && ['heating', 'storage'].includes(oData.route);
+		const sSvg = renderTopology(oConfig, oData);
+		assert.ok(sSvg.includes(`class="pipe return${bActive ? ' conducting' : ''}" d="${sPath}"`));
+		assert.equal(sSvg.includes(`class="flow-motion" d="${sPath}"`), bActive);
+		assert.ok(sSvg.includes(`class="pipe-crossing-cutout" x="${iRiserX - 14}" y="344" width="28" height="24"`));
+		assert.ok(sSvg.includes('class="heating-supply-underpass" mask="url(#ht-heating-supply-crossing)"'));
+		assert.doesNotMatch(sSvg, new RegExp(`cx="${iRiserX}" cy="356"[^>]*class="junction`));
+		assert.ok(sSvg.includes(`data-instrument="temperature" transform="translate(${Math.round(oLayout.width * .60)} 417)"`));
+	}
+});
+test('side return also remains valid with storage hidden or heating branches absent', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	const oPorts = boilerPorts();
+	for (const bStorageOnly of [false, true])
+	{
+		oConfig.show_storage = bStorageOnly;
+		if (bStorageOnly)
+		{
+			oConfig.circuits = [];
+			oHass.states['binary_sensor.charge'].state = 'on';
+		}
+		const oData = deriveProcessData(oConfig, oHass);
+		const oLayout = buildLayout(oData.circuits);
+		const sSvg = renderTopology(oConfig, oData);
+		assert.ok(sSvg.includes(`class="pipe return conducting" d="M${oLayout.returnX} 400 H${oPorts.return.x + 34} V${oPorts.return.y} H${oPorts.return.x}"`));
+		assert.equal(sSvg.includes('class="heating-supply-underpass"'), !bStorageOnly);
+	}
 });

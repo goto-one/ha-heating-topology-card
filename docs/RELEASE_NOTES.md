@@ -1,3 +1,9 @@
+# v0.1.0-alpha.22
+
+- Rücklaufanschluss seitlich unter dem Vorlauf am Wärmeerzeuger; Rücklaufmessstelle weiter rechts.
+- Transparente Rohrkreuzung ohne hydraulischen Verbindungspunkt; durchgängige Strömungspfade in Heiz- und Speicherbetrieb.
+- Gerätegeometrie, Prozesslogik, Entitäten, Sollwertbedienung und Editorvorschau unverändert.
+
 # v0.1.0-alpha.21
 
 - Filigrane Heizwendel mit ruhiger, langsam wandernder Lichtkante.

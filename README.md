@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.21 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.22 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
 Alpha.21: Filigrane Heizwendel mit fünf Rohrgängen und einem langsamen wandernden Lichtakzent (8 Sekunden je Umlauf) statt Pulsieren der ganzen Wendel. Verfeinerte Temperatur- und Drucksymbole, Durchflussmesser mit oberen und unteren Bögen nach der Referenz. Instrumentenflächen standardmäßig transparent, separat einstellbare Farbe und Deckkraft. Umschaltventil ohne sichtbare Beschriftung. Die Brennerflamme der Alpha.20 bleibt unverändert.
 
@@ -53,7 +53,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.21`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.22`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -116,4 +116,6 @@ Heizkörper oder Fußbodenheizungen. Heizflächenfarbe und die Ventilsymbole sin
 Private Entwicklung; keine HACS-Einreichung, keine öffentliche Freigabelizenz
 festgelegt. Eine spätere Veröffentlichung und Lizenzierung sind separate Entscheidungen.
 
-Alpha.21 lokal geprüft: 98 JavaScript-Tests, 206 Chromium-Browserprüfungen, reproduzierbarer Build; der reale HA-Test und die GitHub-Validierung stehen aus.
+Alpha.22: Vor- und Rücklaufanschluss seitlich am Wärmeerzeuger. Die Kreuzung der Rücklaufsteigleitung mit dem Heizkreisvorlauf ist durch eine transparente Aussparung ohne Verbindung dargestellt. Die Rücklaufmessstelle ist weiter rechts angeordnet.
+
+Alpha.22 lokal geprüft: 100 JavaScript-Tests, 209 Chromium-Browserprüfungen (mit und ohne Screenshot-Erstellung), reproduzierbarer Build; der reale HA-Test und die GitHub-Validierung stehen aus.

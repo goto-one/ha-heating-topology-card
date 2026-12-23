@@ -9,7 +9,7 @@ import { svgText, infoGroup, stateClass, stateLabel } from './svg.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function boilerPorts()
 {
-	return { supply: { x: 374, y: 130 }, return: { x: 122, y: 312 } };
+	return { supply: { x: 374, y: 130 }, return: { x: 374, y: 236 } };
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -41,7 +41,7 @@ export function boiler(oConfig, oData)
 		<path class="flame-middle" d="M32 17 C39 30 34 37 44 45 C48 50 50 57 45 62 C39 69 22 69 18 59 C15 50 23 44 24 37 C28 41 29 45 29 48 C34 38 31 28 32 17Z"/>
 		<path class="flame-inner" d="M32 39 C34 47 43 53 39 61 C35 69 24 67 24 59 C24 52 30 47 32 39Z"/>
 	</g>`;
-	return `<g class="boiler-component"><rect class="component-body" x="46" y="22" width="${oPorts.supply.x - 46}" height="${oPorts.return.y - 22}" rx="9"/><rect class="boiler-inset" x="54" y="30" width="312" height="274" rx="6"/><path class="component-divider" d="M210 82 V210"/>
+	return `<g class="boiler-component"><rect class="component-body" x="46" y="22" width="${oPorts.supply.x - 46}" height="290" rx="9"/><rect class="boiler-inset" x="54" y="30" width="312" height="274" rx="6"/><path class="component-divider" d="M210 82 V210"/>
 		${svgText(62, 51, oConfig.boiler_name || 'Wärmeerzeuger', 'heading boiler-heading', 'start', 25)}
 		<g class="plant-data-status" data-plant-status="${oAvailability.state}"><title>${escapeHtml(sAvailabilityDetails)}</title>${svgText(62, 74, sAvailability, 'tiny state-unknown', 'start', 36)}</g>
 		${infoGroup(oConfig.entities.heating_enabled, `Raumheizung: ${stateLabel(oData.heatingEnabled)} (Freigabe, nicht Heizanforderung)`, `<g class="heating-status" data-state="${stateClass(oData.heatingEnabled)}">${sHeating}${svgText(125, 181, 'Raumheizung', 'label boiler-label', 'middle')}${svgText(125, 204, oData.heatingEnabled === null ? 'Unbekannt' : '', 'value boiler-state state-exception state-unknown', 'middle')}</g>`)}
