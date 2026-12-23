@@ -11,8 +11,8 @@ export function appearanceColor(vValue)
 export function normalizeAppearance(oConfig)
 {
 	const oDefaults = createDefaultConfig();
-	for (const sKey of ['background_color', 'border_color', 'shadow_color', 'circuit_background_color', 'room_background_color', 'settings_background_color']) oConfig[sKey] = appearanceColor(oConfig[sKey]);
-	const oBounds = { background_opacity: [0, 100], circuit_background_opacity: [0, 100], room_background_opacity: [0, 100], settings_background_opacity: [0, 100], border_opacity: [0, 100], border_width: [0, 8], border_radius: [0, 50], shadow_opacity: [0, 100], shadow_blur: [0, 40], shadow_spread: [-10, 20], shadow_x: [-20, 20], shadow_y: [-20, 20] };
+	for (const sKey of ['background_color', 'border_color', 'shadow_color', 'circuit_background_color', 'room_background_color', 'settings_background_color', 'instrument_background_color']) oConfig[sKey] = appearanceColor(oConfig[sKey]);
+	const oBounds = { background_opacity: [0, 100], circuit_background_opacity: [0, 100], room_background_opacity: [0, 100], settings_background_opacity: [0, 100], instrument_background_opacity: [0, 100], border_opacity: [0, 100], border_width: [0, 8], border_radius: [0, 50], shadow_opacity: [0, 100], shadow_blur: [0, 40], shadow_spread: [-10, 20], shadow_x: [-20, 20], shadow_y: [-20, 20] };
 	for (const [sKey, aRange] of Object.entries(oBounds)) oConfig[sKey] = clamp(finiteNumber(oConfig[sKey]) ?? oDefaults[sKey], ...aRange);
 	oConfig.show_shadow = oConfig.show_shadow === true;
 }
@@ -32,6 +32,6 @@ export function cardAppearance(oConfig, bDark)
 	const sFrame = oConfig.border_width ? `${oConfig.border_width}px solid ${fnAlpha(sBorder, oConfig.border_opacity)}` : 'none';
 	const sShadowStyle = oConfig.show_shadow ? `${oConfig.shadow_x}px ${oConfig.shadow_y}px ${oConfig.shadow_blur}px ${oConfig.shadow_spread}px ${fnAlpha(sShadow, oConfig.shadow_opacity)}` : 'none';
 	const sPanelColor = bDark ? '#202326' : '#e9ebed';
-	const sPanelStyles = ['circuit', 'room', 'settings'].map((sKey) => `--ht-${sKey}-fill:${fnAlpha(oConfig[`${sKey}_background_color`] || sPanelColor, oConfig[`${sKey}_background_opacity`])}`).join(';');
+	const sPanelStyles = ['circuit', 'room', 'settings', 'instrument'].map((sKey) => `--ht-${sKey}-fill:${fnAlpha(oConfig[`${sKey}_background_color`] || sPanelColor, oConfig[`${sKey}_background_opacity`])}`).join(';');
 	return `background:${fnAlpha(sBackground, oConfig.background_opacity)} !important;border:${sFrame} !important;border-radius:${oConfig.border_radius}px !important;box-shadow:${sShadowStyle} !important;--ha-card-border-width:${oConfig.border_width}px;--ha-card-border-radius:${oConfig.border_radius}px;--ha-card-border-color:${fnAlpha(sBorder, oConfig.border_opacity)};--ha-card-box-shadow:${sShadowStyle};${sPanelStyles}`;
 }

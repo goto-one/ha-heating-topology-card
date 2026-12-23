@@ -82,6 +82,8 @@ export function createDefaultConfig()
 		room_background_opacity: 0,
 		settings_background_color: '',
 		settings_background_opacity: 0,
+		instrument_background_color: '',
+		instrument_background_opacity: 0,
 		border_color: '',
 		border_opacity: 40,
 		border_width: 1,

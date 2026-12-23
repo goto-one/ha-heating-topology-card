@@ -1,4 +1,4 @@
-import { infoGroup, svgText } from './svg.js';
+import { infoGroup } from './svg.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     changeoverValve
@@ -18,7 +18,6 @@ export function changeoverValve(sEntity, sRoute, iX, iY)
 			<path class="valve-port storage${sStorage}" d="M-8 -15 L0 0 L8 -15 Z"/>
 			<path class="valve-port heating${sHeating}" d="M-8 15 L0 0 L8 15 Z"/>
 		</g>
-		${svgText(iX - 20, iY + 30, '3-Wege-Umschaltventil', 'tiny muted', 'end')}
 	</g>`);
 }
 

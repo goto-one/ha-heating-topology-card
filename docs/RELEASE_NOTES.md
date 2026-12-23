@@ -1,3 +1,10 @@
+# v0.1.0-alpha.21
+
+- Filigrane Heizwendel mit ruhiger, langsam wandernder Lichtkante.
+- Verfeinerte Messsymbole und transparenter bzw. benutzerdefinierter Instrumentenhintergrund.
+- Durchflussmesser nach Referenz; keine sichtbare Umschaltventil-Beschriftung.
+- Brennerflamme, hydraulische Logik und bestehende Konfiguration unverändert.
+
 # v0.1.0-alpha.20
 
 - Hydraulische Messstellensymbole nach der beschriebenen Symbolik.

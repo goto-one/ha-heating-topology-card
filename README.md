@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.20 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.21 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.21: Filigrane Heizwendel mit fünf Rohrgängen und einem langsamen wandernden Lichtakzent (8 Sekunden je Umlauf) statt Pulsieren der ganzen Wendel. Verfeinerte Temperatur- und Drucksymbole, Durchflussmesser mit oberen und unteren Bögen nach der Referenz. Instrumentenflächen standardmäßig transparent, separat einstellbare Farbe und Deckkraft. Umschaltventil ohne sichtbare Beschriftung. Die Brennerflamme der Alpha.20 bleibt unverändert.
 
 Alpha.20: Hydraulische Messsymbole mit Thermometer, Druckpfeil und Inline-Durchflussmesser; mehrschichtige Flamme mit bewegten Zungen.
 
@@ -26,7 +28,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 ## Funktionsumfang
 
 - Brenner und Pumpe mit getrennten Zuständen, Modulation (eine Nachkommastelle) und Animationen; festes Förderrichtungsdreieck und Dreiwege-Umschaltventil.
-- Vorlauf, optionaler Rücklauf, Volumenstrom und Anlagendruck als direkt an den Leitungen angeordnete Messstellen (Thermometer mit Anschlussstrich, diagonaler Druckpfeil und Inline-Durchflussmesser mit zwei Halbbögen).
+- Vorlauf, optionaler Rücklauf, Volumenstrom und Anlagendruck als direkt an den Leitungen angeordnete Messstellen (Thermometer mit Anschlussstrich, diagonaler Druckpfeil und Inline-Durchflussmesser mit zwei nach innen gewölbten Bögen oben und unten).
 - Volumenstrom mit bis zu drei Nachkommastellen in der originalen Einheit.
 - Live-Updates ohne Austausch des gesamten Karten-DOMs.
 - Zylindrischer Warmwasserspeicher mit interner animierter Heizwasserwendel, optionalen Temperaturwerten und Ladezustand. Der obere Rücklauf mündet direkt rechts in den gemeinsamen Rücklaufsammler.
@@ -38,10 +40,10 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
 - Heizflächenfarbe und lokale Heizanforderung bleiben unabhängig von Anlagendaten sichtbar; Leitungsanimationen benötigen weiterhin gültigen Durchfluss. Hinweis im Wärmeerzeuger bei fehlenden konfigurierten Anlagendaten.
 - Klick auf gebundene Messwerte und Aggregate öffnet die HA-Entitätsdetails.
-- Animierte Heizschlange und mehrschichtige Flamme mit bewegten Flammenzungen direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
+- Filigrane Heizschlange mit wanderndem Lichtakzent (Freigabesymbol, keine Aussage zum Durchfluss) und mehrschichtige Flamme mit bewegten Flammenzungen direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
 - Kompaktes dreizeiliges Bedienpanel für den ersten Heizkreis zwischen Wärmeerzeuger und Speicher (Raum-Soll, Niveau, Neigung); weitere Kreise mit eigenen Panels. Warmwasser-Soll direkt im höheren Speicher, getrennt von Istwert und Wendel. Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
 - Plastische SVG-Materialien mit themeabhängigen Farbverläufen, Rohr-Lichtkanten, abgerundeten Wendelverläufen und größeren Beschriftungen; keine zusätzlichen Bildressourcen.
-- Anpassbare Hintergrundfarbe/-deckkraft, Rahmenfarbe/-deckkraft, Rahmenstärke, Eckenradius und optionaler Schatten. Standard: transparenter Kartenhintergrund, sichtbarer Rahmen. Raumflächen, Heizkreisflächen und Einstellpanels sind zusätzlich unabhängig in Farbe und Deckkraft konfigurierbar (Standard: transparent). Physische Komponenten behalten ihre eigenen SVG-Oberflächen.
+- Anpassbare Hintergrundfarbe/-deckkraft, Rahmenfarbe/-deckkraft, Rahmenstärke, Eckenradius und optionaler Schatten. Standard: transparenter Kartenhintergrund, sichtbarer Rahmen. Raumflächen, Heizkreisflächen, Einstellpanels und Messinstrumente sind zusätzlich unabhängig in Farbe und Deckkraft konfigurierbar (Standard: transparent). Für Messinstrumente: `instrument_background_color` und `instrument_background_opacity` (0–100 %). Die Inline-Leitung ist unter dem Messkreis ausgespart, auch bei transparentem Hintergrund. Physische Komponenten behalten ihre eigenen SVG-Oberflächen.
 - Keine externen Datenquellen oder Zusatzintegrationen.
 
 ## Installation und Update (ohne HACS)
@@ -51,7 +53,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.20`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.21`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -113,3 +115,5 @@ Heizkörper oder Fußbodenheizungen. Heizflächenfarbe und die Ventilsymbole sin
 
 Private Entwicklung; keine HACS-Einreichung, keine öffentliche Freigabelizenz
 festgelegt. Eine spätere Veröffentlichung und Lizenzierung sind separate Entscheidungen.
+
+Alpha.21 lokal geprüft: 98 JavaScript-Tests, 206 Chromium-Browserprüfungen, reproduzierbarer Build; der reale HA-Test und die GitHub-Validierung stehen aus.

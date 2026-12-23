@@ -28,8 +28,10 @@ export function boiler(oConfig, oData)
 	const oAvailability = oData.plantAvailability;
 	const sAvailability = oAvailability.state === 'unavailable' ? 'Anlagendaten fehlen' : oAvailability.state === 'partial' ? 'Anlagendaten unvollständig' : '';
 	const sAvailabilityDetails = oAvailability.missing.length ? `Nicht verfügbar: ${oAvailability.missing.join(', ')}` : '';
-	const sCoil = 'M96 124 V119 Q96 114 103 114 H146 Q153 114 153 107 Q153 100 146 100 H103 Q96 100 96 93 Q96 86 103 86 H146 Q153 86 153 79 Q153 72 146 72 H96';
-	const sHeating = `<g class="heating-coil${bHeating ? ' enabled' : ''}" transform="translate(2.5 31) scale(.98)"><path class="heating-coil-edge" d="${sCoil}"/><path class="heating-coil-tube" d="${sCoil}"/><path class="heating-coil-light" d="${sCoil}"/></g>`;
+	// Five slender horizontal turns; a travelling highlight denotes heating
+	// permission only. No relation to the measured water flow is implied.
+	const sCoil = 'M96 124 V120 Q96 116 102 116 H146 A6.5 6.5 0 0 0 146 103 H103 A6.5 6.5 0 0 1 103 90 H146 A6.5 6.5 0 0 0 146 77 H103 A6.5 6.5 0 0 1 103 64 H153';
+	const sHeating = `<g class="heating-coil${bHeating ? ' enabled' : ''}" transform="translate(2.5 31) scale(.98)"><path class="heating-coil-edge" d="${sCoil}"/><path class="heating-coil-tube" d="${sCoil}"/><path class="heating-coil-light" d="${sCoil}"/><path class="heating-coil-warmth" d="${sCoil}" pathLength="100"/></g>`;
 	// Five layered paths share a fixed baseline; only the individual flame
 	// tongues move. No geometry changes are driven by sensor updates.
 	const sFlame = `<g class="flame ${bActive ? 'burning' : ''}" transform="translate(253 82)">

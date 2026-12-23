@@ -138,10 +138,12 @@ ha-card { display: block; overflow: hidden; }
 .valve-actuator, .valve-actuator-stem { fill: none; stroke: var(--ht-muted); stroke-width: 1.2; }
 .emitter-valve.open .valve-actuator { fill: var(--ht-active); stroke: var(--ht-active); }
 .generator-symbol { fill: none; stroke: var(--ht-line); stroke-width: 1.5; }
-/* An opaque instrument face masks the underlying inline pipe. */
-.instrument-bubble { fill: var(--ht-component); stroke: var(--ht-text); stroke-width: 1.6; }
-.instrument-mark { fill: none; stroke: var(--ht-text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.instrument-mercury { fill: var(--ht-text); }
+/* The inline supply is masked independently of the configurable face fill. */
+.instrument-bubble { fill: var(--ht-instrument-fill, transparent); stroke: var(--ht-text); stroke-width: 1.5; }
+.instrument-mark { fill: none; stroke: var(--ht-text); stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.instrument-arrowhead, .instrument-mercury { fill: var(--ht-text); stroke: none; }
+.thermometer-ticks { stroke-width: 1; }
+.thermometer-column { stroke-width: 1.6; }
 .radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }
 .radiator-fin, .radiator-manifold { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 2.8; stroke-linecap: round; }
 .floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
@@ -187,8 +189,7 @@ ha-card { display: block; overflow: hidden; }
 
 /* Independent space-heating permission symbol and compact settings rows. */
 .heating-coil { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.heating-coil.enabled { stroke: #e5a044; animation: ht-heating-pulse 3.6s ease-in-out infinite; }
-@keyframes ht-heating-pulse { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
+.heating-coil.enabled { stroke: #e5a044; }
 .settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }
 .settings-row .parameter-value { font-size: 16px; }
 .topology .storage-value { font-size: 13px; }
@@ -276,12 +277,18 @@ ha-card { display: block; overflow: hidden; }
 .junction { stroke: var(--ht-pipe-shadow); stroke-width: 1.1; }
 .pump-body { fill: url(#ht-pump-face); stroke-width: 2; }
 .pump-direction.running { filter: drop-shadow(0 0 2px var(--ht-active)); }
-.heating-coil-edge { stroke: var(--ht-metal-edge); stroke-width: 8; }
-.heating-coil-tube { stroke-width: 5; }
-.heating-coil-light { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .5; }
-.heating-coil.enabled .heating-coil-edge { stroke: #914500; }
-.heating-coil.enabled .heating-coil-tube { stroke: #ff9b08; }
-.heating-coil.enabled .heating-coil-light { stroke: #ffd05b; stroke-opacity: .7; }
+/* Thin metallic coil, steady warm base and one slow travelling light. */
+.heating-coil-edge { stroke: var(--ht-metal-edge); stroke-width: 4.8; }
+.heating-coil-tube { stroke-width: 3.1; }
+.heating-coil-light { stroke: var(--ht-highlight); stroke-width: .8; stroke-opacity: .45; }
+.heating-coil.enabled .heating-coil-edge { stroke: #854300; }
+.heating-coil.enabled .heating-coil-tube { stroke: #ed8a12; }
+.heating-coil.enabled .heating-coil-light { stroke: #ffcc78; stroke-opacity: .65; }
+.heating-coil-warmth { stroke: #ffe4a3; stroke-width: 1.9; stroke-dasharray: 14 86; stroke-dashoffset: 0; opacity: 0; pointer-events: none; }
+.heating-coil.enabled .heating-coil-warmth { opacity: .88; animation: ht-heating-warmth 8s linear infinite; }
+@keyframes ht-heating-warmth { to { stroke-dashoffset: -100; } }
+.no-animations .heating-coil .heating-coil-warmth { animation: none !important; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .heating-coil .heating-coil-warmth { animation: none !important; opacity: 0; } }
 .tank-vessel { fill: url(#ht-metal-face); stroke-width: 1.8; }
 .tank-lid,.tank-bottom { fill: url(#ht-lid-face); stroke: var(--ht-line); stroke-width: 1; }
 .tank-seam { stroke: var(--ht-highlight); stroke-opacity: .5; }
@@ -313,8 +320,6 @@ ha-card { display: block; overflow: hidden; }
 .topology .boiler-label { font-size: 16px; }
 .topology .boiler-state { font-size: 19px; }
 .topology .boiler-modulation { font-size: 24px; }
-.heating-coil.enabled { animation: ht-heating-pulse 2.4s ease-in-out infinite; }
-@keyframes ht-heating-pulse { 0%, 100% { opacity: .48; } 50% { opacity: 1; } }
 
 /* Alpha.12: unobtrusive outdoor reading, no surrounding widget. */
 .outdoor { border: 0; border-radius: 0; background: none; padding: 0; }
@@ -361,7 +366,6 @@ ha-card { box-sizing: border-box; }
 .parameter-body { stroke-width: 1.2; }
 .parameter-button rect { fill: url(#ht-panel-face); }
 .parameter-button:not(.disabled):hover rect { stroke: var(--ht-cool-text); }
-.heating-coil.enabled .heating-coil-light { stroke-opacity: .85; }
 
 
 /* Alpha.16: quiet header, inline circuit settings and touch-safe focus. */

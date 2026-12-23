@@ -1,6 +1,6 @@
 {
   "name": "ha-heating-topology-card",
-  "version": "0.1.0-alpha.20",
+  "version": "0.1.0-alpha.21",
   "private": true,
   "type": "module",
   "description": "Hydraulische Anlagenvisualisierung mit optionaler Sollwertbedienung fuer Home Assistant",

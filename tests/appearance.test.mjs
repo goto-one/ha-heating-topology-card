@@ -104,3 +104,20 @@ test('automatic schematic fill follows theme without changing explicit colors', 
 		assert.ok(sStyle.includes(`--ht-settings-fill:${sColor}`));
 	}
 });
+
+
+test('instrument faces default to transparency and independently normalize safe colors', () => {
+	const oDefault = normalizeConfig({});
+	assert.equal(oDefault.instrument_background_opacity, 0);
+	assert.equal(oDefault.instrument_background_color, '');
+	assert.match(cardAppearance(oDefault, true), /--ht-instrument-fill:transparent/);
+	const oConfig = normalizeConfig({instrument_background_color: '#A1B2C3', instrument_background_opacity: '45', room_background_opacity: 0});
+	assert.equal(oConfig.instrument_background_color, '#a1b2c3');
+	assert.equal(oConfig.instrument_background_opacity, 45);
+	assert.ok(cardAppearance(oConfig, true).includes('--ht-instrument-fill:color-mix(in srgb, #a1b2c3 45%, transparent)'));
+	assert.ok(cardAppearance(oConfig, false).includes('--ht-room-fill:transparent'));
+	const oBad = normalizeConfig({instrument_background_color: 'url(https://example.invalid)', instrument_background_opacity: 200});
+	assert.equal(oBad.instrument_background_color, '');
+	assert.equal(oBad.instrument_background_opacity, 100);
+	assert.doesNotMatch(cardAppearance(oBad, true), /url\(/);
+});

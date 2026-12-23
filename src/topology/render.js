@@ -3,7 +3,7 @@ import { formatValue } from '../core/helpers.js';
 import { buildLayout } from './layout.js';
 import { svgText, infoGroup, stateClass, stateLabel, surfaceDefinitions } from '../components/svg.js';
 import { pipe, junction } from '../components/pipe.js';
-import { measurement } from '../components/measurement.js';
+import { measurement, inlineMeterMask } from '../components/measurement.js';
 import { boiler, boilerPorts } from '../components/boiler.js';
 import { pump } from '../components/pump.js';
 import { storageTank, storagePorts } from '../components/storage-tank.js';
@@ -41,7 +41,10 @@ export function renderTopology(oConfig, oData)
 	const aRows = oLayout.circuits.flatMap((oCircuit) => oCircuit.rows).filter((oRow) => oRow.rooms.some((oRoom) => oRoom.emitters.length > 0));
 	const iLastSupply = aRows.length ? aRows.at(-1).supplyY : iSupplyY;
 	const iLastReturn = aRows.length ? aRows.at(-1).returnY : iReturnY;
-	const aContent = [surfaceDefinitions()];
+	const iMetricFirst = 510;
+	const dMetricGap = (iValveX - 55 - iMetricFirst) / 2;
+	const dFlowMeterX = iMetricFirst + dMetricGap;
+	const aContent = [surfaceDefinitions(), inlineMeterMask(dFlowMeterX, iCommonSupplyY, iWidth, oLayout.height)];
 
 	// Shared supply and return are drawn once, regardless of operating mode.
 	// The heating supply crosses the boiler return with a visible bridge.
@@ -61,7 +64,7 @@ export function renderTopology(oConfig, oData)
 	{
 		aContent.push(pipe(`M${iValveX} ${iCommonSupplyY} V${iSupplyY} H${iSupplyX} V${iLastSupply}`, 'supply', bHeating, oData.flowLph, bAnimate, true));
 	}
-	aContent.push(pipe(`M${oBoilerPorts.supply.x} ${oBoilerPorts.supply.y} H461 V${iCommonSupplyY} H${iValveX}`, 'supply', bMain, oData.flowLph, bAnimate));
+	aContent.push(`<g class="primary-supply" mask="url(#ht-inline-meter-cutout)">${pipe(`M${oBoilerPorts.supply.x} ${oBoilerPorts.supply.y} H461 V${iCommonSupplyY} H${iValveX}`, 'supply', bMain, oData.flowLph, bAnimate)}</g>`);
 	aContent.push(boiler(oConfig, oData));
 	aContent.push(pump(oConfig, oData, 420, oBoilerPorts.supply.y));
 	if (oLayout.circuits[0]?.parameters)
@@ -78,10 +81,8 @@ export function renderTopology(oConfig, oData)
 
 	// The instruments are attached to the common lines upstream of the route
 	// change. They remain valid in heating and DHW mode; no values are invented.
-	const iMetricFirst = 510;
-	const dMetricGap = (iValveX - 55 - iMetricFirst) / 2;
 	aContent.push(measurement(iMetricFirst, iCommonSupplyY, 'Vorlauf', oData.supply, 1, 'warm-text'));
-	aContent.push(measurement(iMetricFirst + dMetricGap, iCommonSupplyY, 'Volumenstrom', oData.flow, 3, '', false, 'flow'));
+	aContent.push(measurement(dFlowMeterX, iCommonSupplyY, 'Volumenstrom', oData.flow, 3, '', false, 'flow'));
 	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, 'Anlagendruck', oData.pressure, 2, '', false, 'pressure'));
 	aContent.push(measurement(Math.round(iWidth * .42), iReturnY, 'Rücklauf', oData.return, 1, 'cool-text', true));
 

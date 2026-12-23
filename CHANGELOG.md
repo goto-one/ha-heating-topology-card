@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-alpha.21
+
+- Filigranere Heizwendel mit fünf Rohrgängen, ruhiger Grundfarbe und achtsekündigem wanderndem Lichtakzent statt pulsierendem Gesamtsymbol.
+- Temperatur- und Druckmesssymbole mit feineren Konturen; Volumenstrommesser mit oberem und unterem nach innen gewölbten Bogen.
+- Transparente oder individuell gefüllte Instrumentenkreise; die Leitung unter dem Inline-Messkreis bleibt optisch ausgespart.
+- Sichtbare Umschaltventil-Beschriftung entfernt, Entitätsdetails und Tooltip beibehalten.
+- Brennerflamme der Alpha.20, Prozesslogik, Entitäten und Editorvorschau unverändert.
+- 98 JavaScript-Tests und 206 lokale Browserprüfungen bestanden.
+
 ## v0.1.0-alpha.20
 
 - Temperaturmessstellen mit Thermometersymbol und Anschlussstrich; Druckmessstelle mit diagonalem Pfeil; Durchflussmessstelle direkt in der Leitung mit zwei gegenüberliegenden Halbbögen.

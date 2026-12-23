@@ -70,11 +70,32 @@ with sync_playwright() as playwright:
       };
       return supply.querySelector('.thermometer') && ret.querySelector('.thermometer')
         && connected(supply,false) && connected(ret,true) && connected(pressure,false)
-        && pressure.querySelector('.pressure-arrow').getAttribute('d').startsWith('M-7 7 L7 -7')
+        && pressure.querySelector('.pressure-arrow').getAttribute('d')==='M-7 7 L5.7 -5.7' && pressure.querySelector('.instrument-arrowhead')
         && center(flow).f===pipeY(flow) && !flow.querySelector('.instrument-leader')
         && flow.querySelectorAll('.flow-arc').length===2
         && !card.shadowRoot.querySelector('.instrument-letter');
     }"""), 'hydraulic temperature, pressure and inline flow symbols match requested geometry')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, flow=r.querySelector('[data-instrument="flow"]');
+      const arcs=[...flow.querySelectorAll('.flow-arc')];
+      const top=arcs[0], bottom=arcs[1], mid=e=>e.getPointAtLength(e.getTotalLength()/2);
+      return top.getPointAtLength(0).y<mid(top).y && mid(top).y<0 &&
+        bottom.getPointAtLength(0).y>mid(bottom).y && mid(bottom).y>0 &&
+        Math.abs(mid(top).y+mid(bottom).y)<.01 &&
+        Math.abs(top.getPointAtLength(0).x-top.getPointAtLength(top.getTotalLength()).x)>17;
+    }"""), 'flow meter arcs bow inward from top and bottom as in reference')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, flow=r.querySelector('[data-instrument="flow"]');
+      const c=flow.transform.baseVal.getItem(0).matrix;
+      const hole=r.querySelector('.inline-meter-cutout');
+      const group=r.querySelector('.primary-supply');
+      return +hole.getAttribute('cx')===c.e && +hole.getAttribute('cy')===c.f &&
+        hole.getAttribute('r')===flow.querySelector('.instrument-bubble').getAttribute('r') &&
+        group.getAttribute('mask')==='url(#ht-inline-meter-cutout)' &&
+        group.querySelector('.flow-motion') && group.querySelector('.pipe-rim') && group.querySelector('.pipe-shine') &&
+        [...r.querySelectorAll('.instrument-bubble')].every(e=>getComputedStyle(e).fill==='rgba(0, 0, 0, 0)');
+    }"""), 'transparent inline meter masks all visible pipe layers without interrupting underlying animated path')
+    check(page.evaluate("const v=card.shadowRoot.querySelector('.changeover-valve'); !v.querySelector('text') && v.closest('.info-target').getAttribute('aria-label').includes('Dreiwege-Umschaltventil')"), 'changeover valve has no visible text but retains accessible entity label')
     check(page.evaluate("""() => {
       const r=card.shadowRoot;
       const points=[...r.querySelectorAll('.measurement-point')];
@@ -418,16 +439,16 @@ with sync_playwright() as playwright:
       card.setConfig(controlConfig); card.hass=controlHass;
     }""")
     check(page.locator('#card .boiler-component .heating-coil.enabled').count()==1 and page.locator('#card .flame.burning').count()==0, 'climate heat mode remains enabled during burner pause')
-    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations().length===1"), 'heating permission symbol independently animated')
+    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations({subtree:true}).length===1"), 'heating permission symbol independently animated')
     page.evaluate("controlHass.states['climate.demo_heating'].state='off'; controlHass.states['binary_sensor.demo_burner'].state='on'; card.hass=controlHass")
     check(page.locator('#card .heating-status').get_attribute('data-state')=='state-off' and page.locator('#card .heating-status .value').text_content()=='' and page.locator('#card .heating-coil.enabled').count()==0 and page.locator('#card .flame.burning').count()==1, 'burner operation independent of heating permission')
     page.evaluate("controlHass.states['climate.demo_heating'].state='unavailable'; card.hass=controlHass")
     check(page.locator('#card .heating-status .value').text_content()=='Unbekannt' and page.locator('#card .heating-coil.enabled').count()==0, 'unavailable climate mode is not represented as off')
     page.evaluate("controlHass.states['climate.demo_heating'].state='heat'; controlConfig.animations=false; card.setConfig(controlConfig); card.hass=controlHass")
-    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations().length===0"), 'heating animation honors configuration')
+    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations({subtree:true}).length===0"), 'heating animation honors configuration')
     page.evaluate("controlConfig.animations=true; card.setConfig(controlConfig); card.hass=controlHass")
     page.emulate_media(reduced_motion='reduce')
-    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations().length===0"), 'heating animation honors reduced motion')
+    check(page.evaluate("card.shadowRoot.querySelector('.heating-coil').getAnimations({subtree:true}).length===0"), 'heating animation honors reduced motion')
     page.emulate_media(reduced_motion='no-preference')
     page.evaluate("controlConfig.entities.heating_enabled='binary_sensor.demo_heating_enabled'; card.setConfig(controlConfig); card.hass=controlHass")
     page.evaluate("setControlMode(false)")
@@ -611,11 +632,15 @@ with sync_playwright() as playwright:
     }"""), '780px layout: larger controls and clear typography spacing')
     check(page.evaluate("""() => {
       const coil=card.shadowRoot.querySelector('.heating-coil.enabled');
-      const animation=coil?.getAnimations()[0];
-      return animation?.effect.getTiming().duration===2400 &&
-        animation.effect.getKeyframes().some(frame=>Number(frame.opacity)<=.5) &&
-        animation.effect.getKeyframes().every(frame=>!('transform' in frame));
-    }"""), 'heating coil has stronger smooth opacity pulse without changing dimensions')
+      const light=coil?.querySelector('.heating-coil-warmth');
+      const animation=light?.getAnimations().find(a=>a.animationName==='ht-heating-warmth');
+      return coil.getAnimations().length===0 && animation?.effect.getTiming().duration===8000 &&
+        animation.effect.getKeyframes().every(frame=>!('transform' in frame) && !('opacity' in frame)) &&
+        animation.effect.getKeyframes().at(-1).strokeDashoffset==='-100px' &&
+        light.getAttribute('pathLength')==='100' &&
+        Number.parseFloat(getComputedStyle(coil.querySelector('.heating-coil-tube')).strokeWidth)<4 &&
+        getComputedStyle(coil).opacity==='1';
+    }"""), 'slender heating coil with steady base and slow travelling highlight')
     if args.screenshots:
         page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-780px.png'), animations='disabled')
     page.set_viewport_size({'width': 620, 'height': 650})
@@ -744,6 +769,14 @@ with sync_playwright() as playwright:
       const r=card.shadowRoot;
       return latest.room_background_opacity===35 && latest.room_background_color==='#2468ac' && getComputedStyle(r.querySelector('.room-body')).fill.startsWith('color(srgb') && getComputedStyle(r.querySelector('.settings-panel')).fill==='rgb(171, 205, 239)' && getComputedStyle(r.querySelector('.circuit-body')).fill==='rgb(171, 18, 52)';
     }"""), 'room and settings editor changes render independently')
+    change_field('instrument_background_color','#123456','text')
+    change_field('instrument_background_opacity',65)
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      return latest.instrument_background_color==='#123456' && latest.instrument_background_opacity===65 &&
+        [...r.querySelectorAll('.instrument-bubble')].every(e=>getComputedStyle(e).fill.startsWith('color(srgb')) &&
+        getComputedStyle(r.querySelector('.settings-panel')).fill==='rgb(171, 205, 239)';
+    }"""), 'instrument fill and opacity can be configured independently')
     check(page.evaluate("""() => ['.boiler-component .component-body','.tank-vessel','.parameter-body','.parameter-button rect','.pipe.supply.conducting'].map(s=>getComputedStyle(card.shadowRoot.querySelector(s)).fill).every((v,i)=>v===componentStylesBefore[i])"""), 'surface settings do not alter physical components or controls')
     page.evaluate("""() => {window.themeTestConfig=structuredClone(latest);themeTestConfig.circuit_background_color='';themeTestConfig.theme='light';card.setConfig(themeTestConfig);}""")
     check(page.evaluate("getComputedStyle(card.shadowRoot.querySelector('.circuit-body')).fill==='rgb(233, 235, 237)' && getComputedStyle(card.shadowRoot.querySelector('.settings-panel')).fill==='rgb(171, 205, 239)'"), 'automatic surface color follows light theme, explicit color persists')
@@ -768,7 +801,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("getComputedStyle(card.shadowRoot.querySelector('ha-card')).borderTopWidth==='0px'"), 'zero frame width hides border')
     appearance.locator('[data-action="reset-appearance"]').click()
     check(page.evaluate("latest.background_opacity===0 && latest.background_color==='' && latest.border_width===1 && latest.show_shadow===false && latest.circuits.length===controlConfig.circuits.length"), 'reset style preserves heating configuration')
-    check(page.evaluate("""() => ['circuit','room','settings'].every(s=>latest[`${s}_background_color`]==='' && latest[`${s}_background_opacity`]===0) && ['.circuit-body','.room-body','.settings-panel'].every(s=>getComputedStyle(card.shadowRoot.querySelector(s)).fill==='rgba(0, 0, 0, 0)')"""), 'appearance reset clears all schematic surface fills')
+    check(page.evaluate("""() => ['circuit','room','settings','instrument'].every(s=>latest[`${s}_background_color`]==='' && latest[`${s}_background_opacity`]===0) && ['.circuit-body','.room-body','.settings-panel','.instrument-bubble'].every(s=>getComputedStyle(card.shadowRoot.querySelector(s)).fill==='rgba(0, 0, 0, 0)')"""), 'appearance reset clears all schematic surface fills')
     check(page.evaluate("controlCalls.length===strandCallsBefore"), 'appearance and strand naming never call a service')
     # Screenshot capture cancels/restarts CSSAnimation objects in Chromium.
     # Use a fresh, uncaptured card to measure animation lifecycle itself.
@@ -808,6 +841,21 @@ with sync_playwright() as playwright:
     check(page.evaluate("flameCard.shadowRoot.querySelector('.flame').getAnimations({subtree:true}).length===0"), 'card animation switch disables all flame layers')
     page.evaluate("flameConfig.animations=true; controlHass.states['binary_sensor.demo_burner'].state='off'; flameCard.setConfig(flameConfig); flameCard.hass=controlHass")
     check(page.evaluate("flameCard.shadowRoot.querySelector('.flame').getAnimations({subtree:true}).length===0"), 'inactive burner is static')
+    page.evaluate("""() => {
+      flameConfig.animations=true;
+      flameConfig.entities.heating_enabled='binary_sensor.demo_heating_enabled';
+      controlHass.states['binary_sensor.demo_heating_enabled'].state='on';
+      flameCard.setConfig(flameConfig); flameCard.hass=controlHass;
+      window.warmLight=flameCard.shadowRoot.querySelector('.heating-coil-warmth');
+      window.warmStart=getComputedStyle(warmLight).strokeDashoffset;
+      window.warmAnimation=warmLight.getAnimations().find(a=>a.animationName==='ht-heating-warmth');
+    }""")
+    page.wait_for_timeout(350)
+    check(page.evaluate("!!warmAnimation && getComputedStyle(warmLight).strokeDashoffset!==warmStart"), 'warmth highlight advances along coil')
+    page.evaluate("controlHass.states['sensor.demo_supply'].state='39.4'; flameCard.hass=controlHass")
+    check(page.evaluate("warmLight===flameCard.shadowRoot.querySelector('.heating-coil-warmth') && warmAnimation===warmLight.getAnimations().find(a=>a.animationName==='ht-heating-warmth')"), 'warmth motion survives sensor updates')
+    page.evaluate("controlHass.states['binary_sensor.demo_heating_enabled'].state='off'; flameCard.hass=controlHass")
+    check(page.evaluate("warmLight.getAnimations().length===0 && getComputedStyle(warmLight).opacity==='0'"), 'disabled heating coil stays static')
     page.evaluate("flameCard.remove()")
     # Alpha.16: keep a physical radiator even without an electronic actuator.
     page.evaluate("""() => {

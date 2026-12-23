@@ -81,6 +81,8 @@ export function renderEditor(oConfig, aOpen, aEntityIds)
 		editorNumber('Raumflächen: Deckkraft (%)', 'room_background_opacity', oConfig.room_background_opacity, 0, 100),
 		editorColor('Einstellpanel: Farbe', 'settings_background_color', oConfig.settings_background_color, '#202326'),
 		editorNumber('Einstellpanel: Deckkraft (%)', 'settings_background_opacity', oConfig.settings_background_opacity, 0, 100),
+		editorColor('Messinstrumente: Farbe', 'instrument_background_color', oConfig.instrument_background_color, '#202326'),
+		editorNumber('Messinstrumente: Deckkraft (%)', 'instrument_background_opacity', oConfig.instrument_background_opacity, 0, 100),
 		'<p class="sub-label">Standardmäßig transparente Flächen mit dezenten Konturen. Wärmeerzeuger, Speicher, Bedientasten und Prozesssymbole behalten ihre eigene Darstellung.</p>',
 		editorButton('reset-appearance', '', 'Standard-Kartenstil wiederherstellen'),
 	];
