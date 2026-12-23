@@ -89,9 +89,13 @@ ha-card { display: block; overflow: hidden; }
 @keyframes ht-spin { to { transform: rotate(360deg); } }
 .flame { fill: var(--ht-pipe-idle); }
 .flame .flame-inner { fill: var(--ht-component); }
-.flame.burning { fill: #e08b36; animation: ht-flame 3.2s ease-in-out infinite; }
-.flame.burning .flame-inner { fill: #ffd58a; }
-@keyframes ht-flame { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
+.flame.burning { fill: #e08b36; animation: ht-flame 1.8s ease-in-out infinite; }
+.flame-middle { fill: var(--ht-component); opacity: .38; }
+.flame.burning .flame-middle { fill: #ff9a13; transform-box: fill-box; transform-origin: 50% 95%; animation: ht-flame-middle 1.35s ease-in-out infinite; }
+.flame.burning .flame-inner { fill: #ffe083; transform-box: fill-box; transform-origin: 50% 95%; animation: ht-flame-inner .95s ease-in-out infinite; }
+@keyframes ht-flame { 0%, 100% { opacity: 1; } 32% { opacity: .87; } 65% { opacity: .97; } }
+@keyframes ht-flame-middle { 0%, 100% { transform: scale(1, .95); opacity: .85; } 45% { transform: translateX(1px) scale(.96, 1.08); opacity: .98; } 74% { transform: translateX(-1px) scale(1.02, .99); opacity: .75; } }
+@keyframes ht-flame-inner { 0%, 100% { transform: scale(1, 1); opacity: .86; } 52% { transform: translateX(-.8px) scale(.92, 1.12); opacity: 1; } }
 .meter-track { fill: var(--ht-meter); }
 .meter-burner { fill: #da8c41; }
 /* Functional hydraulic symbols (not a certified standard drawing). */
@@ -283,3 +287,9 @@ ha-card { display: block; overflow: hidden; }
 
 /* Alpha.12: unobtrusive outdoor reading, no surrounding widget. */
 .outdoor { border: 0; border-radius: 0; background: none; padding: 0; }
+
+/* Alpha.13: outer card material is configurable, never dim the components. */
+ha-card { box-sizing: border-box; }
+.shell { background: transparent; }
+.no-animations .flame *, .no-animations .flame { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .flame *, .flame { animation: none !important; } }

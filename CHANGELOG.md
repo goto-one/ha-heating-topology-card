@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.13
+
+- Frei benennbare manuelle Stränge (`strand_names`) je Heizkreis, inklusive benannter Zielauswahl und Anzeige im Anlagenbild. Namen unbenutzter Stränge bleiben bei Reduzierung der Anzahl gespeichert.
+- Verständlicherer Strangeditor mit einspaltigen Raumgruppen, größeren Ziehgriffen, Ablageflächen, Auswahlfeldern und Sortierpfeilen.
+- Mehrschichtige Brennerflamme mit sanft bewegten inneren Flammenzungen und unveränderter äußerer Symbolgeometrie; Animationen respektieren die Karteneinstellung sowie reduzierte Bewegung.
+- Neuer Editorbereich Hintergrund und Rahmen mit Farbe, Deckkraft, Rahmenstärke, Eckenradius, optionalem Schatten und Rücksetzen auf Standard. Standard: transparenter Hintergrund, sichtbarer 1-px-Rahmen. Graphit-Komponenten bleiben unverändert.
+- Zusätzliche Konfigurations-, Editor- und Animationstests. Keine Änderungen an Sollwertdiensten oder hydraulischer Zustandslogik.
+
 ## v0.1.0-alpha.12
 
 - Optionale manuelle Strangzuordnung je Heizkreis (1–3 Stränge) mit Drag & Drop im HA-Karteneditor; bisherige automatische Dreiergruppen bleiben Standard.

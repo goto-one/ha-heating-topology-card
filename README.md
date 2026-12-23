@@ -1,8 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.12 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.13 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
 
-Alpha.12: Frei konfigurierbare hydraulische Stränge mit Drag & Drop im Karteneditor. Räume und einzelne Heizflächen können zwischen bis zu drei Strängen verschoben werden. Die bisherige automatische Anordnung bleibt Standard. Außentemperatur ohne Rahmen; Einstellpanel etwas weiter rechts. Der Graphit-Look und die Prozesslogik bleiben erhalten.
+Alpha.13: Frei benennbare Stränge und ein übersichtlicherer Strangeditor mit größeren Griffen, Auswahlfeldern und Sortierpfeilen. Lebendigere mehrschichtige Brennerflamme. Hintergrund und Rahmen sind wie bei den anderen Cards konfigurierbar; standardmäßig transparent mit sichtbarem Rahmen. Die hydraulische Logik bleibt unverändert.
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
@@ -13,7 +13,7 @@ Dies ist eine private Entwicklungsfassung, keine freigegebene HACS-Card.
 *Alle Abbildungen in diesem Repository stammen aus dem Browser-Test mit fiktiven
 Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 
-[Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
+[Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
 
 ## Funktionsumfang
 
@@ -24,7 +24,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Zylindrischer Warmwasserspeicher mit interner animierter Heizwasserwendel, optionalen Temperaturwerten und Ladezustand. Der obere Rücklauf mündet direkt rechts in den gemeinsamen Rücklaufsammler.
 - Außentemperatur im Kartenkopf; Gas- und Stromverbrauch des aktuellen Tages direkt am Wärmeerzeuger.
 - Mehrere Heizkreise, Räume und Heizflächen, über den Editor hinzufügbar.
-- Pro Heizkreis optional ein, zwei oder drei frei zugeordnete Stränge. Im Editor ganze Räume oder einzelne Heizflächen per Drag & Drop verschieben; Auswahlfelder und Pfeile als Alternative. Leere Stränge bleiben im normalen Schema unsichtbar.
+- Pro Heizkreis optional ein, zwei oder drei frei zugeordnete Stränge. Im Editor ganze Räume oder einzelne Heizflächen per Drag & Drop verschieben; Auswahlfelder und Pfeile als Alternative. Stränge können im manuellen Modus individuell benannt werden. Leere Stränge bleiben im normalen Schema unsichtbar.
 - Heizkörperthermostate und Fußbodenheizungen mit Climate-Entität oder Schaltausgang; gemeinsame Raumwerte mit Vorrang des Heizkörperthermostats.
 - Kompakte EIN/AUS-Anzeigen, schematisch geschaltete Ventile mit grünen aktiven Antrieben und animierte Heizflächenzweige bei Heizanforderung und gemessenem Kreisfluss.
 - Automatische rechtwinklige SVG-Topologie, Hell-/Dunkelmodus, deaktivierbare Animationen und optionale Legende (standardmäßig aus).
@@ -33,6 +33,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Animierte Heizschlange und Flamme direkt im Wärmeerzeuger; Raumheizungsfreigabe aus Climate-Modus oder Binärzustand (bei ViCare auch `auto` mit `active_vicare_mode`), unabhängig von Brenner und Pumpe.
 - Kompaktes dreizeiliges Bedienpanel für den ersten Heizkreis zwischen Wärmeerzeuger und Speicher (Raum-Soll, Niveau, Neigung); weitere Kreise mit eigenen Panels. Warmwasser-Soll direkt im höheren Speicher, getrennt von Istwert und Wendel. Bedienung standardmäßig gesperrt; bei ausdrücklicher Freigabe und vollständigen Entitätsgrenzen werden einzelne HA-Sollwertdienste aufgerufen.
 - Plastische SVG-Materialien mit themeabhängigen Farbverläufen, Rohr-Lichtkanten, abgerundeten Wendelverläufen und größeren Beschriftungen; keine zusätzlichen Bildressourcen.
+- Anpassbare Hintergrundfarbe/-deckkraft, Rahmenfarbe/-deckkraft, Rahmenstärke, Eckenradius und optionaler Schatten. Standard: transparenter Kartenhintergrund, sichtbarer Rahmen. Komponenten behalten ihre eigenen SVG-Oberflächen.
 - Keine externen Datenquellen oder Zusatzintegrationen.
 
 ## Installation und Update (ohne HACS)
@@ -42,7 +43,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.12`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.13`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -91,7 +92,7 @@ python tests/browser_test.py
 ```
 
 Die Browserprüfungen verwenden simulierte HA-Zustände und einen vereinfachten
-Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 wurde in Home Assistant angezeigt. Die Alpha.7 wurde in Home Assistant angezeigt. Die Warmwasserumschaltung wurde mit Alpha.8 in Home Assistant praktisch bestätigt. Alpha.11 wurde im realen Dashboard angezeigt. Die neue Strangzuordnung in Alpha.12 wurde mit simuliertem HA und nativem Chromium Drag & Drop geprüft; der reale HA-Test und die praktische Prüfung der Sollwertdienste stehen noch aus.
+Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 wurde in Home Assistant angezeigt. Die Alpha.7 wurde in Home Assistant angezeigt. Die Warmwasserumschaltung wurde mit Alpha.8 in Home Assistant praktisch bestätigt. Alpha.11 wurde im realen Dashboard angezeigt. Das Umsortieren der Stränge in Alpha.12 wurde vom Anwender im realen Dashboard bestätigt. Alpha.13 wurde mit simulierten HA-Zuständen und nativem Chromium Drag & Drop geprüft; die reale Alpha.13-Prüfung sowie die praktische Prüfung der Sollwertdienste stehen noch aus.
 
 ## Alpha-Status
 

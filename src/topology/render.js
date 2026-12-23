@@ -113,7 +113,7 @@ export function renderTopology(oConfig, oData)
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{
-			if (oRow.labelY !== null) aContent.push(svgText(oCircuitLayout.x + 14, oRow.labelY, `Strang ${oRow.number}`, 'tiny muted strand-label'));
+			if (oRow.labelY !== null) aContent.push(svgText(oCircuitLayout.x + 14, oRow.labelY, oRow.name, 'tiny muted strand-label', 'start', 48));
 			for (const oRoomLayout of oRow.rooms)
 			{
 				aContent.push(`<rect class="room-body" data-strand="${oRow.number}" data-room="${oRoomLayout.index}" data-circuit="${oCircuitLayout.index}" x="${oRoomLayout.x}" y="${oRoomLayout.y}" width="${oRoomLayout.width}" height="${oRoomLayout.height}" rx="5"/>`);

@@ -1,3 +1,3 @@
-# v0.1.0-alpha.12
+# v0.1.0-alpha.13
 
-Optional manual manifold assignment (one to three strands per heating circuit), native room and individual emitter drag and drop in the editor, keyboard/touch alternatives, persistent Lovelace configuration, split room rendering, and legacy automatic layout compatibility. Remove outdoor widget border and adjust settings panel clearance. No hydraulic control logic changes.
+Editable names for each manually assigned hydraulic strand, clearer drag and drop and selection controls, layered burner flame animation with reduced-motion support, and configurable outer card appearance. Default transparent background and visible frame. Existing manifold assignments, entities, control services and hydraulic routing remain unchanged.

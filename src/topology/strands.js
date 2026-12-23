@@ -16,6 +16,12 @@ export function strandNumber(vStrand, iCount = 3)
 	return Number.isInteger(iStrand) && iStrand >= 1 && iStrand <= 3 ? Math.min(iStrand, iCount) : null;
 }
 
+export function strandName(oCircuit, iNumber)
+{
+	const sName = Array.isArray(oCircuit.strand_names) ? oCircuit.strand_names[iNumber - 1] : '';
+	return (typeof sName === 'string' ? sName.trim() : '') || `Strang ${iNumber}`;
+}
+
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     groupStrands
 // Date:         2026-12-23
@@ -27,7 +33,7 @@ export function groupStrands(oCircuit)
 {
 	const iCount = strandCount(oCircuit.strand_count);
 	const aRooms = oCircuit.rooms || [];
-	const aStrands = Array.from({ length: iCount ?? Math.ceil(aRooms.length / 3) }, (_, iIndex) => ({ number: iIndex + 1, rooms: [] }));
+	const aStrands = Array.from({ length: iCount ?? Math.ceil(aRooms.length / 3) }, (_, iIndex) => ({ number: iIndex + 1, name: strandName(oCircuit, iIndex + 1), rooms: [] }));
 	aRooms.forEach((oRoom, iRoom) =>
 	{
 		const iDefault = iCount === null ? Math.floor(iRoom / 3) + 1 : Math.min(iCount, Math.floor(iRoom / 3) + 1);

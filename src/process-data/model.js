@@ -95,6 +95,7 @@ export function deriveProcessData(oConfig, oHass)
 		return {
 			name: oCircuit.name,
 			strand_count: oCircuit.strand_count,
+			strand_names: oCircuit.strand_names,
 			parameters: {
 				room: readParameter(oHass, oCircuit.room_target_entity, sTemperatureUnit, 'room', oConfig.allow_controls),
 				level: readParameter(oHass, oCircuit.level_entity, 'K', 'number', oConfig.allow_controls),

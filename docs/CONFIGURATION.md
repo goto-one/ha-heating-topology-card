@@ -6,6 +6,27 @@ Kartentitel, Name des Wärmeerzeugers, Theme, Animationen und Legende einstellen
 Die Option **Sollwerte über Plus/Minus verändern (optional)** ist standardmäßig aus (`allow_controls: false`).
 Die SVG-Anordnung ist standardmäßig automatisch. Optional kann die Strangzuordnung je Heizkreis im Editor geändert werden. Schmale Dashboards oder sehr breite Stränge erlauben horizontales Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 
+## Hintergrund und Rahmen
+
+Im Editor den Abschnitt **Hintergrund und Rahmen** öffnen. Standardmäßig ist der Kartenhintergrund transparent (`background_opacity: 0`) und ein 1-px-Rahmen sichtbar. Die Deckkraft gilt ausschließlich für die Außenkarte, nicht für die einzelnen Gehäuse, Räume oder Prozessfarben.
+
+| YAML-Feld | Standard | Werte |
+| --- | --- | --- |
+| `background_color` | leer (automatisch) | Hex-Farbe, z. B. `#111315` |
+| `background_opacity` | 0 | 0–100 % |
+| `border_color` | leer (automatisch) | Hex-Farbe |
+| `border_opacity` | 40 | 0–100 % |
+| `border_width` | 1 | 0–8 px (0 = aus) |
+| `border_radius` | 14 | 0–50 px |
+| `show_shadow` | false | true / false |
+| `shadow_color` | leer (schwarz) | Hex-Farbe |
+| `shadow_opacity` | 30 | 0–100 % |
+| `shadow_blur` | 6 | 0–40 px |
+| `shadow_spread` | 0 | −10–20 px |
+| `shadow_x`, `shadow_y` | 0 | −20–20 px |
+
+Leere Farben übernehmen die Hell-/Dunkel-Standardwerte. Farbwähler und Hex-Feld ändern dieselbe Einstellung. **Standard-Kartenstil wiederherstellen** setzt ausschließlich diese Darstellungsparameter zurück. Die Strangzuordnung, Entitäten und Sollwerte bleiben erhalten.
+
 ## Wärmeerzeuger, Hydraulik und Energie
 
 | Feld | Passende Entität | Verwendung |
@@ -53,15 +74,15 @@ Entfernen betrifft nur die Kartenkonfiguration, nicht HA-Entitäten. Die Strangz
 
 ### Strangzuordnung und Reihenfolge
 
-Unter **Heizkreise und Räume → Heizkreis → Strangzuordnung und Reihenfolge** stehen die Modi Automatisch (bisherige Reihenfolge, je drei Räume) oder 1, 2 bzw. 3 Stränge zur Verfügung. Beim ersten Wechsel zu drei Strängen bleibt bei sechs Räumen die bisherige Aufteilung 3+3+0 erhalten. Der dritte Strang ist eine freie Ablagefläche, bis ihm Räume oder Heizflächen zugeordnet werden.
+Unter **Heizkreise und Räume → Heizkreis → Strangzuordnung und Reihenfolge** stehen die Modi Automatisch (bisherige Reihenfolge, je drei Räume) oder 1, 2 bzw. 3 Stränge zur Verfügung. Beim ersten Wechsel zu drei Strängen bleibt bei sechs Räumen die bisherige Aufteilung 3+3+0 erhalten. Der dritte Strang ist eine freie Ablagefläche, bis ihm Räume oder Heizflächen zugeordnet werden. In den manuellen Modi kann jeder Strang direkt im Namensfeld umbenannt werden (z. B. Erdgeschoss, Obergeschoss). Ein leeres Feld verwendet wieder Strang 1/2/3. Die Namen erscheinen auch in den Zielauswahlfeldern und bleiben bei vorübergehend reduzierter Stranganzahl gespeichert.
 
 - Raumgriff ziehen: den kompletten Raum einschließlich aller Heizflächen in den Zielstrang verschieben. Auf einer Raumkachel ablegen fügt davor ein; am Strangende wird angehängt. Eine eventuell getrennte Heizfläche wird dabei mit dem Raum wieder zusammengeführt.
 - Heizflächengriff ziehen: nur diese Heizfläche einem anderen Strang zuordnen. Der Raumkopf erscheint bei getrennten Heizflächen in beiden Strängen und zeigt dieselben aus allen Raum-Entitäten abgeleiteten Ist-/Sollwerte. Jede Heizfläche erscheint genau einmal.
-- Alternativ die Auswahlfelder und Links-/Rechts-Pfeile nutzen (auch ohne Maus). Pfeile verändern die Reihenfolge der Raumgruppen und lassen die Strangzuordnungen der Heizflächen unverändert.
+- Alternativ die Auswahlfelder und Auf-/Ab-Pfeile nutzen (auch ohne Maus). Pfeile verändern die Reihenfolge der Raumgruppen und lassen die Strangzuordnungen der Heizflächen unverändert.
 - Die Zuordnung gilt innerhalb des jeweiligen Heizkreises. Die Karte ändert keine physischen Ventile und ruft dabei keine HA-Dienste auf. Die Vorschau folgt der Konfiguration, dauerhaft gespeichert wird über den normalen HA-Kartendialog.
 - Unbenutzte Stränge werden nicht im Anlagenbild gezeichnet. Reduzieren der Anzahl verschiebt entfallende Zuordnungen in den letzten verbleibenden Strang. Bei mehr als drei Raumgruppen in einem Strang verbreitert sich die Zeichnung; horizontaler Scrollbereich bleibt nutzbar.
 
-Optionale YAML-Felder: `strand_count: 3` (alternativ `auto`, `1`, `2`), `strand: 1` am Raum und `strand: 2` an einer einzelnen Heizfläche. `strand: null` an einer Heizfläche bedeutet, dass sie dem Raum folgt. Im Modus `auto` werden diese manuellen Zuordnungen nicht verwendet. Das Modell stellt parallele Stränge dar, keine gemessenen Teilvolumenströme.
+Optionale YAML-Felder: `strand_count: 3` (alternativ `auto`, `1`, `2`), `strand_names: [Erdgeschoss, Obergeschoss, Dachgeschoss]` am Heizkreis, `strand: 1` am Raum und `strand: 2` an einer einzelnen Heizfläche. `strand: null` an einer Heizfläche bedeutet, dass sie dem Raum folgt. Im Modus `auto` werden diese manuellen Zuordnungen nicht verwendet. Das Modell stellt parallele Stränge dar, keine gemessenen Teilvolumenströme.
 
 
 Pro Kreis sind eigene Pumpe, Volumenstrom, Vorlauf und Rücklauf optional. Ohne

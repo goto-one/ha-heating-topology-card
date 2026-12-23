@@ -185,7 +185,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.12'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.13'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -359,10 +359,11 @@ with sync_playwright() as playwright:
     page.evaluate("controlHass.states['climate.demo_vicare'].attributes.active_vicare_mode='heating'; controlHass.states['binary_sensor.demo_burner'].state='on'; card.hass=controlHass")
     check(page.evaluate("""() => {
       const flame=card.shadowRoot.querySelector('.flame.burning');
-      const anim=flame.getAnimations()[0];
+      for (const el of [flame,...flame.children]) getComputedStyle(el).animationName;
+      const anim=flame.getAnimations().find(a=>a.animationName==='ht-flame');
       const frames=anim.effect.getKeyframes();
-      return anim.effect.getTiming().duration===3200 && frames.every(frame=>!('transform' in frame)) && frames.every(frame=>'opacity' in frame);
-    }"""), 'slow flame animation only changes opacity, never geometry')
+      return anim.effect.getTiming().duration===1800 && frames.every(frame=>!('transform' in frame)) && frames.every(frame=>'opacity' in frame) && flame.querySelector('.flame-middle').getAnimations().some(a=>a.animationName==='ht-flame-middle') && flame.querySelector('.flame-inner').getAnimations().some(a=>a.animationName==='ht-flame-inner');
+    }"""), 'layered flame animation keeps outer geometry stable and animates inner tongues')
     check(page.evaluate("""() => {
       const r=card.shadowRoot;
       const boiler=r.querySelector('.boiler-component .component-body').getBBox();
@@ -533,6 +534,13 @@ with sync_playwright() as playwright:
     page.locator('#strand-editor select[data-path="circuits.0.strand_count"]').select_option('3')
     check(board.locator('.strand-lane').count()==3 and page.locator('#card .strand-label').count()==2, 'three configurable lanes, empty third hidden in live card')
     check(page.evaluate("latest.circuits[0].rooms.map(r=>r.strand).join(',')==='1,1,1,2,2,2'"), 'migration to explicit strands retains existing order')
+    for i, name in enumerate(['Erdgeschoss','Obergeschoss','Dachgeschoss']):
+        field = board.locator(f'input[data-path="circuits.0.strand_names.{i}"]')
+        field.fill(name)
+        field.press('Tab')
+    check(page.evaluate("latest.circuits[0].strand_names.join(',')==='Erdgeschoss,Obergeschoss,Dachgeschoss'"), 'editable strand names emitted into normal HA config')
+    check(page.locator('#card .strand-label').all_text_contents()==['Erdgeschoss','Obergeschoss'], 'custom names shown for used strands only')
+    check(board.locator('[data-move-kind="room"]').first.locator('option[value="3"]').text_content()=='Dachgeschoss', 'move destinations use custom names')
     # Move entire first room by dragging its grip into the empty third lane.
     board.scroll_into_view_if_needed()
     board.locator('[data-drag-kind="room"][data-drag-room="0"]').drag_to(board.locator('.strand-end[data-drop-strand="3"]'))
@@ -560,6 +568,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("latest.circuits[0].rooms.at(-1).emitters[1].strand===null") and page.locator('#card .room-body[data-room="5"]').count()==1, 'selection fallback reunites the room')
     page.locator('#strand-editor select[data-path="circuits.0.strand_count"]').select_option('2')
     check(board.locator('.strand-lane').count()==2 and page.locator('#card .strand-label').count()==2 and page.locator('#card .emitter-branch').count()==8, 'reducing strand count retains all rooms and emitters')
+    check(page.evaluate("latest.circuits[0].strand_names[2]==='Dachgeschoss'"), 'unused strand name survives count reduction')
     check(page.evaluate("controlCalls.length===strandCallsBefore"), 'all layout edits are configuration-only; no HA services called')
     check(page.evaluate("""() => {
       const saved=JSON.parse(JSON.stringify(latest));
@@ -572,6 +581,67 @@ with sync_playwright() as playwright:
     page.set_viewport_size({'width': 828, 'height': 950})
     check(page.evaluate("""() => {const e=card.shadowRoot.querySelector('.diagram-scroll');e.scrollLeft=e.scrollWidth;return e.scrollWidth>e.clientWidth && e.scrollLeft>0;}"""), 'wide manual arrangement remains horizontally scrollable')
     page.evaluate("card.setConfig(controlConfig); card.hass=controlHass")
+    # Alpha.13: outer card material, native editor changes, reset and motion options.
+    page.evaluate("""() => {
+      editor.setConfig(controlConfig); editor.hass=controlHass;
+      card.setConfig(controlConfig); card.hass=controlHass;
+      for (const e of editor.shadowRoot.querySelectorAll('details[open]')) e.open=false;
+      editor.shadowRoot.querySelector('details[data-section="appearance"]').open=true;
+    }""")
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, c=getComputedStyle(r.querySelector('ha-card')), shell=getComputedStyle(r.querySelector('.shell'));
+      return c.backgroundColor==='rgba(0, 0, 0, 0)' && c.backgroundImage==='none' && shell.backgroundColor==='rgba(0, 0, 0, 0)' && shell.backgroundImage==='none' && c.borderTopWidth==='1px' && c.borderTopStyle==='solid';
+    }"""), 'transparent outer card and visible frame by default')
+    appearance = page.locator('#strand-editor details[data-section="appearance"]')
+    if args.screenshots:
+        appearance.screenshot(path=str(ROOT / 'docs/screenshots/demo-appearance-editor.png'), animations='disabled')
+    def change_field(path, value, typ='number'):
+        field=appearance.locator(f'input[data-path="{path}"][type="{typ}"]')
+        field.fill(str(value)); field.press('Tab')
+    change_field('background_color','#123456','text')
+    change_field('background_opacity',50)
+    change_field('border_color','#abcdef','text')
+    change_field('border_width',3)
+    change_field('border_opacity',100)
+    change_field('border_radius',8)
+    check(page.evaluate("latest.background_opacity===50 && latest.background_color==='#123456' && latest.border_width===3 && latest.border_radius===8"), 'appearance edits emit normalized values')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot,c=getComputedStyle(r.querySelector('ha-card'));
+      return c.backgroundColor.startsWith('color(srgb') && c.borderTopColor==='rgb(171, 205, 239)' && c.borderTopWidth==='3px' && c.borderTopLeftRadius==='8px' && getComputedStyle(r.querySelector('.shell')).backgroundColor==='rgba(0, 0, 0, 0)' && getComputedStyle(r.querySelector('.boiler-component .component-body')).fill.includes('ht-panel-face');
+    }"""), 'outer material changes without changing component materials')
+    appearance.locator('input[data-path="show_shadow"]').check()
+    change_field('shadow_blur',12)
+    check(page.evaluate("latest.show_shadow===true && latest.shadow_blur===12 && getComputedStyle(card.shadowRoot.querySelector('ha-card')).boxShadow!=='none'"), 'optional shadow renders')
+    change_field('border_width',0)
+    check(page.evaluate("getComputedStyle(card.shadowRoot.querySelector('ha-card')).borderTopWidth==='0px'"), 'zero frame width hides border')
+    appearance.locator('[data-action="reset-appearance"]').click()
+    check(page.evaluate("latest.background_opacity===0 && latest.background_color==='' && latest.border_width===1 && latest.show_shadow===false && latest.circuits.length===controlConfig.circuits.length"), 'reset style preserves heating configuration')
+    check(page.evaluate("controlCalls.length===strandCallsBefore"), 'appearance and strand naming never call a service')
+    # Screenshot capture cancels/restarts CSSAnimation objects in Chromium.
+    # Use a fresh, uncaptured card to measure animation lifecycle itself.
+    page.evaluate("""() => {
+      window.flameCard=document.createElement('ha-heating-topology-card');
+      document.body.append(flameCard);
+      window.flameConfig=structuredClone(controlConfig); flameConfig.animations=true;
+      controlHass.states['binary_sensor.demo_burner'].state='on';
+      flameCard.setConfig(flameConfig); flameCard.hass=controlHass;
+    }""")
+    check(page.evaluate("""() => {
+      const f=flameCard.shadowRoot.querySelector('.flame.burning');
+      if (!f) return false;
+      const nodes=[f,f.querySelector('.flame-middle'),f.querySelector('.flame-inner')];
+      return nodes.every(e=>getComputedStyle(e).animationName!=='none' && e.getAnimations().length===1);
+    }"""), 'three independent flame animations active when burner is on')
+    page.evaluate("window.flameBefore=flameCard.shadowRoot.querySelector('.flame-inner'); window.flameAnim=flameBefore.getAnimations()[0]; controlHass.states['sensor.demo_supply'].state='39.2'; flameCard.hass=controlHass")
+    check(page.evaluate("!!flameAnim && flameBefore===flameCard.shadowRoot.querySelector('.flame-inner') && flameAnim===flameBefore.getAnimations()[0]"), 'flame remains smooth across unrelated sensor updates')
+    page.emulate_media(reduced_motion='reduce')
+    check(page.evaluate("flameCard.shadowRoot.querySelector('.flame').getAnimations({subtree:true}).length===0"), 'reduced-motion preference disables all flame layers')
+    page.emulate_media(reduced_motion='no-preference')
+    page.evaluate("flameConfig.animations=false; flameCard.setConfig(flameConfig)")
+    check(page.evaluate("flameCard.shadowRoot.querySelector('.flame').getAnimations({subtree:true}).length===0"), 'card animation switch disables all flame layers')
+    page.evaluate("flameConfig.animations=true; controlHass.states['binary_sensor.demo_burner'].state='off'; flameCard.setConfig(flameConfig); flameCard.hass=controlHass")
+    check(page.evaluate("flameCard.shadowRoot.querySelector('.flame').getAnimations({subtree:true}).length===0"), 'inactive burner is static')
+    page.evaluate("flameCard.remove()")
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')
     browser.close()

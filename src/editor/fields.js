@@ -22,6 +22,17 @@ export function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = ''
 	return `<label class="field"><span>${sSafeLabel}</span><input type="text" data-path="${sKey}" value="${sValue}" ${sKind === 'entity' ? 'list="entity-ids" placeholder="sensor.…" autocomplete="off"' : ''}/></label>`;
 }
 
+export function editorNumber(sLabel, sPath, dValue, dMin, dMax, dStep = 1)
+{
+	return `<label class="field"><span>${escapeHtml(sLabel)}</span><input type="number" data-path="${escapeHtml(sPath)}" value="${escapeHtml(dValue)}" min="${dMin}" max="${dMax}" step="${dStep}"/></label>`;
+}
+
+export function editorColor(sLabel, sPath, sValue, sFallback)
+{
+	const sHex = sValue.length === 4 ? '#' + [...sValue.slice(1)].map(sChar => sChar + sChar).join('') : sValue || sFallback;
+	return `<label class="field"><span>${escapeHtml(sLabel)}</span><div class="appearance-color"><input type="color" data-path="${sPath}" aria-label="${escapeHtml(sLabel)} auswählen" value="${escapeHtml(sHex)}"/><input type="text" data-path="${sPath}" aria-label="${escapeHtml(sLabel)} Hex-Wert" value="${escapeHtml(sValue)}" placeholder="Automatisch (#RRGGBB)" maxlength="7"/></div></label>`;
+}
+
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     editorSelect
 // Date:         2026-12-23

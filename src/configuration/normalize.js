@@ -1,4 +1,5 @@
 import { MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
+import { normalizeAppearance } from './appearance.js';
 import { strandCount, strandNumber } from '../topology/strands.js';
 import { createDefaultConfig, createCircuit, createRoom, createEmitter } from './defaults.js';
 
@@ -17,6 +18,7 @@ export function normalizeConfig(oInput = {})
 		entities: { ...oDefaults.entities, ...oInput.entities },
 		states: { ...oDefaults.states, ...oInput.states },
 	};
+	normalizeAppearance(oConfig);
 	oConfig.show_legend = oConfig.show_legend === true;
 	oConfig.allow_controls = oConfig.allow_controls === true;
 	oConfig.theme = ['auto', 'light', 'dark'].includes(oConfig.theme) ? oConfig.theme : 'auto';
@@ -37,6 +39,7 @@ export function normalizeConfig(oInput = {})
 		return {
 			...oBase, ...oCircuit,
 			strand_count: iStrands === null ? 'auto' : String(iStrands),
+			strand_names: Array.from({ length: 3 }, (_, iIndex) => typeof oCircuit?.strand_names?.[iIndex] === 'string' && Array.isArray(oCircuit.strand_names) ? Array.from(oCircuit.strand_names[iIndex].trim()).slice(0, 48).join('') : ''),
 			rooms: aRooms.map((oRoom, iRoom) =>
 			{
 				const oBaseRoom = createRoom(`Raum ${iRoom + 1}`);

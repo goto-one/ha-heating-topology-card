@@ -4,6 +4,11 @@ type: custom:ha-heating-topology-card
 title: Heizungsanlage
 boiler_name: Vitodens 300
 theme: auto
+background_opacity: 0
+border_width: 1
+border_opacity: 40
+border_radius: 14
+show_shadow: false
 animations: true
 show_legend: false
 allow_controls: false
@@ -36,6 +41,8 @@ states:
   charge_inactive: ''
 circuits:
 - name: Heizkreis 1
+  strand_count: auto
+  strand_names: ['', '', '']
   pump_entity: ''
   pump_active_value: ''
   pump_inactive_value: ''

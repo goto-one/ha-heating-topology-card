@@ -37,3 +37,18 @@ button.remove { color:var(--error-color, #c44e43); }
 .strand-empty { border:0; }
 .strand-drop-active { outline:2px solid var(--primary-color,#257daf); outline-offset:-2px; }
 .strand-dragging { opacity:.45; }
+
+/* Alpha.13: readable single-column strand board for narrow HA editors. */
+.strand-rooms { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.strand-heading { display:flex; align-items:flex-end; gap:8px; }
+.strand-heading label { flex:1; min-width:0; display:grid; gap:5px; }
+.strand-heading small { color:var(--secondary-text-color,#687786); white-space:nowrap; padding-bottom:10px; }
+.strand-room { padding:8px; }
+.strand-grip { min-height:38px; padding:8px; border:1px dashed var(--divider-color,#70767b); font-size:14px; background:var(--secondary-background-color,#eceff1); }
+.strand-order { min-width:36px; min-height:38px; font-size:16px; }
+.strand-select { min-height:36px; font-size:12px; padding:6px; }
+.strand-emitter { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; align-items:center; }
+.strand-emitter .emitter-grip { font-size:12px; text-align:left; }
+.strand-end { min-height:32px; display:grid; place-items:center; font-size:12px; }
+.appearance-color { display:grid; grid-template-columns:48px minmax(0,1fr); gap:8px; }
+.appearance-color input[type=color] { padding:4px; cursor:pointer; }

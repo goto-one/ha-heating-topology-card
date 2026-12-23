@@ -54,7 +54,7 @@ export function buildLayout(aCircuits)
 				});
 				return { index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 184, emitters: aEmitters };
 			});
-			aRows.push({ number: oStrand.number, labelY: bManual ? iRowTop - 7 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
+			aRows.push({ number: oStrand.number, name: oStrand.name, labelY: bManual ? iRowTop - 7 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
 			iY = iReturnY + 25;
 		}
 		if (aRows.length === 0) iY += 52;
