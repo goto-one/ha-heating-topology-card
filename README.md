@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.17 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.18 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.18: Die Speicherbeschriftung liegt oberhalb der Bodenrundung. Bei unbekanntem Ladezustand erscheint ein separater Hinweis unter dem Speicher. Geometrie, Wendel und Anschlüsse bleiben unverändert.
 
 Alpha.17: Der Warmwasserspeicher ist moderat verlängert; die Unterkante liegt mittig zwischen den beiden Hauptvorläufen. Der Speichername steht unten im Gehäuse; bekannte Ladezustände sind nur über die Hydraulik, Tooltips und Entitätsdetails erkennbar. Unbekannte Ladezustände bleiben sichtbar.
 
@@ -45,7 +47,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.17`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.18`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

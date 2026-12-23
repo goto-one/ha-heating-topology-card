@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.0-alpha.18
+
+- Speichername um 13 SVG-Einheiten nach oben verschoben; der Abstand zur Bodenrundung wird mit mehreren Schriftfamilien geprüft.
+- Unbekannter Ladezustand separat unterhalb des Speichers, ohne Überlappung mit der Beschriftung.
+- Speichergeometrie, Anschlüsse und Prozesslogik unverändert.
+
 ## v0.1.0-alpha.17
 
 - CI-Fix: Speicherbeschriftung von 15 auf 14 SVG-Pixel verkleinert; Geometrie und Textabstände separat und mit mehreren Schriftfamilien geprüft. Keine Änderung der Speicherhöhe oder Anschlüsse.

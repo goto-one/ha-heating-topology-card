@@ -175,6 +175,12 @@ with sync_playwright() as playwright:
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='unavailable'; fixture.hass.states['binary_sensor.demo_charge'].state='unavailable'; card.hass=fixture.hass")
     check(page.locator('#card .flow-motion').count() == 0, 'missing flow not invented')
     check(page.locator('#card .storage-component text.storage-status.state-unknown').text_content() == 'Ladezustand unbekannt', 'unknown charge remains visibly indicated')
+    check(page.evaluate("""() => {
+      const storage=card.shadowRoot.querySelector('.storage-component');
+      const vessel=storage.querySelector('.tank-vessel').getBBox();
+      const warning=storage.querySelector('.storage-status').getBBox();
+      return warning.y>vessel.y+vessel.height+3 && warning.y+warning.height<390;
+    }"""), 'unknown charging status has its own space below the cylinder')
     page.evaluate("window.moreInfo=''; card.addEventListener('hass-more-info',e=>window.moreInfo=e.detail.entityId)")
     page.locator('#card [data-entity="sensor.demo_pressure"] text').last.click()
     check(page.evaluate('window.moreInfo') == 'sensor.demo_pressure', 'more info event')
@@ -188,7 +194,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.17'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v' + json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['version']), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -320,9 +326,14 @@ with sync_playwright() as playwright:
             const vessel=storage.querySelector('.tank-vessel').getBBox();
             const name=label.getBBox();
             const coil=storage.querySelector('.storage-coil').getBBox();
+            const rim=storage.querySelector('.tank-bottom').getBBox();
+            // Upper seam of the base is a quadratic arc, 15 units deep at its midpoint.
+            const seamY=x=>{const t=(x-rim.x)/rim.width; return rim.y+60*t*(1-t);};
+            const rimTop=Math.min(seamY(name.x),seamY(name.x+name.width));
             return {font:getComputedStyle(label).fontFamily,
               above:name.y-(coil.y+coil.height),
               below:vessel.y+vessel.height-(name.y+name.height),
+              rimClearance:rimTop-(name.y+name.height),
               left:name.x-vessel.x,
               right:vessel.x+vessel.width-(name.x+name.width)};
           } finally {
@@ -330,7 +341,7 @@ with sync_playwright() as playwright:
             else card.style.removeProperty(property);
           }
         }""",font)
-        check(metrics['above']>12 and metrics['below']>3 and metrics['left']>5 and metrics['right']>5,
+        check(metrics['above']>12 and metrics['below']>3 and metrics['rimClearance']>4 and metrics['left']>5 and metrics['right']>5,
               f'storage name fits lower housing ({font or "default"}): {metrics}')
     check('Soll 48 °C' in page.locator('#card [data-setting="storage"]').text_content(), 'storage setpoint directly at tank')
     page.locator('#card [data-parameter="0.slope"][data-direction="1"] rect').click()
