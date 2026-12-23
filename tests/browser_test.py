@@ -50,6 +50,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const d=card.shadowRoot.querySelector('.pump-direction'); d && d.getAnimations().length===0 && d.getAttribute('d')==='M-11 -14 L19 0 L-11 14 Z'"), 'fixed hydraulic pump direction symbol')
     check(page.locator('#card .changeover-valve[data-route=heating] .valve-port.heating.selected').count() == 1, 'heating valve position modeled')
     check(page.locator('#card .storage-coil .flow-motion').count() == 0, 'idle heat exchanger has no motion')
+    check(page.locator('#card .storage-component text.storage-status').count() == 0 and page.locator('#card .storage-name').text_content() == fixture['config']['storage_name'], 'idle storage shows name instead of charge status')
     check(page.locator('#card .emitter-valve').count() == 8, 'eight functional valve symbols')
     check(page.locator('#card .instrument-bubble').count() == 4, 'four instrument bubbles')
     check(page.locator('#card .flow-motion').count() >= 3, 'measured primary flow animated')
@@ -134,6 +135,7 @@ with sync_playwright() as playwright:
     check(page.locator('#card .flow-motion.schematic').count() == 0, 'DHW stops heating manifold motion')
     check(page.evaluate("savedScroll===card.shadowRoot.querySelector('.diagram-scroll') && savedSvg===card.shadowRoot.querySelector('.topology')"), 'DHW change preserves diagram nodes')
     check(page.locator('#card .storage-coil.charging').count() == 1, 'tank charging indicated')
+    check(page.locator('#card .storage-component text.storage-status').count() == 0 and page.locator('#card .storage-name').count() == 1, 'active charge also uses graphics instead of status text')
     check(page.locator('#card .changeover-valve[data-route=storage] .valve-port.storage.selected').count() == 1, 'storage valve position modeled')
     check(page.locator('#card .storage-coil .flow-motion').count() == 2, 'both primary coil segments animate during measured charge')
     check(page.evaluate("""() => {
@@ -172,7 +174,7 @@ with sync_playwright() as playwright:
     check(page.locator('#card .pump-rotor.spinning').count() == 1, 'pump bit remains independent')
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='unavailable'; fixture.hass.states['binary_sensor.demo_charge'].state='unavailable'; card.hass=fixture.hass")
     check(page.locator('#card .flow-motion').count() == 0, 'missing flow not invented')
-    check('Ladezustand unbekannt' in page.locator('#card .topology').text_content(), 'unknown charge displayed')
+    check(page.locator('#card .storage-component text.storage-status.state-unknown').text_content() == 'Ladezustand unbekannt', 'unknown charge remains visibly indicated')
     page.evaluate("window.moreInfo=''; card.addEventListener('hass-more-info',e=>window.moreInfo=e.detail.entityId)")
     page.locator('#card [data-entity="sensor.demo_pressure"] text').last.click()
     check(page.evaluate('window.moreInfo') == 'sensor.demo_pressure', 'more info event')
@@ -186,7 +188,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.16'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.17'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -291,6 +293,19 @@ with sync_playwright() as playwright:
         && target.top>actual.bottom+5 && coil.top>target.bottom+5
         && Math.abs(end.y-before.y)<.01 && Math.abs(end.x-(vessel.x+vessel.width))<.01;
     }"""), 'taller tank separates lid, temperature, controls and coil; horizontal wall outlet')
+    check(page.evaluate("""() => {
+      const root=card.shadowRoot, storage=root.querySelector('.storage-component');
+      const vessel=storage.querySelector('.tank-vessel').getBBox();
+      const name=storage.querySelector('.storage-name').getBBox();
+      const coil=storage.querySelector('.storage-coil').getBBox();
+      // Midpoint of common supply (310) and heating supply (356).
+      const paths=[...root.querySelectorAll('.pipe.supply')];
+      const common=paths.find(p=>p.getAttribute('d').includes(' V310 H'));
+      const heating=paths.find(p=>p.getAttribute('d').includes(' V356 H'));
+      return !!common && !!heating && Math.abs(vessel.y+vessel.height-(310+356)/2)<=2
+        && name.y>coil.y+coil.height+12 && name.y+name.height<vessel.y+vessel.height-3
+        && name.x>vessel.x+5 && name.x+name.width<vessel.x+vessel.width-5;
+    }"""), 'cylinder bottom is halfway between supply lines and name stays inside lower housing')
     check('Soll 48 °C' in page.locator('#card [data-setting="storage"]').text_content(), 'storage setpoint directly at tank')
     page.locator('#card [data-parameter="0.slope"][data-direction="1"] rect').click()
     check(page.evaluate("controlCalls.length===1 && controlCalls[0].domain==='number' && controlCalls[0].service==='set_value' && controlCalls[0].data.entity_id==='number.demo_slope' && controlCalls[0].data.value===0.8"), 'slope plus uses exact configured service and entity step')

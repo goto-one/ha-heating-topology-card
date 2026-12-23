@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.16 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.17 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.17: Der Warmwasserspeicher ist moderat verlängert; die Unterkante liegt mittig zwischen den beiden Hauptvorläufen. Der Speichername steht unten im Gehäuse; bekannte Ladezustände sind nur über die Hydraulik, Tooltips und Entitätsdetails erkennbar. Unbekannte Ladezustände bleiben sichtbar.
 
 Alpha.16: Ruhiger Kartenkopf, nach rechts verschobene und leichter integrierte Heizkurvenparameter. Heizflächen ohne elektronische Entität bleiben als neutrale, angeschlossene Heizflächen sichtbar. Ohne Entität gibt es weder Fragezeichen noch Entitätsaktion. Räume ohne Sollwert zeigen nur die Ist-Temperatur; konfigurierte, nicht verfügbare Entitäten bleiben als unbekannt erkennbar. Touch-Highlights werden unterdrückt, Tastaturfokus bleibt sichtbar.
 
@@ -43,7 +45,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.16`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.17`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -92,7 +94,7 @@ python tests/browser_test.py
 ```
 
 Die Browserprüfungen verwenden simulierte HA-Zustände und einen vereinfachten
-Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 wurde in Home Assistant angezeigt. Die Alpha.7 wurde in Home Assistant angezeigt. Die Warmwasserumschaltung wurde mit Alpha.8 in Home Assistant praktisch bestätigt. Alpha.11 wurde im realen Dashboard angezeigt. Das Umsortieren der Stränge in Alpha.12 wurde vom Anwender im realen Dashboard bestätigt. Die Alpha.13 bis Alpha.15 wurden im realen Dashboard angezeigt. Alpha.16 wurde lokal mit 97 JavaScript-Tests und 178 Chromium-Browserprüfungen einschließlich einer mobilen Touch-Ansicht und Tastaturfokus getestet. Die praktische Prüfung von Alpha.16 auf dem Smartphone und der Sollwertdienste am realen HA-System steht noch aus.
+Entity-Picker-Adapter. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 wurde in Home Assistant angezeigt. Die Alpha.7 wurde in Home Assistant angezeigt. Die Warmwasserumschaltung wurde mit Alpha.8 in Home Assistant praktisch bestätigt. Alpha.11 wurde im realen Dashboard angezeigt. Das Umsortieren der Stränge in Alpha.12 wurde vom Anwender im realen Dashboard bestätigt. Die Alpha.13 bis Alpha.16 wurden im realen Dashboard angezeigt. Alpha.16 wurde lokal mit 97 JavaScript-Tests und 178 Chromium-Browserprüfungen einschließlich einer mobilen Touch-Ansicht und Tastaturfokus getestet. Die praktische Prüfung von Alpha.16 auf dem Smartphone und der Sollwertdienste am realen HA-System steht noch aus.
 
 ## Alpha-Status
 

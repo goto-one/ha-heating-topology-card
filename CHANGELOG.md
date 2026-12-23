@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.17
+
+- Warmwasserspeicher moderat vertikal verlängert, mit Unterkante mittig zwischen den beiden Hauptvorläufen; Gesamtgeometrie der Karte unverändert.
+- Speichername im unteren Gehäusebereich statt oberhalb des Deckels.
+- Großzügigere Wendel mit durchgehenden, neu ausgerichteten Primäranschlüssen.
+- Keine sichtbaren Ladezustandstexte bei bekannten Zuständen; Tooltip und Entitätsdetails bleiben erhalten. Unbekannter Ladezustand bleibt sichtbar.
+- Keine Änderung an Prozessdaten, Strangzuordnungen und HA-Sollwertdiensten.
+
 ## v0.1.0-alpha.16
 
 - Ruhiger Kartenkopf mit dezenter Überschrift und Außentemperatur.

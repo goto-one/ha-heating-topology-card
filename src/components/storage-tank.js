@@ -12,7 +12,7 @@ import { parameterControl } from './parameter.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function storagePorts(iX)
 {
-	return { inlet: { x: iX, y: 268 }, outlet: { x: iX + 190, y: 170 } };
+	return { inlet: { x: iX, y: 272 }, outlet: { x: iX + 190, y: 176 } };
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -28,12 +28,11 @@ export function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 	const oPorts = storagePorts(iX);
 	const iCenter = iX + 95;
 	const sStatus = oData.charge === true ? 'Ladung aktiv' : oData.charge === false ? 'Keine Ladung' : 'Ladezustand unbekannt';
-	const sSupply = `M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 152} Q${iX + 166} 268 ${iX + 166} 256 Q${iX + 166} 244 ${iX + 152} 244 H${iX + 38} Q${iX + 24} 244 ${iX + 24} 232 Q${iX + 24} 220 ${iX + 38} 220 H${iCenter}`;
-	const sReturn = `M${iCenter} 220 H${iX + 152} Q${iX + 166} 220 ${iX + 166} 208 Q${iX + 166} 196 ${iX + 152} 196 H${iX + 38} Q${iX + 24} 196 ${iX + 24} 183 Q${iX + 24} 170 ${iX + 38} 170 H${oPorts.outlet.x}`;
+	const sSupply = `M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 152} Q${iX + 166} 272 ${iX + 166} 260 Q${iX + 166} 248 ${iX + 152} 248 H${iX + 38} Q${iX + 24} 248 ${iX + 24} 236 Q${iX + 24} 224 ${iX + 38} 224 H${iCenter}`;
+	const sReturn = `M${iCenter} 224 H${iX + 152} Q${iX + 166} 224 ${iX + 166} 212 Q${iX + 166} 200 ${iX + 152} 200 H${iX + 38} Q${iX + 24} 200 ${iX + 24} 188 Q${iX + 24} 176 ${iX + 38} 176 H${oPorts.outlet.x}`;
 	return `<g class="storage-component">
-		<path class="tank-vessel" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 V299 Q${iCenter} 329 ${iX} 299 Z"/>
-		<path class="tank-lid" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 Q${iCenter} 68 ${iX} 38 Z"/><path class="tank-seam" d="M${iX} 38 Q${iCenter} 68 ${iX + 190} 38"/><path class="tank-bottom" d="M${iX} 290 Q${iCenter} 320 ${iX + 190} 290 V299 Q${iCenter} 329 ${iX} 299 Z"/>
-		${svgText(iCenter, 17, oConfig.storage_name, 'heading', 'middle', 25)}
+		<path class="tank-vessel" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 V318 Q${iCenter} 348 ${iX} 318 Z"/>
+		<path class="tank-lid" d="M${iX} 38 Q${iCenter} 8 ${iX + 190} 38 Q${iCenter} 68 ${iX} 38 Z"/><path class="tank-seam" d="M${iX} 38 Q${iCenter} 68 ${iX + 190} 38"/><path class="tank-bottom" d="M${iX} 307 Q${iCenter} 337 ${iX + 190} 307 V318 Q${iCenter} 348 ${iX} 318 Z"/>
 		${infoGroup(oData.storageTemperature.entity, 'Speichertemperatur', svgText(iCenter, 94, formatValue(oData.storageTemperature), 'large-value', 'middle'))}
 		${oData.storageTarget.write ? parameterControl(iCenter, 132, 166, 'Warmwasser-Soll', 'storage', oData.storageTarget, true) : infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iCenter, 133, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
 		<g class="storage-coil ${oData.charge === true ? 'charging' : ''}" data-primary-inlet="lower" data-primary-outlet="upper">
@@ -43,6 +42,7 @@ export function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 		</g>
 		<circle class="hydraulic-port" cx="${oPorts.inlet.x}" cy="${oPorts.inlet.y}" r="5"/>
 		<circle class="hydraulic-port" cx="${oPorts.outlet.x}" cy="${oPorts.outlet.y}" r="5"/>
-		${infoGroup(oConfig.entities.charge, 'Warmwasserladung', svgText(iCenter, 301, sStatus, `storage-status ${stateClass(oData.charge)}`, 'middle', 27))}
+		${oData.charge !== true && oData.charge !== false ? svgText(iCenter, 292, sStatus, `storage-status ${stateClass(oData.charge)}`, 'middle', 27) : ''}
+		${infoGroup(oConfig.entities.charge, `Warmwasserladung: ${sStatus}`, svgText(iCenter, 314, oConfig.storage_name, 'storage-name', 'middle', 20))}
 	</g>`;
 }
