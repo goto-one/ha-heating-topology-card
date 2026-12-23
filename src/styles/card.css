@@ -51,7 +51,7 @@ ha-card { display: block; overflow: hidden; }
 .outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }
 .outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }
 .diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }
-.topology { display: block; width: 100%; height: auto; color: var(--ht-text); overflow: visible; }
+.topology { display: block; width: 100%; min-width: var(--ht-diagram-min-width, 0px); height: auto; color: var(--ht-text); overflow: visible; }
 .topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }
 .topology .heading { font-size: 15px; font-weight: 650; }
 .topology .room-heading { font-size: 14px; font-weight: 650; }
@@ -370,3 +370,9 @@ ha-card { box-sizing: border-box; }
 
 /* Alpha.17: allow for wider platform fonts inside the cylinder caption. */
 .topology .storage-name { font-size: 14px; font-weight: 600; }
+
+/* Alpha.19: fit the entire SVG in the HA editor's available preview width.
+   Normal cards keep their minimum diagram width and horizontal scrolling. */
+:host([data-editor-preview]) { min-width: 0; max-width: 100%; }
+:host([data-editor-preview]) .topology { min-width: 0; max-width: 100%; }
+:host([data-editor-preview]) .diagram-scroll { min-width: 0; }

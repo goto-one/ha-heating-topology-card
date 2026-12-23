@@ -1,3 +1,9 @@
+# v0.1.0-alpha.19
+
+- Vollständige Anlagenvorschau im HA-Karteneditor, automatisch an die verfügbare Breite angepasst.
+- Vergrößern des Editorfensters skaliert das Schema ohne Konfigurations- oder Sensorupdate.
+- Normale Dashboard-Darstellung, Bedienung und hydraulische Logik unverändert.
+
 # v0.1.0-alpha.18
 
 - Speicherbeschriftung oberhalb der Bodenrundung.

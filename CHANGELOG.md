@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.19
+
+- Vollständige SVG-Vorschau im HA-Karteneditor durch breitenabhängige Skalierung ohne Mindestbreite.
+- Erkennung der HA-Vorschau über Shadow-DOM-Hosts und Slots; keine Änderung am umgebenden HA-Dialog.
+- Normale Dashboard- und Mobilansicht behalten Mindestbreite und horizontales Scrollen.
+- Zusätzliche Browserprüfungen für Vorschau, Größenänderungen und Wechsel zurück ins Dashboard.
+
 ## v0.1.0-alpha.18
 
 - Speichername um 13 SVG-Einheiten nach oben verschoben; der Abstand zur Bodenrundung wird mit mehreren Schriftfamilien geprüft.

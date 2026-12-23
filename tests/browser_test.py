@@ -796,6 +796,53 @@ with sync_playwright() as playwright:
       return !card.hasAttribute('data-pointer-focus') && !!active && active.matches(':focus-visible') && getComputedStyle(active).outlineStyle==='solid';
     }"""), 'keyboard navigation restores visible focus after touch')
     touch_page.close()
+    # Alpha.19: simulate the native editor preview through nested shadow roots.
+    # The dialog itself owns the preview width; our card only fits that width.
+    preview_page = browser.new_page(viewport={'width': 1600, 'height': 1100}, device_scale_factor=1)
+    preview_page.on('pageerror', lambda error: errors.append(str(error)))
+    preview_page.on('request', lambda request: requests.append(request.url))
+    preview_page.set_content('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;background:#101419;font:14px system-ui}hui-dialog-edit-card{display:block;width:470px}#normal{width:470px}ha-heating-topology-card{display:block}</style><hui-dialog-edit-card></hui-dialog-edit-card><div id="normal"></div>')
+    preview_page.add_script_tag(path=str(ROOT / 'ha-heating-topology-card.js'))
+    preview_page.evaluate("""fixture => {
+      window.dialog=document.querySelector('hui-dialog-edit-card');
+      const dr=dialog.attachShadow({mode:'open'});
+      dr.innerHTML='<hui-card-preview style="display:block;min-width:0"></hui-card-preview>';
+      window.preview=dr.querySelector('hui-card-preview');
+      const pr=preview.attachShadow({mode:'open'});
+      pr.innerHTML='<div style="min-width:0"><slot></slot></div>';
+      window.previewCard=document.createElement('ha-heating-topology-card');
+      previewCard.setConfig(fixture.config); previewCard.hass=fixture.hass;
+      preview.append(previewCard);
+      window.previewSvg=previewCard.shadowRoot.querySelector('.topology');
+      window.previewScroll=previewCard.shadowRoot.querySelector('.diagram-scroll');
+      window.previewFits=()=>{
+        const box=previewSvg.getBoundingClientRect(), scroll=previewScroll.getBoundingClientRect();
+        const vb=previewSvg.viewBox.baseVal;
+        return previewScroll.scrollWidth<=previewScroll.clientWidth+1 &&
+          box.right<=scroll.right && box.left>=scroll.left && box.width>0 &&
+          Math.abs(box.height/box.width-vb.height/vb.width)<.005;
+      };
+      window.previewSmallWidth=previewSvg.getBoundingClientRect().width;
+    }""", fixture)
+    check(preview_page.evaluate("previewCard.hasAttribute('data-editor-preview') && !!previewCard.assignedSlot"), 'detect HA editor preview across a slot and shadow boundary')
+    check(preview_page.evaluate("previewFits() && previewSmallWidth<470 && previewCard.shadowRoot.querySelector('.storage-component') && previewCard.shadowRoot.querySelectorAll('.room-body').length===6"), '470px editor preview fits complete topology without horizontal scroll')
+    preview_page.evaluate("dialog.style.width='780px'")
+    check(preview_page.evaluate("previewFits() && previewSvg.getBoundingClientRect().width>previewSmallWidth+250 && previewSvg===previewCard.shadowRoot.querySelector('.topology')"), 'expanded editor preview automatically scales without replacing SVG')
+    if args.screenshots:
+        preview_page.locator('ha-heating-topology-card').screenshot(path=str(ROOT / 'docs/screenshots/demo-editor-preview-wide.png'), animations='disabled')
+    preview_page.evaluate("dialog.style.width='470px'")
+    check(preview_page.evaluate("previewFits() && Math.abs(previewSvg.getBoundingClientRect().width-previewSmallWidth)<1"), 'collapsed editor preview scales back automatically')
+    if args.screenshots:
+        preview_page.locator('ha-heating-topology-card').screenshot(path=str(ROOT / 'docs/screenshots/demo-editor-preview-narrow.png'), animations='disabled')
+    # Moving the same card out of the editor must restore the standard narrow-card behavior.
+    preview_page.evaluate("document.querySelector('#normal').append(previewCard); previewSvg=previewCard.shadowRoot.querySelector('.topology'); previewScroll=previewCard.shadowRoot.querySelector('.diagram-scroll')")
+    check(preview_page.evaluate("!previewCard.hasAttribute('data-editor-preview') && previewScroll.scrollWidth>previewScroll.clientWidth+1 && previewSvg.getBoundingClientRect().width>previewSmallWidth"), 'moving card back to dashboard restores horizontal scrolling')
+    preview_page.evaluate("preview.append(previewCard); previewSvg=previewCard.shadowRoot.querySelector('.topology'); previewScroll=previewCard.shadowRoot.querySelector('.diagram-scroll')")
+    check(preview_page.evaluate("previewCard.hasAttribute('data-editor-preview') && previewFits()"), 'returning to editor restores fit mode')
+    # Also support a preview nested directly in the edit-card dialog, without the preview wrapper.
+    preview_page.evaluate("dialog.shadowRoot.append(previewCard); previewSvg=previewCard.shadowRoot.querySelector('.topology'); previewScroll=previewCard.shadowRoot.querySelector('.diagram-scroll')")
+    check(preview_page.evaluate("previewCard.hasAttribute('data-editor-preview') && previewFits()"), 'recognize edit-card dialog fallback without preview wrapper')
+    preview_page.close()
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')
     browser.close()

@@ -69,3 +69,7 @@ seiner externen Leitungen konsistent. Die Flamme animiert nur die Deckkraft.
 ## Strangnamen und Außenkarten-Stil (Alpha.13)
 
 `strand_names` hält drei optionale Namen je Heizkreis unabhängig von der aktuell ausgewählten Stranganzahl. Die gemeinsame Gruppierung übergibt die Namen an Editor und Layout. `configuration/appearance.js` normalisiert begrenzte numerische Werte und Hex-Farben und erzeugt ausschließlich den Stil des `ha-card`-Containers. Die SVG-Komponenten behalten ihre Theme-Materialien. Der transparente Shell-Hintergrund verhindert doppelte Hintergrundfüllungen. `card.css` animiert die inneren Flammenzungen unabhängig von der äußeren Flammengruppe, ohne das äußere Transformationsattribut anzutasten. Deaktivierte Animationen und die Betriebssystempräferenz für reduzierte Bewegung gelten für alle Flammenebenen.
+
+## Responsive Editorvorschau (Alpha.19)
+
+`card.js` erkennt beim Verbinden der Card den HA-Vorschaukontext über zusammengesetzte DOM-Vorfahren (auch Shadow-Hosts und Slots). `data-editor-preview` hebt nur in diesem Kontext die CSS-Mindestbreite des SVG auf. Das native SVG-ViewBox-Verhältnis bleibt erhalten; Änderungen der verfügbaren Vorschau-Breite benötigen weder ResizeObserver noch neues Markup. Außerhalb der Vorschau gilt weiterhin die layoutabhängige Mindestbreite. Die umgebende Home-Assistant-Oberfläche wird nicht verändert.

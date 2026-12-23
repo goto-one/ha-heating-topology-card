@@ -156,5 +156,5 @@ export function renderTopology(oConfig, oData)
 		}
 	}
 	if (!aRows.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 470, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
-	return `<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="min-width:${Math.round(iWidth * 0.65)}px">${aContent.join('')}</svg>`;
+	return `<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="--ht-diagram-min-width:${Math.round(iWidth * 0.65)}px">${aContent.join('')}</svg>`;
 }

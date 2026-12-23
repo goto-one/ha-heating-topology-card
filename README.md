@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.18 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.19 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.19: In der HA-Kartenvorschau passt sich das gesamte Anlagenschema automatisch an die verfügbare Breite an, auch beim Vergrößern des Editors. Im normalen Dashboard bleibt die bisherige Mindestbreite mit horizontalem Scrollen auf schmalen Geräten erhalten. Die Größe des Vorschaufensters bestimmt weiterhin Home Assistant.
 
 Alpha.18: Die Speicherbeschriftung liegt oberhalb der Bodenrundung. Bei unbekanntem Ladezustand erscheint ein separater Hinweis unter dem Speicher. Geometrie, Wendel und Anschlüsse bleiben unverändert.
 
@@ -47,7 +49,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.18`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.19`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
