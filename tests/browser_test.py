@@ -185,7 +185,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.9'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.10'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').check()
     check(page.evaluate('latest.show_legend') and page.locator('#card .legend').count()==1, 'editor legend toggle')
     page.locator('ha-heating-topology-card-editor input[data-path="show_legend"]').uncheck()
@@ -431,7 +431,34 @@ with sync_playwright() as playwright:
       return rooms.every(x=>x.getBoundingClientRect().bottom<x.nextElementSibling.getBoundingClientRect().top)
         && boiler.right<pump.left && pump.right<panel.left;
     }"""), 'narrow card keeps room labels separated and upper components aligned')
+    # Validate actual SVG geometry (including borders) at desktop and narrow widths.
+    geometry_check = """() => {
+      const r=card.shadowRoot;
+      const frames=[...r.querySelectorAll('.circuit-body')].map(e=>e.getBBox());
+      const rooms=[...r.querySelectorAll('.room-body')].map(e=>e.getBBox());
+      return rooms.length>0 && rooms.every(b=>frames.some(f=>
+        b.x-f.x>=13.9 && f.x+f.width-b.x-b.width>=13.9 &&
+        b.y-f.y>=13.9 && f.y+f.height-b.y-b.height>=13.9));
+    }"""
+    check(page.evaluate(geometry_check), 'every room rectangle fits inside the circuit frame on narrow cards')
     page.set_viewport_size({'width': 1200, 'height': 1200})
+    check(page.evaluate(geometry_check), 'every room rectangle fits inside the circuit frame on desktop')
+    page.evaluate("""() => {
+      window.expandedConfig=structuredClone(controlConfig);
+      expandedConfig.circuits.push(structuredClone(expandedConfig.circuits[0]));
+      expandedConfig.circuits[1].name='Heizkreis 2';
+      const room=expandedConfig.circuits[1].rooms[0];
+      room.emitters.push(structuredClone(room.emitters[0]),structuredClone(room.emitters[0]));
+      card.setConfig(expandedConfig); card.hass=controlHass;
+    }""")
+    check(page.evaluate(geometry_check), 'additional circuit and wider rooms keep symmetric frame margins')
+    page.evaluate("card.setConfig(controlConfig); card.hass=controlHass")
+    check(page.evaluate("""() => {
+      const s=getComputedStyle(card.shadowRoot.querySelector('.shell'));
+      return s.getPropertyValue('--ht-red').trim()==='#e83b18' &&
+        s.getPropertyValue('--ht-blue').trim()==='#0789ed' &&
+        s.getPropertyValue('--ht-active').trim()==='#36da5b';
+    }"""), 'dark theme retains saturated process colors')
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')
     browser.close()

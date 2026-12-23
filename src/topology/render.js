@@ -95,7 +95,7 @@ export function renderTopology(oConfig, oData)
 		const bCircuitAvailable = oData.route === 'heating' && (bCircuitMeasured || bUseMainFlow);
 		const dManifoldFlow = bCircuitMeasured ? oCircuit.flowLph : bUseMainFlow ? oData.flowLph : null;
 		const bCircuitMotion = bCircuitAvailable && Number.isFinite(dManifoldFlow) && dManifoldFlow > FLOW_THRESHOLD;
-		aContent.push(`<rect class="circuit-body" x="44" y="${oCircuitLayout.top}" width="${iWidth - 88}" height="${oCircuitLayout.bottom - oCircuitLayout.top}" rx="9"/>`);
+		aContent.push(`<rect class="circuit-body" x="${oCircuitLayout.x}" y="${oCircuitLayout.top}" width="${oCircuitLayout.width}" height="${oCircuitLayout.bottom - oCircuitLayout.top}" rx="9"/>`);
 		aContent.push(svgText(61, oCircuitLayout.top + 23, oCircuit.name, 'heading', 'start', 40));
 		const aCircuitLabels = [];
 		if (oCircuit.pumpEntity) aCircuitLabels.push(`Pumpe ${stateLabel(oCircuit.pump)}`);

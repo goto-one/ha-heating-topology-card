@@ -1,3 +1,3 @@
-# v0.1.0-alpha.9
+# v0.1.0-alpha.10
 
-Visual refinement: theme-aware SVG materials, beveled pipes, larger text, more detailed heating surfaces and continuous tank exchanger. No changes to process data, routing, write guards or communication recovery. No runtime image assets or external requests.
+Neutral graphite materials, saturated process colors and corrected room-grid bounds. The circuit frame and room geometry share the same dimensions, including column gaps and symmetric insets. Tank geometry, process state logic, routing, setpoint safeguards and communication recovery remain unchanged.

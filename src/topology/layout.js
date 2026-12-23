@@ -8,8 +8,15 @@
 export function buildLayout(aCircuits)
 {
 	const iMaxEmitters = Math.max(2, ...aCircuits.flatMap((oCircuit) => oCircuit.rooms.map((oRoom) => oRoom.emitters.length)));
-	const iRoomWidth = Math.max(326, iMaxEmitters * 138 + 20);
-	const iWidth = Math.max(1040, 3 * iRoomWidth + 116);
+	const iColumnCount = 3;
+	const iCircuitInset = 44;
+	const iRoomInset = 14;
+	const iRoomGap = 8;
+	const iMinimumRoomWidth = Math.max(326, iMaxEmitters * 138 + 20);
+	// Include both inter-room gaps and both margins in the SVG width.
+	const iWidth = Math.max(1040, iColumnCount * iMinimumRoomWidth + (iColumnCount - 1) * iRoomGap + 2 * (iCircuitInset + iRoomInset));
+	const iCircuitWidth = iWidth - 2 * iCircuitInset;
+	const iRoomWidth = (iCircuitWidth - 2 * iRoomInset - (iColumnCount - 1) * iRoomGap) / iColumnCount;
 	const iSupplyX = 28;
 	const iReturnX = iWidth - 28;
 	let iY = 402;
@@ -19,15 +26,15 @@ export function buildLayout(aCircuits)
 		const aRows = [];
 		const bParameters = Boolean(oCircuit.room_target_entity || oCircuit.level_entity || oCircuit.slope_entity || Object.values(oCircuit.parameters || {}).some((oValue) => oValue.entity));
 		iY += bParameters && iCircuit > 0 ? 210 : 40;
-		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += 3)
+		for (let iStart = 0; iStart < oCircuit.rooms.length; iStart += iColumnCount)
 		{
-			const aRooms = oCircuit.rooms.slice(iStart, iStart + 3);
+			const aRooms = oCircuit.rooms.slice(iStart, iStart + iColumnCount);
 			const iRowTop = iY;
 			const iSupplyY = iRowTop + 62;
 			const iReturnY = iRowTop + 197;
 			const aRoomLayouts = aRooms.map((oRoom, iColumn) =>
 			{
-				const iX = 58 + iColumn * (iRoomWidth + 8);
+				const iX = iCircuitInset + iRoomInset + iColumn * (iRoomWidth + iRoomGap);
 				const iCount = oRoom.emitters.length;
 				const iEmitterWidth = Math.min(132, (iRoomWidth - 20) / Math.max(1, iCount));
 				const iCenter = iX + iRoomWidth / 2;
@@ -42,7 +49,7 @@ export function buildLayout(aCircuits)
 			iY = iReturnY + 25;
 		}
 		if (aRows.length === 0) iY += 52;
-		const oLayout = { index: iCircuit, top: iCircuitTop, bottom: iY - 5, parameters: bParameters, rows: aRows };
+		const oLayout = { index: iCircuit, x: iCircuitInset, width: iCircuitWidth, top: iCircuitTop, bottom: iY - 5, parameters: bParameters, rows: aRows };
 		iY += 18;
 		return oLayout;
 	});

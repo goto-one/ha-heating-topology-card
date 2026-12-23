@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.10
+
+- Neutraler Graphit-Look mit kräftigen, gesättigten Prozessfarben; plastische Speicherform und SVG-Materialien bleiben erhalten.
+- Raumraster berücksichtigt beide Zwischenräume und symmetrische Innenabstände des Heizkreisrahmens. Rahmen und Räume nutzen dieselbe berechnete Geometrie.
+- Automatische Geometrieprüfungen für verschiedene Raum- und Heizflächenzahlen, mehrere Heizkreise sowie unterschiedliche Kartenbreiten.
+- Keine Änderungen an Entitätsauswertung, Hydraulikzuständen, Sollwertdiensten oder Fehlerfallbehandlung.
+
 ## v0.1.0-alpha.9
 
 - Plastische, themeabhängige SVG-Oberflächen und Rohrkonturen ohne Bilddateien.

@@ -159,42 +159,48 @@ ha-card { display: block; overflow: hidden; }
 .plant-data-status text { pointer-events: visiblePainted; cursor: help; }
 
 
-/* Alpha.9: dimensioned, theme-aware HMI materials and readable typography. */
+/* Dimensioned HMI materials: neutral graphite and saturated process colors. */
 :host {
-	--ht-surface-top: #f7fafc;
-	--ht-surface-bottom: #dce5eb;
-	--ht-metal-edge: #8d9ba6;
-	--ht-metal-light: #f5f8fa;
-	--ht-metal-mid: #d3dee6;
-	--ht-room-top: #f9fbfc;
-	--ht-room-bottom: #eaf0f4;
-	--ht-hot-edge: #a63e26;
-	--ht-hot-light: #f9b083;
-	--ht-pipe-shadow: #596c7a;
+	--ht-surface-top: #f5f5f5;
+	--ht-surface-bottom: #d7d9db;
+	--ht-metal-edge: #777b80;
+	--ht-metal-light: #f5f5f5;
+	--ht-metal-mid: #c6c9cc;
+	--ht-room-top: #fafafa;
+	--ht-room-bottom: #e9ebed;
+	--ht-hot-edge: #9d2409;
+	--ht-hot-light: #e95614;
+	--ht-pipe-shadow: #505459;
 	--ht-highlight: #fff;
 }
 .shell.dark {
-	--ht-bg: #101923;
-	--ht-text: #f3f6f9;
-	--ht-muted: #bfcbd6;
-	--ht-line: #536779;
-	--ht-red: #ed7748;
-	--ht-blue: #51a9e5;
-	--ht-pipe-idle: #637280;
-	--ht-active: #8edaaa;
-	--ht-warm-text: #ffac83;
-	--ht-cool-text: #9bd5ff;
-	--ht-surface-top: #283b4b;
-	--ht-surface-bottom: #172530;
-	--ht-metal-edge: #253440;
-	--ht-metal-light: #657f93;
-	--ht-metal-mid: #263745;
-	--ht-room-top: #223341;
-	--ht-room-bottom: #17242e;
-	--ht-hot-edge: #cb542d;
-	--ht-hot-light: #ffb478;
-	--ht-pipe-shadow: #0a1119;
-	--ht-highlight: #dfeeff;
+	--ht-bg: #111315;
+	--ht-text: #f5f5f5;
+	--ht-muted: #bcbfc3;
+	--ht-line: #494e53;
+	--ht-panel: #202326;
+	--ht-component: #292c30;
+	--ht-meter: #45494d;
+	--ht-demand: #ff8b23;
+	--ht-unknown: #ffc044;
+	--ht-rotor: #a4a8ac;
+	--ht-red: #e83b18;
+	--ht-blue: #0789ed;
+	--ht-pipe-idle: #676d73;
+	--ht-active: #36da5b;
+	--ht-warm-text: #ff7935;
+	--ht-cool-text: #40a7ff;
+	--ht-surface-top: #24272b;
+	--ht-surface-bottom: #17191c;
+	--ht-metal-edge: #151719;
+	--ht-metal-light: #5d6166;
+	--ht-metal-mid: #282b2f;
+	--ht-room-top: #202326;
+	--ht-room-bottom: #17191c;
+	--ht-hot-edge: #9f260d;
+	--ht-hot-light: #ff741f;
+	--ht-pipe-shadow: #08090a;
+	--ht-highlight: #eeeeee;
 }
 .shell { background: linear-gradient(150deg,var(--ht-bg),var(--ht-room-bottom)); }
 .header { align-items: center; padding-bottom: 14px; }
@@ -224,13 +230,13 @@ ha-card { display: block; overflow: hidden; }
 .pipe-rim,.pipe-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pipe-rim { stroke: var(--ht-pipe-shadow); stroke-width: 8; }
 .pipe-rim.conducting { stroke-width: 9; }
-.pipe-rim.supply.conducting { stroke: #9b422b; }
-.pipe-rim.return.conducting { stroke: #235a86; }
+.pipe-rim.supply.conducting { stroke: #8c210e; }
+.pipe-rim.return.conducting { stroke: #06467e; }
 .pipe { stroke-width: 5; }
 .pipe.supply.conducting,.pipe.return.conducting { stroke-width: 6; }
 .pipe-shine { stroke: var(--ht-highlight); stroke-width: 1.6; stroke-opacity: .28; }
-.pipe-shine.conducting { stroke-opacity: .65; }
-.flow-motion { stroke-width: 2.4; stroke-opacity: .86; stroke-dasharray: 4 15; }
+.pipe-shine.conducting { stroke-opacity: .38; }
+.flow-motion { stroke-width: 2.4; stroke-opacity: .72; stroke-dasharray: 4 15; }
 .junction { stroke: var(--ht-pipe-shadow); stroke-width: 1.1; }
 .pump-body { fill: url(#ht-pump-face); stroke-width: 2; }
 .pump-direction.running { filter: drop-shadow(0 0 2px var(--ht-active)); }
@@ -238,9 +244,9 @@ ha-card { display: block; overflow: hidden; }
 .heating-coil-edge { stroke: var(--ht-metal-edge); stroke-width: 8; }
 .heating-coil-tube { stroke-width: 5; }
 .heating-coil-light { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .5; }
-.heating-coil.enabled .heating-coil-edge { stroke: #9b5b28; }
-.heating-coil.enabled .heating-coil-tube { stroke: #f0a244; }
-.heating-coil.enabled .heating-coil-light { stroke: #ffdf97; stroke-opacity: .88; }
+.heating-coil.enabled .heating-coil-edge { stroke: #914500; }
+.heating-coil.enabled .heating-coil-tube { stroke: #ff9b08; }
+.heating-coil.enabled .heating-coil-light { stroke: #ffd05b; stroke-opacity: .7; }
 .tank-vessel { fill: url(#ht-metal-face); stroke-width: 1.8; }
 .tank-lid,.tank-bottom { fill: url(#ht-lid-face); stroke: var(--ht-line); stroke-width: 1; }
 .tank-seam { stroke: var(--ht-highlight); stroke-opacity: .5; }
@@ -260,4 +266,4 @@ ha-card { display: block; overflow: hidden; }
 .floor-coil-rim { stroke: var(--ht-metal-edge); stroke-width: 7; }
 .floor-coil-shine { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .38; }
 .surface.requested .floor-coil-rim { stroke: var(--ht-hot-edge); }
-.surface.requested .floor-coil-shine { stroke: #ffd2ad; stroke-opacity: .8; }
+.surface.requested .floor-coil-shine { stroke: #ffb04b; stroke-opacity: .65; }

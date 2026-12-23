@@ -381,3 +381,36 @@ test('availability only checks assigned plant entities and recovers on fresh val
 	assert.equal(deriveProcessData(oConfig, oHass).plantAvailability.state, 'ok');
 	assert.equal(deriveProcessData(createDefaultConfig(), {}).plantAvailability.state, 'unconfigured');
 });
+
+// Verify the complete room rectangles, not just their heading positions.
+for (const iEmitterCount of [0, 1, 2, 4, 8])
+{
+	test(`room grid stays inside circuit frames with ${iEmitterCount} emitters per room`, () =>
+	{
+		for (const iRoomCount of [0, 1, 2, 3, 4, 6, 8, 12])
+		{
+			const aCircuits = Array.from({length: 2}, () => ({rooms: Array.from({length: iRoomCount}, () => ({emitters: Array.from({length: iEmitterCount}, () => ({}))}))}));
+			const oLayout = buildLayout(aCircuits);
+			for (const oCircuit of oLayout.circuits)
+			{
+				for (const oRow of oCircuit.rows)
+				{
+					assert.equal(oRow.rooms[0].x - oCircuit.x, 14);
+					for (const [iIndex, oRoom] of oRow.rooms.entries())
+					{
+						assert.ok(oRoom.x >= oCircuit.x + 14);
+						assert.ok(oRoom.x + oRoom.width <= oCircuit.x + oCircuit.width - 14 + 1e-8);
+						assert.ok(oRoom.y >= oCircuit.top + 14);
+						assert.ok(oRoom.y + oRoom.height <= oCircuit.bottom - 14);
+						if (iIndex) assert.equal(oRoom.x - (oRow.rooms[iIndex-1].x + oRow.rooms[iIndex-1].width), 8);
+					}
+					if (oRow.rooms.length === 3)
+					{
+						const oLast = oRow.rooms.at(-1);
+						assert.ok(Math.abs(oCircuit.x + oCircuit.width - oLast.x - oLast.width - 14) < 1e-8);
+					}
+				}
+			}
+		}
+	});
+}
