@@ -7,10 +7,10 @@ import { flowDuration } from '../animation/flow.js';
 // Comments:     Draw directional pipes. Animation requires measured flow.
 //               Direction follows the SVG path; no implied flow on emitters.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-export function pipe(sPath, sType, bActive = false, dFlow = null, bAnimate = false, bBridge = false)
+export function pipe(sPath, sType, bActive = false, dFlow = null, bAnimate = false, bBridge = false, bSchematic = false)
 {
 	const sClass = `pipe ${sType}${bActive ? ' conducting' : ''}`;
-	return `<g>${bBridge ? `<path class="pipe-bridge" d="${sPath}"/>` : ''}<path class="${sClass}" d="${sPath}"/>${bActive && bAnimate && Number.isFinite(dFlow) ? `<path class="flow-motion" d="${sPath}" style="--flow-duration:${flowDuration(dFlow).toFixed(2)}s"/>` : ''}</g>`;
+	return `<g>${bBridge ? `<path class="pipe-bridge" d="${sPath}"/>` : ''}<path class="${sClass}" d="${sPath}"/>${bActive && bAnimate && Number.isFinite(dFlow) ? `<path class="flow-motion${bSchematic ? ' schematic' : ''}" d="${sPath}" style="--flow-duration:${flowDuration(dFlow).toFixed(2)}s"/>` : ''}</g>`;
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

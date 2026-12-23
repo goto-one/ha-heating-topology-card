@@ -40,8 +40,45 @@ with sync_playwright() as playwright:
     check(page.locator('#card .subtitle').inner_text() == 'Heizkreislauf aktiv', 'heating mode')
     check(page.locator('#card .flame.burning').count() == 1, 'burner active')
     check(page.locator('#card .pump-rotor.spinning').count() == 1, 'pump active')
+    check(page.evaluate("const d=card.shadowRoot.querySelector('.pump-direction'); d && d.getAnimations().length===0 && d.getAttribute('d')==='M-11 -14 L19 0 L-11 14 Z'"), 'fixed hydraulic pump direction symbol')
+    check(page.locator('#card .changeover-valve[data-route=heating] .valve-port.heating.selected').count() == 1, 'heating valve position modeled')
+    check(page.locator('#card .storage-coil .flow-motion').count() == 0, 'idle heat exchanger has no motion')
+    check(page.locator('#card .radiator-valve').count() == 6, 'neutral radiator valve symbols')
+    check(page.locator('#card .instrument-bubble').count() == 4, 'four instrument bubbles')
     check(page.locator('#card .flow-motion').count() >= 3, 'measured primary flow animated')
     check('620 l/h' in page.locator('#card .topology').text_content(), 'volume flow')
+    check(page.locator('#card .measurement-point').count() == 4 and page.locator('#card .instrument-tap').count() == 4, 'four pipe-mounted instruments')
+    check(page.locator('#card .flow-motion.schematic').count() == 4, 'single-circuit manifolds animated schematically')
+    page.evaluate("fixture.hass.states['sensor.demo_flow'].state='0.66'; fixture.hass.states['sensor.demo_flow'].attributes.unit_of_measurement='m³/h'; card.hass=fixture.hass")
+    check('0,66 m³/h' in page.locator('#card .topology').text_content(), 'fractional volume flow in original unit')
+    page.evaluate("fixture.hass.states['sensor.demo_flow'].state='620'; fixture.hass.states['sensor.demo_flow'].attributes.unit_of_measurement='l/h'; card.hass=fixture.hass")
+    # Test the original live-update failure on a narrow, vertically scrollable page.
+    page.set_viewport_size({'width': 620, 'height': 500})
+    page.evaluate('''() => {
+      const root=card.shadowRoot;
+      window.savedScroll=root.querySelector('.diagram-scroll');
+      window.savedSvg=root.querySelector('.topology');
+      window.savedPipe=root.querySelector('.flow-motion');
+      savedScroll.focus({preventScroll:true});
+      savedScroll.scrollLeft=110;
+      window.scrollTo(0,250);
+    }''')
+    page.wait_for_timeout(100)
+    page.evaluate('''() => {
+      window.savedScrollY=window.scrollY;
+      window.savedScrollX=savedScroll.scrollLeft;
+      window.savedAnimation=savedPipe.getAnimations()[0];
+      fixture.hass.states['sensor.demo_supply'].state='36.7';
+      card.hass=fixture.hass;
+    }''')
+    check(page.evaluate("savedScrollY>0 && savedScrollX>0"), 'regression precondition: both scroll positions nonzero')
+    check(page.evaluate("savedScroll===card.shadowRoot.querySelector('.diagram-scroll') && savedSvg===card.shadowRoot.querySelector('.topology')"), 'live update preserves diagram nodes')
+    check(page.evaluate("window.scrollY===savedScrollY && savedScroll.scrollLeft===savedScrollX"), 'live update preserves vertical and horizontal scroll')
+    check(page.evaluate("card.shadowRoot.activeElement===savedScroll"), 'live update preserves focus')
+    check(page.evaluate("!!savedAnimation && savedPipe===card.shadowRoot.querySelector('.flow-motion') && savedPipe.getAnimations()[0]===savedAnimation"), 'unrelated live update preserves running animation')
+    check('36,7 °C' in page.locator('#card .topology').text_content(), 'live supply reading updated in place')
+    page.evaluate("fixture.hass.states['sensor.demo_supply'].state='38.2'; card.hass=fixture.hass; savedScroll.blur(); savedScroll.scrollLeft=0; window.scrollTo(0,0)")
+    page.set_viewport_size({'width': 1200, 'height': 1200})
     check('1,6 bar' in page.locator('#card .topology').text_content(), 'system pressure')
     check('Bedarf (geschätzt)' in page.locator('#card .topology').text_content(), 'estimated demand marked')
     check('Shelly EIN' in page.locator('#card .topology').text_content(), 'floor switch state')
@@ -56,13 +93,30 @@ with sync_playwright() as playwright:
     check(page.locator('#card .flame.burning').count() == 0 and page.locator('#card .flow-motion').count() > 0, 'afterrun independent of burner')
     page.evaluate("fixture.hass.states['binary_sensor.demo_charge'].state='on'; fixture.hass.states['binary_sensor.demo_burner'].state='on'; fixture.hass.states['sensor.demo_supply'].state='60.2'; fixture.hass.states['sensor.demo_return'].state='48.6'; card.hass=fixture.hass")
     check(page.locator('#card .subtitle').inner_text() == 'Warmwasserladung', 'DHW mode')
-    check(page.locator('#card path.pipe.supply.conducting[d^="M500 95 V190"]').count() == 0, 'heating branch inactive in DHW')
+    check(page.locator('#card path.pipe.supply[d*=" 190 V238 H28 V"]').count() == 1 and page.locator('#card path.pipe.supply.conducting[d*=" 190 V238 H28 V"]').count() == 0, 'heating branch present but inactive in DHW')
+    check(page.locator('#card .flow-motion.schematic').count() == 0, 'DHW stops heating manifold motion')
+    check(page.evaluate("savedScroll===card.shadowRoot.querySelector('.diagram-scroll') && savedSvg===card.shadowRoot.querySelector('.topology')"), 'DHW change preserves diagram nodes')
     check(page.locator('#card .storage-coil.charging').count() == 1, 'tank charging indicated')
+    check(page.locator('#card .changeover-valve[data-route=storage] .valve-port.storage.selected').count() == 1, 'storage valve position modeled')
+    check(page.locator('#card .storage-coil .flow-motion').count() == 2, 'both primary coil segments animate during measured charge')
+    check(page.evaluate('''() => {
+      const root=card.shadowRoot;
+      const inlet=root.querySelector('.coil-inlet .pipe');
+      const outlet=root.querySelector('.coil-outlet .pipe');
+      const start=inlet.getPointAtLength(0), joint=inlet.getPointAtLength(inlet.getTotalLength());
+      const next=outlet.getPointAtLength(0), end=outlet.getPointAtLength(outlet.getTotalLength());
+      const equal=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<0.1;
+      const external=[...root.querySelectorAll('svg.topology > g > path.pipe.conducting')];
+      return start.y>end.y && equal(joint,next)
+        && external.some(p=>p.classList.contains('supply')&&equal(p.getPointAtLength(p.getTotalLength()),start))
+        && external.some(p=>p.classList.contains('return')&&equal(p.getPointAtLength(0),end));
+    }'''), 'continuous heat exchanger path from lower supply to upper return')
     if args.screenshots:
         page.evaluate("fixture.hass.themes.darkMode=true; card.hass=fixture.hass; document.body.style.background='#101419'")
         page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-storage.png'), animations='disabled')
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='0'; card.hass=fixture.hass")
     check(page.locator('#card .flow-motion').count() == 0, 'zero flow stops pipe animation')
+    check(page.locator('#card .storage-coil.charging').count() == 1 and page.locator('#card .storage-coil .flow-motion').count() == 0, 'charge request without flow remains static')
     check(page.locator('#card .pump-rotor.spinning').count() == 1, 'pump bit remains independent')
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='unavailable'; fixture.hass.states['binary_sensor.demo_charge'].state='unavailable'; card.hass=fixture.hass")
     check(page.locator('#card .flow-motion').count() == 0, 'missing flow not invented')
@@ -80,7 +134,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("const o=card.shadowRoot.querySelector('.diagram-scroll'); o.scrollWidth>o.clientWidth"), 'narrow screen scrollable')
     page.set_viewport_size({'width':1200,'height':1200})
     page.evaluate('''window.editor=card.constructor.getConfigElement(); document.body.append(editor); editor.setConfig(fixture.config); editor.hass=fixture.hass; editor.addEventListener('config-changed',e=>{window.latest=e.detail.config; card.setConfig(latest); editor.setConfig(latest);});''')
-    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.1'), 'editor version')
+    check(page.locator('ha-heating-topology-card-editor .editor-header').inner_text().endswith('v0.1.0-alpha.3'), 'editor version')
     page.locator('ha-heating-topology-card-editor input[data-path="entities.supply"]').fill('sensor.new_supply')
     page.locator('ha-heating-topology-card-editor input[data-path="entities.supply"]').press('Tab')
     check(page.evaluate('latest.entities.supply') == 'sensor.new_supply', 'entity assignment')

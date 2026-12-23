@@ -5,10 +5,14 @@ import { svgText, infoGroup } from './svg.js';
 // Function:     measurement
 // Date:         2026-12-23
 // Return Value: string
-// Comments:     Place a measurement beside its process component.
+// Comments:     P&ID-inspired instrument bubble with a leader to the pipe.
+//               T = temperature, F = flow, P = pressure; no extra flow branch.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-export function measurement(dX, dY, sLabel, oValue, iDigits = 1, sColor = '')
+export function measurement(dX, dPipeY, sLabel, oValue, iDigits = 1, sColor = '', bBelow = false, sSymbol = 'T')
 {
+	const dBubbleY = dPipeY + (bBelow ? 14 : -14);
+	const dLabelY = bBelow ? dPipeY + 38 : dPipeY - 48;
+	const dValueY = dLabelY + 19;
 	return infoGroup(oValue?.entity, `${sLabel}: ${formatValue(oValue, iDigits)}`,
-		`${svgText(dX, dY, sLabel, 'tiny muted', 'middle', 24)}${svgText(dX, dY + 22, formatValue(oValue, iDigits), `value ${sColor}`, 'middle', 20)}`);
+		`<g class="measurement-point"><path class="instrument-leader" d="M${dX} ${dPipeY} V${dBubbleY}"/><circle class="instrument-tap" cx="${dX}" cy="${dPipeY}" r="3"/><circle class="instrument-bubble" cx="${dX}" cy="${dBubbleY}" r="9"/>${svgText(dX, dBubbleY + 3.5, sSymbol, 'instrument-letter', 'middle', 2)}${svgText(dX, dLabelY, sLabel, 'tiny muted', 'middle', 24)}${svgText(dX, dValueY, formatValue(oValue, iDigits), `value ${sColor}`, 'middle', 20)}</g>`);
 }

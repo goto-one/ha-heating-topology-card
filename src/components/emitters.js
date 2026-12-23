@@ -2,16 +2,29 @@ import { formatValue, escapeHtml } from '../core/helpers.js';
 import { svgText, infoGroup } from './svg.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     emitterPorts
+// Date:         2026-12-23
+// Return Value: object
+// Comments:     Explicit geometry shared by emitter and external branch pipes.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function emitterPorts(oPosition)
+{
+	return { inlet: { x: oPosition.x - 40, y: oPosition.y - 13 }, outlet: { x: oPosition.x + 40, y: oPosition.y + 13 } };
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     emitterSymbol
 // Date:         2026-12-23
 // Return Value: string
-// Comments:     Radiator or floor loop, with requested-state indication only.
-//               Neither a valve opening nor branch flow is invented.
+// Comments:     Radiator with top/bottom connections or continuous floor loop.
+//               Color indicates request only. Shelly output type is unknown;
+//               no physical actuator symbol is invented for the floor loop.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function emitterSymbol(oEmitter, oPosition, bHeatingAvailable)
 {
 	const iX = oPosition.x;
 	const iY = oPosition.y;
+	const oPorts = emitterPorts(oPosition);
 	const sKind = oEmitter.kind;
 	const bRequested = sKind === 'request' || sKind === 'estimate';
 	const sStatusClass = sKind === 'unknown' ? 'state-unknown' : bRequested ? 'request-text' : 'state-off';
@@ -19,12 +32,12 @@ export function emitterSymbol(oEmitter, oPosition, bHeatingAvailable)
 	let sSymbol;
 	if (oEmitter.type === 'floor')
 	{
-		sSymbol = `<rect class="floor-body" x="${iX - 40}" y="${iY - 22}" width="80" height="45" rx="4"/><path class="floor-coil" d="M${iX - 40} ${iY} H${iX - 29} V${iY - 15} H${iX + 28} V${iY + 15} H${iX - 19} V${iY - 5} H${iX + 18} V${iY + 6} H${iX + 40} V${iY}"/>`;
+		sSymbol = `<rect class="floor-body" x="${iX - 40}" y="${iY - 21}" width="80" height="42" rx="2"/><path class="floor-coil" d="M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX - 30} V${iY + 13} H${iX - 18} V${iY - 13} H${iX - 6} V${iY + 13} H${iX + 6} V${iY - 13} H${iX + 18} V${iY + 13} H${iX + 30} V${iY - 13} H${iX + 35} V${iY + 13} H${oPorts.outlet.x}"/>`;
 	}
 	else
 	{
-		const sFins = Array.from({ length: 10 }, (_, iIndex) => `<rect class="radiator-fin" x="${iX - 36 + iIndex * 7.3}" y="${iY - 16}" width="5" height="32" rx="1.7"/>`).join('');
-		sSymbol = `<rect class="radiator-body" x="${iX - 40}" y="${iY - 20}" width="80" height="40" rx="4"/>${sFins}<rect class="thermostat-head" x="${iX + 38}" y="${iY - 17}" width="10" height="12" rx="2"/>`;
+		const sFins = Array.from({ length: 8 }, (_, iIndex) => `<path class="radiator-fin" d="M${iX - 30 + iIndex * (60 / 7)} ${iY - 13} V${iY + 13}"/>`).join('');
+		sSymbol = `<rect class="radiator-body" x="${iX - 40}" y="${iY - 20}" width="80" height="40" rx="2"/><path class="radiator-manifold" d="M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 30} M${iX - 30} ${iY + 13} H${oPorts.outlet.x}"/>${sFins}`;
 	}
 	const sTemperatures = oEmitter.type === 'radiator' && (oEmitter.actual?.value != null || oEmitter.target?.value != null)
 		? svgText(iX, iY + 55, `${formatValue(oEmitter.actual)} / ${formatValue(oEmitter.target)}`, 'tiny muted', 'middle', 25) : '';

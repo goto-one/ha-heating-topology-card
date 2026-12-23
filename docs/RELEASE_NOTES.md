@@ -1,13 +1,14 @@
-# v0.1.0-alpha.1
+# v0.1.0-alpha.3
 
-Erste private Alpha der Heating Topology Card.
+Hydraulisches Funktionsschema statt generischer Komponentensymbole.
 
-- Hydraulisches SVG-Anlagenbild mit Heizkreis-/WW-Speicherumschaltung.
-- Separate Brenner- und Pumpenzustände, Modulation, Volumenstrom und Druck.
-- Dynamische Heizkreise, Räume, Heizkörper und Fußbodenheizungen.
-- Grafischer deutscher Konfigurationseditor, Hell-/Dunkelmodus.
-- Ausschließlich lesende HA-Datenverarbeitung, reproduzierbarer Build und Tests.
+- Pumpenkreis mit festem Förderrichtungsdreieck und separater Rotationsanzeige.
+- Dreiwegeventil mit aus der Speicherladung abgeleitetem Schaltpfad.
+- Zylindrischer Speicher mit durchgehender Primärwendel: Vorlauf unten hinein, Rücklauf oben heraus.
+- Animation der Wendel und Ladeleitungen ausschließlich bei gemessenem Volumenstrom.
+- Instrumentensymbole T, F und P direkt an den Leitungen.
+- Heizkörper mit Vorlauf oben, Rücklauf unten und neutralem Thermostatventil; durchgehende Fußbodenheizschlange.
+- Strukturelle Anpassungen der Raumgruppen und zusätzliche Anschlussprüfungen.
+- Konfiguration, Entitätszuordnung, Live-Update-Logik und CI-Runner Ubuntu 24.04 bleiben unverändert.
 
-Installation manuell über eine Dashboard-Ressource. Kein HACS-Eintrag.
-Alle bisherigen Prüfungen verwenden simulierte HA-Zustände; die praktische
-Installation und Überprüfung der realen Anlage stehen aus.
+45 JavaScript-Tests und 57 Browserprüfungen lokal erfolgreich. Die Symbole sind an gebräuchliche hydraulische Funktionsdarstellungen angelehnt, nicht normgeprüft. GitHub-Validierung und erneuter HA-Praxistest stehen aus. Keine HACS-Einreichung.

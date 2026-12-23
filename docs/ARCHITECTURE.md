@@ -2,7 +2,7 @@
 
 ```text
 src/
-  core/           Konstanten, Formatierung, Escaping
+  core/           Konstanten, Formatierung, Escaping, DOM-Aktualisierung
   configuration/  Initialstruktur und unveränderliche Normalisierung
   process-data/   HA-Zustände, Einheiten, Thermostat- und Betriebslogik
   topology/       Automatisches Layout und Leitungsverschaltung
@@ -23,12 +23,10 @@ Ein gezeichneter Übergang ohne Verbindungspunkt ist eine Leitungskreuzung.
 Zusätzliche Räume werden in Reihen zu maximal drei Raumgruppen angeordnet.
 Die Schaltlogik modelliert ein Umschaltventil zwischen Speicher und Heizkreis;
 kein Mischer, keine tatsächliche Schaltgeräteverdrahtung und keine hydraulische
-Berechnung. Die Zustandsableitung ist separat testbar.
+Berechnung. Die Zustandsableitung ist separat testbar. `storagePorts` und `emitterPorts` definieren gemeinsame Anschlusskoordinaten für Bauteile und Leitungen. Der Speicher hat eine durchgehende, in Vor- und Rücklaufabschnitt aufgeteilte Wendel. Die Zeichenrichtung des SVG-Pfads legt die Animationsrichtung fest; das Dreiwegeventil zeigt ausschließlich den modellierten Schaltpfad.
 
 `tools/build.mjs` erstellt aus einer expliziten Modulliste und den beiden CSS-
 Dateien die eigenständige Installationsdatei. Die generierten Dateien sind im
 Repository enthalten. `npm run check` prüft bytegenau auf reproduzierbaren Build.
 
-Unveränderte Prozessdaten erzeugen keine neue Darstellung; geänderte Daten
-rendern das SVG erneut. Feingranulare DOM-Aktualisierung und Performanceprüfung
-in der realen HA-Umgebung bleiben mögliche Alpha-Verbesserungen.
+Unveränderte Prozessdaten erzeugen keine neue Darstellung. Bei Änderungen erzeugt der Renderer neues Markup in einem inerten Template. `core/dom-update.js` gleicht vorhandene Knoten und Attribute ab; unveränderte Scrollcontainer, SVG-Elemente und Animationsknoten bleiben bestehen. Damit entfallen vollständige DOM-Wechsel bei normalen Live-Updates. Scrollposition, Fokus und laufende Animationen werden im Browser-Regressionstest geprüft. Der Test in der realen HA-Dashboardumgebung steht noch aus.

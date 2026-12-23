@@ -7,7 +7,9 @@ import { readThermostat } from '../src/process-data/thermostat.js';
 import { deriveProcessData } from '../src/process-data/model.js';
 import { buildLayout } from '../src/topology/layout.js';
 import { renderTopology } from '../src/topology/render.js';
-import { escapeHtml, finiteNumber } from '../src/core/helpers.js';
+import { storagePorts } from '../src/components/storage-tank.js';
+import { emitterPorts } from '../src/components/emitters.js';
+import { escapeHtml, finiteNumber, formatValue } from '../src/core/helpers.js';
 import { flowDuration, pumpDuration } from '../src/animation/flow.js';
 import { setConfigValue } from '../src/editor/fields.js';
 
@@ -47,9 +49,103 @@ for (const [sName, aInput, sRoute, bFlow, bPump, bBurner] of [
 }
 test('no animation without measured flow', () => { const { oConfig, oData } = fnFixture('on','on','on','0'); assert.ok(!renderTopology(oConfig,oData).includes('class="flow-motion"')); });
 test('unknown route only common supply animated', () => { const { oConfig, oData } = fnFixture('on','on','unknown','620'); assert.equal((renderTopology(oConfig,oData).match(/class="flow-motion"/g) || []).length, 1); });
-test('WW mode no red heating path', () => { const { oConfig, oData } = fnFixture('on','on','on','620'); const sSvg = renderTopology(oConfig,oData); assert.ok(sSvg.includes('M500 95 V190 H28')); assert.ok(!sSvg.includes('pipe supply conducting" d="M500 95 V190 H28')); });
+test('WW mode no red heating path', () => { const { oConfig, oData } = fnFixture('on','on','on','620'); const sSvg = renderTopology(oConfig,oData); assert.match(sSvg, /class="pipe supply" d="M\d+ 190 V238 H28 V\d+"/); assert.doesNotMatch(sSvg, /class="pipe supply conducting" d="M\d+ 190 V238 H28 V\d+"/); assert.doesNotMatch(sSvg, /class="flow-motion schematic"/); });
 test('animation disabled', () => { const { oConfig, oData } = fnFixture(); oConfig.animations = false; assert.ok(!renderTopology(oConfig,oData).includes('class="flow-motion"')); });
 test('heater actions and estimated demand', () => { const oHass = { states: { 'climate.test': { state: 'heat', attributes: { current_temperature: 20, temperature: 22 } } } }; assert.equal(readThermostat(oHass,'climate.test').kind,'estimate'); oHass.states['climate.test'].attributes.hvac_action='idle'; assert.equal(readThermostat(oHass,'climate.test').kind,'off'); oHass.states['climate.test'].attributes.hvac_action='heating'; assert.equal(readThermostat(oHass,'climate.test').kind,'request'); oHass.states['climate.test'].state='off'; assert.equal(readThermostat(oHass,'climate.test').kind,'off'); });
 test('room thermometer override and floor switch', () => { const { oConfig, oHass }=fnFixture(); const oRoom=oConfig.circuits[0].rooms[0]; oRoom.temperature_entity='sensor.room'; oRoom.emitters[0].entity='climate.test'; oRoom.emitters[1].entity='switch.floor'; Object.assign(oHass.states, {'sensor.room':{state:'21.6',attributes:{unit_of_measurement:'°C'}},'climate.test':{state:'heat',attributes:{current_temperature:20,temperature:22}},'switch.floor':{state:'on'}}); const oData=deriveProcessData(oConfig,oHass); assert.equal(oData.circuits[0].rooms[0].actual.value,21.6); assert.equal(oData.circuits[0].rooms[0].target.value,22); assert.equal(oData.circuits[0].rooms[0].emitters[1].status,'Shelly EIN'); });
 test('escaped SVG input and editor path guard', () => { const { oConfig, oHass }=fnFixture(); oConfig.boiler_name='<script>alert(1)</script>'; const sSvg=renderTopology(oConfig,deriveProcessData(oConfig,oHass)); assert.ok(!sSvg.includes('<script>')); assert.equal(escapeHtml('"<>&'), '&quot;&lt;&gt;&amp;'); setConfigValue(oConfig,'__proto__.polluted',true); assert.equal({}.polluted,undefined); });
 test('animation durations bounded', () => { assert.ok(flowDuration(620)<flowDuration(100)); assert.equal(flowDuration(100000),.45); assert.ok(pumpDuration({value:80})<pumpDuration({value:10})); });
+
+// Regression tests for the first real installation: fractional SI units and
+// schematic manifold flow, without claiming measured individual branch flow.
+test('fractional cubic metres per hour stay visible', () =>
+{
+	const { oConfig, oData } = fnFixture('off', 'on', 'off', '0.66', 'm³/h');
+	assert.equal(oData.flowLph, 660);
+	assert.equal(formatValue(oData.flow, 3), '0,66 m³/h');
+	assert.ok(renderTopology(oConfig, oData).includes('0,66 m³/h'));
+});
+test('four instruments attached to common pipes', () =>
+{
+	const { oConfig, oData } = fnFixture();
+	const sSvg = renderTopology(oConfig, oData);
+	assert.equal((sSvg.match(/class="measurement-point"/g) || []).length, 4);
+	assert.equal((sSvg.match(/class="instrument-tap"/g) || []).length, 4);
+	assert.doesNotMatch(sSvg, /measurement-band/);
+});
+test('single circuit manifold uses measured aggregate flow symbolically', () =>
+{
+	const { oConfig, oData } = fnFixture('off', 'on', 'off', '0.66', 'm³/h');
+	const sSvg = renderTopology(oConfig, oData);
+	assert.equal((sSvg.match(/class="flow-motion schematic"/g) || []).length, 4);
+	assert.ok(sSvg.includes('Gesamtfluss gemessen · Verteilung schematisch'));
+});
+test('missing or zero explicit circuit flow does not fall back to aggregate', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	oConfig.circuits[0].flow_entity = 'sensor.circuit_flow';
+	for (const sValue of ['unavailable', '0'])
+	{
+		oHass.states['sensor.circuit_flow'] = { state: sValue, attributes: { unit_of_measurement: 'l/h' } };
+		assert.doesNotMatch(renderTopology(oConfig, deriveProcessData(oConfig, oHass)), /class="flow-motion schematic"/);
+	}
+});
+test('multiple circuits require separate flow evidence', () =>
+{
+	const { oConfig, oHass } = fnFixture();
+	oConfig.circuits.push(createCircuit('Kreis 2', [createRoom('Test')]));
+	assert.doesNotMatch(renderTopology(oConfig, deriveProcessData(oConfig, oHass)), /class="flow-motion schematic"/);
+	oConfig.circuits[1].flow_entity = 'sensor.circuit_flow';
+	oHass.states['sensor.circuit_flow'] = { state: '200', attributes: { unit_of_measurement: 'l/h' } };
+	assert.equal((renderTopology(oConfig, deriveProcessData(oConfig, oHass)).match(/class="flow-motion schematic"/g) || []).length, 2);
+});
+
+// Regression tests for the owner-defined primary-side coil direction.
+test('storage primary supply enters lower than the return outlet', () =>
+{
+	const { oConfig, oData } = fnFixture('on', 'on', 'on', '620');
+	const iTankX = buildLayout(oData.circuits).width - 246;
+	const oPorts = storagePorts(iTankX);
+	assert.ok(oPorts.inlet.y > oPorts.outlet.y);
+	const sSvg = renderTopology(oConfig, oData);
+	assert.ok(sSvg.includes(`V${oPorts.inlet.y} H${oPorts.inlet.x}`));
+	assert.ok(sSvg.includes(`M${oPorts.outlet.x} ${oPorts.outlet.y} H`));
+	assert.match(sSvg, /data-primary-inlet="lower" data-primary-outlet="upper"/);
+});
+test('storage coil animates both primary legs only with measured flow', () =>
+{
+	for (const [sCharge, sFlow, bActive] of [['on','620',true],['on','0',false],['off','620',false],['unknown','620',false]])
+	{
+		const { oConfig, oData } = fnFixture('on','on',sCharge,sFlow);
+		const sSvg = renderTopology(oConfig,oData);
+		assert.equal(sSvg.includes('class="coil-inlet"><g><path class="pipe supply conducting"'), bActive);
+		assert.equal(sSvg.includes('class="coil-outlet"><g><path class="pipe return conducting"'), bActive);
+	}
+});
+test('three-way symbol selects exactly the modeled target path', () =>
+{
+	for (const [sCharge, sRoute] of [['on','storage'], ['off','heating'], ['unknown','unknown']])
+	{
+		const { oConfig, oData } = fnFixture('on','on',sCharge,'620');
+		const sSvg = renderTopology(oConfig,oData);
+		assert.ok(sSvg.includes(`class="changeover-valve" data-route="${sRoute}"`));
+		assert.equal(sSvg.includes('class="valve-port storage selected"'), sRoute === 'storage');
+		assert.equal(sSvg.includes('class="valve-port heating selected"'), sRoute === 'heating');
+	}
+});
+test('radiator and floor branches connect to their defined ports', () =>
+{
+	const { oConfig, oData } = fnFixture();
+	const oRow = buildLayout(oData.circuits).circuits[0].rows[0];
+	const sSvg = renderTopology(oConfig,oData);
+	for (const oRoom of oRow.rooms)
+	{
+		for (const oEmitter of oRoom.emitters)
+		{
+			const oPorts = emitterPorts(oEmitter);
+			assert.ok(sSvg.includes(`V${oPorts.inlet.y} H${oPorts.inlet.x}`));
+			assert.ok(sSvg.includes(`M${oPorts.outlet.x} ${oPorts.outlet.y} H${oEmitter.x + 51}`));
+		}
+	}
+	assert.equal((sSvg.match(/class="radiator-valve"/g) || []).length, 6);
+});

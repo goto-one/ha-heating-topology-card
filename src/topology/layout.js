@@ -8,11 +8,11 @@
 export function buildLayout(aCircuits)
 {
 	const iMaxEmitters = Math.max(2, ...aCircuits.flatMap((oCircuit) => oCircuit.rooms.map((oRoom) => oRoom.emitters.length)));
-	const iRoomWidth = Math.max(300, iMaxEmitters * 138 + 20);
+	const iRoomWidth = Math.max(326, iMaxEmitters * 138 + 20);
 	const iWidth = Math.max(1040, 3 * iRoomWidth + 116);
 	const iSupplyX = 28;
 	const iReturnX = iWidth - 28;
-	let iY = 311;
+	let iY = 345;
 	const aLayout = aCircuits.map((oCircuit, iCircuit) =>
 	{
 		const iCircuitTop = iY;
@@ -33,7 +33,7 @@ export function buildLayout(aCircuits)
 				const aEmitters = oRoom.emitters.map((oEmitter, iEmitter) =>
 				{
 					const iEmitterCenter = iCenter + (iEmitter - (iCount - 1) / 2) * iEmitterWidth;
-					return { index: iEmitter, x: iEmitterCenter, y: iRowTop + 113, width: iEmitterWidth };
+					return { index: iEmitter, x: iEmitterCenter, y: iRowTop + 121, width: iEmitterWidth };
 				});
 				return { index: iStart + iColumn, x: iX, y: iRowTop, width: iRoomWidth, height: 180, emitters: aEmitters };
 			});
@@ -45,5 +45,5 @@ export function buildLayout(aCircuits)
 		iY += 18;
 		return oLayout;
 	});
-	return { width: iWidth, height: Math.max(330, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
+	return { width: iWidth, height: Math.max(365, iY), supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
 }
