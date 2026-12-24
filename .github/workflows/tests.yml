@@ -39,4 +39,6 @@ jobs:
           python -m pip install -r tests/requirements.txt
           python -m playwright install --with-deps chromium
       - name: Test card and visual editor
-        run: python tests/browser_test.py
+        run: |
+          python tests/browser_test.py
+          python tests/energy_browser_test.py

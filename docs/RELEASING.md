@@ -4,12 +4,12 @@ Die Card bleibt eine Entwicklungs-Alpha. Es gibt keine Einreichung in den offizi
 
 1. Version in `package.json` und `src/core/constants.js` aktualisieren.
 2. Release Notes und CHANGELOG pflegen.
-3. `npm run build`, `npm run check`, `npm test` und Browserprüfungen ausführen.
+3. `npm run build`, `npm run check`, `npm test` und beide Browserprüfungen (`python tests/browser_test.py`, `python tests/energy_browser_test.py`) ausführen.
 4. Commit auf `main`, pushen und Workflow **Validate Alpha** kontrollieren.
 5. Erst nach grünen Prüfungen den passenden Tag setzen, beispielsweise:
 
    ```bash
-   git push origin HEAD:refs/tags/v0.1.0-alpha.26
+   git push origin HEAD:refs/tags/v0.1.0-alpha.27
    ```
 
 6. Der Workflow **Publish HACS release** prüft Engine und Browser nochmals und erzeugt ein reguläres GitHub-Release mit der JS-Datei als Asset. `hacs.json` benennt exakt dieses Asset. Das Release ist absichtlich nicht als GitHub-Pre-Release markiert, damit die Entwicklungs-Alpha über den normalen HACS-Updatekanal angeboten werden kann.

@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.26 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.27 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.27: Gas- und Stromverbrauch mit absoluter und prozentualer Abweichung zur gleichen lokalen Uhrzeit des Vortags. Nur die HA-Historie der bereits konfigurierten Tagesverbrauchssensoren wird gelesen. Keine zusätzliche Kartenhöhe; optional im Editor abschaltbar. HACS-Updatepfad bleibt unverändert.
 
 Alpha.26: Installation und Updates über ein benutzerdefiniertes HACS-Repository; HACS-Metadaten und reguläres GitHub-Release mit automatisch angehängter JavaScript-Datei. Keine Einreichung in den offiziellen HACS-Katalog. Kartenlayout, Bedienung und Konfiguration bleiben unverändert.
 
@@ -33,7 +35,7 @@ Dies ist eine Entwicklungsfassung für den eigenen Gebrauch. Sie kann als benutz
 *Alle Abbildungen in diesem Repository stammen aus dem Browser-Test mit fiktiven
 Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 
-[Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Transparente Anlagenflächen auf Dashboard-Hintergrund](docs/screenshots/demo-transparent-dashboard.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
+[Verbrauchsvergleich (Beispieldaten)](docs/screenshots/demo-energy-comparison.png) · [Verbrauchsvergleich im Hellmodus](docs/screenshots/demo-energy-comparison-light.png) · [Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Transparente Anlagenflächen auf Dashboard-Hintergrund](docs/screenshots/demo-transparent-dashboard.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
 
 ## Funktionsumfang
 
@@ -42,7 +44,7 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Volumenstrom mit bis zu drei Nachkommastellen in der originalen Einheit.
 - Live-Updates ohne Austausch des gesamten Karten-DOMs.
 - Zylindrischer Warmwasserspeicher mit interner animierter Heizwasserwendel, optionalen Temperaturwerten und Ladezustand. Der obere Rücklauf mündet direkt rechts in den gemeinsamen Rücklaufsammler.
-- Außentemperatur im Kartenkopf; Gas- und Stromverbrauch des aktuellen Tages direkt am Wärmeerzeuger.
+- Außentemperatur im Kartenkopf; Gas- und Stromverbrauch des aktuellen Tages direkt am Wärmeerzeuger, optional mit farbcodiertem Vergleich zur gleichen Uhrzeit am Vortag.
 - Mehrere Heizkreise, Räume und Heizflächen, über den Editor hinzufügbar.
 - Pro Heizkreis optional ein, zwei oder drei frei zugeordnete Stränge. Im Editor ganze Räume oder einzelne Heizflächen per Drag & Drop verschieben; Auswahlfelder und Pfeile als Alternative. Stränge können im manuellen Modus individuell benannt werden. Leere Stränge bleiben im normalen Schema unsichtbar.
 - Heizkörperthermostate und Fußbodenheizungen mit Climate-Entität oder Schaltausgang; gemeinsame Raumwerte mit Vorrang des Heizkörperthermostats.
@@ -80,7 +82,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.26`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.27`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

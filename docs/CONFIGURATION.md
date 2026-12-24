@@ -63,6 +63,16 @@ Binärzustände werden aus dem tatsächlichen HA-Zustand (z. B. `on`/`off`) gele
 Abweichende EIN-/AUS-Werte können im Editor eingetragen werden. Unbekannte oder
 nicht verfügbare Zustände werden niemals automatisch zu AUS umgedeutet.
 
+### Vortagsvergleich der Tagesverbräuche
+
+Im Editor unter **Allgemein → Gas/Strom: Vergleich zum Vortag anzeigen** (`show_energy_comparison: true`, Standard) ist die Zusatzanzeige ein- und ausschaltbar. Es werden ausschließlich die vorhandenen `entities.gas_today` und `entities.electricity_today` verwendet. Die Sensoren müssen den aktuellen Tagesverbrauch liefern (seit lokalem Mitternacht zurückgesetzt) und im HA-Recorder aufgezeichnet werden. Kumulative Gesamtzähler sind ungeeignet.
+
+Die Card vergleicht den heutigen aktuellen Wert mit dem letzten aufgezeichneten Zustand zur gleichen lokalen Minute des Vortags. Der Referenzwert stammt aus dem HA-Verlauf, nicht aus dem gestrigen Gesamtverbrauch. Rot kennzeichnet Mehrverbrauch, Grün Minderverbrauch und Grau Gleichstand bzw. fehlende Daten. Absoluter Wert und Prozent werden angezeigt; bei einem Vortagswert von null ist die Prozentangabe nicht definiert (`— %`). Einheiten werden übernommen und müssen übereinstimmen. Der Tooltip nennt Referenzzeit und Vortagswert. Kein Hochrechnen oder Interpolieren.
+
+Die HA-Zeitzone (Browser-Zeitzone nur als Fallback) bestimmt die Tagesgrenzen. Bei doppelten Stunden der Zeitumstellung gilt die erste, bei fehlenden lokalen Uhrzeiten wird kein Vergleich erzeugt. Ohne gültigen heutigen und gestrigen aufgezeichneten Zustand, bei nicht verfügbarem Recorder oder inkompatiblen Einheiten zeigt die betreffende Vergleichszeile `Vortag: —`. Ein alter Tageswert vor Mitternacht wird nicht als heutiger Verbrauch verwendet. Selten aktualisierte Sensoren begrenzen die Aussagekraft des Vergleichs. Der Vergleich ist nicht wetterbereinigt.
+
+Beide Sensorverläufe werden in einer lesenden HA-Anfrage geladen und pro Karteninstanz zwischengespeichert. Der Vergleich aktualisiert sich lokal minütlich sowie bei HA-Zustandsupdates. Vollständige Historien werden stündlich, Fehler oder leere Verläufe frühestens nach fünf Minuten neu angefragt; Konfigurations- und Tageswechsel invalidieren den Cache. Im Karteneditor wird keine Historie angefordert. Keine zusätzlichen Sensoren oder externen Dienste nötig.
+
 ## Warmwasserbereitung
 
 Den Speicher einschalten, Namen festlegen und die Entität für die tatsächliche

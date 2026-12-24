@@ -20,6 +20,7 @@ export function normalizeConfig(oInput = {})
 	};
 	normalizeAppearance(oConfig);
 	oConfig.show_legend = oConfig.show_legend === true;
+	oConfig.show_energy_comparison = oConfig.show_energy_comparison !== false;
 	oConfig.allow_controls = oConfig.allow_controls === true;
 	oConfig.theme = ['auto', 'light', 'dark'].includes(oConfig.theme) ? oConfig.theme : 'auto';
 	const aCircuits = Array.isArray(oInput.circuits) ? oInput.circuits : oDefaults.circuits;

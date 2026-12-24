@@ -13,6 +13,16 @@ oFixture.config.allow_controls=false;
 oCard.setConfig(oFixture.config);
 function render(){
   const hass=structuredClone(oFixture.hass);
+  // Simulated recorder values for this demo only. Never contact HA or a remote server.
+  const now=new Date(), previous=new Date(now);
+  previous.setDate(previous.getDate()-1);
+  previous.setSeconds(0,0);
+  hass.config.time_zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  for(const id of [oFixture.config.entities.gas_today,oFixture.config.entities.electricity_today])hass.states[id].last_updated=now.toISOString();
+  hass.callApi=(method,path)=>{
+    if(method!=='GET'||!path.startsWith('history/period/'))return Promise.reject(new Error('Nur simulierter Verlauf'));
+    return Promise.resolve([[{entity_id:oFixture.config.entities.gas_today,state:'38',last_updated:previous.toISOString(),attributes:{unit_of_measurement:'kWh'}}],[{entity_id:oFixture.config.entities.electricity_today,state:'1',last_updated:previous.toISOString(),attributes:{unit_of_measurement:'kWh'}}]]);
+  };
   hass.services={number:{set_value:{}}};
   hass.callService=(domain,service,data)=>{
     if(domain!=='number'||service!=='set_value'||!oStates[data.entity_id])return Promise.reject(new Error('Nur simulierte Zahlwerte'));

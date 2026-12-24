@@ -16,6 +16,7 @@ border_radius: 14
 show_shadow: false
 animations: true
 show_legend: false
+show_energy_comparison: true
 allow_controls: false
 show_storage: true
 storage_name: Warmwasserspeicher

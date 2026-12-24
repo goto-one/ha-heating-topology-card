@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.27
+
+- Tagesverbrauch Gas und Strom: absolute und prozentuale Abweichung zur gleichen Uhrzeit am Vortag im bestehenden Wärmeerzeuger-Gehäuse.
+- Farbcodierung für Mehr-/Minderverbrauch; Referenzwert und Uhrzeit im Tooltip. Bei fehlenden Verläufen neutrale Anzeige, bei null Referenzwert keine Prozentberechnung.
+- Lesender HA-History-Zugriff über vorhandene Entitäten, gebündelter Cache, HA-Zeitzone einschließlich Sommer-/Winterzeit, grafische Option zum Abschalten.
+- Unveränderte Kartenhöhe, Hydraulik, Steuerfunktionen, gespeicherte Entitäten und HACS-Veröffentlichung.
+- 119 JavaScript-Tests und 16 gezielte Chromium-Prüfungen bestanden; vollständige bisherige Browserregression im lokalen Lauf wegen Zeitlimit nicht abgeschlossen. GitHub CI und Live-HA-Verbrauchsvergleich noch offen.
+
 ## v0.1.0-alpha.26
 
 - HACS-Metadaten (`hacs.json`) mit exakt benanntem JavaScript-Asset im Repository-Hauptverzeichnis.

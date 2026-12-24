@@ -1,3 +1,13 @@
+# v0.1.0-alpha.27
+
+- Compare gas and electricity consumption against yesterday at the same local time.
+- Show absolute and percentage differences, with color-coded indicators and reference details in tooltips.
+- Read existing HA daily consumption sensor history with batched caching and timezone-aware calendar boundaries.
+- Handle missing history, unavailable values, incompatible units and zero references without inventing data.
+- Add an optional comparison toggle to the visual editor without increasing card height.
+- Preserve hydraulic topology, controls, existing configuration and HACS custom repository updates.
+- Passed 119 JavaScript tests and 16 dedicated Chromium checks. The local full regression run timed out before completion; GitHub CI and live HA verification remain required.
+
 # v0.1.0-alpha.26
 
 - Added HACS metadata for installation through a custom repository, without submission to the official HACS catalog.

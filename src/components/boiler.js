@@ -1,6 +1,7 @@
 import { formatValue, escapeHtml } from '../core/helpers.js';
 import { svgText, infoGroup, stateClass, stateLabel } from './svg.js';
 import { flowDuration } from '../animation/flow.js';
+import { energyComparisonLabel } from '../process-data/energy-history.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     boilerPorts
@@ -11,6 +12,20 @@ import { flowDuration } from '../animation/flow.js';
 export function boilerPorts()
 {
 	return { supply: { x: 374, y: 130 }, return: { x: 374, y: 220 } };
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     boilerEnergy
+// Comments:     Fit comparison into the existing 51-unit readout panel.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function boilerEnergy(oValue, iX, sLabel, sColor, bCompare)
+{
+	if (!oValue.entity) return '';
+	if (!bCompare) return infoGroup(oValue.entity, sLabel, `<g class="boiler-energy">${svgText(iX, 269, sLabel, 'tiny muted', 'middle')}${svgText(iX, 293, formatValue(oValue, 2), `energy-reading ${sColor}`, 'middle')}</g>`);
+	const oComparison = energyComparisonLabel(oValue.comparison);
+	const sDelta = svgText(iX, 297, oComparison.text, `energy-comparison energy-${oComparison.kind}`, 'middle', 36);
+	const sFittedDelta = Array.from(oComparison.text).length > 16 ? sDelta.replace('<text ', '<text textLength="132" lengthAdjust="spacingAndGlyphs" ') : sDelta;
+	return infoGroup(oValue.entity, `${sLabel} · ${oComparison.title}`, `<g class="boiler-energy energy-with-comparison"><title>${escapeHtml(oComparison.title)}</title>${svgText(iX, 260, sLabel, 'energy-caption muted', 'middle')}${svgText(iX, 280, formatValue(oValue, 2), `energy-reading ${sColor}`, 'middle')}${sFittedDelta}</g>`);
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -25,6 +40,7 @@ export function boiler(oConfig, oData)
 	const bActive = oData.burner === true;
 	const bFlow = oData.flowing === true;
 	const bAnimate = oConfig.animations !== false;
+	const bCompare = oConfig.show_energy_comparison && Boolean(oData.gas.entity || oData.electricity.entity);
 	const oPorts = boilerPorts();
 	const oAvailability = oData.plantAvailability;
 	const sAvailability = oAvailability.state === 'unavailable' ? 'Anlagendaten fehlen' : oAvailability.state === 'partial' ? 'Anlagendaten unvollständig' : '';
@@ -65,8 +81,8 @@ export function boiler(oConfig, oData)
 		${infoGroup(oData.burnerModulation.entity, 'Brennermodulation', svgText(138, 231, formatValue(oData.burnerModulation, 1, 1), 'large-value boiler-modulation', 'middle'))}
 		${infoGroup(oConfig.entities.heating_enabled, `Raumheizung: ${stateLabel(oData.heatingEnabled)} (Freigabe, nicht Heizanforderung)`, `<g class="heating-status" data-state="${stateClass(oData.heatingEnabled)}"><circle class="heating-permission-dot ${stateClass(oData.heatingEnabled)}" cx="224" cy="100" r="4"/>${svgText(288, 105, 'Raumheizung', 'label boiler-label heating-permission-label', 'middle')}${svgText(288, 118, oData.heatingEnabled === null ? 'Unbekannt' : '', 'value boiler-state state-exception state-unknown heating-permission-warning', 'middle')}</g>`)}
 		${sHeatExchanger}
-		<rect class="energy-panel" x="62" y="251" width="296" height="51" rx="6"/><path class="component-divider" d="M210 257 V296"/>
-		${oData.gas.entity ? infoGroup(oData.gas.entity, 'Gasverbrauch heute', `<g class="boiler-energy">${svgText(138, 269, 'Gas heute', 'tiny muted', 'middle')}${svgText(138, 293, formatValue(oData.gas, 2), 'energy-reading warm-text', 'middle')}</g>`) : ''}
-		${oData.electricity.entity ? infoGroup(oData.electricity.entity, 'Stromverbrauch heute', `<g class="boiler-energy">${svgText(282, 269, 'Strom heute', 'tiny muted', 'middle')}${svgText(282, 293, formatValue(oData.electricity, 2), 'energy-reading cool-text', 'middle')}</g>`) : ''}
+		<rect class="energy-panel" x="62" y="${bCompare ? 246 : 251}" width="296" height="${bCompare ? 56 : 51}" rx="6"/><path class="component-divider" d="M210 ${bCompare ? 252 : 257} V296"/>
+		${boilerEnergy(oData.gas, 138, 'Gas heute', 'warm-text', oConfig.show_energy_comparison)}
+		${boilerEnergy(oData.electricity, 282, 'Strom heute', 'cool-text', oConfig.show_energy_comparison)}
 		<title>${escapeHtml(oConfig.boiler_name)} · Wärmeerzeuger</title></g>`;
 }

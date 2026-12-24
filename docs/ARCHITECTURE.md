@@ -21,8 +21,7 @@ und SVG. Der Editor sendet ausschließlich `config-changed`. Die Card öffnet
 begrenzten HA-Dienst über `hass.callService` auslösen. `controls/parameters.js`
 prüft die Entität und Metadaten und berechnet den nächsten zulässigen Wert;
 `card.js` wartet auf die Bestätigung über `hass.states` und blockiert doppelte
-Befehle. Kein direktes REST, WebSocket oder externer Dienst; keine automatischen
-Schreibvorgänge.
+Befehle. Keine eigenen HTTP- oder WebSocket-Verbindungen und keine externen Dienste; keine automatischen Schreibvorgänge. Alpha.27 nutzt zusätzlich die vorhandene HA-Clientmethode `hass.callApi` ausschließlich für lesende History-GET-Aufrufe, getrennt von der hydraulischen Prozesslogik.
 
 Die Topologie erzeugt parallele Heizflächenzweige zwischen Vor- und Rücklauf.
 Ein gezeichneter Übergang ohne Verbindungspunkt ist eine Leitungskreuzung.
@@ -79,3 +78,7 @@ seiner externen Leitungen konsistent. Seit Alpha.20 animiert die Flamme zusätzl
 `components/measurement.js` zeichnet drei Messsymboltypen aus nativen SVG-Pfaden. Die gemeinsame Vorlauf-/Rücklaufgeometrie und die Prozesswerte bleiben unverändert. Der Inline-Durchflussmesser deckt die Leitung nur grafisch ab; die Animation bleibt auf dem gemeinsamen Rohrpfad. `components/boiler.js` und `card.css` halten die Flammengruppe stabil und animieren fünf einzelne Flammenpfade unabhängig. CSS-Animationen werden bei abgeschaltetem Brenner, deaktivierter Animation und reduzierter Bewegung unterdrückt.
 
 Alpha.25: `compactReturnMeasurement` zeichnet die Rücklaufmessstelle oberhalb der gemeinsamen Rücklaufleitung; der Messpunkt bleibt an die tatsächliche Rohrkoordinate angeschlossen. `buildLayout` liefert die gemeinsame Rücklaufhöhe und beginnt den Heizkreisbereich 22 SVG-Einheiten darunter. Abstände und Anordnung der Raumgruppen und nachfolgenden Kreise bleiben unverändert.
+
+## Tagesverbrauchsvergleich (Alpha.27)
+
+`process-data/energy-history.js` verwaltet Tagesgrenzen in HA-Zeitzone, wählt den letzten aufgezeichneten Vortagswert zur gleichen Uhrzeit und berechnet Differenz und Prozent. Der Kartenlebenszyklus hält einen Cache mit einer gebündelten Anfrage je Instanz, verwirft veraltete asynchrone Antworten bei Konfigurationswechsel/Entfernung und beendet den lokalen Aktualisierungstimer beim Trennen. `boilerEnergy` zeichnet die zusätzliche Zeile in der vorhandenen Gehäusehöhe; die Hydraulik bleibt unverändert. `tests/energy-history.test.mjs` prüft Zeitgrenzen, DST, Fehler, Einheiten, Nullwerte und Cache; `tests/energy_browser_test.py` simuliert die HA-History-Schnittstelle und prüft Darstellung, Editor, Lebenszyklus und Farben ohne Live-HA oder externe Netzverbindungen.

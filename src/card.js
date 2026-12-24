@@ -5,6 +5,7 @@ import { createDefaultConfig } from './configuration/defaults.js';
 import { cardAppearance } from './configuration/appearance.js';
 import { normalizeConfig } from './configuration/normalize.js';
 import { deriveProcessData } from './process-data/model.js';
+import { EnergyHistory, compareEnergy } from './process-data/energy-history.js';
 import { renderTopology } from './topology/render.js';
 import { buildLayout } from './topology/layout.js';
 import { parameterChange } from './controls/parameters.js';
@@ -27,6 +28,8 @@ export class HeatingTopologyCard extends HTMLElement
 		this._sConfig = '';
 		this._oPending = new Map();
 		this._oErrors = new Map();
+		this._oEnergyHistory = new EnergyHistory(() => this._render());
+		this._iEnergyTimer = null;
 		this._fnKeyboardFocus = () => this.removeAttribute('data-pointer-focus');
 		this.shadowRoot.addEventListener('pointerdown', () => this.setAttribute('data-pointer-focus', ''));
 		this.shadowRoot.addEventListener('click', (oEvent) => this._activate(oEvent));
@@ -172,11 +175,16 @@ export class HeatingTopologyCard extends HTMLElement
 	{
 		this.toggleAttribute('data-editor-preview', this._isEditorPreview());
 		this.ownerDocument.addEventListener('keydown', this._fnKeyboardFocus, true);
+		this._iEnergyTimer = setInterval(() => { if (this._oConfig?.show_energy_comparison) this._render(); }, 60000);
+		this._render();
 	}
 
 	disconnectedCallback()
 	{
 		this.ownerDocument.removeEventListener('keydown', this._fnKeyboardFocus, true);
+		clearInterval(this._iEnergyTimer);
+		this._iEnergyTimer = null;
+		this._oEnergyHistory.clear();
 		this.removeAttribute('data-pointer-focus');
 		for (const oPending of this._oPending.values()) clearTimeout(oPending.timer);
 		this._oPending.clear();
@@ -195,6 +203,12 @@ export class HeatingTopologyCard extends HTMLElement
 		if (!this._oConfig) return;
 		const oConfig = this._oConfig;
 		const oData = deriveProcessData(oConfig, this._oHass);
+		const oEnergy = this._oEnergyHistory.update(oConfig, this._oHass, this.isConnected && !this._isEditorPreview());
+		for (const sKey of ['gas', 'electricity'])
+		{
+			const oMeasurement = oData[sKey];
+			oMeasurement.comparison = compareEnergy(oMeasurement, this._oHass?.states?.[oMeasurement.entity], oEnergy?.history?.get(oMeasurement.entity), oEnergy?.day);
+		}
 		this._applyPending(oData);
 		const bDark = oConfig.theme === 'dark' || (oConfig.theme === 'auto' && this._oHass?.themes?.darkMode === true);
 		const sTheme = bDark ? 'dark' : 'light';

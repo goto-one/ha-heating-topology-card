@@ -440,3 +440,14 @@ ha-card { box-sizing: border-box; }
 
 /* Alpha.25: one-line return reading above the common return collector. */
 .topology .metric-value.return-value { font-size: 22px; }
+
+/* Compact daily comparisons: no change to the appliance or hydraulic geometry. */
+.topology .energy-with-comparison .energy-caption { font-size: 12px; }
+.topology .energy-with-comparison .energy-reading { font-size: 18px; }
+.topology .energy-comparison { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.shell.light .energy-more { fill: #a52a21; }
+.shell.light .energy-less { fill: #236d3c; }
+.shell.light .energy-neutral { fill: #545d65; }
+.shell.dark .energy-more { fill: #ff9a90; }
+.shell.dark .energy-less { fill: #80e6a3; }
+.shell.dark .energy-neutral { fill: #c4cbd0; }

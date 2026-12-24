@@ -97,6 +97,7 @@ export function createDefaultConfig()
 		shadow_y: 0,
 		animations: true,
 		show_legend: false,
+		show_energy_comparison: true,
 		allow_controls: false,
 		show_storage: true,
 		storage_name: 'Warmwasserspeicher',
