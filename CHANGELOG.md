@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.28
+
+- Feinere Verbrauchsabweichung: Gas bis zu zwei, Strom (kWh) bis zu drei und Prozent bis zu einer Nachkommastelle.
+- Symmetrische Rundung ohne negatives Null-Ergebnis; Prozent aus der ungerundeten Differenz. Kleine sichtbare Prozentabweichungen behalten ihre Farbe.
+- Unveränderte Kartenhöhe, aktuelle Messwertanzeige, Hydraulik, Historienabfrage, Cache, Konfiguration und HACS-Updatepfad.
+- 122 JavaScript-Tests, 221 allgemeine und 20 gezielte Chromium-Prüfungen bestanden. Zusätzlich lokaler Replay-Test mit einem privaten HA-CSV-Export (8 Vergleichsfälle); keine privaten Daten im Repository. GitHub CI und Live-HA-Update noch offen.
+
 ## v0.1.0-alpha.27
 
 - Tagesverbrauch Gas und Strom: absolute und prozentuale Abweichung zur gleichen Uhrzeit am Vortag im bestehenden Wärmeerzeuger-Gehäuse.

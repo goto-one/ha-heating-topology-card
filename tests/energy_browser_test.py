@@ -27,7 +27,7 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(headless=True, executable_path=executable, args=['--no-sandbox'])
     errors = []
     requests = []
-    # Alpha.27: real component lifecycle, simulated HA History API only.
+    # Real component lifecycle, simulated HA History API only.
     energy_page = browser.new_page(viewport={'width': 828, 'height': 1000}, device_scale_factor=1)
     energy_page.on('pageerror', lambda error: errors.append(str(error)))
     energy_page.on('request', lambda request: requests.append(request.url))
@@ -79,6 +79,19 @@ with sync_playwright() as playwright:
     check(energy_page.evaluate("getComputedStyle(card.shadowRoot.querySelector('.energy-more')).fill==='rgb(165, 42, 33)' && getComputedStyle(card.shadowRoot.querySelector('.energy-less')).fill==='rgb(35, 109, 60)'"), 'light theme color distinction')
     if args.screenshots:
         energy_page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-energy-comparison-light.png'), animations='disabled')
+    # Small changes must be visible without increasing the SVG dimensions.
+    energy_page.evaluate("energyFixture.hass.states[energyFixture.config.entities.gas_today].state='3.51';energyFixture.hass.states[energyFixture.config.entities.electricity_today].state='0.998';card.hass=energyFixture.hass")
+    check(energy_page.evaluate("energyComparison().join('|')==='+0,01 m³ (+0,3 %)|−0,002 kWh (−0,2 %)' && energyCalls.length===1 && card.getBoundingClientRect().height===energyHeight"), 'fine-grained differences use cached data and preserve height')
+    for font in ('Arial, sans-serif', 'DejaVu Sans, sans-serif', 'monospace'):
+        check(energy_page.evaluate("""async font => {
+          card.style.setProperty('--paper-font-body1_-_font-family',font); await document.fonts.ready;
+          const panel=card.shadowRoot.querySelector('.energy-panel').getBBox();
+          return Array.from(card.shadowRoot.querySelectorAll('.energy-comparison')).every((el,i)=>{
+            const b=el.getBBox(),left=i?210:panel.x,right=i?panel.x+panel.width:210;
+            return b.x>=left&&b.x+b.width<=right&&b.y>=panel.y&&b.y+b.height<=panel.y+panel.height;
+          });
+        }""",font), f'precise energy labels fit panel ({font})')
+    energy_page.evaluate("card.style.removeProperty('--paper-font-body1_-_font-family'); energyFixture.hass.states[energyFixture.config.entities.gas_today].state='4.2';energyFixture.hass.states[energyFixture.config.entities.electricity_today].state='0.85';card.hass=energyFixture.hass")
     energy_page.evaluate("window.energyEditor=card.constructor.getConfigElement();document.body.append(energyEditor);energyEditor.setConfig(energyFixture.config);energyEditor.hass=energyFixture.hass;energyEditor.addEventListener('config-changed',e=>{energyFixture.config=e.detail.config;energyRefresh();energyEditor.setConfig(e.detail.config)})")
     energy_page.locator('ha-heating-topology-card-editor details[data-section="general"] summary').click() if not energy_page.locator('ha-heating-topology-card-editor details[data-section="general"]').evaluate('(el)=>el.open') else None
     energy_page.locator('ha-heating-topology-card-editor [data-path="show_energy_comparison"]').uncheck()

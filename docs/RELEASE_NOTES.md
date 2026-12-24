@@ -1,3 +1,11 @@
+# v0.1.0-alpha.28
+
+- Increase gas and electricity comparison precision to two and three decimal places respectively.
+- Display percentage differences with up to one decimal place, calculated from the unrounded difference.
+- Avoid negative zero and preserve direction when only the rounded percentage remains nonzero.
+- Preserve the existing card height, layout, history cache, configuration and HACS update workflow.
+- Passed 122 JavaScript tests, 221 general and 20 dedicated Chromium checks. GitHub CI and live HA verification remain required.
+
 # v0.1.0-alpha.27
 
 - Compare gas and electricity consumption against yesterday at the same local time.

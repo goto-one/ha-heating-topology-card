@@ -1,8 +1,10 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.27 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.28 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
 
-Alpha.27: Gas- und Stromverbrauch mit absoluter und prozentualer Abweichung zur gleichen lokalen Uhrzeit des Vortags. Nur die HA-Historie der bereits konfigurierten Tagesverbrauchssensoren wird gelesen. Keine zusätzliche Kartenhöhe; optional im Editor abschaltbar. HACS-Updatepfad bleibt unverändert.
+Alpha.28: Feinere Darstellung des Verbrauchsvergleichs zur gleichen lokalen Uhrzeit am Vortag (Gas bis zu zwei, Strom bis zu drei, Prozent bis zu einer Nachkommastelle). Nur die HA-Historie der bereits konfigurierten Tagesverbrauchssensoren wird gelesen. Keine zusätzliche Kartenhöhe; optional im Editor abschaltbar. HACS-Updatepfad bleibt unverändert.
+
+Alpha.27: Gas- und Stromverbrauch mit absoluter und prozentualer Abweichung zur gleichen lokalen Uhrzeit des Vortags. Historienvergleich im vorhandenen Gehäuse, optional im Editor abschaltbar.
 
 Alpha.26: Installation und Updates über ein benutzerdefiniertes HACS-Repository; HACS-Metadaten und reguläres GitHub-Release mit automatisch angehängter JavaScript-Datei. Keine Einreichung in den offiziellen HACS-Katalog. Kartenlayout, Bedienung und Konfiguration bleiben unverändert.
 
@@ -82,7 +84,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.27`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.28`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

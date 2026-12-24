@@ -70,6 +70,23 @@ export function parseEnergyHistory(vHistory, aEntities, oDay)
 	return oHistory;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     energyDeltaDigits / roundEnergy
+// Comments:     Keep small electricity differences visible; round signed
+//               values symmetrically and suppress negative zero.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function energyDeltaDigits(sUnit)
+{
+	return String(sUnit).trim().toLowerCase() === 'kwh' ? 3 : 2;
+}
+
+function roundEnergy(dValue, iDigits)
+{
+	const iScale = 10 ** iDigits;
+	const dRounded = Math.round(Math.abs(dValue) * iScale) / iScale;
+	return dRounded === 0 ? 0 : Math.sign(dValue) * dRounded;
+}
+
 export function compareEnergy(oMeasurement, oState, aHistory, oDay)
 {
 	if (!oDay || oDay.cutoff === null || !Array.isArray(aHistory) || !Number.isFinite(oMeasurement?.value) || oMeasurement.value < 0 || !oMeasurement.unit) return null;
@@ -79,18 +96,19 @@ export function compareEnergy(oMeasurement, oState, aHistory, oDay)
 	if (!oPrevious || !Number.isFinite(oPrevious.value) || oPrevious.value < 0 || oPrevious.unit !== oMeasurement.unit) return null;
 	const dDelta = oMeasurement.value - oPrevious.value;
 	if (!Number.isFinite(dDelta)) return null;
-	const dRounded = Math.round(dDelta * 100) / 100;
+	const dRounded = roundEnergy(dDelta, energyDeltaDigits(oMeasurement.unit));
 	const dPercent = oPrevious.value === 0 ? null : dDelta / oPrevious.value * 100;
-	return { previous: oPrevious.value, delta: dRounded, percent: Number.isFinite(dPercent) ? Math.round(dPercent) : null, unit: oMeasurement.unit, time: oDay.time, sample: oPrevious.time };
+	return { previous: oPrevious.value, delta: dRounded, percent: Number.isFinite(dPercent) ? roundEnergy(dPercent, 1) : null, unit: oMeasurement.unit, time: oDay.time, sample: oPrevious.time };
 }
 
 export function energyComparisonLabel(oComparison)
 {
 	if (!oComparison) return { text: 'Vortag: —', kind: 'neutral', title: 'Kein gültiger Vergleichswert zur gleichen Uhrzeit am Vortag verfügbar.' };
 	const fnSigned = (dValue, iDigits) => `${dValue > 0 ? '+' : dValue < 0 ? '−' : ''}${new Intl.NumberFormat('de-DE', { maximumFractionDigits: iDigits }).format(Math.abs(dValue))}`;
-	const sDelta = `${fnSigned(oComparison.delta, 2)} ${oComparison.unit}`;
-	const sPercent = oComparison.percent === null ? '— %' : `${fnSigned(oComparison.percent, 0)} %`;
-	return { text: `${sDelta} (${sPercent})`, kind: oComparison.delta > 0 ? 'more' : oComparison.delta < 0 ? 'less' : 'neutral', title: `Gestern bis ${oComparison.time} Uhr: ${formatValue({ value: oComparison.previous, unit: oComparison.unit }, 2)} · Heute minus gestern: ${sDelta} (${sPercent})${oComparison.percent === null ? ' · Prozent bei Referenzwert 0 nicht definiert' : ''}` };
+	const iDigits = energyDeltaDigits(oComparison.unit);
+	const sDelta = `${fnSigned(oComparison.delta, iDigits)} ${oComparison.unit}`;
+	const sPercent = oComparison.percent === null ? '— %' : `${fnSigned(oComparison.percent, 1)} %`;
+	return { text: `${sDelta} (${sPercent})`, kind: (oComparison.delta || oComparison.percent) > 0 ? 'more' : (oComparison.delta || oComparison.percent) < 0 ? 'less' : 'neutral', title: `Gestern bis ${oComparison.time} Uhr: ${formatValue({ value: oComparison.previous, unit: oComparison.unit }, iDigits)} · Heute minus gestern: ${sDelta} (${sPercent})${oComparison.percent === null ? ' · Prozent bei Referenzwert 0 nicht definiert' : ''}` };
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

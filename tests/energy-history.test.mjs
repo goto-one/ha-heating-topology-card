@@ -149,3 +149,35 @@ test('stale async response after configuration change/disconnect cannot populate
 	assert.equal(iChanges, 0);
 	assert.equal(oCache.update(fnConfig(), oHass, false), null);
 });
+
+// Synthetic test data: no private HA history is included in the repository.
+test('electricity delta retains millikWh and tenths of a percent in both directions', () =>
+{
+	const aHistory = [{ time: oDay.cutoff, value: .60097, unit: 'kWh' }];
+	const oLess = compareEnergy(fnToday(.59993, 'kWh'), oCurrent, aHistory, oDay);
+	assert.equal(oLess.delta, -.001);
+	assert.equal(oLess.percent, -.2);
+	assert.equal(energyComparisonLabel(oLess).text, '−0,001 kWh (−0,2 %)');
+	assert.equal(energyComparisonLabel(oLess).kind, 'less');
+	const oMore = compareEnergy(fnToday(.60201, 'kWh'), oCurrent, aHistory, oDay);
+	assert.equal(energyComparisonLabel(oMore).text, '+0,001 kWh (+0,2 %)');
+	assert.equal(energyComparisonLabel(oMore).kind, 'more');
+});
+test('gas comparison keeps centi cubic metres and tenths of a percent', () =>
+{
+	const aHistory = [{ time: oDay.cutoff, value: 3.5, unit: 'm³' }];
+	assert.equal(energyComparisonLabel(compareEnergy(fnToday(3.51), oCurrent, aHistory, oDay)).text, '+0,01 m³ (+0,3 %)');
+	assert.equal(energyComparisonLabel(compareEnergy(fnToday(3.49), oCurrent, aHistory, oDay)).text, '−0,01 m³ (−0,3 %)');
+});
+test('zero display is neutral without negative zero and visible percentage retains direction', () =>
+{
+	const aHistory = [{ time: oDay.cutoff, value: 1, unit: 'kWh' }];
+	const oZero = compareEnergy(fnToday(.9999, 'kWh'), oCurrent, aHistory, oDay);
+	assert.equal(Object.is(oZero.delta, -0), false);
+	assert.equal(Object.is(oZero.percent, -0), false);
+	assert.equal(energyComparisonLabel(oZero).text, '0 kWh (0 %)');
+	assert.equal(energyComparisonLabel(oZero).kind, 'neutral');
+	const oRelative = compareEnergy(fnToday(.0998, 'kWh'), oCurrent, [{ time: oDay.cutoff, value: .1, unit: 'kWh' }], oDay);
+	assert.equal(energyComparisonLabel(oRelative).text, '0 kWh (−0,2 %)');
+	assert.equal(energyComparisonLabel(oRelative).kind, 'less');
+});
