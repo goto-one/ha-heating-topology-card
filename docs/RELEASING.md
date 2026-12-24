@@ -1,6 +1,6 @@
-# Alpha-Releases
+# Releases für ein benutzerdefiniertes HACS-Repository
 
-Das Projekt ist zunächst privat. Es gibt keine HACS-Validierung oder -Einreichung.
+Die Card bleibt eine Entwicklungs-Alpha. Es gibt keine Einreichung in den offiziellen HACS-Katalog. Für den regulären HACS-Zugriff muss das GitHub-Repository öffentlich erreichbar sein. Die Sichtbarkeit wird nicht durch den Workflow geändert.
 
 1. Version in `package.json` und `src/core/constants.js` aktualisieren.
 2. Release Notes und CHANGELOG pflegen.
@@ -9,13 +9,10 @@ Das Projekt ist zunächst privat. Es gibt keine HACS-Validierung oder -Einreichu
 5. Erst nach grünen Prüfungen den passenden Tag setzen, beispielsweise:
 
    ```bash
-   git push origin HEAD:refs/tags/v0.1.0-alpha.25
+   git push origin HEAD:refs/tags/v0.1.0-alpha.26
    ```
 
-6. Der Workflow **Publish alpha or beta prerelease** prüft Engine und Browser
-   nochmals und erzeugt einen GitHub-Pre-Release mit der JS-Datei als Asset.
-7. JS-Datei manuell in HA übernehmen, Ressourcenversion aktualisieren und testen.
+6. Der Workflow **Publish HACS release** prüft Engine und Browser nochmals und erzeugt ein reguläres GitHub-Release mit der JS-Datei als Asset. `hacs.json` benennt exakt dieses Asset. Das Release ist absichtlich nicht als GitHub-Pre-Release markiert, damit die Entwicklungs-Alpha über den normalen HACS-Updatekanal angeboten werden kann.
+7. In HACS die neue Version installieren und das Dashboard neu laden. Nach der einmaligen Migration von `/local/` zu `/hacsfiles/` sind keine manuellen Dateiübertragungen oder Änderungen der Ressourcen-URL nötig. Details siehe README.
 
-Der Workflow akzeptiert Tags der Form `v*-alpha.*` und `v*-beta.*`, die mit der
-Paketversion exakt übereinstimmen müssen. Ein Pre-Release-Tag wird nicht nachträglich
-umgebogen. Eine neue Änderung erhält eine neue Alpha-Version.
+Der Workflow akzeptiert Tags der Form `v*-alpha.*` und `v*-beta.*`, die mit der Paketversion exakt übereinstimmen müssen. Ein veröffentlichter Tag wird nicht nachträglich umgebogen. Eine neue Änderung erhält eine neue Alpha-Version. Die tatsächliche Erkennung und Installation des Releases in HACS ist nach der ersten Veröffentlichung praktisch zu prüfen.

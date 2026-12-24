@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.26
+
+- HACS-Metadaten (`hacs.json`) mit exakt benanntem JavaScript-Asset im Repository-Hauptverzeichnis.
+- Automatischer regulärer GitHub-Release für Alpha-/Beta-Tags statt GitHub-Pre-Release; Entwicklungs-Versionsnummer und vollständige CI-Prüfung bleiben erhalten.
+- Anleitung für Installation, einmalige Migration und spätere Updates über ein benutzerdefiniertes HACS-Repository, ohne offiziellen Katalogeintrag.
+- Keine Änderungen an Hydraulik, Prozessdaten, Animationen, Steuerfunktionen oder gespeicherter Kartenkonfiguration.
+- 107 JavaScript-Tests (einschließlich drei neuer Paket- und Release-Prüfungen) sowie 221 lokale Chromium-Browserprüfungen bestanden. HACS-Liveinstallation und GitHub CI noch offen.
+
 ## v0.1.0-alpha.25
 
 - Rücklaufmessstelle rechts oberhalb des gemeinsamen Rücklaufs, Thermometer, Beschriftung und blauer Messwert nebeneinander; Messanschluss, Entitätsdetails und unbekannte Werte bleiben erhalten.

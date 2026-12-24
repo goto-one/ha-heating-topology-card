@@ -201,7 +201,7 @@ HA-Steuerbefehle. Klicks auf Messwerte öffnen die normalen HA-Entitätsdetails,
 die je nach Entität eigene Bedienelemente enthalten können. Die Verschaltung ist ein vereinfachtes Schema
 für eine Anlage mit Heizkreis-/Speicherumschaltung, keine elektrische oder
 hydraulische Installationsanleitung. Druckwarnschwellen, freie Platzierung,
-Verlaufsanalysen und eine mögliche HACS-Aufnahme sind nicht Teil dieser Alpha.
+Verlaufsanalysen und eine Aufnahme in den offiziellen HACS-Katalog sind nicht Teil dieser Alpha. Die Installation über ein benutzerdefiniertes HACS-Repository ist separat im README beschrieben.
 
 ### Heizflächen ohne elektronische Überwachung (Alpha.16)
 

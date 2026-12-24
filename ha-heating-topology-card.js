@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.1.0-alpha.25 | Generated from src/ | Alpha */
+/* Heating Topology Card v0.1.0-alpha.26 | Generated from src/ | Alpha */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.1.0-alpha.25';
+const VERSION = '0.1.0-alpha.26';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.

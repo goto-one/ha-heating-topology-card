@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.25 · Private Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.26 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.26: Installation und Updates über ein benutzerdefiniertes HACS-Repository; HACS-Metadaten und reguläres GitHub-Release mit automatisch angehängter JavaScript-Datei. Keine Einreichung in den offiziellen HACS-Katalog. Kartenlayout, Bedienung und Konfiguration bleiben unverändert.
 
 Alpha.25: Kompakte Rücklaufmessstelle rechts oberhalb der blauen Sammelleitung, mit Thermometer, Bezeichnung und blauem Istwert in einer Zeile. Der Heizkreisbereich beginnt 76 SVG-Einheiten weiter oben (rund 51 px bei 780 px Kartenbreite). Rohrkreuzung, Wärmeerzeuger, Speicher, Messwerte, Animationen und Bedienung bleiben unverändert.
 
@@ -24,7 +26,7 @@ Alpha.16: Ruhiger Kartenkopf, nach rechts verschobene und leichter integrierte H
 
 Eine Station Overview für die eigene Heizungsanlage in Home Assistant: hydraulisches
 Anlagenbild im Stil eines industriellen HMI, mit echten Zuständen und Messwerten.
-Dies ist eine private Entwicklungsfassung, keine freigegebene HACS-Card.
+Dies ist eine Entwicklungsfassung für den eigenen Gebrauch. Sie kann als benutzerdefiniertes HACS-Repository installiert werden, ist aber nicht im offiziellen HACS-Katalog gelistet.
 
 ![Dunkles Anlagenbild mit optionaler Sollwertbedienung](docs/screenshots/demo-controls.png)
 
@@ -54,14 +56,31 @@ Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 - Anpassbare Hintergrundfarbe/-deckkraft, Rahmenfarbe/-deckkraft, Rahmenstärke, Eckenradius und optionaler Schatten. Standard: transparenter Kartenhintergrund, sichtbarer Rahmen. Raumflächen, Heizkreisflächen, Einstellpanels und Messinstrumente sind zusätzlich unabhängig in Farbe und Deckkraft konfigurierbar (Standard: transparent). Für Messinstrumente: `instrument_background_color` und `instrument_background_opacity` (0–100 %). Die Inline-Leitung ist unter dem Messkreis ausgespart, auch bei transparentem Hintergrund. Physische Komponenten behalten ihre eigenen SVG-Oberflächen.
 - Keine externen Datenquellen oder Zusatzintegrationen.
 
-## Installation und Update (ohne HACS)
+## Installation und Update über HACS (benutzerdefiniertes Repository)
+
+Voraussetzung ist ein installiertes HACS und ein öffentlich erreichbares GitHub-Repository mit einem veröffentlichten Release und der zugehörigen JS-Datei als Release-Asset. Ein GitHub-Repository mit Sichtbarkeit `Private` wird vom regulären HACS-Workflow nicht unterstützt. Eine Listung im offiziellen HACS-Katalog ist nicht erforderlich und wird nicht beantragt. Vor einer etwaigen Umstellung der GitHub-Sichtbarkeit müssen die Repository-Inhalte und die bisherige Git-Historie auf private Daten geprüft werden.
+
+1. In Home Assistant HACS öffnen und über das Drei-Punkte-Menü **Benutzerdefinierte Repositorys** auswählen.
+2. `https://github.com/goto-one/ha-heating-topology-card` eintragen. Als Kategorie **Dashboard** wählen (in älteren HACS-Versionen **Lovelace/Plugin**).
+3. **Heating Topology Card** in HACS auswählen und die veröffentlichte Version herunterladen.
+4. Bei einer Migration von der manuellen Installation die alte Ressourcen-URL `/local/ha-heating-topology-card.js?v=...` aus Einstellungen → Dashboards → Ressourcen entfernen. HACS legt die Ressource in der Regel selbst an; die vorhandene HACS-Ressource einschließlich eines eventuellen `hacstag`-Parameters beibehalten. Falls sie nicht automatisch erstellt wird, einmalig als JavaScript-Modul hinzufügen:
+
+   ```text
+   /hacsfiles/ha-heating-topology-card/ha-heating-topology-card.js
+   ```
+
+5. Das Dashboard neu laden, bei Bedarf einmalig den Browser-Cache aktualisieren. Nur eine Ressourcenregistrierung für diese Card behalten. Die vorhandenen Karten und ihre Konfiguration bleiben unverändert; die alte Datei unter `/config/www/` kann nach erfolgreicher Migration entfernt werden.
+
+Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitHub-Release samt JS-Asset. Obwohl die Versionsnummer weiterhin `alpha` enthält, wird das Release absichtlich nicht als GitHub-Pre-Release markiert, damit es über den normalen HACS-Updatekanal bereitgestellt werden kann. Wenn HACS die neue Version anbietet, das Update installieren und das Dashboard neu laden. Die Ressourcen-URL wird nicht mehr von Hand versioniert. Die Versionsliste und Aktualisierung sind nach der ersten Installation in der eigenen HA-/HACS-Umgebung zu prüfen.
+
+## Alternative: manuelle Installation ohne HACS
 
 1. `ha-heating-topology-card.js` aus dem Repository bzw. dem Alpha-Release in
    das HA-Verzeichnis `/config/www/` kopieren. Der Ordner wird über `/local/`
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.25`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.26`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -121,8 +140,7 @@ Bedeutung der Shelly-Ausgänge müssen vor weiteren Details praktisch überprüf
 werden. Die Wendel bildet die vom Anwender beschriebene Primärseite ab: Vorlauf unten hinein, Rücklauf oben heraus. Die Symbole sind an gebräuchliche hydraulische Funktionssymbole angelehnt, aber nicht normgeprüft. Der gemessene Gesamtvolumenstrom beweist keinen Teilstrom durch einzelne
 Heizkörper oder Fußbodenheizungen. Heizflächenfarbe und die Ventilsymbole sind funktionale Anzeigen aus der Heizanforderung bzw. dem Schaltausgang. Die Farbe einer Heizfläche kennzeichnet die lokale Heizanforderung, nicht ihre tatsächliche Temperatur. Farbliche und animierte Anschlussleitungen werden bei gemessenem Kreisfluss schematisch abgeleitet, nicht als gemessener Teilstrom oder gemessene Ventilstellung ausgegeben. Der Hinweis auf fehlende Anlagendaten bezieht sich auf HA-Entitäten, die nicht verfügbar sind; eine konkrete Kommunikationsursache oder veraltete, aber weiterhin gültig gemeldete Zustände kann die Card nicht erkennen. Details stehen in den Symbol-Tooltips und der optionalen Legende.
 
-Private Entwicklung; keine HACS-Einreichung, keine öffentliche Freigabelizenz
-festgelegt. Eine spätere Veröffentlichung und Lizenzierung sind separate Entscheidungen.
+Entwicklung für den eigenen Gebrauch; keine offizielle HACS-Einreichung und keine öffentliche Freigabelizenz festgelegt. Die Sichtbarkeit des GitHub-Repositorys und eine etwaige Lizenzierung sind separate Entscheidungen des Repository-Inhabers.
 
 Alpha.22: Vor- und Rücklaufanschluss seitlich am Wärmeerzeuger. Die Kreuzung der Rücklaufsteigleitung mit dem Heizkreisvorlauf ist durch eine transparente Aussparung ohne Verbindung dargestellt. Die Rücklaufmessstelle ist weiter rechts angeordnet.
 

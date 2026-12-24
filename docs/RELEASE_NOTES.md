@@ -1,3 +1,11 @@
+# v0.1.0-alpha.26
+
+- Added HACS metadata for installation through a custom repository, without submission to the official HACS catalog.
+- Publish regular GitHub releases with the JavaScript asset after successful CI checks, retaining the alpha version numbering.
+- Documented one-time migration from the manual dashboard resource to the HACS-managed resource.
+- No changes to the card layout, hydraulic model, existing controls or stored dashboard configuration.
+- Passed 107 JavaScript tests and 221 local Chromium browser checks. Live HACS installation, update detection and GitHub CI still need to be verified.
+
 # v0.1.0-alpha.25
 
 - Kompakte Rücklaufmessstelle rechts über der blauen Leitung: Thermometer, Text und blauer Istwert in einer Zeile.
