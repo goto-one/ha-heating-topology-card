@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-alpha.31
+
+- Geführte Empfehlungsansicht, bisherige Analyse als aufklappbare Expertenansicht, gezielte Hinweise zu fehlenden Raumdaten.
+- Vollständige Kernhistorie priorisiert, bis zu 300 relevante Entitäten, ergänzender Kontext darf bei Abfragelimit entfallen ohne eine vollständige Kernanalyse pauschal zu sperren.
+- Einzelne Niveau- oder eigene Pumpentests vorbereiten, stabile Ausgangslage bestätigen, tatsächliche Änderung bestätigen, 24 h Einlaufzeit und mindestens 48 h Beobachtung, frische Vergleichsanalyse.
+- Vergleich ähnlicher Wetter- und Tageszeitgruppen sowie identischer Solltemperaturen; Rückstellempfehlung bei Komfortverlust, ergänzende unbereinigte Gas-/Strom- und Brennerkennzahlen.
+- Lokales, benutzer-/anlagenbezogenes Versuchstagebuch (12 Entscheidungen), erneute identische Niveau-Vorschläge nach gemessenem Komfortverlust 30 Tage aussetzen. Keine automatischen Schreibzugriffe oder behauptete Einsparungen.
+- HACS, Anlagenbild, Editor, vorhandene Sollwertbedienung und Verbrauchsvergleich unverändert. 160 JavaScript-Tests und 302 Chromium-Prüfungen (221 allgemein, 20 Verbrauch, 14 Layout, 25 Advisor, 22 geführte Optimierung); geführte Browserprüfungen mit simuliertem HA und simuliertem Browserspeicher. Native Speicherung in realem HA sowie GitHub-CI noch zu bestätigen.
+
 ## v0.1.0-alpha.30
 
 - Optionaler Heating Advisor im Kartenkopf, aufklappbare lokale Analyse ohne zusätzliche Höhe im geschlossenen Zustand.

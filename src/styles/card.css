@@ -492,3 +492,20 @@ ha-card { box-sizing: border-box; }
 .advisor-hydraulic-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
 @container (max-width: 560px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @container (max-width: 240px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:minmax(0,1fr); } }
+
+/* Guided optimization: primary action and a separate expert disclosure. */
+.advisor-guidance { border:1px solid var(--ht-line); border-radius:8px; padding:12px; margin:9px 0; min-width:0; }
+.advisor-guidance h4 { margin:3px 0 7px; font-size:17px; font-weight:650; }
+.advisor-trial-value { font-size:17px; font-weight:650; color:var(--ht-text); overflow-wrap:anywhere; }
+.advisor-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.advisor-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0; }
+.advisor-inputs label { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.advisor-inputs input { box-sizing:border-box; width:100%; min-width:0; background:var(--ht-panel); color:var(--ht-text); border:1px solid var(--ht-line); border-radius:6px; padding:7px; font:inherit; }
+.advisor-missing { margin-top:9px; }
+.advisor-missing summary { cursor:pointer; font-weight:600; }
+.advisor-missing ul { margin:6px 0; padding-left:22px; }
+.advisor-journal-note { display:block; margin-top:8px; }
+@container (max-width: 380px) { .advisor-inputs { grid-template-columns:minmax(0,1fr); } .advisor-actions button { width:100%; } }
+.advisor-panel td:nth-child(4) { white-space:normal; }
+.advisor-confirm { display:flex; align-items:flex-start; gap:7px; margin:9px 0; cursor:pointer; }
+.advisor-confirm input { accent-color:#459cb8; margin:3px 0 0; flex:none; }

@@ -19,6 +19,8 @@ function updateNode(oCurrent, oNext)
 	}
 	for (const oAttribute of [...oCurrent.attributes])
 	{
+		// Preserve user-opened Advisor disclosures across live HA state updates.
+		if (oAttribute.localName === 'open' && oCurrent.localName === 'details' && oCurrent.classList.contains('advisor-missing') && oNext.classList.contains('advisor-missing')) continue;
 		if (!oNext.hasAttributeNS(oAttribute.namespaceURI, oAttribute.localName)) oCurrent.removeAttributeNS(oAttribute.namespaceURI, oAttribute.localName);
 	}
 	for (const oAttribute of oNext.attributes)

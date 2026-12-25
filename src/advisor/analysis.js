@@ -201,7 +201,7 @@ export function analyzeAdvisor(oResult, oConfig, oHass)
 		const iUniqueActual = new Set(aBound.map(o => `${o.actual.id}:${o.actual.field}`)).size;
 		let sReason = 'Noch nicht genügend vergleichbare Raumdaten: mindestens zwei Referenzräume, 24 Stunden je Raum an mindestens drei Tagen, davon sechs Nachtstunden, mit stabilen Sollwerten.';
 		let sKind = 'insufficient', dCurrent = null, dCandidate = null;
-		if (aEligible.length >= 2 && aEligible.length === iBound && iUniqueActual === iBound && iBound >= Math.ceil(oC.rooms.length * .6) && oResult.inventory.omitted === 0 && iHeating >= iSlots * .35 && iUnknownWindow <= iHeating * .2)
+		if (aEligible.length >= 2 && aEligible.length === iBound && iUniqueActual === iBound && iBound >= Math.ceil(oC.rooms.length * .6) && (oResult.inventory.criticalOmitted ?? oResult.inventory.omitted) === 0 && iHeating >= iSlots * .35 && iUnknownWindow <= iHeating * .2)
 		{
 			if (aEligible.some(o => o.cold >= .3) && aEligible.some(o => o.warm >= .5))
 			{
@@ -222,14 +222,16 @@ export function analyzeAdvisor(oResult, oConfig, oHass)
 					if (dCurrentSlope !== oC.slopes[0] || dCurrentRoom !== oC.roomTargets[0]) dCandidate = null;
 					if (dCandidate !== null)
 					{
-						sKind = 'proposal'; sReason = 'Alle auswertbaren Referenzräume waren überwiegend mindestens 0,3 K zu warm. Testweise das Niveau um einen zulässigen Schritt senken, Neigung und Pumpe belassen. Komfort auch in nicht überwachten Räumen kontrollieren; nach mindestens 48 Stunden erneut bewerten. Kein Nachweis einer Einsparung.';
+						sKind = 'proposal'; sReason = 'Alle auswertbaren Referenzräume waren überwiegend mindestens 0,3 K zu warm. Testweise das Niveau um einen zulässigen Schritt senken, Neigung und Pumpe belassen. Komfort auch in nicht überwachten Räumen kontrollieren; nach 24 Stunden Einlaufzeit und mindestens 48 Stunden Beobachtung erneut bewerten. Kein Nachweis einer Einsparung.';
 					}
 				}
 			}
 			else if (aEligible.some(o => o.cold >= .3)) { sKind = 'observe'; sReason = 'Referenzräume unterschreiten regelmäßig ihre Solltemperatur. Wärmebedarf und Verteilung prüfen; noch keine sichere globale Einstelländerung.'; }
 			else { sKind = 'stable'; sReason = 'Aus den Referenzräumen ergibt sich derzeit kein eindeutiger Bedarf für eine Heizkurvenänderung.'; }
 		}
-		return { name: oC.config.name, rooms: aRooms, eligible: aEligible.length, total: oC.rooms.length, kind: sKind, reason: sReason, current: dCurrent, candidate: dCandidate };
+		// Name the missing inputs instead of treating manual radiators as cold.
+		const aRoomDetails = aRooms.map((o, i) => ({ ...o, actualId: oC.rooms[i].actual?.id || '', targetId: oC.rooms[i].target?.id || '', eligible: aEligible.includes(o), missing: !oC.rooms[i].actual ? 'Isttemperatur nicht zugeordnet' : !oC.rooms[i].target ? 'Solltemperatur nicht zugeordnet' : !o.hours ? 'Keine gültige Ist-/Soll-Historie oder keine stabilen Sollwerte' : !aEligible.includes(o) ? 'Zu wenig vergleichbare Messzeit' : '' }));
+		return { name: oC.config.name, entity: oC.config.level_entity, rooms: aRoomDetails, eligible: aEligible.length, total: oC.rooms.length, kind: sKind, reason: sReason, current: dCurrent, candidate: dCandidate };
 	});
 	const aDelta = aHydraulic.filter(o => o.delta !== null);
 	const oGroups = new Map();
@@ -242,5 +244,68 @@ export function analyzeAdvisor(oResult, oConfig, oHass)
 	const aGroups = [...oGroups].sort(([iA], [iB]) => iA - iB).map(([iBin, a]) => ({ min: iBin, max: iBin + 5, hours: a.length / 4, flow: fnAdvisorRound(fnAdvisorMean(a.map(o => o.flow)), 3), outdoor: fnAdvisorRound(fnAdvisorMean(a.map(o => o.outside).filter(Number.isFinite))), delta: fnAdvisorRound(fnAdvisorMean(a.map(o => o.delta).filter(Number.isFinite))) }));
 	const oHydraulic = { hours: aHydraulic.length / 4, pump: fnAdvisorRound(fnAdvisorMean(aHydraulic.map(o => o.pump))), flow: fnAdvisorRound(fnAdvisorMean(aHydraulic.map(o => o.flow)), 3), delta: fnAdvisorRound(fnAdvisorMean(aDelta.map(o => o.delta))), power: fnAdvisorRound(fnAdvisorMean(aDelta.map(o => o.power)), 2), thermalHours: aDelta.length / 4, groups: aGroups, reason: aHydraulic.length ? 'Gemessene Modulation und Durchfluss sind keine gespeicherten Pumpen-Sollwerte. Ein Vergleich manuell dokumentierter Sollwertphasen bei ähnlicher Witterung und Wärmeanforderung ist nötig. Keine konkrete Drehzahl ableitbar.' : 'Keine ausreichenden historischen Messwerte aus eindeutigem Heizbetrieb.' };
 	const aSources = oResult.inventory.entries.map(o => { const a = (oResult.history.get(o.id) || []).filter(oPoint => !oPoint.synthetic); const oLast = a.at(-1); return { ...o, points: a.length, valid: a.some(advisorValid), last: advisorValid(oLast) ? `${oLast.state}${oLast.unit ? ' ' + oLast.unit : ''}` : '—' }; });
-	return { start: oResult.start, end: oResult.end, slots: iSlots, heating: iHeating / 4, storage: iStorage / 4, unknown: iUnknownRoute / 4, windows: iWindow / 4, windowSources: aWindows.length, unknownWindow: iUnknownWindow / 4, solar: iSolar / 4, solarSources: aSolar.length, outdoor: fnAdvisorRound(fnAdvisorMean(aOutdoor)), burner: advisorBurnerMetrics(oResult, oConfig), hydraulic: oHydraulic, curves: aCurve, sources: aSources, omitted: oResult.inventory.omitted, gas: advisorCounter(oResult, oE.gas_today), electricity: advisorCounter(oResult, oE.electricity_today) };
+	return { start: oResult.start, end: oResult.end, slots: iSlots, heating: iHeating / 4, storage: iStorage / 4, unknown: iUnknownRoute / 4, windows: iWindow / 4, windowSources: aWindows.length, unknownWindow: iUnknownWindow / 4, solar: iSolar / 4, solarSources: aSolar.length, outdoor: fnAdvisorRound(fnAdvisorMean(aOutdoor)), burner: advisorBurnerMetrics(oResult, oConfig), hydraulic: oHydraulic, curves: aCurve, sources: aSources, omitted: oResult.inventory.omitted, criticalOmitted: oResult.inventory.criticalOmitted ?? oResult.inventory.omitted, gas: advisorCounter(oResult, oE.gas_today), electricity: advisorCounter(oResult, oE.electricity_today) };
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Trial window: only aggregate comparable samples, no raw history persisted.
+// Same 2 K outdoor bin, 6-hour local time bin and exact room target.
+// Counter increases are contextual only; no weather-normalized savings claim.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function advisorTrialWindow(oResult,oConfig,oHass,iFrom,iTo,oSettings)
+{
+	if (!oResult || iFrom<oResult.start || iTo>oResult.end || iTo-iFrom<2*ADVISOR_DAY || (oResult.inventory.criticalOmitted ?? oResult.inventory.omitted)) return null;
+	const sTempUnit=oHass?.config?.unit_system?.temperature || '°C';
+	for (const [sId,dExpected] of Object.entries(oSettings))
+		if (!advisorConstant(oResult,sId,iFrom,iTo-1,o=>sId.startsWith('climate.') ? (advisorValid(o)?o.target:null) : fnAdvisorNum(o),dExpected)) return null;
+	const oE=oConfig.entities, fnAt=(s,t)=>advisorAt(oResult.history.get(s),t);
+	const aWindows=oResult.inventory.entries.filter(o=>o.roles.includes('window')).map(o=>o.id);
+	const aSolar=oResult.inventory.entries.filter(o=>o.roles.includes('solar')).map(o=>o.id);
+	const aRooms=[]; const oSeen=new Set();
+	for(const [i,oC] of oConfig.circuits.entries()) for(const oR of oC.rooms)
+	{
+		const a=advisorRoomSource(oR,'actual'), b=advisorRoomSource(oR,'target');
+		if(!a||!b||oSeen.has(a.id+':'+a.field)) continue;
+		oSeen.add(a.id+':'+a.field);
+		aRooms.push({id:JSON.stringify([i,a,b]),name:oR.name,a,b,buckets:new Map(),n:0});
+	}
+	let oHour;
+	try { oHour=new Intl.DateTimeFormat('en-GB',{timeZone:oHass?.config?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone,hour:'numeric',hourCycle:'h23'}); } catch { return null; }
+	const oFlow=new Map(), aOutside=[]; let iFlow=0;
+	const fnAdd=(m,k,v,bCold=false)=>{ const o=m.get(k)||{key:k,n:0,sum:0,cold:0};o.n++;o.sum+=v;if(bCold)o.cold++;m.set(k,o); };
+	for(let t=iFrom+iAdvisorStep;t<iTo;t+=iAdvisorStep)
+	{
+		const dOutside=fnAdvisorTemp(fnAt(oE.outdoor,t),'',sTempUnit);
+		if(Number.isFinite(dOutside))aOutside.push(dOutside);
+		if(dOutside===null || dOutside>15 || advisorBinaryAt(fnAt(oE.charge,t),oConfig,'charge')!==false || advisorBinaryAt(fnAt(oE.heating_enabled,t),oConfig,'heating_enabled')!==true)continue;
+		if(aWindows.some(s=>advisorBinaryAt(fnAt(s,t),oConfig,'window')!==false))continue;
+		if(aSolar.some(s=>{const o=fnAt(s,t);return ['W/m²','W/m2'].includes(o?.unit)&&fnAdvisorNum(o)>150;}))continue;
+		const sWeather=`${Math.floor(dOutside/2)}:${Math.floor(Number(oHour.format(t))/6)}`;
+		const oF=fnAt(oE.flow,t),dF=flowLitresPerHour({value:fnAdvisorNum(oF),unit:oF?.unit});
+		if(dF!==null&&dF>5){fnAdd(oFlow,sWeather,dF/1000);iFlow++;}
+		for(const r of aRooms)
+		{
+			const a=fnAt(r.a.id,t),b=fnAt(r.b.id,t);
+			if([a,b].some(o=>['off','cool','heat_cool'].includes(o?.state)))continue;
+			const dA=fnAdvisorTemp(a,r.a.field,sTempUnit),dB=fnAdvisorTemp(b,r.b.field,sTempUnit);
+			if(dA===null||dB===null||dB<12||dB>30||!advisorConstant(oResult,r.b.id,Math.max(iFrom,t-7200000),t,o=>fnAdvisorTemp(o,r.b.field,sTempUnit),dB))continue;
+			if(t-iFrom<7200000)continue;
+			fnAdd(r.buckets,`${sWeather}:${dB}`,dA-dB,dA-dB<-.5);r.n++;
+		}
+	}
+	const fnCounterWindow=sId=>{
+		const a=oResult.history.get(sId)||[];
+		const oOpening=advisorAt(a,iFrom);
+		const oMap=new Map([[sId,[...(oOpening?[{...oOpening,time:iFrom}]:[]),...a.filter(o=>o.time>iFrom&&o.time<iTo)]]]);
+		const o=advisorCounter({...oResult,history:oMap},sId);
+		return o?{perDay:fnAdvisorRound(o.increase*ADVISOR_DAY/(iTo-iFrom),3),unit:o.unit}:null;
+	};
+	const sBurner=oE.burner||oE.burner_modulation;
+	const aBurner=oResult.history.get(sBurner)||[];
+	const oOpening=advisorAt(aBurner,iFrom);
+	const oBurnerMap=new Map([[sBurner,[...(oOpening?[{...oOpening,time:iFrom}]:[]),...aBurner.filter(o=>o.time>iFrom&&o.time<iTo)]]]);
+	const oBurner=advisorBurnerMetrics({...oResult,start:iFrom,end:iTo,history:oBurnerMap},oConfig);
+	const dDays=(iTo-iFrom)/ADVISOR_DAY;
+	const oBurnerDay={starts:fnAdvisorRound(Number.isFinite(oBurner.starts)?oBurner.starts/dDays:null,1),runtime:fnAdvisorRound(Number.isFinite(oBurner.runtime)?oBurner.runtime/dDays:null,2),cycleMinutes:oBurner.cycleMinutes,coverage:oBurner.coverage};
+	return {burner:oBurnerDay,start:iFrom,end:iTo,hours:(iTo-iFrom)/3600000,outdoor:fnAdvisorRound(fnAdvisorMean(aOutside)),rooms:aRooms.map(r=>({id:r.id,name:r.name,hours:r.n/4,buckets:[...r.buckets.values()]})),flow:[...oFlow.values()],flowHours:iFlow/4,gas:fnCounterWindow(oE.gas_today),electricity:fnCounterWindow(oE.electricity_today)};
 }

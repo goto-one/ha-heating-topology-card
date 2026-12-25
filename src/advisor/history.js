@@ -5,7 +5,7 @@ import { finiteNumber } from '../core/helpers.js';
 // HA session. Discover relevant live entities, without guessing their roles.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export const ADVISOR_DAY = 86400000;
-export const ADVISOR_LIMIT = 120;
+export const ADVISOR_LIMIT = 300;
 const iAdvisorRowsLimit = 350000;
 
 function advisorDiscoveryRole(sId, oState)
@@ -62,7 +62,7 @@ export function advisorInventory(oConfig, oHass)
 	// Prioritize explicitly assigned entities and context needed by the engine.
 	const fnPriority = oEntry => oEntry.configured ? 0 : oEntry.roles.some(sRole => ['window','solar'].includes(sRole)) ? 1 : 2;
 	aAll.sort((oA, oB) => fnPriority(oA) - fnPriority(oB));
-	return { entries: aAll.slice(0, ADVISOR_LIMIT), omitted: Math.max(0, aAll.length - ADVISOR_LIMIT) };
+	return { entries: aAll.slice(0, ADVISOR_LIMIT), omitted: Math.max(0, aAll.length - ADVISOR_LIMIT), criticalOmitted: aAll.slice(ADVISOR_LIMIT).filter(o => fnPriority(o) < 2).length }; 
 }
 
 export function advisorHistoryPath(aIds, iStart, iEnd)
@@ -182,27 +182,53 @@ export class AdvisorHistory
 		const iEnd = iNow;
 		const iStart = iEnd - iDays * ADVISOR_DAY;
 		const oMap = new Map(aIds.map(sId => [sId, []]));
-		const iTotal = iDays * Math.ceil(aIds.length / 20);
+		const iTotal = iDays * (Math.ceil(oInventory.entries.filter(o => o.configured || o.roles.some(s => ['window','solar'].includes(s))).length / 20) + Math.ceil(oInventory.entries.filter(o => !o.configured && !o.roles.some(s => ['window','solar'].includes(s))).length / 20));
 		let iDone = 0, iRows = 0;
 		this.progress = `0 / ${iTotal}`;
 		this._fnChanged();
 		try
 		{
-			for (let iFrom = iStart; iFrom < iEnd; iFrom += ADVISOR_DAY)
+			// Complete all essential signals before fetching optional context. If a
+			// context-only batch hits the budget or is unavailable, discard that
+			// entire batch (all days); never discard essential data silently.
+			const fnCore = o => o.configured || o.roles.some(s => ['window','solar'].includes(s));
+			const aCore = oInventory.entries.filter(fnCore).map(o => o.id);
+			const aExtra = oInventory.entries.filter(o => !fnCore(o)).map(o => o.id);
+			const aBatches = [];
+			for (const [aGroup,bCore] of [[aCore,true],[aExtra,false]])
+				for (let i = 0; i < aGroup.length; i += 20) aBatches.push({ ids: aGroup.slice(i,i+20), core:bCore });
+			const iPackages = aBatches.length * iDays;
+			let bSkipContext = false;
+			for (const oBatch of aBatches)
 			{
-				for (let iOffset = 0; iOffset < aIds.length; iOffset += 20)
+				if (this._oToken !== oToken) return;
+				let iBatchRows = 0;
+				try
+				{
+					if (bSkipContext && !oBatch.core) throw new Error('Context limit');
+					for (let iFrom = iStart; iFrom < iEnd; iFrom += ADVISOR_DAY)
+					{
+						if (this._oToken !== oToken) return;
+						const iTo = Math.min(iFrom + ADVISOR_DAY, iEnd);
+						const vResult = await this._fetch(oHass, advisorHistoryPath(oBatch.ids, iFrom, iTo));
+						if (this._oToken !== oToken) return;
+						iBatchRows += advisorAppendHistory(oMap, vResult, oBatch.ids, iFrom, iTo);
+						if (iRows + iBatchRows > iAdvisorRowsLimit) throw new Error('Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.');
+						this.progress = `${++iDone} / ${iPackages}`;
+						this._fnChanged();
+					}
+					iRows += iBatchRows;
+				}
+				catch (oError)
 				{
 					if (this._oToken !== oToken) return;
-					const aBatch = aIds.slice(iOffset, iOffset + 20);
-					const iTo = Math.min(iFrom + ADVISOR_DAY, iEnd);
-					const vResult = await this._fetch(oHass, advisorHistoryPath(aBatch, iFrom, iTo));
-					if (this._oToken !== oToken) return;
-					iRows += advisorAppendHistory(oMap, vResult, aBatch, iFrom, iTo);
-					if (iRows > iAdvisorRowsLimit) throw new Error('Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.');
-					this.progress = `${++iDone} / ${iTotal}`;
-					this._fnChanged();
+					if (oBatch.core) throw oError;
+					bSkipContext = true;
+					for (const sId of oBatch.ids) oMap.delete(sId);
+					oInventory.omitted += oBatch.ids.length;
 				}
 			}
+			oInventory.entries = oInventory.entries.filter(o => oMap.has(o.id));
 			for (const [sId, aPoints] of oMap)
 			{
 				aPoints.sort((oA, oB) => oA.time - oB.time);

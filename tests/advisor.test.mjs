@@ -5,6 +5,7 @@ import { normalizeConfig } from '../src/configuration/normalize.js';
 import { ADVISOR_DAY, ADVISOR_LIMIT, advisorInventory, advisorHistoryPath, advisorAppendHistory, advisorAt, AdvisorHistory } from '../src/advisor/history.js';
 import { analyzeAdvisor } from '../src/advisor/analysis.js';
 import { renderAdvisorPanel } from '../src/advisor/view.js';
+import { advisorPrepareTrial, advisorConfirmTrial, advisorReviewTrial, advisorJournalKey, advisorReadJournal, advisorWriteJournal, advisorFinishTrial, advisorRejectedProposal, TRIAL_SETTLE, TRIAL_OBSERVE } from '../src/advisor/trial.js';
 
 const iEnd = Date.parse('2026-12-25T10:00:00Z');
 const iStart = iEnd - 7 * ADVISOR_DAY;
@@ -109,7 +110,7 @@ test('duplicated actual sensors do not count as independent rooms',()=>{
 	const o=makeAdvisorData();o.config.circuits[0].rooms[1].emitters[0].entity=o.config.circuits[0].rooms[0].emitters[0].entity;assert.equal(o.report().curves[0].kind,'insufficient');
 });
 test('truncated entity inventory blocks exact advice',()=>{
-	const o=makeAdvisorData();o.result.inventory.omitted=1;assert.equal(o.report().curves[0].kind,'insufficient');
+	const o=makeAdvisorData();o.result.inventory.omitted=1;o.result.inventory.criticalOmitted=1;assert.equal(o.report().curves[0].kind,'insufficient');
 });
 test('burner metrics count observed transitions and only complete cycles',()=>{
 	const o=makeAdvisorData();const sId=o.config.entities.burner;o.point(sId,'off');o.point(sId,'on',iStart+60000);o.point(sId,'off',iStart+660000);o.point(sId,'on',iStart+1200000);o.point(sId,'unavailable',iStart+1800000);const r=o.report().burner;assert.equal(r.starts,2);assert.equal(r.cycles,1);assert.equal(r.cycleMinutes,10);assert.ok(r.coverage<100);
@@ -131,4 +132,56 @@ test('cancelled analysis ignores in-flight response and stops subsequent batches
 });
 test('view escapes untrusted historical labels and stale proposals do not display a candidate',()=>{
 	const o=makeAdvisorData();o.config.circuits[0].rooms[0].name='<img src=x onerror=alert(1)>';const r=o.report();const s=renderAdvisorPanel({status:'ready',result:o.result},r,7,true,o.result.inventory,true);assert.match(s,/&lt;img/);assert.doesNotMatch(s,/<img|class="advisor-proposal"/);assert.match(s,/nicht mehr aktuell/);
+});
+
+
+test('omitted purely optional context does not invalidate complete critical history',()=>{
+	const o=makeAdvisorData();o.result.inventory.omitted=147;o.result.inventory.criticalOmitted=0;assert.equal(o.report().curves[0].kind,'proposal');
+});
+test('optional context failure retains complete essential history without pretending to read it',async()=>{
+	const {config,hass}=createAdvisorFixture();const cfg=normalizeConfig(config);const aCalls=[];
+	hass.callApi=async(method,path)=>{const u=new URL('https://example.test/'+path),ids=u.searchParams.get('filter_entity_id').split(',');aCalls.push(ids);if(ids.includes('sensor.extra_heating_power'))throw Error('optional timeout');return ids.map(id=>[{...hass.states[id],entity_id:id,last_updated:decodeURIComponent(u.pathname.split('/').at(-1))}]);};
+	const o=new AdvisorHistory(()=>{},()=>iEnd);await o.load(cfg,hass,1);assert.equal(o.status,'ready');assert.ok(o.result.inventory.omitted>0);assert.equal(o.result.inventory.criticalOmitted,0);assert.ok(o.result.history.has(cfg.entities.burner));assert.ok(!o.result.history.has('sensor.extra_heating_power'));assert.ok(aCalls.at(-1).includes('sensor.extra_heating_power'));
+});
+function makeTrial(){const o=makeAdvisorData();const t=advisorPrepareTrial(o.result,o.report(),o.config,o.hass,{kind:'level',index:0,stable:true},iEnd);assert.ok(t);return {o,t};}
+function confirmedTrial(){const {o,t}=makeTrial();o.hass.states['number.demo_level'].state='2';const c=advisorConfirmTrial(t,o.config,o.hass,iEnd+60000);assert.ok(c);return {o,t:c};}
+function makeAfter(t,dDeviation=.7,dOutside=4){
+	const o=makeAdvisorData(),start=t.confirmed,end=t.confirmed+TRIAL_SETTLE+TRIAL_OBSERVE;
+	o.result.start=start;o.result.end=end;
+	for(const a of o.result.history.values())for(const p of a)p.time=start;
+	o.hass.states['number.demo_level'].state='2';o.result.history.get('number.demo_level')[0].state='2';
+	for(const r of o.config.circuits[0].rooms){const p=o.result.history.get(r.emitters[0].entity)[0];p.actual=p.target+dDeviation;}
+	if(dOutside!==null)o.result.history.get(o.config.entities.outdoor)[0].state=String(dOutside);
+	return o;
+}
+test('guided level proposal stores aggregate baseline and rejects stale analysis',()=>{
+	const {o,t}=makeTrial();assert.equal(t.phase,'prepared');assert.equal(t.from,3);assert.equal(t.to,2);assert.equal(t.baseline.hours,72);assert.ok(t.baseline.rooms.every(r=>r.buckets.length>0));assert.equal(advisorPrepareTrial(o.result,o.report(),o.config,o.hass,{kind:'level',index:0,stable:true},iEnd+900000),null);
+});
+test('confirmation requires actual changed level, unchanged other settings and freshness',()=>{
+	const {o,t}=makeTrial();assert.equal(advisorConfirmTrial(t,o.config,o.hass,iEnd+60000),null);o.hass.states['number.demo_level'].state='2';o.hass.states['number.demo_slope'].state='.8';assert.equal(advisorConfirmTrial(t,o.config,o.hass,iEnd+60000),null);o.hass.states['number.demo_slope'].state='.7';assert.equal(advisorConfirmTrial(t,o.config,o.hass,iEnd+86400001),null);assert.equal(advisorConfirmTrial(t,o.config,o.hass,iEnd+60000).phase,'observing');
+});
+test('no review before settling and observation; similar weather/targets permit provisional keep',()=>{
+	const {o,t}=confirmedTrial();assert.equal(advisorReviewTrial(t,null,o.config,o.hass,t.confirmed+86400000).status,'waiting');const a=makeAfter(t,.4,null);const r=advisorReviewTrial(t,a.result,a.config,a.hass,a.result.end);assert.equal(r.status,'review');assert.ok(r.rooms.every(r=>r.hours>=24&&Math.abs(r.after-.4)<1e-8));assert.match(r.reason,/Einsparung ist nicht nachgewiesen/);
+});
+test('measured comfort degradation recommends restoring previous value',()=>{
+	const {t}=confirmedTrial();const a=makeAfter(t,-.8,null);const r=advisorReviewTrial(t,a.result,a.config,a.hass,a.result.end);assert.equal(r.status,'revert');assert.ok(r.rooms.every(r=>r.after<-.5));
+});
+test('different weather does not create false matched comparisons',()=>{
+	const {t}=confirmedTrial();const a=makeAfter(t,.4,-20);const r=advisorReviewTrial(t,a.result,a.config,a.hass,a.result.end);assert.equal(r.status,'waiting');assert.ok(r.rooms.every(r=>r.hours===0));
+});
+test('different room targets do not create false matched comparisons',()=>{
+	const {t}=confirmedTrial();const a=makeAfter(t,.4,null);for(const r of a.config.circuits[0].rooms){const p=a.result.history.get(r.emitters[0].entity)[0];p.target+=2;p.actual+=2;}assert.equal(advisorReviewTrial(t,a.result,a.config,a.hass,a.result.end).status,'waiting');
+});
+test('history of another changed curve parameter invalidates comparison even when restored',()=>{
+	const {t}=confirmedTrial();const a=makeAfter(t,.4,null);const p=a.result.history.get('number.demo_slope')[0];a.result.history.get('number.demo_slope').push({...p,time:t.confirmed+TRIAL_SETTLE+1000,state:'.8'},{...p,time:t.confirmed+TRIAL_SETTLE+2000});assert.equal(advisorReviewTrial(t,a.result,a.config,a.hass,a.result.end).status,'invalid');
+});
+test('manual pump test requires user-supplied values, small change and baseline; modulation is not a setpoint',()=>{
+	const o=makeAdvisorData();assert.equal(advisorPrepareTrial(o.result,o.report(),o.config,o.hass,{kind:'pump',stable:true,from:82,to:92},iEnd),null);assert.equal(advisorPrepareTrial(o.result,o.report(),o.config,o.hass,{kind:'pump',stable:true,from:'',to:80},iEnd),null);const t=advisorPrepareTrial(o.result,o.report(),o.config,o.hass,{kind:'pump',stable:true,from:82,to:80},iEnd);assert.equal(t.from,82);assert.equal(t.to,80);assert.equal(t.kind,'pump');assert.equal(advisorConfirmTrial(t,o.config,o.hass,iEnd+60000).phase,'observing');
+});
+test('local journal survives reload, is scoped to user, keeps outcome and avoids immediate repetition',()=>{
+	const {o,t}=confirmedTrial();const a=makeAfter(t,-.8,null);const r=advisorReviewTrial(t,a.result,a.config,a.hass,a.result.end);const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};const k=advisorJournalKey(o.config,o.hass),j={available:true,active:{...t,result:r,phase:'reviewed'},log:[]};assert.ok(advisorWriteJournal(storage,k,j));const read=advisorReadJournal(storage,k);assert.equal(read.active.phase,'reviewed');const done=advisorFinishTrial(read,'reverted',a.result.end);assert.equal(done.active,null);assert.equal(done.log[0].decision,'reverted');assert.equal(done.log[0].metrics.status,'revert');assert.ok(advisorRejectedProposal(done,{entity:'number.demo_level',current:3,candidate:2},a.result.end));assert.equal(advisorRejectedProposal(done,{entity:'number.demo_level',current:3,candidate:2},a.result.end+31*ADVISOR_DAY),null);assert.notEqual(k,advisorJournalKey(o.config,{...o.hass,user:{id:'another'}}));assert.equal(advisorReadJournal(null,k).available,false);
+});
+
+test('trial requires explicit confirmation of stable manual settings and corrupt storage fails closed',()=>{
+	const o=makeAdvisorData();assert.equal(advisorPrepareTrial(o.result,o.report(),o.config,o.hass,{kind:'level',index:0},iEnd),null);assert.equal(advisorReadJournal({getItem:()=>JSON.stringify({active:{phase:'observing',kind:'level',baseline:{},settings:{}},log:[]})},'k').available,false);
 });

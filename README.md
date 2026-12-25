@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.30 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.31 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.31: **Guided Heating Optimization**. Der Advisor zeigt zuerst eine begründete Empfehlung oder den nächsten sinnvollen Prüfschritt; bisherige Statistiken bleiben in der Expertenansicht. Ein Niveau-Test oder eigener, manuell dokumentierter Pumpentest wird nach bestätigter stabiler Ausgangslage vorbereitet. Änderung am Gerät/mit vorhandener Bedienung bestätigen, 24 h Einlaufzeit und mindestens 48 h Beobachtung, dann erneut analysieren. Vergleich ähnlicher Wetter-/Tageszeitgruppen und gleicher Raum-Sollwerte, lokale Versuchshistorie und Rückstellempfehlung bei Komfortverlust. Keine automatischen Schreibzugriffe; Verbrauchszähler noch nicht witterungsbereinigt. [Anleitung und Grenzen](docs/ADVISOR.md) · [Empfehlung](docs/screenshots/demo-guided-advisor.png) · [Beobachtung](docs/screenshots/demo-guided-observing.png) · [Vergleich](docs/screenshots/demo-guided-result.png).
 
 Alpha.30: **Heating Advisor** als optionaler, lokal arbeitender, regelbasierter Analysebereich. Über die Glühbirne neben dem Titel öffnen, Zeitraum wählen und Analyse starten. Auswertung historischer Betriebsdaten, Brennerstarts und -laufzeiten, Hydraulik, Temperaturabweichungen, Verbrauchszähler und zusätzlicher erkannter HA-Entitäten. Konservative Hinweise zur Wärmeverteilung und gegebenenfalls ein begründeter, begrenzter Testschritt für das Heizkurvenniveau. Keine automatischen Einstelländerungen, keine externen Dienste. Der geschlossene Advisor vergrößert das Anlagenschema nicht. [Details und Grenzen](docs/ADVISOR.md) · [Beispielauswertung (simuliert)](docs/screenshots/demo-advisor.png) · [Hellmodus](docs/screenshots/demo-advisor-light.png) · [Geschlossene Ansicht](docs/screenshots/demo-advisor-collapsed.png).
 
@@ -88,7 +90,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.30`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.31`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

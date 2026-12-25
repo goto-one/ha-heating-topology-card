@@ -1,3 +1,14 @@
+# v0.1.0-alpha.31
+
+- Introduce guided heating optimization with actionable recommendations and a separate expert view.
+- Prioritize essential history, expand discovery to 300 entities and gracefully omit optional context under resource limits.
+- Add single-parameter heating curve and user-defined manual pump trials, explicit stable-baseline and change confirmation.
+- Add 24-hour settling and at least 48-hour observation, matched room comfort comparison by outdoor temperature, time of day and room targets.
+- Show comparable hydraulic observations and contextual unadjusted consumption/burner metrics; recommend restoring previous settings on observed comfort loss.
+- Store local trial journal and decisions per installation and HA user; temporarily suppress repeated rejected level trials.
+- Preserve read-only Advisor behavior, existing control functionality, topology layout and HACS release process.
+- No automatic adjustment, guaranteed savings or server-side learning. Passed 160 JavaScript tests and 302 Chromium checks with synthetic HA data and simulated browser storage. Live HA and GitHub CI verification remain required. See `docs/ADVISOR.md`.
+
 # v0.1.0-alpha.30
 
 - Added the optional local, read-only Heating Advisor with a compact header entry.

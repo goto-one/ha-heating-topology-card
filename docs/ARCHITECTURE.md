@@ -93,3 +93,11 @@ Alpha.28: `energyDeltaDigits` und `roundEnergy` runden den absoluten Vergleichsw
 - `src/advisor/view.js`: HTML-Ansicht im vorhandenen Shadow DOM, escaped Daten und Statusanzeigen, Tabellen für Datenquellen und gemessene Betriebsgruppen. `card.js` verwaltet ausschließlich UI-Zustand, explizite Benutzeraktionen und veraltete Analyseergebnisse. Der bestehende SVG-DOM bleibt durch einen separaten Container unverändert. Editor-Preview startet keine Advisor-Abfrage.
 - Tests: reine Node-Tests für Entdeckung, Historienverarbeitung, Regelgrenzen und Fehlerfälle; Chromium-Test mit simuliertem HA-Zustand, History-Schnittstelle, Cache, Abbruch, fehlenden Daten und Nachweis, dass keine Service-Schreiboperation ausgelöst wird.
 - Kein dauerhafter Hintergrundprozess, keine persistente Lerndatenbank oder Langzeitstatistik-Abfrage in dieser Alpha. Dafür wäre später eine separate HA-Integration sinnvoll.
+
+
+## Alpha.31 – Guided Heating Optimization
+
+- `src/advisor/trial.js`: separater Zustandsautomat (prepared/observing/reviewed), kleine explizit bestätigte Einzelparameter-Tests, lokale Storage-Schnittstelle mit Benutzer-/Anlagenkennung, Ergebnisjournal und Sperre wiederholter abgelehnter Vorschläge. Kein Zugriff auf HA-Schreibdienste.
+- `advisorTrialWindow` in `analysis.js`: aggregiert gleichartige Wetter-/Tageszeit-/Sollwertgruppen, prüft historische Stabilität der zugeordneten Heizkurvenwerte, vergleicht Raumkomfort; Rohkennzahlen ergänzend. Keine vollständigen Recorder-Verläufe in localStorage.
+- `history.js`: maximal 300 Entitäten, zuerst wesentliche Quellen vollständig lesen; ergänzenden Kontext bei Limit/Fehler explizit auslassen. Das Zeilenlimit bleibt 350.000.
+- `view.js` und `card.js`: kompakter Handlungsablauf mit Expertenansicht, manueller Bestätigung und ausschließlich expliziten Datenabfragen. Der Karten-SVG bleibt unverändert. Testjournal bleibt in demselben Browser erhalten; native HA-Speicherung ist im Live-System zu prüfen.
