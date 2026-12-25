@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.29 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.30 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.30: **Heating Advisor** als optionaler, lokal arbeitender, regelbasierter Analysebereich. Über die Glühbirne neben dem Titel öffnen, Zeitraum wählen und Analyse starten. Auswertung historischer Betriebsdaten, Brennerstarts und -laufzeiten, Hydraulik, Temperaturabweichungen, Verbrauchszähler und zusätzlicher erkannter HA-Entitäten. Konservative Hinweise zur Wärmeverteilung und gegebenenfalls ein begründeter, begrenzter Testschritt für das Heizkurvenniveau. Keine automatischen Einstelländerungen, keine externen Dienste. Der geschlossene Advisor vergrößert das Anlagenschema nicht. [Details und Grenzen](docs/ADVISOR.md) · [Beispielauswertung (simuliert)](docs/screenshots/demo-advisor.png) · [Hellmodus](docs/screenshots/demo-advisor-light.png) · [Geschlossene Ansicht](docs/screenshots/demo-advisor-collapsed.png).
 
 Alpha.29: Flexible Raumbreiten bei dichter belegten Strängen. Räume mit nur einer Heizfläche werden schmaler als Räume mit mehreren Heizflächen; vier Räume mit zwei Doppel- und zwei Einzelheizflächen passen in die bisherige Breite. Ist- und Solltemperatur werden bei Bedarf zweizeilig angeordnet. Bestehende Dreier-Reihen behalten ihre Geometrie. Nur bei tatsächlich zu breiten Strängen oder sehr schmalen Dashboards bleibt horizontales Scrollen nötig.
 
@@ -86,7 +88,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.29`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.30`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

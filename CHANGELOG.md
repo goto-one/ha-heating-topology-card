@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-alpha.30
+
+- Optionaler Heating Advisor im Kartenkopf, aufklappbare lokale Analyse ohne zusätzliche Höhe im geschlossenen Zustand.
+- Relevante Entitäten über Konfiguration, automatische Erkennung und optionale manuelle Kontext-IDs erfassen; lesender Zugriff auf historische HA-Zustände in begrenzten Paketen über 24 h, 7 oder 30 Tage, Cache, Fortschritt, Abbruch und Fehlerbehandlung.
+- Betriebsübersicht mit Brennerstarts, Laufzeit, vollständigen Zyklen, beobachteten Verbrauchszählerzunahmen; Hydraulik mit Modulationsgruppen, Volumenstrom und optionaler Spreizung/thermischer Leistung.
+- Referenzraum-Auswertung, Ausschluss erkennbarer Störeinflüsse, Hinweise zur Wärmeverteilung und konservativer Niveau-Testvorschlag bei ausreichender Evidenz. Keine automatischen Schreiboperationen; kein erfundener Pumpensollwert.
+- Quellenliste, abschaltbarer Advisor und Entitätserkennung im Editor. Bestehende Konfiguration, Sollwertbedienung, Hydraulik und HACS-Veröffentlichung bleiben erhalten.
+- Langzeitstatistik und dauerhaftes Lernen noch nicht implementiert; keine Aussagen über tatsächliche Einsparungen. 148 JavaScript-Tests und 279 Chromium-Prüfungen (221 allgemein, 20 Verbrauch, 14 Layout, 24 Advisor) mit synthetischen HA-Daten bestanden; Live-HA/CI noch offen.
+
 ## v0.1.0-alpha.29
 
 - Flexible Raumbreiten nach Anzahl der Heizflächen bei dichter belegten Strängen; vier Räume mit zwei Doppel- und zwei Einzelheizflächen passen in die bisherige SVG-Grundbreite.

@@ -6,6 +6,18 @@ Kartentitel, Name des Wärmeerzeugers, Theme, Animationen und Legende einstellen
 Die Option **Sollwerte über Plus/Minus verändern (optional)** ist standardmäßig aus (`allow_controls: false`).
 Die SVG-Anordnung ist standardmäßig automatisch. Optional kann die Strangzuordnung je Heizkreis im Editor geändert werden. Schmale Dashboards oder sehr breite Stränge erlauben horizontales Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 
+## Heating Advisor (optional)
+
+Im Abschnitt Allgemein stehen `Heating Advisor anzeigen` (Standard: ein), `Advisor: zusätzliche relevante Entitäten automatisch erkennen` (Standard: ein) und das optionale Textfeld `Advisor: weitere Entitäts-IDs (kommagetrennt)` zur Verfügung. Beim Öffnen der Karte wird keine Advisor-Historie geladen. Erst nach Klick auf Glühbirne und Analyse starten werden die History-Daten über die angemeldete HA-Sitzung gelesen.
+
+| YAML-Feld | Standard | Zweck |
+| --- | --- | --- |
+| `show_advisor` | `true` | Glühbirne anzeigen, abschaltbar |
+| `advisor_discovery` | `true` | Zusätzliche relevante Entitäten anhand von Namen und Geräteklassen erkennen |
+| `advisor_extra_entities` | leer | Weitere Entitäts-IDs (kommagetrennter Text; YAML-Liste wird ebenfalls akzeptiert) |
+
+Die Zusatzentitäten werden als Kontext behandelt, nicht automatisch einer bestimmten Heizfläche zugeordnet. Regelbasierte Empfehlungen verwenden ausschließlich eindeutige historische Signalrollen sowie erkannte Fenster- und Strahlungsdaten. Mehr Details und Datenlimits siehe [Heating Advisor](ADVISOR.md).
+
 ## Hintergrund und Rahmen
 
 Im Editor den Abschnitt **Hintergrund und Rahmen** öffnen. Standardmäßig ist der Kartenhintergrund transparent (`background_opacity: 0`) und ein 1-px-Rahmen sichtbar. Die Deckkraft der Außenkarte gilt ausschließlich für deren Hintergrund. Raumflächen, Heizkreisflächen und Einstellpanels sind separat einstellbar und standardmäßig transparent; ihre Konturen bleiben sichtbar. Physische Komponenten und Prozessfarben bleiben unverändert.

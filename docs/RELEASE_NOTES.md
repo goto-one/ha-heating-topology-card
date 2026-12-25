@@ -1,3 +1,14 @@
+# v0.1.0-alpha.30
+
+- Added the optional local, read-only Heating Advisor with a compact header entry.
+- Discover configured and additional heating-related entities; support manually supplied context IDs.
+- Read Home Assistant Recorder history on demand in bounded, cancellable 24-hour batches with memory caching.
+- Analyze burner starts, runtime, complete cycles, observed consumption increases, pump modulation, flow and optional thermal power.
+- Compare historic room actual/target temperatures and give conservative, explained heating curve level test recommendations when evidence supports them.
+- Exclude known hot-water operation and observable disturbances from curve recommendations; never assume measured pump modulation is a pump setting.
+- Preserve the existing topology layout, controls, configuration and HACS update workflow. No automatic changes, external services or persistent learning.
+- Passed 148 JavaScript tests and 279 Chromium checks (221 general, 20 energy, 14 layout, 24 Advisor). Live HA verification and GitHub CI remain required. See `docs/ADVISOR.md` for limits.
+
 # v0.1.0-alpha.29
 
 - Allocate room widths according to the number of heating surfaces in densely populated manifolds.

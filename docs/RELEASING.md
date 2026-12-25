@@ -9,7 +9,7 @@ Die Card bleibt eine Entwicklungs-Alpha. Es gibt keine Einreichung in den offizi
 5. Erst nach grünen Prüfungen den passenden Tag setzen, beispielsweise:
 
    ```bash
-   git push origin HEAD:refs/tags/v0.1.0-alpha.29
+   git push origin HEAD:refs/tags/v0.1.0-alpha.30
    ```
 
 6. Der Workflow **Publish HACS release** prüft Engine und Browser nochmals und erzeugt ein reguläres GitHub-Release mit der JS-Datei als Asset. `hacs.json` benennt exakt dieses Asset. Das Release ist absichtlich nicht als GitHub-Pre-Release markiert, damit die Entwicklungs-Alpha über den normalen HACS-Updatekanal angeboten werden kann.

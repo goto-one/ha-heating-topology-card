@@ -9,6 +9,9 @@ import { EnergyHistory, compareEnergy } from './process-data/energy-history.js';
 import { renderTopology } from './topology/render.js';
 import { buildLayout } from './topology/layout.js';
 import { parameterChange } from './controls/parameters.js';
+import { AdvisorHistory, advisorInventory } from './advisor/history.js';
+import { analyzeAdvisor } from './advisor/analysis.js';
+import { renderAdvisorButton, renderAdvisorPanel } from './advisor/view.js';
 import { CARD_CSS } from './styles/generated.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -30,6 +33,14 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oErrors = new Map();
 		this._oEnergyHistory = new EnergyHistory(() => this._render());
 		this._iEnergyTimer = null;
+		this._oAdvisorHistory = new AdvisorHistory(() => this._render());
+		this._bAdvisorOpen = false;
+		this._bAdvisorSources = false;
+		this._iAdvisorDays = 7;
+		this._oAdvisorAnalyzed = null;
+		this._oAdvisorReport = null;
+		this._sAdvisorSettings = '';
+		this._bAdvisorInvalid = false;
 		this._fnKeyboardFocus = () => this.removeAttribute('data-pointer-focus');
 		this.shadowRoot.addEventListener('pointerdown', () => this.setAttribute('data-pointer-focus', ''));
 		this.shadowRoot.addEventListener('click', (oEvent) => this._activate(oEvent));
@@ -58,6 +69,11 @@ export class HeatingTopologyCard extends HTMLElement
 		const oNext = normalizeConfig(oConfig);
 		const sConfig = JSON.stringify(oNext);
 		if (sConfig === this._sConfig) return;
+		this._oAdvisorHistory.clear();
+		this._oAdvisorAnalyzed = null;
+		this._oAdvisorReport = null;
+		this._bAdvisorOpen = false;
+		this._bAdvisorSources = false;
 		this._oConfig = oNext;
 		this._sConfig = sConfig;
 		this._sSnapshot = '';
@@ -111,6 +127,13 @@ export class HeatingTopologyCard extends HTMLElement
 
 	_activate(oEvent)
 	{
+		const oAdvisor = oEvent.target.closest?.('[data-advisor-action]');
+		if (oAdvisor)
+		{
+			oEvent.stopPropagation();
+			if (!oAdvisor.disabled) this._advisorAction(oAdvisor.dataset.advisorAction, Number(oAdvisor.dataset.days));
+			return;
+		}
 		const oButton = oEvent.target.closest?.('[data-parameter]');
 		if (!oButton)
 		{
@@ -121,6 +144,38 @@ export class HeatingTopologyCard extends HTMLElement
 		oEvent.stopPropagation();
 		if (oButton.getAttribute('aria-disabled') === 'true') return;
 		this._changeParameter(oButton.dataset.parameter, Number(oButton.dataset.direction));
+	}
+
+	_advisorSettings()
+	{
+		return JSON.stringify(this._oConfig.circuits.map(oC => [oC.level_entity, oC.slope_entity, oC.room_target_entity].map(sId => { const o = this._oHass?.states?.[sId]; return [o?.state, o?.attributes?.temperature, o?.attributes?.min, o?.attributes?.max, o?.attributes?.step]; })));
+	}
+
+	_advisorAction(sAction, iDays)
+	{
+		if (!this._oConfig?.show_advisor || this._isEditorPreview()) return;
+		if (sAction === 'toggle')
+		{
+			this._bAdvisorOpen = !this._bAdvisorOpen;
+			if (!this._bAdvisorOpen) this._oAdvisorHistory.cancel();
+		}
+		else if (this._bAdvisorOpen)
+		{
+			if (sAction === 'sources') this._bAdvisorSources = !this._bAdvisorSources;
+			if (sAction === 'cancel') this._oAdvisorHistory.cancel();
+			if (sAction === 'range' && [1, 7, 30].includes(iDays) && this._iAdvisorDays !== iDays)
+			{
+				this._iAdvisorDays = iDays;
+				this._oAdvisorHistory.clear();
+			}
+			if (sAction === 'load' && this._oAdvisorHistory.status !== 'loading')
+			{
+				// Force a new snapshot when a curve setting has changed.
+				if (this._bAdvisorInvalid || this._sAdvisorSettings !== this._advisorSettings()) this._oAdvisorHistory.clear();
+				this._oAdvisorHistory.load(this._oConfig, this._oHass, this._iAdvisorDays);
+			}
+		}
+		this._render();
 	}
 
 	// Never write on render, configuration changes or a HA state update.
@@ -175,7 +230,7 @@ export class HeatingTopologyCard extends HTMLElement
 	{
 		this.toggleAttribute('data-editor-preview', this._isEditorPreview());
 		this.ownerDocument.addEventListener('keydown', this._fnKeyboardFocus, true);
-		this._iEnergyTimer = setInterval(() => { if (this._oConfig?.show_energy_comparison) this._render(); }, 60000);
+		this._iEnergyTimer = setInterval(() => { if (this._oConfig?.show_energy_comparison || this._oAdvisorReport) this._render(); }, 60000);
 		this._render();
 	}
 
@@ -185,6 +240,10 @@ export class HeatingTopologyCard extends HTMLElement
 		clearInterval(this._iEnergyTimer);
 		this._iEnergyTimer = null;
 		this._oEnergyHistory.clear();
+		this._oAdvisorHistory.clear();
+		this._oAdvisorAnalyzed = null;
+		this._oAdvisorReport = null;
+		this._bAdvisorOpen = false;
 		this.removeAttribute('data-pointer-focus');
 		for (const oPending of this._oPending.values()) clearTimeout(oPending.timer);
 		this._oPending.clear();
@@ -212,12 +271,25 @@ export class HeatingTopologyCard extends HTMLElement
 		this._applyPending(oData);
 		const bDark = oConfig.theme === 'dark' || (oConfig.theme === 'auto' && this._oHass?.themes?.darkMode === true);
 		const sTheme = bDark ? 'dark' : 'light';
-		const sSnapshot = JSON.stringify([oData, sTheme]);
+		const oAdvisor = this._oAdvisorHistory;
+		if (oAdvisor.result !== this._oAdvisorAnalyzed)
+		{
+			this._oAdvisorAnalyzed = oAdvisor.result;
+			this._oAdvisorReport = oAdvisor.result ? analyzeAdvisor(oAdvisor.result, oConfig, this._oHass) : null;
+			this._sAdvisorSettings = this._advisorSettings();
+			this._bAdvisorInvalid = false;
+		}
+		if (this._oAdvisorReport && this._sAdvisorSettings !== this._advisorSettings()) this._bAdvisorInvalid = true;
+		const bAdvisorStale = !!this._oAdvisorReport && (Date.now() - this._oAdvisorReport.end >= 900000 || this._bAdvisorInvalid);
+		const bAdvisor = oConfig.show_advisor && !this._isEditorPreview();
+		const oAdvisorInventory = bAdvisor && this._bAdvisorOpen && oAdvisor.status === 'idle' ? advisorInventory(oConfig, this._oHass) : { entries: [], omitted: 0 };
+		const sSnapshot = JSON.stringify([oData, sTheme, bAdvisor, this._bAdvisorOpen, this._iAdvisorDays, this._bAdvisorSources, oAdvisor.status, oAdvisor.progress, oAdvisor.error, this._oAdvisorReport?.end, bAdvisorStale, oAdvisorInventory.entries.length, oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card style="${escapeHtml(cardAppearance(oConfig, bDark))}"><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2></div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
+			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${bAdvisor ? renderAdvisorButton(this._bAdvisorOpen, oAdvisor.status, bAdvisorStale ? null : this._oAdvisorReport) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
+			<div class="advisor-container">${bAdvisor && this._bAdvisorOpen ? renderAdvisorPanel(oAdvisor, this._oAdvisorReport, this._iAdvisorDays, this._bAdvisorSources, oAdvisorInventory, bAdvisorStale) : ''}</div>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema">${renderTopology(oConfig, oData)}</div>
 			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
 			</div></ha-card>`;

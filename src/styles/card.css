@@ -454,3 +454,41 @@ ha-card { box-sizing: border-box; }
 
 /* Alpha.29: stack room readings in narrow room cells, not the hydraulic row. */
 .topology .compact-room-temperature { font-size: 15px; }
+
+/* Alpha.30: optional read-only Advisor. Keep collapsed header and SVG compact. */
+.advisor-title-group { display:flex; align-items:center; gap:8px; min-width:0; }
+.advisor-toggle { display:inline-flex; align-items:center; justify-content:center; width:26px; height:20px; padding:0; flex:none; background:none; border:1px solid transparent; border-radius:6px; color:var(--ht-muted); cursor:pointer; }
+.advisor-toggle:hover,.advisor-toggle[aria-expanded=true] { border-color:var(--ht-line); color:var(--ht-text); }
+.advisor-toggle.advisor-has-proposal { color:#e4b752; }
+.advisor-toggle:focus-visible,.advisor-panel button:focus-visible { outline:2px solid #44a7cf; outline-offset:2px; }
+.advisor-panel { container-type:inline-size; margin:0 16px 8px; padding:14px; border:1px solid var(--ht-line); border-radius:10px; background:var(--ht-panel); color:var(--ht-text); font-size:13px; line-height:1.45; }
+.advisor-heading,.advisor-toolbar,.advisor-circuit-title { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.advisor-heading h3,.advisor-section h4 { margin:0; font-size:15px; font-weight:650; }
+.advisor-panel small { color:var(--ht-muted); font-size:11px; }
+.advisor-toolbar { margin:10px 0; }
+.advisor-ranges { display:flex; flex-wrap:wrap; gap:4px; }
+.advisor-panel button { font:inherit; font-weight:600; color:inherit; border:1px solid var(--ht-line); border-radius:6px; padding:5px 9px; background:transparent; cursor:pointer; }
+.advisor-panel button[aria-pressed=true],.advisor-panel .advisor-primary { border-color:#459cb8; background:rgba(69,156,184,.14); }
+.advisor-panel button:disabled { opacity:.5; cursor:default; }
+.advisor-panel p { margin:7px 0; overflow-wrap:anywhere; }
+.advisor-section { border-top:1px solid var(--ht-line); margin-top:12px; padding-top:10px; }
+.advisor-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:8px 0; }
+.advisor-metric { display:flex; flex-direction:column; gap:2px; min-width:0; padding:7px; border:1px solid var(--ht-line); border-radius:6px; }
+.advisor-metric strong { font-size:17px; font-variant-numeric:tabular-nums; }
+.advisor-circuit { border:1px solid var(--ht-line); border-radius:7px; margin:9px 0; padding:9px; }
+.advisor-advice,.advisor-proposal { padding:7px; border-left:3px solid #459cb8; margin:7px 0; background:rgba(69,156,184,.08); }
+.advisor-proposal { border-left-color:#d6a64a; background:rgba(214,166,74,.12); display:flex; flex-direction:column; gap:2px; }
+.advisor-proposal strong { font-size:19px; }
+.advisor-alert,.advisor-warn { border-left:3px solid #d6a64a; padding-left:8px; }
+.advisor-period,.advisor-manual { color:var(--ht-muted); font-size:12px; }
+.advisor-table-scroll { overflow-x:auto; margin:6px 0; }
+.advisor-panel table { width:100%; border-collapse:collapse; text-align:left; font-size:12px; font-variant-numeric:tabular-nums; }
+.advisor-panel th,.advisor-panel td { padding:5px 6px; border-bottom:1px solid var(--ht-line); vertical-align:top; overflow-wrap:anywhere; }
+.advisor-panel th { font-weight:550; color:var(--ht-muted); }
+.advisor-panel td:not(:first-child) { white-space:nowrap; }
+.advisor-panel td:first-child { min-width:60px; }
+.advisor-panel .advisor-source-toggle { width:100%; text-align:left; }
+
+.advisor-hydraulic-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@container (max-width: 560px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (max-width: 240px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:minmax(0,1fr); } }
