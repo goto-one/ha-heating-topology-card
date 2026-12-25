@@ -1,3 +1,12 @@
+# v0.1.0-alpha.32
+
+- Add a persistent, manually confirmed heating circuit pump setpoint profile and stabilization deadline.
+- Suggest a bounded two-percentage-point pump trial when recent comfort and heat-demand history supports it, prioritizing valid heating curve recommendations.
+- Require fresh, stable baseline history and explicit device-limit confirmation. Never infer a device setpoint from live modulation.
+- Avoid recently repeated/reversed pump trials; update the profile after explicit confirmation or restoration.
+- Keep the existing observation and review workflow, expert analysis, read-only Advisor and HACS release process.
+- No hydraulic optimum, automatic device writes, or demonstrated energy savings. See `docs/ADVISOR.md`. Passed 166 JavaScript tests and 311 Chromium browser checks using synthetic HA data. Live HA and GitHub CI remain to be verified.
+
 # v0.1.0-alpha.31
 
 - Introduce guided heating optimization with actionable recommendations and a separate expert view.

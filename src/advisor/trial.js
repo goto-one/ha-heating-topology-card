@@ -38,14 +38,16 @@ export function advisorReadJournal(oStorage, sKey)
 		const fnBuckets=a=>Array.isArray(a)&&a.every(b=>b&&typeof b.key==='string'&&Number.isFinite(b.n)&&b.n>0&&Number.isFinite(b.sum));
 		const t=o?.active;
 		if (!o || !Array.isArray(o.log) || o.log.some(v=>!v||typeof v.label!=='string'||!Number.isFinite(v.ended)) || (t && (!['prepared','observing','reviewed'].includes(t.phase)||!['level','pump'].includes(t.kind)||typeof t.label!=='string'||!Number.isFinite(t.from)||!Number.isFinite(t.to)||!Number.isFinite(t.prepared)||(t.phase!=='prepared'&&!Number.isFinite(t.confirmed))||!t.settings||typeof t.settings!=='object'||!Array.isArray(t.baseline?.rooms)||!t.baseline.rooms.every(r=>r&&typeof r.id==='string'&&fnBuckets(r.buckets))||!fnBuckets(t.baseline.flow)||(t.result?.rooms&&!Array.isArray(t.result.rooms))))) throw new Error('Invalid journal');
-		return { available:true, active:o.active || null, log:o.log.slice(0,12) };
+		const p=o.pump;
+		const pump=p&&Number.isFinite(p.value)&&p.value>0&&p.value<=100&&Number.isFinite(p.since)&&Number.isFinite(p.recorded)&&p.since<=p.recorded?p:null;
+		return { available:true, active:o.active || null, log:o.log.slice(0,12), pump };
 	}
 	catch { return { available:false, active:null, log:[] }; }
 }
 
 export function advisorWriteJournal(oStorage, sKey, oJournal)
 {
-	try { oStorage.setItem(sKey, JSON.stringify({ active:oJournal.active, log:oJournal.log.slice(0,12) })); return true; }
+	try { oStorage.setItem(sKey, JSON.stringify({ active:oJournal.active, log:oJournal.log.slice(0,12), pump:oJournal.pump||null })); return true; }
 	catch { return false; }
 }
 
@@ -132,7 +134,8 @@ export function advisorFinishTrial(oJournal,sDecision,iNow=Date.now())
 {
 	if (!oJournal.active || !['kept','reverted','cancelled'].includes(sDecision)) return oJournal;
 	const o = oJournal.active;
-	return {...oJournal,active:null,log:[{kind:o.kind,label:o.label,entity:o.entity||'',from:o.from,to:o.to,unit:o.unit,prepared:o.prepared,confirmed:o.confirmed,ended:iNow,decision:sDecision,result:o.result?.status || '',reason:o.result?.reason || '',metrics:o.result||null},...oJournal.log].slice(0,12)};
+	const pump=o.kind==='pump'?(sDecision==='cancelled'?null:sDecision==='kept'?{value:o.to,since:o.confirmed,recorded:iNow}:{value:o.from,since:iNow,recorded:iNow}):oJournal.pump;
+	return {...oJournal,pump,active:null,log:[{kind:o.kind,label:o.label,entity:o.entity||'',from:o.from,to:o.to,unit:o.unit,prepared:o.prepared,confirmed:o.confirmed,ended:iNow,decision:sDecision,result:o.result?.status || '',reason:o.result?.reason || '',metrics:o.result||null},...oJournal.log].slice(0,12)};
 }
 
 // Avoid immediately suggesting the same previously measured comfort loss.

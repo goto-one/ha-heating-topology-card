@@ -138,7 +138,7 @@ export function analyzeAdvisor(oResult, oConfig, oHass)
 	const aWindows = oResult.inventory.entries.filter(o => o.roles.includes('window')).map(o => o.id);
 	const aSolar = oResult.inventory.entries.filter(o => o.roles.includes('solar')).map(o => o.id);
 	const aHydraulic = [], aOutdoor = [];
-	const aCircuits = oConfig.circuits.map(oCircuit => ({ config: oCircuit, rooms: oCircuit.rooms.map(oRoom => ({ name: oRoom.name, actual: advisorRoomSource(oRoom, 'actual'), target: advisorRoomSource(oRoom, 'target'), deviations: [], days: new Set(), nights: 0, nightDeviations: [] })), levels: [], slopes: [], roomTargets: [], outdoor: [], slots: 0 }));
+	const aCircuits = oConfig.circuits.map(oCircuit => ({ config: oCircuit, rooms: oCircuit.rooms.map(oRoom => ({ name: oRoom.name, actual: advisorRoomSource(oRoom, 'actual'), target: advisorRoomSource(oRoom, 'target'), deviations: [], days: new Set(), nights: 0, nightDeviations: [], emitters:oRoom.emitters, coldSlots:0, demandKnown:0, demandActive:0 })), levels: [], slopes: [], roomTargets: [], outdoor: [], slots: 0 }));
 	let iSlots = 0, iHeating = 0, iStorage = 0, iUnknownRoute = 0, iWindow = 0, iSolar = 0, iUnknownWindow = 0;
 	let oHour;
 	try { oHour = new Intl.DateTimeFormat('en-GB', { timeZone: oHass?.config?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone, hour: 'numeric', hourCycle: 'h23' }); }
@@ -187,6 +187,19 @@ export function analyzeAdvisor(oResult, oConfig, oHass)
 				// Allow target changes, but exclude the first two hours following one.
 				if (dA === null || dT === null || dT < 12 || dT > 30 || !advisorConstant(oResult, oRoom.target.id, iTime - 7200000, iTime, o => fnAdvisorTemp(o, oRoom.target.field, sTempUnit), dT)) continue;
 				oRoom.deviations.push(dA - dT);
+				if (dA-dT<-.3)
+				{
+					oRoom.coldSlots++;
+					const aDemand=[];
+					for (const oEmitter of oRoom.emitters || [])
+					{
+						const sOutput=oEmitter.switch_entity || (oEmitter.entity?.startsWith('switch.') ? oEmitter.entity : '');
+						if (sOutput) { const o=fnAt(sOutput,iTime); if(advisorValid(o)) aDemand.push(parseBinary(o.state,oEmitter.active_value,oEmitter.inactive_value)); }
+						else if(oEmitter.entity?.startsWith('climate.')) { const o=fnAt(oEmitter.entity,iTime); if(advisorValid(o)) aDemand.push(o.action==='heating'?true:['idle','off'].includes(o.action)?false:null); }
+					}
+					if(aDemand.includes(true)) { oRoom.demandKnown++; oRoom.demandActive++; }
+					else if(aDemand.length&&aDemand.every(v=>v===false)) oRoom.demandKnown++;
+				}
 				oRoom.days.add(Math.floor(iTime / ADVISOR_DAY));
 				if (bNight) { oRoom.nights++; oRoom.nightDeviations.push(dA - dT); }
 			}
@@ -194,7 +207,7 @@ export function analyzeAdvisor(oResult, oConfig, oHass)
 	}
 	const aCurve = aCircuits.map(oC =>
 	{
-		const aRooms = oC.rooms.map(o => ({ name: o.name, mean: fnAdvisorRound(fnAdvisorMean(o.deviations), 2), hours: o.deviations.length / 4, days: o.days.size, nights: o.nights / 4, nightMean: fnAdvisorRound(fnAdvisorMean(o.nightDeviations), 2), warm: o.deviations.length ? o.deviations.filter(d => d >= .3).length / o.deviations.length : 0, cold: o.deviations.length ? o.deviations.filter(d => d < -.3).length / o.deviations.length : 0 }));
+		const aRooms = oC.rooms.map(o => ({ name: o.name, mean: fnAdvisorRound(fnAdvisorMean(o.deviations), 2), hours: o.deviations.length / 4, days: o.days.size, nights: o.nights / 4, nightMean: fnAdvisorRound(fnAdvisorMean(o.nightDeviations), 2), warm: o.deviations.length ? o.deviations.filter(d => d >= .3).length / o.deviations.length : 0, cold: o.deviations.length ? o.deviations.filter(d => d < -.3).length / o.deviations.length : 0, coldDemandKnown:o.coldSlots?o.demandKnown/o.coldSlots:0, coldDemand:o.demandKnown?o.demandActive/o.demandKnown:0 }));
 		const aEligible = aRooms.filter(o => o.hours >= 24 && o.days >= 3 && o.nights >= 6 && o.hours * 4 >= oC.slots * .65);
 		const aBound = oC.rooms.filter(o => o.actual && o.target);
 		const iBound = aBound.length;

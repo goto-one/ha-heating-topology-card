@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.32
+
+- Manuell bestätigtes Heizkreispumpen-Profil mit gespeicherter Ausgangseinstellung, 72-Stunden-Stabilisierung und frühestem Analysezeitpunkt.
+- Eigenständige Auswahl eines begründeten kleinen Pumpentests (±2 Prozentpunkte) bei belastbarer Raum- und Hydraulikhistorie; vorhandene Heizkurvenvorschläge haben Vorrang. Gemessene Modulation wird nicht als Sollwert interpretiert.
+- Separate Auswertung der letzten 72 Stunden, historische Heizanforderung in zu kalten Referenzräumen, Bestätigung der Gerätefreigabe und unveränderter übriger Einstellungen.
+- Konkrete Beibehalte- und nächste Handlungsschritte, unveränderte Beobachtungs- und Rückstellelogik, lokales Pumpenprofil wird nach bestätigter Änderung oder Rückstellung aktualisiert. Wiederholungen und direkte Umkehr kürzlich beibehaltener Versuche werden zeitweise unterdrückt.
+- Kein automatischer Schreibzugriff, kein berechnetes hydraulisches Optimum oder Nachweis einer Einsparung. HACS, Anlagenbild und Expertenansicht bleiben erhalten. 166 JavaScript-Tests und 311 Chromium-Prüfungen (221 allgemein, 20 Verbrauch, 14 Layout, 25 Advisor, 31 geführte Optimierung) lokal bestanden. Simulierte HA-Daten und simulierter Browserspeicher; Live-HA/CI noch offen.
+
 ## v0.1.0-alpha.31
 
 - Geführte Empfehlungsansicht, bisherige Analyse als aufklappbare Expertenansicht, gezielte Hinweise zu fehlenden Raumdaten.

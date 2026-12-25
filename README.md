@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.31 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.32 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.32: **Actionable Heating Advisor**. Den tatsächlichen Geräte-Sollwert der Heizkreispumpe einmal manuell erfassen und bei Änderungen aktualisieren. Nach 72 Stunden stabiler Einstellungen und ausreichenden Verlaufsdaten wählt der Advisor einen kleinen begründeten Pumpentest (±2 Prozentpunkte) oder priorisiert eine Heizkurvenempfehlung. Keine Ableitung des Sollwerts aus der Ist-Modulation, keine automatische Änderung, keine behauptete Einsparung. Bei unzureichenden Daten zeigt er den nächsten notwendigen Schritt und bei neuer Einstellung den frühesten Analysezeitpunkt. [Anleitung und Grenzen](docs/ADVISOR.md) · [Pumpenvorschlag (simuliert)](docs/screenshots/demo-guided-pump-increase.png) · [Stabilisierung](docs/screenshots/demo-guided-stabilize.png).
 
 Alpha.31: **Guided Heating Optimization**. Der Advisor zeigt zuerst eine begründete Empfehlung oder den nächsten sinnvollen Prüfschritt; bisherige Statistiken bleiben in der Expertenansicht. Ein Niveau-Test oder eigener, manuell dokumentierter Pumpentest wird nach bestätigter stabiler Ausgangslage vorbereitet. Änderung am Gerät/mit vorhandener Bedienung bestätigen, 24 h Einlaufzeit und mindestens 48 h Beobachtung, dann erneut analysieren. Vergleich ähnlicher Wetter-/Tageszeitgruppen und gleicher Raum-Sollwerte, lokale Versuchshistorie und Rückstellempfehlung bei Komfortverlust. Keine automatischen Schreibzugriffe; Verbrauchszähler noch nicht witterungsbereinigt. [Anleitung und Grenzen](docs/ADVISOR.md) · [Empfehlung](docs/screenshots/demo-guided-advisor.png) · [Beobachtung](docs/screenshots/demo-guided-observing.png) · [Vergleich](docs/screenshots/demo-guided-result.png).
 
@@ -90,7 +92,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.31`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.32`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

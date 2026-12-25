@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createAdvisorFixture } from './advisor-fixture.mjs';
 import { normalizeConfig } from '../src/configuration/normalize.js';
 import { ADVISOR_DAY, ADVISOR_LIMIT, advisorInventory, advisorHistoryPath, advisorAppendHistory, advisorAt, AdvisorHistory } from '../src/advisor/history.js';
-import { analyzeAdvisor } from '../src/advisor/analysis.js';
+import { advisorPumpProfile, advisorPumpPlan } from '../src/advisor/plan.js';
+import { analyzeAdvisor, advisorTrialWindow } from '../src/advisor/analysis.js';
 import { renderAdvisorPanel } from '../src/advisor/view.js';
 import { advisorPrepareTrial, advisorConfirmTrial, advisorReviewTrial, advisorJournalKey, advisorReadJournal, advisorWriteJournal, advisorFinishTrial, advisorRejectedProposal, TRIAL_SETTLE, TRIAL_OBSERVE } from '../src/advisor/trial.js';
 
@@ -184,4 +185,63 @@ test('local journal survives reload, is scoped to user, keeps outcome and avoids
 
 test('trial requires explicit confirmation of stable manual settings and corrupt storage fails closed',()=>{
 	const o=makeAdvisorData();assert.equal(advisorPrepareTrial(o.result,o.report(),o.config,o.hass,{kind:'level',index:0},iEnd),null);assert.equal(advisorReadJournal({getItem:()=>JSON.stringify({active:{phase:'observing',kind:'level',baseline:{},settings:{}},log:[]})},'k').available,false);
+});
+
+// Alpha.32 planner tests use real synthetic history, not precomputed answers.
+function makePlanData(aDeviation,aAction=[]) {
+	const o=makeAdvisorData();
+	for(const [i,r] of o.config.circuits[0].rooms.entries()) {
+		const sId=r.emitters[0].entity,p=o.result.history.get(sId)[0];
+		o.point(sId,'heat',iStart,{actual:p.target+(aDeviation[i]??0),target:p.target,action:aAction[i]||'idle'});
+	}
+	const report=o.report();
+	report.recent=analyzeAdvisor({...o.result,start:iEnd-3*ADVISOR_DAY},o.config,o.hass);
+	const settings={'number.demo_level':3,'number.demo_slope':.7,'number.demo_room_target':20};
+	const base=advisorTrialWindow(o.result,o.config,o.hass,iEnd-3*ADVISOR_DAY,iEnd,settings);
+	report.baselineReady=!!base&&base.flowHours>=24&&base.rooms.filter(r=>r.hours>=24).length>=2;
+	return {...o,report};
+}
+const fnPlanJournal=(value=82,stable=true)=>({available:true,active:null,log:[],pump:advisorPumpProfile(value,stable,iEnd)});
+test('planner requires a manually recorded device setting and never substitutes measured modulation',()=>{
+	const o=makePlanData([0,0,0,0,0,0]);
+	assert.equal(o.report.hydraulic.pump,45);
+	assert.equal(advisorPumpPlan(o.report,{log:[]},iEnd).kind,'record');
+	const p=advisorPumpPlan(o.report,fnPlanJournal(),iEnd);assert.equal(p.kind,'proposal');assert.equal(p.from,82);assert.equal(p.to,80);
+});
+test('planner suggests a small upward trial only when distinct cold rooms have recorded heat requests',()=>{
+	const o=makePlanData([-.8,-.7,0,0,0,0],['heating','heating']);
+	const p=advisorPumpPlan(o.report,fnPlanJournal(),iEnd);assert.equal(p.kind,'proposal');assert.equal(p.to,84);
+	assert.equal(o.report.recent.curves[0].rooms[0].coldDemand,1);
+	const uncertain=makePlanData([-.8,-.7,0,0,0,0],['idle','unknown']);
+	assert.equal(advisorPumpPlan(uncertain.report,fnPlanJournal(),iEnd).kind,'hold');
+});
+test('new pump setting imposes 72-hour waiting period; old data cannot end waiting',()=>{
+	const o=makePlanData([0,0,0,0,0,0]);const j=fnPlanJournal(82,false);
+	assert.equal(advisorPumpPlan(o.report,j,iEnd).kind,'wait');assert.equal(advisorPumpPlan(o.report,j,iEnd+4*ADVISOR_DAY).kind,'data');
+	assert.equal(advisorPumpPlan(null,j,iEnd+4*ADVISOR_DAY).kind,'data');
+});
+test('planner respects critical data, recent baseline, stale snapshots and bounds',()=>{
+	const o=makePlanData([0,0,0,0,0,0]); const j=fnPlanJournal();
+	assert.equal(advisorPumpPlan({...o.report,criticalOmitted:1},j,iEnd).kind,'data');
+	assert.equal(advisorPumpPlan({...o.report,baselineReady:false},j,iEnd).kind,'data');
+	assert.equal(advisorPumpPlan(o.report,j,iEnd+900000).kind,'data');
+	assert.equal(advisorPumpPlan(o.report,fnPlanJournal(2),iEnd).kind,'hold');
+	assert.equal(advisorPumpProfile(0,true,iEnd),null);assert.equal(advisorPumpProfile(101,true,iEnd),null);
+});
+test('planner prioritizes valid curve recommendation and avoids repeated or reversed pump trials',()=>{
+	const warm=makePlanData([.8,.8,.8,.8,.8,.8]);
+	assert.equal(advisorPumpPlan(warm.report,fnPlanJournal(),iEnd).kind,'hold');
+	const o=makePlanData([0,0,0,0,0,0]); const j=fnPlanJournal();
+	j.log=[{kind:'pump',from:82,to:80,ended:iEnd-ADVISOR_DAY,decision:'reverted'}];
+	assert.equal(advisorPumpPlan(o.report,j,iEnd).kind,'hold');
+	j.log=[{kind:'pump',from:80,to:82,ended:iEnd-ADVISOR_DAY,decision:'kept'}];
+	assert.equal(advisorPumpPlan(o.report,j,iEnd).kind,'hold');
+});
+test('pump profile persists and is updated only by explicit trial decisions',()=>{
+	const j=fnPlanJournal();const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+	assert.ok(advisorWriteJournal(storage,'p',j));assert.deepEqual(advisorReadJournal(storage,'p').pump,j.pump);
+	const o={...j,active:{kind:'pump',label:'Pumpentest',from:82,to:80,unit:'%',confirmed:iEnd-4*ADVISOR_DAY}};
+	assert.equal(advisorFinishTrial(o,'kept',iEnd).pump.value,80);
+	assert.equal(advisorFinishTrial(o,'reverted',iEnd).pump.since,iEnd);
+	assert.equal(advisorFinishTrial(o,'cancelled',iEnd).pump,null);
 });

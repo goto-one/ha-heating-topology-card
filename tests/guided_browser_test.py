@@ -115,6 +115,39 @@ with sync_playwright() as playwright:
     check('Beobachtungsphase' in text(),'manual pump confirmation begins its own observation')
     action('trial-cancel').click();action('journal').wait_for()
     check('ohne Bewertung beendet' in text(),'cancel does not claim a rollback or change')
+    # Alpha.32: a newly recorded device value waits, then supplies a bounded test.
+    for r in fixture['config']['circuits'][0]['rooms']:
+        a=fixture['hass']['states'][r['emitters'][0]['entity']]['attributes']
+        a['current_temperature']=a['temperature'];a['hvac_action']='idle'
+    next_now=changed_at+75*3600000
+    open_card(next_now,reload=True)
+    page.locator('#card [data-trial-input=pump-profile-value]').fill('86')
+    action('pump-profile-save').click()
+    check('Einstellungen stabilisieren' in text() and '86 %' in text() and 'Frühestens erneut analysieren' in text(),'new device setting gives concrete stabilization action and date')
+    shot('demo-guided-stabilize.png')
+    open_card(next_now+3600000,reload=True)
+    check('Einstellungen stabilisieren' in text() and '86 %' in text(),'device profile and waiting phase persist after reload')
+    open_card(next_now+73*3600000,reload=True)
+    action('load').click();action('pump-suggested-prepare').wait_for(timeout=20000)
+    check('Heizkreispumpe testen' in text() and '86 % → 84 %' in text(),'advisor calculates bounded lower trial from stable comfortable reference rooms')
+    shot('demo-guided-pump-suggestion.png')
+    action('pump-suggested-prepare').click();check('Test nicht vorbereitet' in text(),'suggested trial still requires explicit device-limit and stability confirmation')
+    page.locator('#card [data-trial-input=pump-suggested-stable]').check();action('pump-suggested-prepare').click();action('trial-confirm').wait_for()
+    check('86 % → 84 %' in text() and 'Änderung durchführen' in text(),'generated recommendation is prepared with exact confirmed values')
+    action('trial-confirm').click();action('trial-review').wait_for()
+    check(page.evaluate('card._oAdvisorJournal.pump.value===84'),'confirmed manual device value updates local profile')
+    action('trial-cancel').click();action('pump-profile-save').wait_for()
+    check(page.evaluate('card._oAdvisorJournal.pump===null'),'cancelled pump trial does not assume actual setting')
+    for r in fixture['config']['circuits'][0]['rooms'][:2]:
+        a=fixture['hass']['states'][r['emitters'][0]['entity']]['attributes']
+        a['current_temperature']=a['temperature']-.8;a['hvac_action']='heating'
+    open_card(next_now+150*3600000,reload=True)
+    page.locator('#card [data-trial-input=pump-profile-value]').fill('82')
+    page.locator('#card [data-trial-input=pump-profile-stable]').check();action('pump-profile-save').click()
+    action('load').click();action('pump-suggested-prepare').wait_for(timeout=20000)
+    check('82 % → 84 %' in text() and 'Heizanforderung' in text(),'two cold rooms with historical heating requests produce a small higher test')
+    shot('demo-guided-pump-increase.png')
+    check(page.evaluate("apiCalls.every(([m,p])=>m==='GET'&&p.startsWith('history/period/'))&&serviceCalls.length===0"),'new planner performs only permitted history reads')
     check(page.evaluate('serviceCalls.length===0'),'no HA service writes during guided interactions')
     check(not errors,f'no browser exceptions: {errors}')
     check(not requests,f'no external network requests: {requests}')

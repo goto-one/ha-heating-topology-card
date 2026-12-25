@@ -509,3 +509,5 @@ ha-card { box-sizing: border-box; }
 .advisor-panel td:nth-child(4) { white-space:normal; }
 .advisor-confirm { display:flex; align-items:flex-start; gap:7px; margin:9px 0; cursor:pointer; }
 .advisor-confirm input { accent-color:#459cb8; margin:3px 0 0; flex:none; }
+
+.advisor-hold-values { display:flex; flex-direction:column; gap:4px; padding:7px 0; font-size:12px; color:var(--ht-text); }
