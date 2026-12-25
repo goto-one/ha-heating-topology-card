@@ -1,5 +1,30 @@
 import { groupStrands, strandCount } from './strands.js';
 
+// A single heating surface needs less space than a double room. Reserve
+// 132 units per surface so its symbol, inlet, outlet and valve never collide.
+function minimumRoomWidth(oRoom)
+{
+	return Math.max(200, 132 * oRoom.emitters.length + 20);
+}
+
+function minimumRowWidth(aRooms, iGap)
+{
+	return aRooms.reduce((iTotal, oRoom) => iTotal + minimumRoomWidth(oRoom), 0) + Math.max(0, aRooms.length - 1) * iGap;
+}
+
+// Preserve the familiar three-room geometry. Only pack rows that need
+// extra space, sharing any remaining width without shrinking the symbols.
+function roomWidths(aRooms, iAvailable, iGap, iLegacyWidth)
+{
+	const aMinimum = aRooms.map(minimumRoomWidth);
+	if (aRooms.length <= 3 && aMinimum.every((iWidth) => iWidth <= iLegacyWidth)) return aMinimum.map(() => iLegacyWidth);
+	const iGaps = Math.max(0, aRooms.length - 1) * iGap;
+	const iMinimum = aMinimum.reduce((iTotal, iWidth) => iTotal + iWidth, 0);
+	const iTarget = aRooms.length > 3 ? iAvailable - iGaps : Math.min(iAvailable - iGaps, Math.max(iMinimum, aRooms.length * iLegacyWidth));
+	const iExtra = Math.max(0, iTarget - iMinimum) / Math.max(1, aRooms.length);
+	return aMinimum.map((iWidth) => iWidth + iExtra);
+}
+
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     buildLayout
 // Date:         2026-12-23
@@ -11,16 +36,15 @@ export function buildLayout(aCircuits)
 {
 	const aGroups = aCircuits.map(groupStrands);
 	const aStrands = aGroups.flat();
-	const iMaxEmitters = Math.max(2, ...aStrands.flatMap((oStrand) => oStrand.rooms.map((oRoom) => oRoom.emitters.length)));
-	const iColumnCount = Math.max(3, ...aStrands.map((oStrand) => oStrand.rooms.length));
 	const iCircuitInset = 54;
 	const iRoomInset = 14;
 	const iRoomGap = 8;
-	const iMinimumRoomWidth = Math.max(326, iMaxEmitters * 138 + 20);
-	// Include both inter-room gaps and both margins in the SVG width.
-	const iWidth = Math.max(1040, iColumnCount * iMinimumRoomWidth + (iColumnCount - 1) * iRoomGap + 2 * (iCircuitInset + iRoomInset));
+	const iLegacyRoomWidth = 326;
+	const iMargins = 2 * (iCircuitInset + iRoomInset);
+	const iBaseWidth = 3 * iLegacyRoomWidth + 2 * iRoomGap + iMargins;
+	// Expand only if the actual heating surfaces and room labels require it.
+	const iWidth = Math.max(iBaseWidth, ...aStrands.map((oStrand) => minimumRowWidth(oStrand.rooms, iRoomGap) + iMargins));
 	const iCircuitWidth = iWidth - 2 * iCircuitInset;
-	const iRoomWidth = (iCircuitWidth - 2 * iRoomInset - (iColumnCount - 1) * iRoomGap) / iColumnCount;
 	// Keep both collectors outside the circuit frame and clear of the SVG edge.
 	const iCollectorInset = 34;
 	const iSupplyX = iCollectorInset;
@@ -44,9 +68,13 @@ export function buildLayout(aCircuits)
 			const iRowTop = iY;
 			const iSupplyY = iRowTop + 73;
 			const iReturnY = iRowTop + 223;
+			const aWidths = roomWidths(aRooms, iCircuitWidth - 2 * iRoomInset, iRoomGap, iLegacyRoomWidth);
+			let iNextX = iCircuitInset + iRoomInset;
 			const aRoomLayouts = aRooms.map((oRoom, iColumn) =>
 			{
-				const iX = iCircuitInset + iRoomInset + iColumn * (iRoomWidth + iRoomGap);
+				const iX = iNextX;
+				const iRoomWidth = aWidths[iColumn];
+				iNextX += iRoomWidth + iRoomGap;
 				const iCount = oRoom.emitters.length;
 				const iEmitterWidth = Math.min(132, (iRoomWidth - 20) / Math.max(1, iCount));
 				const iCenter = iX + iRoomWidth / 2;

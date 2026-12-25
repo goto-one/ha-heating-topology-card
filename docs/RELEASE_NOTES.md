@@ -1,3 +1,12 @@
+# v0.1.0-alpha.29
+
+- Allocate room widths according to the number of heating surfaces in densely populated manifolds.
+- Fit four rooms with two dual-surface and two single-surface rooms into the original diagram width.
+- Stack actual and target temperatures in compact rooms; retain heating surface sizes, row heights and normal three-room layouts.
+- Keep manual radiators without electronic thermostats visible and unmonitored; preserve all stored configuration, manifold assignments, controls and energy history.
+- Retain horizontal scrolling only where the actual geometry or narrow dashboard requires it, and keep the HACS custom repository workflow unchanged.
+- Passed 124 JavaScript tests and 255 Chromium checks (221 general, 20 energy, 14 compact layout). GitHub CI and live HA verification remain required.
+
 # v0.1.0-alpha.28
 
 - Increase gas and electricity comparison precision to two and three decimal places respectively.

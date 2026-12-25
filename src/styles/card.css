@@ -451,3 +451,6 @@ ha-card { box-sizing: border-box; }
 .shell.dark .energy-more { fill: #ff9a90; }
 .shell.dark .energy-less { fill: #80e6a3; }
 .shell.dark .energy-neutral { fill: #c4cbd0; }
+
+/* Alpha.29: stack room readings in narrow room cells, not the hydraulic row. */
+.topology .compact-room-temperature { font-size: 15px; }

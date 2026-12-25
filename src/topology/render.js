@@ -1,5 +1,5 @@
 import { FLOW_THRESHOLD } from '../core/constants.js';
-import { formatValue } from '../core/helpers.js';
+import { escapeHtml, formatValue } from '../core/helpers.js';
 import { buildLayout } from './layout.js';
 import { svgText, infoGroup, stateClass, stateLabel, surfaceDefinitions } from '../components/svg.js';
 import { pipe, junction, pipeCrossingMask } from '../components/pipe.js';
@@ -136,10 +136,19 @@ export function renderTopology(oConfig, oData)
 			{
 				const oRoom = oCircuit.rooms[oRoomLayout.index];
 				const iCenter = oRoomLayout.x + oRoomLayout.width / 2;
-				aContent.push(svgText(iCenter, oRoomLayout.y + 28, oRoom.name, 'room-heading', 'middle', 40));
+				const bCompact = oRoomLayout.width < 270;
 				const bTarget = oRoomLayout.emitters.length > 0 && Boolean(oRoom.target?.entity);
-				const sTemperature = `Ist ${formatValue(oRoom.actual)}${bTarget ? `  /  Soll ${formatValue(oRoom.target)}` : ''}`;
-				aContent.push(infoGroup(oRoom.actual?.entity || (bTarget ? oRoom.target?.entity : ''), bTarget ? 'Raumtemperatur und Sollwert' : 'Raumtemperatur', svgText(iCenter, oRoomLayout.y + 54, sTemperature, 'room-temperature', 'middle', 42)));
+				const bSplitTemperature = bCompact && bTarget;
+				const iNameLimit = Math.min(40, Math.floor((oRoomLayout.width - 18) / 13));
+				const sHeading = svgText(iCenter, oRoomLayout.y + (bSplitTemperature ? 24 : 28), oRoom.name, 'room-heading', 'middle', iNameLimit);
+				aContent.push(sHeading.replace('<text ', `<text aria-label="${escapeHtml(oRoom.name)}" `));
+				const sActual = `Ist ${formatValue(oRoom.actual)}`;
+				const sTarget = `Soll ${formatValue(oRoom.target)}`;
+				const sTemperature = bSplitTemperature ?
+					svgText(iCenter, oRoomLayout.y + 44, sActual, 'room-temperature compact-room-temperature', 'middle', 24) +
+					svgText(iCenter, oRoomLayout.y + 61, sTarget, 'room-temperature compact-room-temperature', 'middle', 24) :
+					svgText(iCenter, oRoomLayout.y + 54, `${sActual}${bTarget ? `  /  ${sTarget}` : ''}`, 'room-temperature', 'middle', 42);
+				aContent.push(infoGroup(oRoom.actual?.entity || (bTarget ? oRoom.target?.entity : ''), bTarget ? 'Raumtemperatur und Sollwert' : 'Raumtemperatur', sTemperature));
 				for (const oEmitterLayout of oRoomLayout.emitters)
 				{
 					const oEmitter = oRoom.emitters[oEmitterLayout.index];

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.0-alpha.29
+
+- Flexible Raumbreiten nach Anzahl der Heizflächen bei dichter belegten Strängen; vier Räume mit zwei Doppel- und zwei Einzelheizflächen passen in die bisherige SVG-Grundbreite.
+- Ist- und Solltemperatur in schmalen Raumgruppen bei Bedarf zweizeilig; Raumname bei Bedarf gekürzt, vollständiger Name im Accessibility-Label. Heizkörpersymbole, Rohre, Raumhöhe und andere Dreier-Reihen behalten ihre Größe.
+- Manuelle, nicht überwachte Heizkörper ohne elektronische Entität bleiben neutral dargestellt. Bestehende Strangzuordnungen, Anlagendaten, Bedienung und HACS-Updatepfad unverändert. Der Automatikmodus bleibt bei Dreiergruppen; sehr breite Stränge und schmale Dashboards bleiben scrollbar.
+- 124 JavaScript-Tests, 221 allgemeine, 20 Verbrauchs- und 14 neue Layout-Browserprüfungen bestanden. GitHub CI und Live-HA-Update noch offen.
+
 ## v0.1.0-alpha.28
 
 - Feinere Verbrauchsabweichung: Gas bis zu zwei, Strom (kWh) bis zu drei und Prozent bis zu einer Nachkommastelle.

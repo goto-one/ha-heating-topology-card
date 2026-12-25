@@ -84,7 +84,7 @@ test('wide manual strand grows geometry instead of overlapping or discarding roo
 	const oLayout = buildLayout(oConfig.circuits);
 	const oCircuit = oLayout.circuits[0];
 	assert.equal(oCircuit.rows[0].rooms.length, 6);
-	assert.ok(oLayout.width > 1900);
+	assert.ok(oLayout.width > 1130);
 	for (const oRoom of oCircuit.rows[0].rooms) {
 		assert.ok(oRoom.x >= oCircuit.x + 14 && oRoom.x + oRoom.width <= oCircuit.x + oCircuit.width - 14 + 1e-8);
 	}
@@ -109,4 +109,44 @@ test('additional automatic rooms and empty rooms retained', () => {
 	oConfig.circuits[0].rooms[0].emitters = [];
 	assert.equal(buildLayout(normalizeConfig(oConfig).circuits).circuits[0].rows.length, 4);
 	assert.deepEqual(groupStrands(oConfig.circuits[0])[0].rooms[0].emitters, []);
+});
+
+test('four rooms with two dual and two single surfaces fit the original diagram width', () => {
+	const oConfig = fnManual(2);
+	const oCircuit = oConfig.circuits[0];
+	const oBefore = buildLayout(oConfig.circuits);
+	const oRoom = createRoom('Flur');
+	oRoom.strand = 1;
+	oCircuit.rooms.push(oRoom);
+	const oAfter = buildLayout(oConfig.circuits);
+	const aRooms = oAfter.circuits[0].rows[0].rooms;
+	assert.equal(aRooms.length, 4);
+	assert.equal(oAfter.width, oBefore.width);
+	assert.equal(oAfter.height, oBefore.height);
+	assert.deepEqual(oAfter.circuits[0].rows[1], oBefore.circuits[0].rows[1]);
+	assert.ok(aRooms[0].width > aRooms[2].width && aRooms[1].width > aRooms[3].width);
+	assert.ok(aRooms.every(oEntry => oEntry.emitters.every(oEmitter => oEmitter.x - 60 >= oEntry.x && oEmitter.x + 60 <= oEntry.x + oEntry.width)));
+	for (let i=1;i<aRooms.length;i++) assert.ok(aRooms[i].x - (aRooms[i-1].x+aRooms[i-1].width) >= 7.99);
+	assert.ok(aRooms.at(-1).x+aRooms.at(-1).width <= oAfter.width-68+1e-8);
+	const oData = deriveProcessData(oConfig, { states: {} });
+	const sSvg = renderTopology(oConfig, oData);
+	assert.equal((sSvg.match(/class="room-body"/g)||[]).length, 7);
+	assert.equal((sSvg.match(/class="emitter-branch"/g)||[]).length, 9);
+	assert.ok(sSvg.includes('data-emitter-state="unmonitored"'));
+});
+test('five single-surface rooms stay compact and large surface groups expand only as needed', () => {
+	const aRooms = Array.from({length:5}, (_,i)=>({...createRoom(`Raum ${i+1}`),strand:1}));
+	const oCircuit = { strand_count:1, rooms:aRooms };
+	const oLayout = buildLayout([oCircuit]);
+	assert.equal(oLayout.width,1168); // five 200-unit cells, four gaps, margins
+	assert.ok(oLayout.width*.65+24<800);
+	const oLarge = createRoom('Mehrere Heizflächen');
+	for (let i=0;i<5;i++) oLarge.emitters.push({...oLarge.emitters[0]});
+	oLarge.strand=1;
+	aRooms.push(oLarge);
+	const oWide = buildLayout([oCircuit]);
+	assert.ok(oWide.width>oLayout.width);
+	const aWideRooms = oWide.circuits[0].rows[0].rooms;
+	assert.equal(aWideRooms.at(-1).emitters.length,6);
+	assert.ok(aWideRooms.at(-1).emitters.every(e=>e.x-60>=aWideRooms.at(-1).x && e.x+60<=aWideRooms.at(-1).x+aWideRooms.at(-1).width));
 });

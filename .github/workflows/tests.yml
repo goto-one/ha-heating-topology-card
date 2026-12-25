@@ -42,3 +42,4 @@ jobs:
         run: |
           python tests/browser_test.py
           python tests/energy_browser_test.py
+          python tests/compact_layout_browser_test.py

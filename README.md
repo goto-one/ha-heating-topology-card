@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.28 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.29 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.29: Flexible Raumbreiten bei dichter belegten Strängen. Räume mit nur einer Heizfläche werden schmaler als Räume mit mehreren Heizflächen; vier Räume mit zwei Doppel- und zwei Einzelheizflächen passen in die bisherige Breite. Ist- und Solltemperatur werden bei Bedarf zweizeilig angeordnet. Bestehende Dreier-Reihen behalten ihre Geometrie. Nur bei tatsächlich zu breiten Strängen oder sehr schmalen Dashboards bleibt horizontales Scrollen nötig.
 
 Alpha.28: Feinere Darstellung des Verbrauchsvergleichs zur gleichen lokalen Uhrzeit am Vortag (Gas bis zu zwei, Strom bis zu drei, Prozent bis zu einer Nachkommastelle). Nur die HA-Historie der bereits konfigurierten Tagesverbrauchssensoren wird gelesen. Keine zusätzliche Kartenhöhe; optional im Editor abschaltbar. HACS-Updatepfad bleibt unverändert.
 
@@ -37,7 +39,7 @@ Dies ist eine Entwicklungsfassung für den eigenen Gebrauch. Sie kann als benutz
 *Alle Abbildungen in diesem Repository stammen aus dem Browser-Test mit fiktiven
 Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 
-[Verbrauchsvergleich (Beispieldaten)](docs/screenshots/demo-energy-comparison.png) · [Verbrauchsvergleich im Hellmodus](docs/screenshots/demo-energy-comparison-light.png) · [Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Transparente Anlagenflächen auf Dashboard-Hintergrund](docs/screenshots/demo-transparent-dashboard.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
+[Vier Räume in einem Strang](docs/screenshots/demo-compact-rooms.png) · [Vier Räume im Hellmodus](docs/screenshots/demo-compact-rooms-light.png) · [Verbrauchsvergleich (Beispieldaten)](docs/screenshots/demo-energy-comparison.png) · [Verbrauchsvergleich im Hellmodus](docs/screenshots/demo-energy-comparison-light.png) · [Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Transparente Anlagenflächen auf Dashboard-Hintergrund](docs/screenshots/demo-transparent-dashboard.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
 
 ## Funktionsumfang
 
@@ -84,7 +86,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.28`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.29`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
