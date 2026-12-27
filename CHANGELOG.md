@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.33
+
+- Heating Advisor durch neutrale Heating Analysis ersetzt. Automatische Einstellvorschläge, Pumpenpläne und Rückstellempfehlungen aus dem aktiven Quellcode entfernt.
+- Zeitgewichtete Kennzahlen, vollständige Brennerlauf- und Pausenphasen, Laufzeitverteilung, getrennte Speicherladezustände, Raum- und Heizflächenhistorie, Heizkreisparameter und Diagramme.
+- Durchfluss unabhängig von Pumpen- und Rücklaufmessung auswertbar; unbekannte Werte nicht als null interpretieren.
+- Manuelles lokales Änderungsprotokoll mit Übernahme bestätigter Altversuche, gleich lange Vorher-/Nachher-Zeitfenster und CSV-Export der geladenen Historie. Keine automatische Bewertung, Witterungsbereinigung oder behauptete Einsparung.
+- Anlagenschema, bestehende YAML-Konfiguration, optionale manuelle Bedienung und HACS-Updatepfad unverändert. 144 Node-Tests und 273 Chromium-Prüfungen lokal bestanden (221 allgemein, 20 Verbrauch, 14 Layout, 18 Analyse). Simulierte HA-Daten und simulierte lokale Speicherung; Live-HA und GitHub-CI noch offen.
+
 ## v0.1.0-alpha.32
 
 - Manuell bestätigtes Heizkreispumpen-Profil mit gespeicherter Ausgangseinstellung, 72-Stunden-Stabilisierung und frühestem Analysezeitpunkt.

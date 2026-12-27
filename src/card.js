@@ -9,11 +9,10 @@ import { EnergyHistory, compareEnergy } from './process-data/energy-history.js';
 import { renderTopology } from './topology/render.js';
 import { buildLayout } from './topology/layout.js';
 import { parameterChange } from './controls/parameters.js';
-import { AdvisorHistory, advisorInventory } from './advisor/history.js';
-import { analyzeAdvisor, advisorTrialWindow } from './advisor/analysis.js';
-import { advisorTrialSettings, advisorJournalKey, advisorReadJournal, advisorWriteJournal, advisorPrepareTrial, advisorConfirmTrial, advisorReviewTrial, advisorSettingsMatch, advisorFinishTrial, advisorRejectedProposal, TRIAL_SETTLE, TRIAL_OBSERVE } from './advisor/trial.js';
-import { advisorPumpProfile, advisorPumpPlan } from './advisor/plan.js';
-import { renderAdvisorButton, renderAdvisorPanel } from './advisor/view.js';
+import { AdvisorHistory, advisorInventory } from './analysis/history.js';
+import { analyzeHistory, compareHistory, analysisCsv } from './analysis/metrics.js';
+import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysisNewEntry } from './analysis/journal.js';
+import { renderAnalysisButton, renderAnalysisPanel } from './analysis/view.js';
 import { CARD_CSS } from './styles/generated.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -41,15 +40,13 @@ export class HeatingTopologyCard extends HTMLElement
 		this._iAdvisorDays = 7;
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
-		this._sAdvisorSettings = '';
-		this._bAdvisorInvalid = false;
-		this._bAdvisorExpert = false;
-		this._bAdvisorPumpForm = false;
-		this._bAdvisorPumpProfile = false;
-		this._bAdvisorJournalLog = false;
-		this._sAdvisorJournalKey = '';
-		this._oAdvisorJournal = null;
-		this._sAdvisorMessage = '';
+		this._bAnalysisJournal = false;
+		this._oAnalysisJournal = null;
+		this._sAnalysisJournalKey = '';
+		this._sAnalysisMessage = '';
+		this._bAnalysisCompare = false;
+		this._iAnalysisSplit = null;
+		this._oAnalysisComparison = null;
 		this._fnKeyboardFocus = () => this.removeAttribute('data-pointer-focus');
 		this.shadowRoot.addEventListener('pointerdown', () => this.setAttribute('data-pointer-focus', ''));
 		this.shadowRoot.addEventListener('click', (oEvent) => this._activate(oEvent));
@@ -83,12 +80,13 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oAdvisorReport = null;
 		this._bAdvisorOpen = false;
 		this._bAdvisorSources = false;
-		this._bAdvisorExpert = false;
-		this._bAdvisorPumpForm = false;
-		this._bAdvisorPumpProfile = false;
-		this._sAdvisorJournalKey = '';
-		this._oAdvisorJournal = null;
-		this._sAdvisorMessage = '';
+		this._bAnalysisJournal = false;
+		this._oAnalysisJournal = null;
+		this._sAnalysisJournalKey = '';
+		this._sAnalysisMessage = '';
+		this._bAnalysisCompare = false;
+		this._iAnalysisSplit = null;
+		this._oAnalysisComparison = null;
 		this._oConfig = oNext;
 		this._sConfig = sConfig;
 		this._sSnapshot = '';
@@ -161,118 +159,53 @@ export class HeatingTopologyCard extends HTMLElement
 		this._changeParameter(oButton.dataset.parameter, Number(oButton.dataset.direction));
 	}
 
-	_advisorSettings()
-	{
-		return JSON.stringify(this._oConfig.circuits.map(oC => [oC.level_entity, oC.slope_entity, oC.room_target_entity].map(sId => { const o = this._oHass?.states?.[sId]; return [o?.state, o?.attributes?.temperature, o?.attributes?.min, o?.attributes?.max, o?.attributes?.step]; })));
-	}
-
-	_advisorStorage()
+	_analysisStorage()
 	{
 		try { return window.localStorage; } catch { return null; }
 	}
 
-	_advisorJournal(bRefresh=false)
+	_analysisJournal(refresh=false)
 	{
-		const sKey=advisorJournalKey(this._oConfig,this._oHass);
-		if(bRefresh||sKey!==this._sAdvisorJournalKey||!this._oAdvisorJournal)
-		{
-			this._sAdvisorJournalKey=sKey;
-			this._oAdvisorJournal=advisorReadJournal(this._advisorStorage(),sKey);
-		}
-		return this._oAdvisorJournal;
+		const key=analysisJournalKey(this._oConfig,this._oHass);
+		if(refresh||key!==this._sAnalysisJournalKey||!this._oAnalysisJournal){this._sAnalysisJournalKey=key;this._oAnalysisJournal=analysisReadJournal(this._analysisStorage(),this._oConfig,this._oHass);}
+		return this._oAnalysisJournal;
 	}
 
-	_saveAdvisorJournal(oJournal)
+	_analysisCompare(split)
 	{
-		if(!advisorWriteJournal(this._advisorStorage(),this._sAdvisorJournalKey,oJournal))
-		{
-			this._sAdvisorMessage='Versuch konnte nicht im lokalen Browserspeicher gespeichert werden. Bitte keine Einstellung auf dieser Grundlage verändern.';
-			return false;
-		}
-		this._oAdvisorJournal=oJournal;
-		return true;
+		this._iAnalysisSplit=split;
+		this._bAnalysisCompare=true;
+		this._oAnalysisComparison=this._oAdvisorHistory.result?compareHistory(this._oAdvisorHistory.result,this._oConfig,this._oHass,split):null;
 	}
 
 	_advisorAction(sAction, iDays)
 	{
 		if (!this._oConfig?.show_advisor || this._isEditorPreview()) return;
-		if (sAction === 'toggle')
-		{
-			this._bAdvisorOpen = !this._bAdvisorOpen;
-			if (!this._bAdvisorOpen) this._oAdvisorHistory.cancel();
-			else this._advisorJournal(true);
-		}
-		else if (this._bAdvisorOpen)
-		{
-			if (sAction === 'sources') this._bAdvisorSources = !this._bAdvisorSources;
-			if (sAction === 'expert') this._bAdvisorExpert = !this._bAdvisorExpert;
-			if (sAction === 'pump-form') this._bAdvisorPumpForm = !this._bAdvisorPumpForm;
-			if (sAction === 'journal') this._bAdvisorJournalLog = !this._bAdvisorJournalLog;
-			if (sAction === 'pump-profile-edit') this._bAdvisorPumpProfile = !this._bAdvisorPumpProfile;
-			if (sAction === 'pump-profile-save')
-			{
-				const oJ=this._advisorJournal(true);
-				const dValue=Number(this.shadowRoot.querySelector('[data-trial-input="pump-profile-value"]')?.value || NaN);
-				const bStable=!!this.shadowRoot.querySelector('[data-trial-input="pump-profile-stable"]')?.checked;
-				const oP=advisorPumpProfile(dValue,bStable);
-				if(oJ.available&&!oJ.active&&oP&&this._saveAdvisorJournal({...oJ,pump:oP}))
-				{
-					this._bAdvisorPumpProfile=false;
-					this._sAdvisorMessage='Geräte-Sollwert gespeichert. '+(bStable?'Eine frische 7-Tage-Analyse starten.':'72 Stunden unverändert lassen, dann erneut analysieren.');
-					this._oAdvisorHistory.clear();
-				}
-				else this._sAdvisorMessage='Gültigen Geräte-Sollwert eingeben. Während eines aktiven Versuchs kann das Profil nicht geändert werden.';
+		const h=this._oAdvisorHistory;
+		if(sAction==='toggle'){
+			this._bAdvisorOpen=!this._bAdvisorOpen;
+			if(!this._bAdvisorOpen)h.cancel();else this._analysisJournal(true);
+		}else if(this._bAdvisorOpen){
+			if(sAction==='sources')this._bAdvisorSources=!this._bAdvisorSources;
+			if(sAction==='journal'){this._bAnalysisJournal=!this._bAnalysisJournal;this._sAnalysisMessage='';}
+			if(sAction==='journal-add'){
+				const journal=this._analysisJournal(true),read=k=>this.shadowRoot.querySelector(`[data-analysis-input="${k}"]`)?.value||'';
+				const date=read('time'),entry=analysisNewEntry(date?new Date(date).getTime():Date.now(),read('label'),read('before'),read('after'),read('note'));
+				if(!entry)this._sAnalysisMessage='Zeitpunkt, Bezeichnung, Vorher und Nachher prüfen.';
+				else if(journal.available&&analysisWriteJournal(this._analysisStorage(),this._sAnalysisJournalKey,[entry,...journal.entries].sort((a,b)=>b.time-a.time))){
+					this._analysisJournal(true);this._sAnalysisMessage='Eintrag gespeichert.';
+					for(const input of this.shadowRoot.querySelectorAll('[data-analysis-input]'))input.value='';
+				}else this._sAnalysisMessage='Speichern nicht möglich.';
 			}
-			if (sAction.startsWith('trial-') || sAction==='pump-prepare'||sAction==='pump-suggested-prepare')
-			{
-				const oJ=this._advisorJournal(true), oT=oJ.active;
-				this._sAdvisorMessage='';
-				if ((sAction==='trial-prepare'||sAction==='pump-prepare'||sAction==='pump-suggested-prepare')&&!oT&&oJ.available&&this._oAdvisorHistory.status==='ready'&&!this._bAdvisorInvalid)
-				{
-					const bStable=!!this.shadowRoot.querySelector(sAction==='trial-prepare'?'[data-trial-input="level-stable"]':sAction==='pump-suggested-prepare'?'[data-trial-input="pump-suggested-stable"]':'[data-trial-input="pump-stable"]')?.checked;
-					const oPlan=advisorPumpPlan(this._oAdvisorReport,oJ);
-					const oChoice=sAction==='pump-suggested-prepare'?{kind:'pump',from:oPlan.from,to:oPlan.to,stable:bStable&&oPlan.kind==='proposal'}:sAction==='trial-prepare'?{kind:'level',index:iDays,stable:bStable}:{kind:'pump',from:this.shadowRoot.querySelector('[data-trial-input="from"]')?.value,to:this.shadowRoot.querySelector('[data-trial-input="to"]')?.value,stable:bStable};
-					const bRejected=oChoice.kind==='level'&&(oPlan.kind==='wait'||advisorRejectedProposal(oJ,this._oAdvisorReport?.curves[oChoice.index]));
-					const oNew=bRejected?null:advisorPrepareTrial(this._oAdvisorHistory.result,this._oAdvisorReport,this._oConfig,this._oHass,oChoice);
-					if(oNew) this._saveAdvisorJournal({...oJ,active:oNew});
-					else this._sAdvisorMessage='Test nicht vorbereitet. Frische 7-Tage-Analyse, Bestätigung unveränderter Einstellungen in den letzten 72 h, ausreichend Referenzdaten und zulässigen Testwert prüfen.';
-				}
-				else if(sAction==='trial-confirm'&&oT)
-				{
-					const oNew=advisorConfirmTrial(oT,this._oConfig,this._oHass);
-					if(oNew) this._saveAdvisorJournal({...oJ,active:oNew,pump:oNew.kind==='pump'?{value:oNew.to,since:oNew.confirmed,recorded:oNew.confirmed}:oJ.pump});
-					else this._sAdvisorMessage='Testwert wurde noch nicht bestätigt, andere Heizkurvenparameter sind verändert oder die Vorbereitung ist älter als 24 Stunden. Geräteeinstellung und HA-Wert prüfen.';
-				}
-				else if(sAction==='trial-review'&&oT?.phase==='observing'&&this._oAdvisorHistory.status!=='loading')
-				{
-					this._iAdvisorDays=Date.now()-oT.confirmed>6*86400000?30:7;
-					this._oAdvisorHistory.clear();
-					this._oAdvisorHistory.load(this._oConfig,this._oHass,this._iAdvisorDays);
-				}
-				else if (oT&&['trial-keep','trial-revert','trial-cancel'].includes(sAction))
-				{
-					const sDecision=({'trial-keep':'kept','trial-revert':'reverted','trial-cancel':'cancelled'})[sAction];
-					if(sDecision==='kept'&&(oT.phase!=='reviewed'||oT.result?.status!=='review'||!advisorSettingsMatch(oT,this._oConfig,this._oHass,true))) this._sAdvisorMessage='Testwert oder weitere Heizkurvenparameter stimmen nicht überein.';
-					else if(sDecision==='reverted'&&!advisorSettingsMatch(oT,this._oConfig,this._oHass,false)) this._sAdvisorMessage='Vorherige Einstellungen sind in Home Assistant noch nicht wiederhergestellt.';
-					else if(this._saveAdvisorJournal(advisorFinishTrial(oJ,sDecision)))
-					{
-						this._oAdvisorHistory.clear();
-						this._sAdvisorMessage=sDecision==='cancelled'?'Versuch ohne Bewertung beendet. Einstellungen am Gerät selbst prüfen; es wurde nichts verändert.':'Versuch im lokalen Tagebuch gespeichert. Neue Analyse starten.';
-					}
-				}
-			}
-			if (sAction === 'cancel') this._oAdvisorHistory.cancel();
-			if (sAction === 'range' && [1, 7, 30].includes(iDays) && this._iAdvisorDays !== iDays)
-			{
-				this._iAdvisorDays = iDays;
-				this._oAdvisorHistory.clear();
-			}
-			if (sAction === 'load' && this._oAdvisorHistory.status !== 'loading')
-			{
-				this._sAdvisorMessage='';
-				// Force a new snapshot when a curve setting has changed.
-				if (this._bAdvisorInvalid || this._sAdvisorSettings !== this._advisorSettings()) this._oAdvisorHistory.clear();
-				this._oAdvisorHistory.load(this._oConfig, this._oHass, this._iAdvisorDays);
+			if(sAction==='compare'&&h.result){if(this._bAnalysisCompare)this._bAnalysisCompare=false;else this._analysisCompare((h.result.start+h.result.end)/2);}
+			if(sAction==='compare-mid'&&h.result)this._analysisCompare((h.result.start+h.result.end)/2);
+			if(sAction==='compare-entry'&&h.result){const e=this._analysisJournal().entries[iDays];if(e)this._analysisCompare(e.time);}
+			if(sAction==='cancel')h.cancel();
+			if(sAction==='range'&&[1,7,30].includes(iDays)&&iDays!==this._iAdvisorDays){this._iAdvisorDays=iDays;h.clear();this._bAnalysisCompare=false;}
+			if(sAction==='load'&&h.status!=='loading'){h.clear();h.load(this._oConfig,this._oHass,this._iAdvisorDays);}
+			if(sAction==='export'&&h.result){
+				const url=URL.createObjectURL(new Blob(['\uFEFF',analysisCsv(h.result)],{type:'text/csv;charset=utf-8'}));
+				const link=document.createElement('a');link.href=url;link.download='heating-analysis-history.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 			}
 		}
 		this._render();
@@ -372,45 +305,22 @@ export class HeatingTopologyCard extends HTMLElement
 		const bDark = oConfig.theme === 'dark' || (oConfig.theme === 'auto' && this._oHass?.themes?.darkMode === true);
 		const sTheme = bDark ? 'dark' : 'light';
 		const oAdvisor = this._oAdvisorHistory;
-		if (oAdvisor.result !== this._oAdvisorAnalyzed)
-		{
-			this._oAdvisorAnalyzed = oAdvisor.result;
-			this._oAdvisorReport = oAdvisor.result ? analyzeAdvisor(oAdvisor.result, oConfig, this._oHass) : null;
-			if(this._oAdvisorReport&&oAdvisor.result.end-oAdvisor.result.start>=3*86400000)
-			{
-				this._oAdvisorReport.recent=analyzeAdvisor({...oAdvisor.result,start:oAdvisor.result.end-3*86400000},oConfig,this._oHass);
-				const oSettings=advisorTrialSettings(oConfig,this._oHass);
-				const oBaseline=Object.keys(oSettings).length&&Object.values(oSettings).every(Number.isFinite)?advisorTrialWindow(oAdvisor.result,oConfig,this._oHass,oAdvisor.result.end-3*86400000,oAdvisor.result.end,oSettings):null;
-				this._oAdvisorReport.baselineReady=!!oBaseline&&oBaseline.flowHours>=24&&oBaseline.rooms.filter(r=>r.hours>=24).length>=2;
-			}
-			this._sAdvisorSettings = this._advisorSettings();
-			this._bAdvisorInvalid = false;
-			if(oAdvisor.result && this._bAdvisorOpen)
-			{
-				const oJ=this._advisorJournal(true),oT=oJ.active;
-				if(oT?.phase==='observing')
-				{
-					const oReview=advisorReviewTrial(oT,oAdvisor.result,oConfig,this._oHass);
-					if(oReview) this._saveAdvisorJournal({...oJ,active:{...oT,result:oReview,phase:oReview.status==='waiting'?'observing':'reviewed'}});
-				}
-			}
+		if(oAdvisor.result!==this._oAdvisorAnalyzed){
+			this._oAdvisorAnalyzed=oAdvisor.result;
+			this._oAdvisorReport=oAdvisor.result?analyzeHistory(oAdvisor.result,oConfig,this._oHass):null;
+			this._oAnalysisComparison=oAdvisor.result&&this._bAnalysisCompare?compareHistory(oAdvisor.result,oConfig,this._oHass,this._iAnalysisSplit):null;
 		}
-		if (this._oAdvisorReport && this._sAdvisorSettings !== this._advisorSettings()) this._bAdvisorInvalid = true;
-		const bAdvisorStale = !!this._oAdvisorReport && (Date.now() - this._oAdvisorReport.end >= 900000 || this._bAdvisorInvalid);
-		const bAdvisor = oConfig.show_advisor && !this._isEditorPreview();
-		const oAdvisorInventory = bAdvisor && this._bAdvisorOpen && oAdvisor.status === 'idle' ? advisorInventory(oConfig, this._oHass) : { entries: [], omitted: 0 };
-		const oLiveSettings=advisorTrialSettings(oConfig,this._oHass);
-		const oGuided = bAdvisor&&this._bAdvisorOpen?{journal:this._advisorJournal(),expert:this._bAdvisorExpert,pumpForm:this._bAdvisorPumpForm,pumpProfile:this._bAdvisorPumpProfile,settings:oConfig.circuits.map(c=>({name:c.name,level:oLiveSettings[c.level_entity],slope:oLiveSettings[c.slope_entity],target:oLiveSettings[c.room_target_entity]})),showLog:this._bAdvisorJournalLog,message:this._sAdvisorMessage}:null;
-		const bTrialDue=!!(oGuided?.journal?.active?.confirmed && Date.now()>=oGuided.journal.active.confirmed+TRIAL_SETTLE+TRIAL_OBSERVE);
-		const bPumpDue=!!(oGuided?.journal?.pump && Date.now()>=oGuided.journal.pump.since+3*86400000);
-		const oHeaderPlan=advisorPumpPlan(this._oAdvisorReport,this._oAdvisorJournal);
-		const sSnapshot = JSON.stringify([oData, sTheme, bAdvisor, oGuided, bTrialDue, bPumpDue, oHeaderPlan.kind, this._bAdvisorOpen, this._iAdvisorDays, this._bAdvisorSources, oAdvisor.status, oAdvisor.progress, oAdvisor.error, this._oAdvisorReport?.end, bAdvisorStale, oAdvisorInventory.entries.length, oAdvisorInventory.omitted]);
+		const bAdvisorStale=!!this._oAdvisorReport&&Date.now()-this._oAdvisorReport.end>=900000;
+		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
+		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
+		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport}:null;
+		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card style="${escapeHtml(cardAppearance(oConfig, bDark))}"><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${bAdvisor ? renderAdvisorButton(this._bAdvisorOpen, oAdvisor.status, bAdvisorStale || this._oAdvisorJournal?.active ? null : this._oAdvisorReport, oHeaderPlan) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
-			<div class="advisor-container">${bAdvisor && this._bAdvisorOpen ? renderAdvisorPanel(oAdvisor, this._oAdvisorReport, this._iAdvisorDays, this._bAdvisorSources, oAdvisorInventory, bAdvisorStale, oGuided) : ''}</div>
+			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${bAdvisor ? renderAnalysisButton(this._bAdvisorOpen, oAdvisor.status) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
+			<div class="advisor-container">${bAdvisor && this._bAdvisorOpen ? renderAnalysisPanel(oAdvisor, this._oAdvisorReport, this._iAdvisorDays, this._bAdvisorSources, oAdvisorInventory, bAdvisorStale, oUi) : ''}</div>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema">${renderTopology(oConfig, oData)}</div>
 			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
 			</div></ha-card>`;

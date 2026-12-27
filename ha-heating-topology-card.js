@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.1.0-alpha.32 | Generated from src/ | Alpha */
+/* Heating Topology Card v0.1.0-alpha.33 | Generated from src/ | Alpha */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.1.0-alpha.32';
+const VERSION = '0.1.0-alpha.33';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
@@ -1033,9 +1033,9 @@ function deriveProcessData(oConfig, oHass)
 	};
 }
 
-// --- src/advisor/history.js ---
+// --- src/analysis/history.js ---
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// Heating Advisor: bounded, read-only Recorder access using the logged-in
+// Heating Analysis: bounded, read-only Recorder access using the logged-in
 // HA session. Discover relevant live entities, without guessing their roles.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 const ADVISOR_DAY = 86400000;
@@ -1153,7 +1153,7 @@ function advisorValid(oPoint)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // One in-flight analysis per card. Batches of 20 IDs and one day. Explicit
 // requests only, 15-minute memory cache, cancelled on close/config change.
-// Limits fail closed: never recommend settings from a truncated load.
+// Limits fail closed: never silently analyze a truncated core load.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 class AdvisorHistory
 {
@@ -1291,626 +1291,214 @@ class AdvisorHistory
 	}
 }
 
-// --- src/advisor/analysis.js ---
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// Heating Advisor: deterministic, conservative analysis of historical states.
-// A 15-minute grid prevents frequent sensor updates from weighting the result.
-// Missing data are never interpreted as zero or as inactive heating.
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-const iAdvisorStep = 900000;
-const fnAdvisorMean = a => a.length ? a.reduce((dSum, dValue) => dSum + dValue, 0) / a.length : null;
-const fnAdvisorRound = (d, i = 1) => Number.isFinite(d) ? Number(d.toFixed(i)) : null;
-const fnAdvisorNum = o => advisorValid(o) ? finiteNumber(o.state) : null;
-const fnAdvisorTemp = (o, sField, sDefault) =>
+// --- src/analysis/metrics.js ---
+// Read-only change-driven statistics. Never interpolate through unknown states.
+const HOUR = 3600000;
+const MINUTE = 60000;
+const analysisNum = p => advisorValid(p) ? finiteNumber(p.state) : null;
+const analysisRound = (v, n=2) => Number.isFinite(v) ? Number(v.toFixed(n)) : null;
+const analysisPercent = p => { const v=analysisNum(p); return p?.unit==='%' && v>=0 && v<=100 && v!==null ? v:null; };
+const analysisFlow = p => flowLitresPerHour({value:analysisNum(p),unit:p?.unit});
+function analysisTemp(p, field, fallback)
 {
-	if (!advisorValid(o)) return null;
-	const d = sField ? o[sField] : finiteNumber(o.state);
-	const sUnit = (sField ? o.tempUnit : o.unit) || sDefault;
-	if (!Number.isFinite(d)) return null;
-	const dC = ['°F', 'F'].includes(sUnit) ? (d - 32) / 1.8 : ['°C', 'C'].includes(sUnit) ? d : null;
-	return dC !== null && dC >= -60 && dC <= 120 ? dC : null;
-};
-
-function advisorRoomSource(oRoom, sKind)
-{
-	const sExplicit = sKind === 'actual' ? oRoom.temperature_entity : oRoom.target_entity;
-	if (sExplicit) return { id: sExplicit, field: sKind === 'target' && sExplicit.startsWith('climate.') ? 'target' : sKind === 'actual' && sExplicit.startsWith('climate.') ? 'actual' : '' };
-	const aClimate = (oRoom.emitters || []).filter(o => o.entity?.startsWith('climate.'));
-	const oClimate = aClimate.find(o => o.type === 'radiator') || aClimate[0];
-	return oClimate ? { id: oClimate.entity, field: sKind } : null;
+	if(!advisorValid(p)) return null;
+	const v=field ? p[field] : analysisNum(p);
+	const u=(field?p.tempUnit:p.unit)||fallback;
+	return Number.isFinite(v) ? (['°C','C'].includes(u)?v:['°F','F'].includes(u)?(v-32)/1.8:null):null;
 }
-
-function advisorStable(aValues)
+function analysisBinary(p, config, key)
 {
-	return aValues.length > 0 && aValues.every(d => Number.isFinite(d) && Math.abs(d - aValues[0]) < 1e-6);
+	return advisorValid(p)?parseBinary(p.state,config.states?.[key+'_active'],config.states?.[key+'_inactive']):null;
 }
-
-// Require a constant value throughout a historical interval, not merely
-// equal endpoints (a schedule may have changed and returned in between).
-function advisorConstant(oResult, sId, iFrom, iTo, fnValue, dExpected)
+// All changes in participating signals define intervals. Initial value is
+// evaluated at the requested boundary, not the beginning of the loaded history.
+function analysisSegments(result, ids, from, to, fn)
 {
-	const aPoints = oResult.history.get(sId) || [];
-	const oOpening = advisorAt(aPoints, iFrom);
-	if (!Number.isFinite(dExpected) || !Number.isFinite(fnValue(oOpening)) || Math.abs(fnValue(oOpening) - dExpected) > 1e-6) return false;
-	let iLow = 0, iHigh = aPoints.length;
-	while (iLow < iHigh)
-	{
-		const iMid = (iLow + iHigh) >>> 1;
-		if (aPoints[iMid].time <= iFrom) iLow = iMid + 1; else iHigh = iMid;
-	}
-	for (let i = iLow; i < aPoints.length && aPoints[i].time <= iTo; i++)
-	{
-		const dValue = fnValue(aPoints[i]);
-		if (!Number.isFinite(dValue) || Math.abs(dValue - dExpected) > 1e-6) return false;
-	}
-	return true;
+	const a=[...new Set(ids.filter(Boolean))];
+	const times=new Set([from,to]);
+	for(const id of a) for(const p of result.history.get(id)||[]) if(p.time>from&&p.time<to) times.add(p.time);
+	const t=[...times].sort((a,b)=>a-b);
+	for(let i=0;i<t.length-1;i++) fn(id=>advisorAt(result.history.get(id),t[i]),t[i+1]-t[i],t[i]);
 }
-
-// A candidate value is exactly one supported device step, never an arbitrary
-// value. No writes, even when the existing card allows setpoint controls.
-function advisorLevelCandidate(oHass, sId, dHistoric)
+function analysisAccumulator()
 {
-	const o = oHass?.states?.[sId];
-	if (!o || !Number.isFinite(dHistoric) || Math.abs((finiteNumber(o.state) ?? Infinity) - dHistoric) > 1e-6) return null;
-	const a = o.attributes || {};
-	const dMin = finiteNumber(a.min), dMax = finiteNumber(a.max), dStep = finiteNumber(a.step);
-	if (![dMin, dMax, dStep].every(Number.isFinite) || dStep <= 0 || dStep > 1 || dMin >= dMax || dHistoric > dMax || dHistoric < dMin) return null;
-	if (!['K', '°C', ''].includes(String(a.unit_of_measurement ?? ''))) return null;
-	const dNext = Number((dMin + (Math.ceil((dHistoric - dMin) / dStep - 1e-8) - 1) * dStep).toFixed(8));
-	return dNext >= dMin && dNext < dHistoric ? dNext : null;
+	let ms=0,sum=0,min=Infinity,max=-Infinity;
+	return {add(v,d){if(Number.isFinite(v)&&d>0){ms+=d;sum+=v*d;min=Math.min(min,v);max=Math.max(max,v);}}, result(){return {mean:analysisRound(ms?sum/ms:null),min:analysisRound(ms?min:null),max:analysisRound(ms?max:null),hours:analysisRound(ms/HOUR,3)};}};
 }
-
-function advisorBinaryAt(oPoint, oConfig, sKey)
+function analysisDurationStats(a)
 {
-	if (!advisorValid(oPoint)) return null;
-	const oS = oConfig.states || {};
-	const b = parseBinary(oPoint.state, oS[`${sKey}_active`], oS[`${sKey}_inactive`]);
-	if (b !== null || sKey !== 'heating_enabled' || oS.heating_enabled_active || oS.heating_enabled_inactive) return b;
-	if (oPoint.vicareMode === 'heating' || oPoint.state === 'heat') return true;
-	if (oPoint.vicareMode === 'standby' || ['off','cool'].includes(oPoint.state)) return false;
-	return null;
+	const b=a.map(v=>v/MINUTE).sort((a,b)=>a-b);
+	const n=b.length;
+	return {count:n,mean:analysisRound(n?b.reduce((a,v)=>a+v,0)/n:null,1),min:analysisRound(b[0],1),max:analysisRound(b.at(-1),1),median:analysisRound(n?(b[(n-1)>>1]+b[n>>1])/2:null,1),histogram:[['0–10',0,10],['10–30',10,30],['30–60',30,60],['60–90',60,90],['90+',90,Infinity]].map(([label,lo,hi])=>({label,count:b.filter(v=>v>=lo&&v<hi).length}))};
 }
-
-function advisorBurnerMetrics(oResult, oConfig)
+function analysisCounter(result,id,from,to)
 {
-	const sBurner = oConfig.entities.burner;
-	const sMod = oConfig.entities.burner_modulation;
-	const aPoints = oResult.history.get(sBurner) || oResult.history.get(sMod) || [];
-	let bLast = null, iStarted = null, iStarts = 0, iRun = 0, iKnown = 0, iLastTime = oResult.start;
-	const aCycles = [];
-	for (const oPoint of aPoints)
-	{
-		const iTime = Math.max(iLastTime, Math.min(oPoint.time, oResult.end));
-		if (bLast !== null) iKnown += iTime - iLastTime;
-		if (bLast === true) iRun += iTime - iLastTime;
-		const dMod = fnAdvisorNum(oPoint);
-		const bOn = sBurner ? advisorBinaryAt(oPoint, oConfig, 'burner') : dMod === null || dMod < 0 || dMod > 100 || oPoint.unit !== '%' ? null : dMod > 0;
-		// Chunk sentinel and initial state at the same timestamp are boundaries,
-		// not real transitions. Count only observed OFF -> ON edges.
-		if (bOn === true && bLast === false) { iStarts++; iStarted = iTime; }
-		if (bOn === false && bLast === true && iStarted !== null) aCycles.push(iTime - iStarted);
-		if (bOn !== true) iStarted = null;
-		bLast = bOn;
-		iLastTime = iTime;
-	}
-	if (bLast !== null) iKnown += oResult.end - iLastTime;
-	if (bLast === true) iRun += oResult.end - iLastTime;
-	return { starts: iKnown > 0 ? iStarts : null, runtime: iKnown > 0 ? fnAdvisorRound(iRun / 3600000, 2) : null, cycleMinutes: fnAdvisorRound(aCycles.length ? fnAdvisorMean(aCycles) / 60000 : null), cycles: aCycles.length, coverage: fnAdvisorRound(iKnown / (oResult.end - oResult.start) * 100, 0), includesStorage: true };
+	const a=result.history.get(id)||[];
+	let prev=advisorAt(a,from), sum=0,pairs=0,resets=0,unit='',gap=false;
+	for(const p of a){if(p.time<=from||p.time>to)continue;const v=analysisNum(p),old=analysisNum(prev);if(v===null||v<0||!p.unit){gap=true;prev=p;continue;}if(unit&&unit!==p.unit)return null;unit=p.unit;if(old!==null&&old>=0&&prev.unit===unit){if(v>=old){sum+=v-old;pairs++;}else resets++;}else gap=true;prev=p;}
+	return pairs||resets?{increase:analysisRound(sum,3),unit,resets,gap,pairs}:null;
 }
-
-function advisorCounter(oResult, sId)
+function analysisRoomSources(room, kind)
 {
-	const aPoints = oResult.history.get(sId) || [];
-	let dSum = 0, oPrevious = null, iPairs = 0, iResets = 0;
-	let sUnit = '';
-	for (const o of aPoints)
-	{
-		const d = fnAdvisorNum(o);
-		if (d === null || d < 0 || !o.unit) { oPrevious = null; continue; }
-		if (sUnit && sUnit !== o.unit) return null;
-		sUnit = o.unit;
-		if (oPrevious !== null)
-		{
-			if (d >= oPrevious) { dSum += d - oPrevious; iPairs++; }
-			else iResets++;
-		}
-		oPrevious = d;
-	}
-	return iPairs ? { increase: fnAdvisorRound(dSum, 3), unit: sUnit, resets: iResets } : null;
+	const id=kind==='actual'?room.temperature_entity:room.target_entity;
+	if(id)return {id,field:id.startsWith('climate.')?kind:''};
+	const a=room.emitters.filter(e=>e.entity?.startsWith('climate.'));
+	const e=a.find(e=>e.type==='radiator')||a[0];
+	return e?{id:e.entity,field:kind}:null;
 }
-
-function analyzeAdvisor(oResult, oConfig, oHass)
+function analysisRoom(result,room,from,to,tempUnit)
 {
-	const oE = oConfig.entities;
-	const sTempUnit = oHass?.config?.unit_system?.temperature || '°C';
-	const fnAt = (sId, iTime) => advisorAt(oResult.history.get(sId), iTime);
-	const fnTemp = (sId, sField, iTime) => fnAdvisorTemp(fnAt(sId, iTime), sField, sTempUnit);
-	const aWindows = oResult.inventory.entries.filter(o => o.roles.includes('window')).map(o => o.id);
-	const aSolar = oResult.inventory.entries.filter(o => o.roles.includes('solar')).map(o => o.id);
-	const aHydraulic = [], aOutdoor = [];
-	const aCircuits = oConfig.circuits.map(oCircuit => ({ config: oCircuit, rooms: oCircuit.rooms.map(oRoom => ({ name: oRoom.name, actual: advisorRoomSource(oRoom, 'actual'), target: advisorRoomSource(oRoom, 'target'), deviations: [], days: new Set(), nights: 0, nightDeviations: [], emitters:oRoom.emitters, coldSlots:0, demandKnown:0, demandActive:0 })), levels: [], slopes: [], roomTargets: [], outdoor: [], slots: 0 }));
-	let iSlots = 0, iHeating = 0, iStorage = 0, iUnknownRoute = 0, iWindow = 0, iSolar = 0, iUnknownWindow = 0;
-	let oHour;
-	try { oHour = new Intl.DateTimeFormat('en-GB', { timeZone: oHass?.config?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone, hour: 'numeric', hourCycle: 'h23' }); }
-	catch { oHour = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: 'numeric', hourCycle: 'h23' }); }
-	for (let iTime = oResult.start + iAdvisorStep; iTime <= oResult.end; iTime += iAdvisorStep)
-	{
-		iSlots++;
-		const bCharge = advisorBinaryAt(fnAt(oE.charge, iTime), oConfig, 'charge');
-		const bHeating = advisorBinaryAt(fnAt(oE.heating_enabled, iTime), oConfig, 'heating_enabled');
-		const dOutside = fnTemp(oE.outdoor, '', iTime);
-		if (dOutside !== null) aOutdoor.push(dOutside);
-		if (bCharge === true) { iStorage++; continue; }
-		if (bCharge !== false) { iUnknownRoute++; continue; }
-		const oFlow = fnAt(oE.flow, iTime), oPump = fnAt(oE.pump_modulation, iTime);
-		const dFlow = flowLitresPerHour({ value: fnAdvisorNum(oFlow), unit: oFlow?.unit });
-		const dPump = fnAdvisorNum(oPump);
-		const dSupply = fnTemp(oE.supply, '', iTime), dReturn = fnTemp(oE.return, '', iTime);
-		if (dFlow !== null && dFlow > 5 && dPump !== null && dPump > 0 && dPump <= 100 && oPump.unit === '%')
-		{
-			const dDelta = dSupply !== null && dReturn !== null && dSupply >= dReturn ? dSupply - dReturn : null;
-			aHydraulic.push({ flow: dFlow / 1000, pump: dPump, delta: dDelta, power: dDelta !== null ? 1.163 * dFlow / 1000 * dDelta : null, outside: dOutside });
-		}
-		// Curve guidance needs explicit heating permission and a known route.
-		if (bHeating !== true || dOutside === null || dOutside > 15) continue;
-		iHeating++;
-		const aWindowStates = aWindows.map(sId => advisorBinaryAt(fnAt(sId, iTime), oConfig, 'window'));
-		if (aWindowStates.includes(true)) { iWindow++; continue; }
-		if (aWindowStates.includes(null)) iUnknownWindow++;
-		const bSunny = aSolar.some(sId => { const o = fnAt(sId, iTime); return ['W/m²','W/m2'].includes(o?.unit) && fnAdvisorNum(o) > 150; });
-		if (bSunny) { iSolar++; continue; }
-		const bNight = Number(oHour.format(iTime)) < 6;
-		for (const oC of aCircuits)
-		{
-			oC.slots++;
-			oC.levels.push(fnAdvisorNum(fnAt(oC.config.level_entity, iTime)));
-			oC.slopes.push(fnAdvisorNum(fnAt(oC.config.slope_entity, iTime)));
-			const sRoomSet = oC.config.room_target_entity;
-			oC.roomTargets.push(fnTemp(sRoomSet, sRoomSet?.startsWith('climate.') ? 'target' : '', iTime));
-			oC.outdoor.push(dOutside);
-			for (const oRoom of oC.rooms)
-			{
-				if (!oRoom.actual || !oRoom.target) continue;
-				const oA = fnAt(oRoom.actual.id, iTime), oT = fnAt(oRoom.target.id, iTime);
-				if ([oA, oT].some(o => ['off','cool','heat_cool'].includes(o?.state))) continue;
-				const dA = fnAdvisorTemp(oA, oRoom.actual.field, sTempUnit), dT = fnAdvisorTemp(oT, oRoom.target.field, sTempUnit);
-				// Allow target changes, but exclude the first two hours following one.
-				if (dA === null || dT === null || dT < 12 || dT > 30 || !advisorConstant(oResult, oRoom.target.id, iTime - 7200000, iTime, o => fnAdvisorTemp(o, oRoom.target.field, sTempUnit), dT)) continue;
-				oRoom.deviations.push(dA - dT);
-				if (dA-dT<-.3)
-				{
-					oRoom.coldSlots++;
-					const aDemand=[];
-					for (const oEmitter of oRoom.emitters || [])
-					{
-						const sOutput=oEmitter.switch_entity || (oEmitter.entity?.startsWith('switch.') ? oEmitter.entity : '');
-						if (sOutput) { const o=fnAt(sOutput,iTime); if(advisorValid(o)) aDemand.push(parseBinary(o.state,oEmitter.active_value,oEmitter.inactive_value)); }
-						else if(oEmitter.entity?.startsWith('climate.')) { const o=fnAt(oEmitter.entity,iTime); if(advisorValid(o)) aDemand.push(o.action==='heating'?true:['idle','off'].includes(o.action)?false:null); }
-					}
-					if(aDemand.includes(true)) { oRoom.demandKnown++; oRoom.demandActive++; }
-					else if(aDemand.length&&aDemand.every(v=>v===false)) oRoom.demandKnown++;
-				}
-				oRoom.days.add(Math.floor(iTime / ADVISOR_DAY));
-				if (bNight) { oRoom.nights++; oRoom.nightDeviations.push(dA - dT); }
-			}
-		}
-	}
-	const aCurve = aCircuits.map(oC =>
-	{
-		const aRooms = oC.rooms.map(o => ({ name: o.name, mean: fnAdvisorRound(fnAdvisorMean(o.deviations), 2), hours: o.deviations.length / 4, days: o.days.size, nights: o.nights / 4, nightMean: fnAdvisorRound(fnAdvisorMean(o.nightDeviations), 2), warm: o.deviations.length ? o.deviations.filter(d => d >= .3).length / o.deviations.length : 0, cold: o.deviations.length ? o.deviations.filter(d => d < -.3).length / o.deviations.length : 0, coldDemandKnown:o.coldSlots?o.demandKnown/o.coldSlots:0, coldDemand:o.demandKnown?o.demandActive/o.demandKnown:0 }));
-		const aEligible = aRooms.filter(o => o.hours >= 24 && o.days >= 3 && o.nights >= 6 && o.hours * 4 >= oC.slots * .65);
-		const aBound = oC.rooms.filter(o => o.actual && o.target);
-		const iBound = aBound.length;
-		const iUniqueActual = new Set(aBound.map(o => `${o.actual.id}:${o.actual.field}`)).size;
-		let sReason = 'Noch nicht genügend vergleichbare Raumdaten: mindestens zwei Referenzräume, 24 Stunden je Raum an mindestens drei Tagen, davon sechs Nachtstunden, mit stabilen Sollwerten.';
-		let sKind = 'insufficient', dCurrent = null, dCandidate = null;
-		if (aEligible.length >= 2 && aEligible.length === iBound && iUniqueActual === iBound && iBound >= Math.ceil(oC.rooms.length * .6) && (oResult.inventory.criticalOmitted ?? oResult.inventory.omitted) === 0 && iHeating >= iSlots * .35 && iUnknownWindow <= iHeating * .2)
-		{
-			if (aEligible.some(o => o.cold >= .3) && aEligible.some(o => o.warm >= .5))
-			{
-				sKind = 'distribution'; sReason = 'Einige Referenzräume bleiben zu kalt, andere zu warm. Zuerst Heizflächen, Ventile und hydraulische Verteilung prüfen; keine globale Kurvenänderung.';
-			}
-			else if (aEligible.every(o => o.mean >= .5 && o.nightMean >= .3 && o.warm >= .75 && o.cold <= .05))
-			{
-				sKind = 'observe'; sReason = 'Alle auswertbaren Referenzräume sind über längere Zeit wärmer als ihr Sollwert. Für einen konkreten Testschritt müssen Niveau, Neigung und Heizkreis-Raumsoll historisch stabil und der aktuelle Niveauwert mit gültigen Grenzen bekannt sein.';
-				if (advisorStable(oC.levels) && advisorStable(oC.slopes) && advisorStable(oC.roomTargets) &&
-					advisorConstant(oResult, oC.config.level_entity, oResult.start, oResult.end, fnAdvisorNum, oC.levels[0]) &&
-					advisorConstant(oResult, oC.config.slope_entity, oResult.start, oResult.end, fnAdvisorNum, oC.slopes[0]) &&
-					advisorConstant(oResult, oC.config.room_target_entity, oResult.start, oResult.end, o => fnAdvisorTemp(o, oC.config.room_target_entity?.startsWith('climate.') ? 'target' : '', sTempUnit), oC.roomTargets[0]))
-				{
-					dCurrent = oC.levels[0]; dCandidate = advisorLevelCandidate(oHass, oC.config.level_entity, dCurrent);
-					const dCurrentSlope = finiteNumber(oHass?.states?.[oC.config.slope_entity]?.state);
-					const oRoomState = oHass?.states?.[oC.config.room_target_entity];
-					const dCurrentRoom = fnAdvisorTemp(oRoomState && { state: String(oRoomState.state), unit: oRoomState.attributes?.unit_of_measurement, target: finiteNumber(oRoomState.attributes?.temperature), tempUnit: oRoomState.attributes?.temperature_unit }, oC.config.room_target_entity?.startsWith('climate.') ? 'target' : '', sTempUnit);
-					if (dCurrentSlope !== oC.slopes[0] || dCurrentRoom !== oC.roomTargets[0]) dCandidate = null;
-					if (dCandidate !== null)
-					{
-						sKind = 'proposal'; sReason = 'Alle auswertbaren Referenzräume waren überwiegend mindestens 0,3 K zu warm. Testweise das Niveau um einen zulässigen Schritt senken, Neigung und Pumpe belassen. Komfort auch in nicht überwachten Räumen kontrollieren; nach 24 Stunden Einlaufzeit und mindestens 48 Stunden Beobachtung erneut bewerten. Kein Nachweis einer Einsparung.';
-					}
-				}
-			}
-			else if (aEligible.some(o => o.cold >= .3)) { sKind = 'observe'; sReason = 'Referenzräume unterschreiten regelmäßig ihre Solltemperatur. Wärmebedarf und Verteilung prüfen; noch keine sichere globale Einstelländerung.'; }
-			else { sKind = 'stable'; sReason = 'Aus den Referenzräumen ergibt sich derzeit kein eindeutiger Bedarf für eine Heizkurvenänderung.'; }
-		}
-		// Name the missing inputs instead of treating manual radiators as cold.
-		const aRoomDetails = aRooms.map((o, i) => ({ ...o, actualId: oC.rooms[i].actual?.id || '', targetId: oC.rooms[i].target?.id || '', eligible: aEligible.includes(o), missing: !oC.rooms[i].actual ? 'Isttemperatur nicht zugeordnet' : !oC.rooms[i].target ? 'Solltemperatur nicht zugeordnet' : !o.hours ? 'Keine gültige Ist-/Soll-Historie oder keine stabilen Sollwerte' : !aEligible.includes(o) ? 'Zu wenig vergleichbare Messzeit' : '' }));
-		return { name: oC.config.name, entity: oC.config.level_entity, rooms: aRoomDetails, eligible: aEligible.length, total: oC.rooms.length, kind: sKind, reason: sReason, current: dCurrent, candidate: dCandidate };
+	const a=analysisRoomSources(room,'actual'),b=analysisRoomSources(room,'target');
+	const actual=analysisAccumulator(),target=analysisAccumulator(),delta=analysisAccumulator();
+	let below=0,above=0;
+	analysisSegments(result,[a?.id,b?.id],from,to,(at,d)=>{
+		const x=analysisTemp(at(a?.id),a?.field,tempUnit),y=analysisTemp(at(b?.id),b?.field,tempUnit);
+		actual.add(x,d);target.add(y,d);
+		if(Number.isFinite(x)&&Number.isFinite(y)){delta.add(x-y,d);if(x<y)below+=d;if(x>y)above+=d;}
 	});
-	const aDelta = aHydraulic.filter(o => o.delta !== null);
-	const oGroups = new Map();
-	for (const o of aHydraulic)
-	{
-		const iBin = Math.min(95, Math.floor(o.pump / 5) * 5);
-		if (!oGroups.has(iBin)) oGroups.set(iBin, []);
-		oGroups.get(iBin).push(o);
+	const emitters=room.emitters.map(e=>{let known=0,active=0;const id=e.switch_entity||e.entity;analysisSegments(result,[id],from,to,(at,d)=>{const p=at(id);if(!advisorValid(p))return;let on=null;if(e.switch_entity||!id?.startsWith('climate.'))on=parseBinary(p.state,e.active_value,e.inactive_value);else if(p.state==='off')on=false;else if(p.action==='heating')on=true;else if(['idle','off'].includes(p.action))on=false;if(on!==null){known+=d;if(on)active+=d;}});return {name:e.name,id,activeHours:known?analysisRound(active/HOUR):null,knownHours:analysisRound(known/HOUR)};});
+	return {name:room.name,actual:actual.result(),target:target.result(),delta:delta.result(),actualId:a?.id||'',targetId:b?.id||'',belowHours:analysisRound(below/HOUR),aboveHours:analysisRound(above/HOUR),emitters};
+}
+function analyzeHistory(result,config,hass,from=result.start,to=result.end)
+{
+	if(from<result.start||to>result.end||from>=to)return null;
+	const e=config.entities,unit=hass?.config?.unit_system?.temperature||'°C';
+	const defs={outdoor:[e.outdoor,p=>analysisTemp(p,'',unit)],supply:[e.supply,p=>analysisTemp(p,'',unit)],return:[e.return,p=>analysisTemp(p,'',unit)],flow:[e.flow,analysisFlow],pump:[e.pump_modulation,analysisPercent],modulation:[e.burner_modulation,analysisPercent],storage:[e.storage_temperature,p=>analysisTemp(p,'',unit)]};
+	const acc=Object.fromEntries(Object.keys(defs).map(k=>[k,analysisAccumulator()]));
+	const modes=Object.fromEntries(['heating','storage','unknown'].map(k=>[k,{hours:0,burner:0,burnerKnown:0,flow:analysisAccumulator(),supply:analysisAccumulator()}]));
+	const spread=analysisAccumulator(),thermal=analysisAccumulator(),activeMod=analysisAccumulator();
+	const runs=[],pauses=[];let starts=0,known=0,onMs=0,last=null,lastStart=null;
+	const burnerId=e.burner||e.burner_modulation;
+	const allIds=[...Object.values(defs).map(v=>v[0]),burnerId,e.charge];
+	analysisSegments(result,allIds,from,to,(at,d,t)=>{
+		const v=Object.fromEntries(Object.entries(defs).map(([k,[id,fn]])=>[k,fn(at(id))]));
+		for(const k of Object.keys(v))acc[k].add(v[k],d);
+		const charge=analysisBinary(at(e.charge),config,'charge');
+		const mode=charge===true?'storage':charge===false?'heating':'unknown';
+		const m=modes[mode];m.hours+=d;m.flow.add(v.flow,d);m.supply.add(v.supply,d);
+		// "heating" here denotes confirmed non-storage route, not heat demand.
+		if(Number.isFinite(v.supply)&&Number.isFinite(v.return)){const dt=v.supply-v.return;spread.add(dt,d);if(Number.isFinite(v.flow))thermal.add(1.163*v.flow/1000*dt,d);}
+		const b=e.burner?analysisBinary(at(burnerId),config,'burner'):v.modulation===null?null:v.modulation>0;
+		if(b!==null){known+=d;m.burnerKnown+=d;if(b){onMs+=d;m.burner+=d;activeMod.add(v.modulation,d);}}
+		if(b!==last){if(last!==null&&b!==null){if(b){starts++;if(lastStart!==null)pauses.push(t-lastStart);}else if(lastStart!==null)runs.push(t-lastStart);lastStart=t;}else lastStart=null;last=b;}
+	});
+	const sources=result.inventory.entries.map(s=>{const a=(result.history.get(s.id)||[]).filter(p=>p.time>=from&&p.time<=to&&!p.synthetic);let hours=0;analysisSegments(result,[s.id],from,to,(at,d)=>{if(advisorValid(at(s.id)))hours+=d/HOUR;});return {...s,points:a.length,hours:analysisRound(hours),last:advisorAt(result.history.get(s.id),to)};});
+	const settings=config.circuits.flatMap(c=>[[c.room_target_entity,'Raum-Soll', '°C'],[c.level_entity,'Niveau','K'],[c.slope_entity,'Neigung','']].filter(v=>v[0]).map(([id,label,unitLabel])=>{
+		const a=analysisAccumulator();analysisSegments(result,[id],from,to,(at,d)=>{const p=at(id);a.add(label==='Raum-Soll'?analysisTemp(p,id.startsWith('climate.')?'target':'',unit):analysisNum(p),d);});return {name:c.name+' · '+label,unit:unitLabel,stats:a.result()};
+	}));
+	const series=Object.fromEntries(Object.keys(defs).map(k=>[k,[]]));
+	const n=Math.min(240,Math.max(2,Math.ceil((to-from)/900000)));
+	for(let i=0;i<=n;i++){const t=from+(to-from)*i/n;for(const [k,[id,fn]] of Object.entries(defs))series[k].push(fn(advisorAt(result.history.get(id),t)));}
+	return {start:from,end:to,hours:(to-from)/HOUR,metrics:Object.fromEntries(Object.entries(acc).map(([k,a])=>[k,a.result()])),spread:spread.result(),thermal:thermal.result(),activeMod:activeMod.result(),burner:{source:burnerId,starts:known?starts:null,runtime:known?analysisRound(onMs/HOUR):null,off:known?analysisRound((known-onMs)/HOUR):null,coverage:analysisRound(100*known/(to-from),1),runs:analysisDurationStats(runs),pauses:analysisDurationStats(pauses)},modes:Object.fromEntries(Object.entries(modes).map(([k,m])=>[k,{hours:analysisRound(m.hours/HOUR),burner:m.burnerKnown?analysisRound(m.burner/HOUR):null,flow:m.flow.result(),supply:m.supply.result()}])),gas:analysisCounter(result,e.gas_today,from,to),electricity:analysisCounter(result,e.electricity_today,from,to),rooms:config.circuits.flatMap(c=>c.rooms.map(r=>({...analysisRoom(result,r,from,to,unit),circuit:c.name}))),sources,omitted:result.inventory.omitted,settings,series};
+}
+
+// Equal-length raw windows. No inferred causal effect or weather correction.
+function compareHistory(result,config,hass,split)
+{
+	const duration=Math.min(split-result.start,result.end-split);
+	if(!Number.isFinite(duration)||duration<60000)return null;
+	return {before:analyzeHistory(result,config,hass,split-duration,split),after:analyzeHistory(result,config,hass,split,split+duration)};
+}
+
+function analysisCsv(result)
+{
+	const csv=v=>{let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+	const a=['entity_id,time_utc,state,unit,room_actual,room_target,hvac_action,temperature_unit,synthetic_unknown'];
+	for(const [id,points] of result.history)for(const p of points)a.push([id,new Date(p.time).toISOString(),p.state,p.unit,p.actual,p.target,p.action,p.tempUnit,p.synthetic?1:0].map(csv).join(','));
+	return a.join('\r\n')+'\r\n';
+}
+
+// --- src/analysis/journal.js ---
+// A new journal namespace preserves the old Alpha 32 data without executing
+// or displaying its recommendations. Confirmed old changes can be imported.
+function analysisLegacyKey(config,hass)
+{
+	const ids=[Object.values(config.entities||{}).filter(Boolean).sort(),(config.circuits||[]).map(c=>[c.level_entity,c.slope_entity,c.room_target_entity,c.rooms.map(r=>[r.temperature_entity,r.target_entity,r.emitters.map(e=>[e.entity,e.switch_entity])])])];
+	return 'heating-topology-advisor:v1:'+JSON.stringify([hass?.user?.id||'local',ids]);
+}
+function analysisJournalKey(config,hass){return analysisLegacyKey(config,hass).replace('heating-topology-advisor:v1:','heating-topology-analysis:v1:');}
+function analysisReadJournal(storage,config,hass)
+{
+	try{
+		const key=analysisJournalKey(config,hass);if(!storage)throw Error();
+		const raw=storage.getItem(key);
+		if(raw!==null){const entries=JSON.parse(raw);if(!Array.isArray(entries)||entries.some(e=>!Number.isFinite(e.time)||typeof e.label!=='string'||typeof e.before!=='string'||typeof e.after!=='string'))throw Error();return {available:true,entries};}
+		let old={};try{old=JSON.parse(storage.getItem(analysisLegacyKey(config,hass))||'{}');}catch{}
+		const entries=[...(Array.isArray(old.log)?old.log:[]),...(old.active?[old.active]:[])].filter(e=>Number.isFinite(e?.confirmed)&&typeof e.label==='string').map(e=>({time:e.confirmed,label:e.label,before:`${e.from} ${e.unit||''}`.trim(),after:`${e.to} ${e.unit||''}`.trim(),note:'Aus Alpha 32 importiert (bestätigter Versuch).'})).sort((a,b)=>b.time-a.time);
+		return {available:true,entries};
+	}catch{return {available:false,entries:[]};}
+}
+function analysisWriteJournal(storage,key,entries){try{storage.setItem(key,JSON.stringify(entries));return true;}catch{return false;}}
+function analysisNewEntry(time,label,before,after,note='')
+{
+	if(!Number.isFinite(time)||time>Date.now()||typeof label!=='string'||!label.trim()||typeof before!=='string'||typeof after!=='string'||!before.trim()||!after.trim())return null;
+	return {time,label:label.trim().slice(0,120),before:before.trim().slice(0,120),after:after.trim().slice(0,120),note:String(note).trim().slice(0,500)};
+}
+
+// --- src/analysis/view.js ---
+const aEsc=escapeHtml;
+const aFmt=(v,u='',digits=2)=>Number.isFinite(v)?new Intl.NumberFormat('de-DE',{maximumFractionDigits:digits}).format(v)+(u?' '+u:''):'—';
+const aDate=t=>Number.isFinite(t)?new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'—';
+const aButton=(action,label,extra='')=>`<button type="button" data-advisor-action="${action}" ${extra}>${aEsc(label)}</button>`;
+const aMetric=(name,value)=>`<div class="advisor-metric"><small>${aEsc(name)}</small><strong>${aEsc(value)}</strong></div>`;
+const aTable=(headers,rows)=>`<div class="advisor-table-scroll"><table><thead><tr>${headers.map(v=>`<th scope="col">${aEsc(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${aEsc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const aStat=(name,s,u)=>[name,aFmt(s.min,u),aFmt(s.mean,u),aFmt(s.max,u),aFmt(s.hours,'h')];
+const aEnergy=c=>c?aFmt(c.increase,c.unit,3):'—';
+function analysisChart(values,label,unit)
+{
+	const valid=values.filter(Number.isFinite);if(!valid.length)return '';
+	const lo=Math.min(...valid),hi=Math.max(...valid),span=hi-lo||1;
+	const y=v=>hi===lo?43:70-(v-lo)/span*55;
+	let path='',prev=false;
+	for(let i=0;i<values.length;i++){const v=values[i];if(!Number.isFinite(v)){prev=false;continue;}path+=`${prev?'L':'M'}${(8+i/(values.length-1)*304).toFixed(2)} ${y(v).toFixed(2)} `;prev=true;}
+	const dots=valid.length===1?`<circle cx="${8+values.findIndex(Number.isFinite)/(values.length-1)*304}" cy="${y(valid[0])}" r="2" fill="currentColor"/>`:'';
+	return `<div class="analysis-chart"><div class="advisor-heading"><strong>${aEsc(label)}</strong><small>${aEsc(aFmt(lo,unit))} – ${aEsc(aFmt(hi,unit))}</small></div><svg viewBox="0 0 320 78" role="img" aria-label="${aEsc(label)} · Verlauf"><path d="M8 15H312 M8 43H312 M8 70H312" stroke="currentColor" opacity=".15" fill="none"/><path d="${path}" stroke="currentColor" stroke-width="1.7" fill="none" vector-effect="non-scaling-stroke"/>${dots}</svg><div class="advisor-heading"><small>Beginn</small><small>Ende</small></div></div>`;
+}
+function analysisHist(s)
+{
+	const max=Math.max(1,...s.histogram.map(b=>b.count));
+	return `<div class="analysis-hist">${s.histogram.map(b=>`<div class="analysis-hist-row"><span>${aEsc(b.label)} min</span><div class="analysis-track"><i style="width:${100*b.count/max}%"></i></div><span>${b.count}</span></div>`).join('')}</div>`;
+}
+function analysisCompareView(c)
+{
+	if(!c)return '<p class="advisor-period">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>';
+	const a=c.before,b=c.after;
+	const rows=[['Zeitraum',aFmt(a.hours,'h'),aFmt(b.hours,'h')],['Außen Ø',aFmt(a.metrics.outdoor.mean,'°C'),aFmt(b.metrics.outdoor.mean,'°C')],['Vorlauf Ø',aFmt(a.metrics.supply.mean,'°C'),aFmt(b.metrics.supply.mean,'°C')],['Volumenstrom Ø',aFmt(a.metrics.flow.mean,'l/h'),aFmt(b.metrics.flow.mean,'l/h')],['Pumpenanzeige Ø',aFmt(a.metrics.pump.mean,'%'),aFmt(b.metrics.pump.mean,'%')],['Brennerstarts',aFmt(a.burner.starts),aFmt(b.burner.starts)],['Brennerlaufzeit',aFmt(a.burner.runtime,'h'),aFmt(b.burner.runtime,'h')],['Vollständige Zyklen Ø',aFmt(a.burner.runs.mean,'min'),aFmt(b.burner.runs.mean,'min')],['Brenner-Datenabdeckung',aFmt(a.burner.coverage,'%'),aFmt(b.burner.coverage,'%')],['Gas (erfasste Zunahme)',aEnergy(a.gas),aEnergy(b.gas)],['Strom (erfasste Zunahme)',aEnergy(a.electricity),aEnergy(b.electricity)],...a.rooms.map((r,i)=>[`${r.circuit} · ${r.name}: Ist Ø`,aFmt(r.actual.mean,'°C'),aFmt(b.rooms[i]?.actual.mean,'°C')])];
+	return `<p class="advisor-period">Vorher: ${aEsc(aDate(a.start))} – ${aEsc(aDate(a.end))}<br>Nachher: ${aEsc(aDate(b.start))} – ${aEsc(aDate(b.end))}</p>${aTable(['Kennzahl','Vorher','Nachher'],rows)}<small>Gleich lange Zeitfenster, keine Witterungsbereinigung oder Kausalitätsbewertung. Zählerzunahmen können durch Reset oder Datenlücken unvollständig sein. Abweichende Datenabdeckung beachten.</small>`;
+}
+function renderAnalysisButton(open,status)
+{
+	return `<button type="button" class="advisor-toggle" data-advisor-action="toggle" aria-expanded="${open}" aria-label="Heating Analysis – Betriebsanalyse" title="Heating Analysis – Betriebsanalyse"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-5 4 3 6-7"/>${status==='loading'?'<circle cx="20" cy="4" r="2" fill="currentColor"/>':''}</svg></button>`;
+}
+function renderAnalysisPanel(history,report,days,showSources,inventory,stale,ui)
+{
+	const busy=history.status==='loading';
+	const journal=ui.journal;
+	const sections=[];
+	sections.push(`<div class="advisor-heading"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><p>Messwerte, Verläufe und Vergleiche. Keine Einstellvorschläge oder automatische Bewertung.</p><div class="advisor-toolbar"><div class="advisor-ranges">${[1,7,30].map(d=>aButton('range',d===1?'24 h':`${d} Tage`,`data-days="${d}" aria-pressed="${days===d}" ${busy?'disabled':''}`)).join('')}</div>${busy?aButton('cancel','Abbrechen'):aButton('load',report?'Neu laden':'Analyse starten','class="advisor-primary"')}</div>`);
+	if(busy)sections.push(`<p role="status">Historie wird gelesen · ${aEsc(history.progress)}</p>`);
+	if(history.error)sections.push(`<p role="alert">${aEsc(history.error)}</p>`);
+	if(!report&&!busy)sections.push(`<p class="advisor-period">${inventory.entries.length} Datenquellen erkannt${inventory.omitted?` · ${inventory.omitted} nicht enthalten`:''}. Erst beim Start werden historische HA-Daten gelesen.</p>`);
+	if(report){
+		const r=report,b=r.burner;
+		sections.push(`<p class="advisor-period">${aEsc(aDate(r.start))} – ${aEsc(aDate(r.end))}${stale?' · gespeicherter Stand':''}</p><section class="advisor-section"><h4>Brennerbetrieb</h4><div class="advisor-metrics">${aMetric('Brennerstarts',aFmt(b.starts))}${aMetric('Laufzeit gesamt',aFmt(b.runtime,'h'))}${aMetric('Pause gesamt',aFmt(b.off,'h'))}${aMetric('Ø vollständige Laufzeit',aFmt(b.runs.mean,'min'))}${aMetric('Ø vollständige Pause',aFmt(b.pauses.mean,'min'))}${aMetric('Datenabdeckung',aFmt(b.coverage,'%'))}</div>${aTable(['Vollständige Phasen','Anzahl','Min.','Median','Max.'],[['Brenner an',aFmt(b.runs.count),aFmt(b.runs.min,'min'),aFmt(b.runs.median,'min'),aFmt(b.runs.max,'min')],['Brenner aus',aFmt(b.pauses.count),aFmt(b.pauses.min,'min'),aFmt(b.pauses.median,'min'),aFmt(b.pauses.max,'min')]])}<small>Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser. Quelle: ${aEsc(b.source||'nicht zugeordnet')}</small><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(b.runs)}</div></section>`);
+		sections.push(`<section class="advisor-section"><h4>Hydraulik und Temperaturen</h4>${aTable(['Messgröße','Min.','Ø','Max.','Messzeit'],[aStat('Volumenstrom',r.metrics.flow,'l/h'),aStat('Pumpenanzeige',r.metrics.pump,'%'),aStat('Vorlauf',r.metrics.supply,'°C'),aStat('Rücklauf',r.metrics.return,'°C'),aStat('Spreizung',r.spread,'K'),aStat('Außen',r.metrics.outdoor,'°C'),aStat('Brennermodulation (an)',r.activeMod,'%'),aStat('Speicher',r.metrics.storage,'°C'),aStat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')])}<small>Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Unterscheidung Soll/Ist. Berechnete Wärmeleistung nur bei gemeinsam vorhandenem Vorlauf, Rücklauf und Durchfluss (Wasser, 1,163 Wh/l·K); kein Wirkungsgrad.</small>${aTable(['Ladezustand','Dauer','Brenner an','Ø Durchfluss','Ø Vorlauf'],[['Keine Speicherladung',...analysisModeRow(r.modes.heating)],['Speicherladung',...analysisModeRow(r.modes.storage)],['Unbekannt',...analysisModeRow(r.modes.unknown)]])}<small>Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände werden separat ausgewiesen.</small><div class="analysis-charts">${analysisChart(r.series.flow,'Volumenstrom','l/h')}${analysisChart(r.series.supply,'Vorlauf','°C')}${analysisChart(r.series.modulation,'Brennermodulation','%')}${analysisChart(r.series.storage,'Speichertemperatur','°C')}</div><small>Verlauf: bis zu 241 gleichmäßig verteilte Zustandsstichproben; kurze Ereignisse können fehlen. Kennzahlen aus Zustandsintervallen, nicht aus Diagrammstichproben.</small></section>`);
+		if(r.settings.length)sections.push(`<section class="advisor-section"><h4>Heizkreisparameter · Historie</h4>${aTable(['Parameter','Min.','Ø','Max.','Messzeit'],r.settings.map(v=>aStat(v.name,v.stats,v.unit)))}<small>Historische HA-Werte, keine Sollwertberechnung oder Bewertung.</small></section>`);
+		sections.push(`<section class="advisor-section"><h4>Räume und Heizflächen</h4>${aTable(['Raum','Ist Ø','Soll Ø','Δ Ø','Unter Soll','Paar-Messzeit'],r.rooms.map(v=>[`${v.circuit} · ${v.name}`,aFmt(v.actual.mean,'°C'),aFmt(v.target.mean,'°C'),aFmt(v.delta.mean,'K'),v.delta.hours?aFmt(v.belowHours,'h'):'—',aFmt(v.delta.hours,'h')]))}<small>Alle gültigen Ist-/Soll-Paare, auch bei Lüften, Abschaltung oder Fremdwärme. Sollwert entsprechend Raumzuordnung, sonst Thermostat (Heizkörper bevorzugt). Keine Komfortbewertung.</small><details class="advisor-missing"><summary>Heizflächen und Quellen</summary>${aTable(['Raum / Heizfläche','Aktiv','Bekannt'],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name} (${e.id||'nicht zugeordnet'})`,aFmt(e.activeHours,'h'),aFmt(e.knownHours,'h')])))}</details></section>`);
+		sections.push(`<section class="advisor-section"><h4>Energie</h4><div class="advisor-metrics">${aMetric('Gas · Zählerzunahme',aEnergy(r.gas))}${aMetric('Strom · Zählerzunahme',aEnergy(r.electricity))}</div><small>Summe beobachteter positiver Änderungen der Tageszähler. Reset-Differenzen werden nicht addiert. Gas: ${r.gas?r.gas.resets+' Reset(s)'+(r.gas.gap?' · Lücken erkannt':''):'keine auswertbaren Paare'}; Strom: ${r.electricity?r.electricity.resets+' Reset(s)'+(r.electricity.gap?' · Lücken erkannt':''):'keine auswertbaren Paare'}. Kein Nachweis von Einsparungen.</small></section>`);
 	}
-	const aGroups = [...oGroups].sort(([iA], [iB]) => iA - iB).map(([iBin, a]) => ({ min: iBin, max: iBin + 5, hours: a.length / 4, flow: fnAdvisorRound(fnAdvisorMean(a.map(o => o.flow)), 3), outdoor: fnAdvisorRound(fnAdvisorMean(a.map(o => o.outside).filter(Number.isFinite))), delta: fnAdvisorRound(fnAdvisorMean(a.map(o => o.delta).filter(Number.isFinite))) }));
-	const oHydraulic = { hours: aHydraulic.length / 4, pump: fnAdvisorRound(fnAdvisorMean(aHydraulic.map(o => o.pump))), flow: fnAdvisorRound(fnAdvisorMean(aHydraulic.map(o => o.flow)), 3), delta: fnAdvisorRound(fnAdvisorMean(aDelta.map(o => o.delta))), power: fnAdvisorRound(fnAdvisorMean(aDelta.map(o => o.power)), 2), thermalHours: aDelta.length / 4, groups: aGroups, reason: aHydraulic.length ? 'Gemessene Modulation und Durchfluss sind keine gespeicherten Pumpen-Sollwerte. Ein Vergleich manuell dokumentierter Sollwertphasen bei ähnlicher Witterung und Wärmeanforderung ist nötig. Keine konkrete Drehzahl ableitbar.' : 'Keine ausreichenden historischen Messwerte aus eindeutigem Heizbetrieb.' };
-	const aSources = oResult.inventory.entries.map(o => { const a = (oResult.history.get(o.id) || []).filter(oPoint => !oPoint.synthetic); const oLast = a.at(-1); return { ...o, points: a.length, valid: a.some(advisorValid), last: advisorValid(oLast) ? `${oLast.state}${oLast.unit ? ' ' + oLast.unit : ''}` : '—' }; });
-	return { start: oResult.start, end: oResult.end, slots: iSlots, heating: iHeating / 4, storage: iStorage / 4, unknown: iUnknownRoute / 4, windows: iWindow / 4, windowSources: aWindows.length, unknownWindow: iUnknownWindow / 4, solar: iSolar / 4, solarSources: aSolar.length, outdoor: fnAdvisorRound(fnAdvisorMean(aOutdoor)), burner: advisorBurnerMetrics(oResult, oConfig), hydraulic: oHydraulic, curves: aCurve, sources: aSources, omitted: oResult.inventory.omitted, criticalOmitted: oResult.inventory.criticalOmitted ?? oResult.inventory.omitted, gas: advisorCounter(oResult, oE.gas_today), electricity: advisorCounter(oResult, oE.electricity_today) };
+	sections.push(`<section class="advisor-section"><div class="advisor-heading"><h4>Änderungsprotokoll</h4>${aButton('journal',ui.showJournal?'Schließen':'Öffnen')}</div><small>Manuell dokumentierte Änderungen · nur im lokalen Browser gespeichert. Keine Geräteeinstellung.</small>${ui.showJournal?analysisJournalView(journal,ui):''}</section>`);
+	if(report)sections.push(`<section class="advisor-section"><div class="advisor-heading"><h4>Zeitraumvergleich</h4>${aButton('compare',ui.compare?'Schließen':'Öffnen')}</div>${ui.compare?`<p>Trennzeitpunkt: ${aEsc(aDate(ui.split))}</p><div class="advisor-actions">${aButton('compare-mid','Mitte des Zeitraums')}</div>${analysisCompareView(ui.comparison)}`:'<small>Gleich lange Abschnitte vor und nach einem Zeitpunkt vergleichen. Auch über Protokolleinträge möglich.</small>'}</section>`);
+	sections.push(`<section class="advisor-section"><details class="advisor-missing"><summary>Optionale Untersuchungsideen</summary><p>Wie unterscheiden sich Durchfluss, Vorlauf und Raumtemperatur bei ähnlicher Witterung? Welche Laufzeiten und Pausen zeigen sich bei unterschiedlichen Außentemperaturen? Welchen Anteil haben Speicherladezeiten und andere dokumentierte Ereignisse?</p><small>Offene Fragen, keine automatisch ausgewählten Maßnahmen.</small></details></section>`);
+	const sources=report?.sources||inventory.entries;
+	sections.push(`<section class="advisor-section"><div class="advisor-heading"><h4>Datenquellen (${sources.length})</h4>${aButton('sources',showSources?'Ausblenden':'Anzeigen')}${report?aButton('export','History CSV'):''}</div>${(report?.omitted||inventory.omitted)?`<p>${report?.omitted||inventory.omitted} Quellen nicht enthalten (Limit oder Abruffehler).</p>`:''}${showSources?aTable(['Entität','Zuordnung','Messzeit','Letzter Zustand'],sources.map(s=>[s.id,s.roles.join(', '),aFmt(s.hours,'h'),s.last&&!s.last.synthetic?`${s.last.state} ${s.last.unit||''}`:'—'])):''}</section>`);
+	return `<div class="advisor-panel">${sections.join('')}</div>`;
 }
-
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// Trial window: only aggregate comparable samples, no raw history persisted.
-// Same 2 K outdoor bin, 6-hour local time bin and exact room target.
-// Counter increases are contextual only; no weather-normalized savings claim.
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-function advisorTrialWindow(oResult,oConfig,oHass,iFrom,iTo,oSettings)
+function analysisModeRow(m){return [aFmt(m.hours,'h'),aFmt(m.burner,'h'),aFmt(m.flow.mean,'l/h'),aFmt(m.supply.mean,'°C')];}
+function analysisJournalView(journal,ui)
 {
-	if (!oResult || iFrom<oResult.start || iTo>oResult.end || iTo-iFrom<2*ADVISOR_DAY || (oResult.inventory.criticalOmitted ?? oResult.inventory.omitted)) return null;
-	const sTempUnit=oHass?.config?.unit_system?.temperature || '°C';
-	for (const [sId,dExpected] of Object.entries(oSettings))
-		if (!advisorConstant(oResult,sId,iFrom,iTo-1,o=>sId.startsWith('climate.') ? (advisorValid(o)?o.target:null) : fnAdvisorNum(o),dExpected)) return null;
-	const oE=oConfig.entities, fnAt=(s,t)=>advisorAt(oResult.history.get(s),t);
-	const aWindows=oResult.inventory.entries.filter(o=>o.roles.includes('window')).map(o=>o.id);
-	const aSolar=oResult.inventory.entries.filter(o=>o.roles.includes('solar')).map(o=>o.id);
-	const aRooms=[]; const oSeen=new Set();
-	for(const [i,oC] of oConfig.circuits.entries()) for(const oR of oC.rooms)
-	{
-		const a=advisorRoomSource(oR,'actual'), b=advisorRoomSource(oR,'target');
-		if(!a||!b||oSeen.has(a.id+':'+a.field)) continue;
-		oSeen.add(a.id+':'+a.field);
-		aRooms.push({id:JSON.stringify([i,a,b]),name:oR.name,a,b,buckets:new Map(),n:0});
-	}
-	let oHour;
-	try { oHour=new Intl.DateTimeFormat('en-GB',{timeZone:oHass?.config?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone,hour:'numeric',hourCycle:'h23'}); } catch { return null; }
-	const oFlow=new Map(), aOutside=[]; let iFlow=0;
-	const fnAdd=(m,k,v,bCold=false)=>{ const o=m.get(k)||{key:k,n:0,sum:0,cold:0};o.n++;o.sum+=v;if(bCold)o.cold++;m.set(k,o); };
-	for(let t=iFrom+iAdvisorStep;t<iTo;t+=iAdvisorStep)
-	{
-		const dOutside=fnAdvisorTemp(fnAt(oE.outdoor,t),'',sTempUnit);
-		if(Number.isFinite(dOutside))aOutside.push(dOutside);
-		if(dOutside===null || dOutside>15 || advisorBinaryAt(fnAt(oE.charge,t),oConfig,'charge')!==false || advisorBinaryAt(fnAt(oE.heating_enabled,t),oConfig,'heating_enabled')!==true)continue;
-		if(aWindows.some(s=>advisorBinaryAt(fnAt(s,t),oConfig,'window')!==false))continue;
-		if(aSolar.some(s=>{const o=fnAt(s,t);return ['W/m²','W/m2'].includes(o?.unit)&&fnAdvisorNum(o)>150;}))continue;
-		const sWeather=`${Math.floor(dOutside/2)}:${Math.floor(Number(oHour.format(t))/6)}`;
-		const oF=fnAt(oE.flow,t),dF=flowLitresPerHour({value:fnAdvisorNum(oF),unit:oF?.unit});
-		if(dF!==null&&dF>5){fnAdd(oFlow,sWeather,dF/1000);iFlow++;}
-		for(const r of aRooms)
-		{
-			const a=fnAt(r.a.id,t),b=fnAt(r.b.id,t);
-			if([a,b].some(o=>['off','cool','heat_cool'].includes(o?.state)))continue;
-			const dA=fnAdvisorTemp(a,r.a.field,sTempUnit),dB=fnAdvisorTemp(b,r.b.field,sTempUnit);
-			if(dA===null||dB===null||dB<12||dB>30||!advisorConstant(oResult,r.b.id,Math.max(iFrom,t-7200000),t,o=>fnAdvisorTemp(o,r.b.field,sTempUnit),dB))continue;
-			if(t-iFrom<7200000)continue;
-			fnAdd(r.buckets,`${sWeather}:${dB}`,dA-dB,dA-dB<-.5);r.n++;
-		}
-	}
-	const fnCounterWindow=sId=>{
-		const a=oResult.history.get(sId)||[];
-		const oOpening=advisorAt(a,iFrom);
-		const oMap=new Map([[sId,[...(oOpening?[{...oOpening,time:iFrom}]:[]),...a.filter(o=>o.time>iFrom&&o.time<iTo)]]]);
-		const o=advisorCounter({...oResult,history:oMap},sId);
-		return o?{perDay:fnAdvisorRound(o.increase*ADVISOR_DAY/(iTo-iFrom),3),unit:o.unit}:null;
-	};
-	const sBurner=oE.burner||oE.burner_modulation;
-	const aBurner=oResult.history.get(sBurner)||[];
-	const oOpening=advisorAt(aBurner,iFrom);
-	const oBurnerMap=new Map([[sBurner,[...(oOpening?[{...oOpening,time:iFrom}]:[]),...aBurner.filter(o=>o.time>iFrom&&o.time<iTo)]]]);
-	const oBurner=advisorBurnerMetrics({...oResult,start:iFrom,end:iTo,history:oBurnerMap},oConfig);
-	const dDays=(iTo-iFrom)/ADVISOR_DAY;
-	const oBurnerDay={starts:fnAdvisorRound(Number.isFinite(oBurner.starts)?oBurner.starts/dDays:null,1),runtime:fnAdvisorRound(Number.isFinite(oBurner.runtime)?oBurner.runtime/dDays:null,2),cycleMinutes:oBurner.cycleMinutes,coverage:oBurner.coverage};
-	return {burner:oBurnerDay,start:iFrom,end:iTo,hours:(iTo-iFrom)/3600000,outdoor:fnAdvisorRound(fnAdvisorMean(aOutside)),rooms:aRooms.map(r=>({id:r.id,name:r.name,hours:r.n/4,buckets:[...r.buckets.values()]})),flow:[...oFlow.values()],flowHours:iFlow/4,gas:fnCounterWindow(oE.gas_today),electricity:fnCounterWindow(oE.electricity_today)};
-}
-
-// --- src/advisor/trial.js ---
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// Guided optimization: one user-confirmed trial, local browser journal.
-// Never writes HA states or assumes that measured pump modulation is a setpoint.
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-const TRIAL_SETTLE = ADVISOR_DAY;
-const TRIAL_OBSERVE = 2 * ADVISOR_DAY;
-const iTrialMaxAge = 30 * ADVISOR_DAY;
-
-function advisorTrialSettings(oConfig, oHass)
-{
-	const oValues = {};
-	for (const oC of oConfig.circuits || [])
-		for (const sId of [oC.level_entity, oC.slope_entity, oC.room_target_entity].filter(Boolean))
-		{
-			const o = oHass?.states?.[sId];
-			oValues[sId] = finiteNumber(sId.startsWith('climate.') ? o?.attributes?.temperature : o?.state);
-		}
-	return oValues;
-}
-
-function advisorJournalKey(oConfig, oHass)
-{
-	// Scope by HA user and logical installation, not display/theme changes.
-	const aIds = [Object.values(oConfig.entities || {}).filter(Boolean).sort(), (oConfig.circuits || []).map(o => [o.level_entity,o.slope_entity,o.room_target_entity,o.rooms.map(r => [r.temperature_entity,r.target_entity,r.emitters.map(e => [e.entity,e.switch_entity])])])];
-	return 'heating-topology-advisor:v1:' + JSON.stringify([oHass?.user?.id || 'local', aIds]);
-}
-
-function advisorReadJournal(oStorage, sKey)
-{
-	try
-	{
-		if (!oStorage) throw new Error('Storage unavailable');
-		const o = JSON.parse(oStorage.getItem(sKey) || '{"active":null,"log":[]}');
-		const fnBuckets=a=>Array.isArray(a)&&a.every(b=>b&&typeof b.key==='string'&&Number.isFinite(b.n)&&b.n>0&&Number.isFinite(b.sum));
-		const t=o?.active;
-		if (!o || !Array.isArray(o.log) || o.log.some(v=>!v||typeof v.label!=='string'||!Number.isFinite(v.ended)) || (t && (!['prepared','observing','reviewed'].includes(t.phase)||!['level','pump'].includes(t.kind)||typeof t.label!=='string'||!Number.isFinite(t.from)||!Number.isFinite(t.to)||!Number.isFinite(t.prepared)||(t.phase!=='prepared'&&!Number.isFinite(t.confirmed))||!t.settings||typeof t.settings!=='object'||!Array.isArray(t.baseline?.rooms)||!t.baseline.rooms.every(r=>r&&typeof r.id==='string'&&fnBuckets(r.buckets))||!fnBuckets(t.baseline.flow)||(t.result?.rooms&&!Array.isArray(t.result.rooms))))) throw new Error('Invalid journal');
-		const p=o.pump;
-		const pump=p&&Number.isFinite(p.value)&&p.value>0&&p.value<=100&&Number.isFinite(p.since)&&Number.isFinite(p.recorded)&&p.since<=p.recorded?p:null;
-		return { available:true, active:o.active || null, log:o.log.slice(0,12), pump };
-	}
-	catch { return { available:false, active:null, log:[] }; }
-}
-
-function advisorWriteJournal(oStorage, sKey, oJournal)
-{
-	try { oStorage.setItem(sKey, JSON.stringify({ active:oJournal.active, log:oJournal.log.slice(0,12), pump:oJournal.pump||null })); return true; }
-	catch { return false; }
-}
-
-function advisorSettingsMatch(oTrial, oConfig, oHass, bAfter)
-{
-	const oExpected = { ...oTrial.settings };
-	if (bAfter && oTrial.kind === 'level') oExpected[oTrial.entity] = oTrial.to;
-	const oCurrent = advisorTrialSettings(oConfig,oHass);
-	return Object.keys(oExpected).length === Object.keys(oCurrent).length && Object.keys(oExpected).every(s => Number.isFinite(oExpected[s]) && oExpected[s] === oCurrent[s]);
-}
-
-function advisorPrepareTrial(oResult, oReport, oConfig, oHass, oChoice, iNow = Date.now())
-{
-	if (oChoice.stable!==true || !oResult || !oReport || oReport.end !== oResult.end || iNow - oResult.end >= 900000 || (oReport.criticalOmitted ?? oReport.omitted) || oResult.end - oResult.start < 3*ADVISOR_DAY) return null;
-	const oSettings = advisorTrialSettings(oConfig,oHass);
-	if (!Object.keys(oSettings).length || Object.values(oSettings).some(v => !Number.isFinite(v))) return null;
-	let oTrial;
-	if (oChoice.kind === 'level')
-	{
-		const oCurve = oReport.curves[oChoice.index], oCircuit = oConfig.circuits[oChoice.index];
-		if (!oCircuit || oCurve?.kind !== 'proposal' || !Number.isFinite(oCurve.candidate) || oSettings[oCircuit.level_entity] !== oCurve.current) return null;
-		oTrial = { kind:'level', label:oCircuit.name + ' · Niveau', entity:oCircuit.level_entity, from:oCurve.current, to:oCurve.candidate, unit:'K' };
-	}
-	else if (oChoice.kind === 'pump')
-	{
-		const dFrom = finiteNumber(oChoice.from), dTo = finiteNumber(oChoice.to);
-		// User-chosen test only. Device-specific limits are not discoverable.
-		if (!Number.isFinite(dFrom) || !Number.isFinite(dTo) || dFrom <= 0 || dTo <= 0 || dFrom > 100 || dTo > 100 || Math.abs(dTo-dFrom) > 5 || dTo === dFrom || oReport.hydraulic.hours < 24) return null;
-		oTrial = { kind:'pump', label:'Heizkreispumpe · manueller Test', from:dFrom, to:dTo, unit:'%' };
-	}
-	else return null;
-	const oBaseline = advisorTrialWindow(oResult,oConfig,oHass,oResult.end-3*ADVISOR_DAY,oResult.end,oSettings);
-	if (!oBaseline || oBaseline.rooms.filter(r=>r.hours>=24).length < 2 || (oTrial.kind === 'pump' && oBaseline.flowHours < 24)) return null;
-	return { ...oTrial, phase:'prepared', prepared:iNow, confirmed:null, settings:oSettings, baseline:oBaseline, result:null };
-}
-
-function advisorConfirmTrial(oTrial,oConfig,oHass,iNow=Date.now())
-{
-	if (oTrial?.phase !== 'prepared' || iNow < oTrial.prepared || iNow-oTrial.prepared > ADVISOR_DAY || !advisorSettingsMatch(oTrial,oConfig,oHass,true)) return null;
-	return { ...oTrial, phase:'observing', confirmed:iNow };
-}
-
-function trialMatched(aOld,aNew)
-{
-	const oNew = new Map(aNew.map(o=>[o.key,o]));
-	let n=0, dA=0, dB=0, dColdA=0, dColdB=0;
-	for (const a of aOld)
-	{
-		const b=oNew.get(a.key);
-		if (!b) continue;
-		const w=Math.min(a.n,b.n);
-		if (!(w>0)) continue;
-		n+=w; dA+=w*a.sum/a.n; dB+=w*b.sum/b.n; dColdA+=w*(a.cold||0)/a.n; dColdB+=w*(b.cold||0)/b.n;
-	}
-	return n ? { hours:n/4, before:dA/n, after:dB/n, coldBefore:dColdA/n, coldAfter:dColdB/n } : { hours:0,before:null,after:null,coldBefore:null,coldAfter:null };
-}
-
-function advisorReviewTrial(oTrial,oResult,oConfig,oHass,iNow=Date.now())
-{
-	if (oTrial?.phase !== 'observing') return null;
-	const iStart=oTrial.confirmed+TRIAL_SETTLE, iEnd=iStart+TRIAL_OBSERVE;
-	if (!advisorSettingsMatch(oTrial,oConfig,oHass,true)) return { status:'invalid', reason:'Weitere Heizkurvenparameter oder der Testwert wurden verändert. Kein belastbarer Vergleich möglich.' };
-	if (iNow < iEnd) return { status:'waiting', reason:'24 Stunden Einlaufzeit und mindestens 48 Stunden Messzeit abwarten.' };
-	if (iNow-oTrial.confirmed > iTrialMaxAge) return { status:'invalid', reason:'Versuch älter als 30 Tage. Neuen Ausgangszustand erfassen.' };
-	if (!oResult || oResult.start > iStart || oResult.end < iEnd) return { status:'waiting', reason:'Bitte eine frische 7- oder 30-Tage-Analyse mit vollständiger Beobachtungsphase starten.' };
-	// Match the available post-settling interval to the baseline. Longer
-	// observation can provide additional comparable weather/time groups.
-	const oSettings={...oTrial.settings}; if(oTrial.kind==='level')oSettings[oTrial.entity]=oTrial.to;
-	const oAfter=advisorTrialWindow(oResult,oConfig,oHass,iStart,oResult.end,oSettings);
-	if (!oAfter) return { status:'invalid', reason:'Historische Einstellungen oder wesentliche Daten sind lückenhaft bzw. nicht unverändert. Versuch nicht bewertbar.' };
-	const aOld=oTrial.baseline.rooms.filter(r=>r.hours>=24);
-	const aRooms=aOld.map(r=>({name:r.name,...trialMatched(r.buckets,oAfter.rooms.find(t=>t.id===r.id)?.buckets || [])}));
-	const oFlow=trialMatched(oTrial.baseline.flow,oAfter.flow);
-	const aValid=aRooms.filter(r=>r.hours>=24);
-	const oMetrics={rooms:aRooms,flow:oFlow,burnerBefore:oTrial.baseline.burner,burnerAfter:oAfter.burner,gasBefore:oTrial.baseline.gas,gasAfter:oAfter.gas, electricityBefore:oTrial.baseline.electricity,electricityAfter:oAfter.electricity, beforeOutdoor:oTrial.baseline.outdoor,afterOutdoor:oAfter.outdoor, beforeHours:oTrial.baseline.hours,afterHours:oAfter.hours};
-	if (aValid.length<2 || aValid.length!==aOld.length || (oTrial.kind==='pump'&&oFlow.hours<24)) return {status:'waiting',reason:'Noch zu wenige vergleichbare Messstunden bei ähnlicher Außentemperatur, Tageszeit und gleichen Raum-Sollwerten. Länger beobachten; bei Komfortverlust zurückstellen.',...oMetrics};
-	if (aValid.some(r=>(r.after<-.5 && r.after<r.before-.3) || r.coldAfter-r.coldBefore>=.2)) return {status:'revert',reason:'Mindestens ein Referenzraum ist messbar kälter und unter Soll. Vorherigen Wert manuell wiederherstellen und alle Räume prüfen.',...oMetrics};
-	if (oTrial.kind==='pump' && oTrial.to>oTrial.from && !aValid.some(r=>r.before<-.3&&r.after-r.before>=.3)) return {status:'review',recommendation:'reconsider',reason:'Durch die höhere Pumpeneinstellung ist in den vergleichbaren Referenzräumen kein deutlicher Komfortgewinn erkennbar. Wenn auch die nicht überwachten Räume nicht profitieren, den vorherigen Wert wiederherstellen. Durchfluss allein ist kein Effizienznachweis.',...oMetrics};
-	if (oTrial.kind==='pump' && oFlow.after<oFlow.before*.95) return {status:'review',recommendation:'inspect',reason:'Der vergleichbare Durchfluss ist gesunken. Hydraulik und Komfort prüfen; ohne Rücklauf- und Lastvergleich kein sicherer Effizienzgewinn.',...oMetrics};
-	return {status:'review',recommendation:'keep-provisional',reason:'Kein deutlicher mittlerer Komfortverlust in den vergleichbaren Referenzdaten erkannt. Testwert vorläufig beibehalten, wenn alle Räume angenehm bleiben. Verbrauchswerte sind nicht witterungsbereinigt; eine Einsparung ist nicht nachgewiesen.',...oMetrics};
-}
-
-function advisorFinishTrial(oJournal,sDecision,iNow=Date.now())
-{
-	if (!oJournal.active || !['kept','reverted','cancelled'].includes(sDecision)) return oJournal;
-	const o = oJournal.active;
-	const pump=o.kind==='pump'?(sDecision==='cancelled'?null:sDecision==='kept'?{value:o.to,since:o.confirmed,recorded:iNow}:{value:o.from,since:iNow,recorded:iNow}):oJournal.pump;
-	return {...oJournal,pump,active:null,log:[{kind:o.kind,label:o.label,entity:o.entity||'',from:o.from,to:o.to,unit:o.unit,prepared:o.prepared,confirmed:o.confirmed,ended:iNow,decision:sDecision,result:o.result?.status || '',reason:o.result?.reason || '',metrics:o.result||null},...oJournal.log].slice(0,12)};
-}
-
-// Avoid immediately suggesting the same previously measured comfort loss.
-function advisorRejectedProposal(oJournal,oCurve,iNow=Date.now())
-{
-	if(!oCurve)return null;
-	return oJournal?.log?.find(o=>o.kind==='level'&&o.entity===oCurve?.entity&&o.from===oCurve.current&&o.to===oCurve.candidate&&o.decision==='reverted'&&o.result==='revert'&&iNow-o.ended<30*ADVISOR_DAY) || null;
-}
-
-// --- src/advisor/plan.js ---
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// Guided planner. A candidate is a reversible experiment, not a calculated
-// hydraulic optimum. Use a user-recorded DEVICE setpoint, never modulation.
-// Compare the most recent 72 hours after a confirmed unchanged baseline.
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-function advisorPumpProfile(dValue, bStable, iNow = Date.now())
-{
-	if (!Number.isFinite(dValue) || dValue <= 0 || dValue > 100) return null;
-	return { value:dValue, since:bStable ? iNow-3*ADVISOR_DAY : iNow, recorded:iNow };
-}
-
-function advisorPumpPlan(oReport, oJournal, iNow = Date.now())
-{
-	const oProfile=oJournal?.pump;
-	if (!oProfile) return {kind:'record',reason:'Einmal den tatsächlichen Heizkreispumpen-Sollwert am Gerät ablesen und hier speichern. Die gemessene Modulation ist kein Sollwert.'};
-	if (iNow<oProfile.since+3*ADVISOR_DAY) return {kind:'wait',due:oProfile.since+3*ADVISOR_DAY,reason:'Die Pumpeneinstellung zunächst unverändert lassen. Erst nach 72 Stunden mit stabilem Ausgangszustand erneut analysieren.'};
-	if (!oReport || oReport.end<oProfile.since+3*ADVISOR_DAY || iNow-oReport.end>=900000 || oReport.end-oReport.start<3*ADVISOR_DAY) return {kind:'data',reason:'Eine frische 7-Tage-Analyse starten, damit die letzten 72 Stunden ausgewertet werden können.'};
-	if (oReport.criticalOmitted ?? oReport.omitted) return {kind:'data',reason:'Wesentliche Datenquellen fehlen. Keine neue Pumpeneinstellung ableitbar.'};
-	if (!oReport.baselineReady) return {kind:'data',reason:'Die letzten 72 Stunden enthalten keine bestätigte, stabile Heizkurve oder zu wenige vergleichbare Referenzmessungen. Einstellungen unverändert lassen und erneut analysieren.'};
-	const oRecent=oReport.recent;
-	if (!oRecent || oRecent.end-oRecent.start<3*ADVISOR_DAY || oRecent.hydraulic.hours<24 || oRecent.heating<25.2 || oRecent.unknownWindow>oRecent.heating*.2) return {kind:'data',reason:'Mindestens 24 Stunden verwertbare Hydraulikdaten und ausreichend Heizbetrieb in den letzten 72 Stunden erforderlich.'};
-	const aRooms=oRecent.curves.flatMap(c=>c.rooms), aRef=aRooms.filter(r=>r.eligible);
-	const aBound=aRooms.filter(r=>r.actualId&&r.targetId);
-	if (aRef.length<2 || aRef.length!==aBound.length || aRef.length<Math.ceil(aRooms.length*.5) || new Set(aRef.map(r=>r.actualId)).size!==aRef.length) return {kind:'data',reason:'Zu wenige unabhängige Referenzräume mit ausreichender Soll-Ist-Historie. Fehlende Zuordnungen in den Raumdaten prüfen.'};
-	if (oReport.curves.some(c=>c.kind==='proposal'&&!advisorRejectedProposal(oJournal,c,iNow))) return {kind:'hold',reason:'Zuerst den begründeten Heizkurvenversuch durchführen. Nicht gleichzeitig die Pumpe ändern.'};
-	const aCold=aRef.filter(r=>r.mean<=-.5&&r.cold>=.3);
-	const aRequest=aCold.filter(r=>r.coldDemandKnown>=.6&&r.coldDemand>=.6);
-	let iDirection=0,sReason='';
-	if (aCold.length>=2 && aRequest.length===aCold.length && aRef.some(r=>r.mean>-.5) && aRef.every(r=>r.mean<.5))
-	{
-		iDirection=1;
-		sReason=`${aCold.map(r=>r.name).join(' und ')} bleiben trotz häufig dokumentierter Heizanforderung zu kalt. Ein kleiner höherer Pumpen-Sollwert kann als kontrollierter Versuch zeigen, ob die Wärmeverteilung profitiert. Heizanforderung ist kein Nachweis einer offenen oder durchströmten Heizfläche.`;
-	}
-	else if (aRef.length>=Math.ceil(aRooms.length*.6) && aRef.every(r=>Math.abs(r.mean)<=.3 && r.cold<=.05 && r.nightMean>=-.3))
-	{
-		iDirection=-1;
-		sReason='Die auswertbaren Räume erreichen ihr Soll weitgehend zuverlässig. Ein kleiner niedrigerer Pumpen-Sollwert kann auf möglichen Spielraum getestet werden, solange auch die nicht überwachten Räume warm bleiben. Eine Einsparung ist nicht nachgewiesen.';
-	}
-	else return {kind:'hold',reason:aCold.length?'Mindestens ein Raum bleibt zu kalt, aber die Historie belegt keine geeignete gemeinsame Pumpenänderung. Die betroffenen Heizflächen bei tatsächlicher Wärmeanforderung prüfen.':'Die Messdaten ergeben derzeit keine eindeutige Richtung für einen Pumpentest.'};
-	const dFrom=oProfile.value,dTo=Number((dFrom+2*iDirection).toFixed(2));
-	if (dTo<=0||dTo>100) return {kind:'hold',reason:'Kein kleiner Testschritt innerhalb des darstellbaren Prozentbereichs. Gerätegrenzen beachten.'};
-	if (oJournal.log?.some(t=>t.kind==='pump'&&iNow-t.ended<30*ADVISOR_DAY&&((t.from===dFrom&&t.to===dTo)||(t.decision==='kept'&&t.to===dFrom&&t.from===dTo)))) return {kind:'hold',reason:'Ein gleicher oder unmittelbar umgekehrter Pumpenversuch wurde kürzlich dokumentiert. Nicht ohne neue Erkenntnisse wiederholen.'};
-	return {kind:'proposal',from:dFrom,to:dTo,reason:sReason};
-}
-
-// --- src/advisor/view.js ---
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// Heating Advisor view: compact entry in the existing header. No additional
-// height while closed, no service call or hidden apply action in this module.
-//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-const fnAdvisorFmt = (d, i = 1) => Number.isFinite(d) ? new Intl.NumberFormat('de-DE', { maximumFractionDigits: i }).format(d) : '—';
-const fnAdvisorValue = (d, sUnit, i = 1) => Number.isFinite(d) ? `${fnAdvisorFmt(d, i)} ${sUnit}`.trim() : '—';
-const fnAdvisorSigned = d => Number.isFinite(d) ? `${d > 0 ? '+' : ''}${fnAdvisorFmt(d, 2)} K` : '—';
-
-function renderAdvisorButton(bOpen, sStatus, oReport, oPlan=null)
-{
-	const bProposal = !!oReport && oPlan?.kind!=='wait' && (oReport.curves.some(o => o.kind === 'proposal') || oPlan?.kind==='proposal');
-	return `<button type="button" class="advisor-toggle${bProposal ? ' advisor-has-proposal' : ''}" data-advisor-action="toggle" aria-expanded="${bOpen}" aria-label="Heating Advisor ${bOpen ? 'schließen' : 'öffnen'}" title="Heating Advisor – ${bProposal ? 'Testvorschlag verfügbar' : sStatus === 'loading' ? 'Analyse läuft' : 'Betriebsanalyse öffnen'}"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7l-.5 1h-7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 5v4l2 1-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-}
-
-function advisorMetric(sName, sValue, sContext = '')
-{
-	return `<div class="advisor-metric"><small>${escapeHtml(sName)}</small><strong>${escapeHtml(sValue)}</strong>${sContext ? `<small>${escapeHtml(sContext)}</small>` : ''}</div>`;
-}
-
-function advisorTable(aHead, aRows)
-{
-	return `<div class="advisor-table-scroll"><table><thead><tr>${aHead.map(s => `<th scope="col">${escapeHtml(s)}</th>`).join('')}</tr></thead><tbody>${aRows.map(a => `<tr>${a.map(s => `<td>${escapeHtml(s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-}
-
-function renderAdvisorPanel(oHistory, oReport, iDays, bSources, oInventory, bStale = false, oGuided = null)
-{
-	const bLoading = oHistory.status === 'loading';
-	const sRanges = [1, 7, 30].map(i => `<button type="button" data-advisor-action="range" data-days="${i}" aria-pressed="${i === iDays}" ${bLoading ? 'disabled' : ''}>${i === 1 ? '24 h' : `${i} Tage`}</button>`).join('');
-	const sHead = `<div class="advisor-heading"><div><h3>Heating Advisor</h3><small>Geführte Heizungsoptimierung · nur lesend</small></div><button type="button" data-advisor-action="toggle" aria-label="Advisor schließen">×</button></div><div class="advisor-toolbar"><div class="advisor-ranges" aria-label="Analysezeitraum">${sRanges}</div><button type="button" class="advisor-primary" data-advisor-action="${bLoading ? 'cancel' : 'load'}">${bLoading ? 'Abbrechen' : 'Analyse starten'}</button></div>`;
-	let sBody = `<p>${oInventory.entries.length} zugeordnete oder erkannte HA-Entitäten. Die Analyse liest Recorder-Verläufe in begrenzten Paketen erst nach dem Start. Es werden keine Einstellungen verändert.</p>${oInventory.omitted ? `<p>${oInventory.omitted} weitere Entitäten über dem Sicherheitslimit. ${oInventory.criticalOmitted ? 'Wesentliche Datenquellen fehlen.' : 'Nur zusätzlicher Kontext ist begrenzt.'}</p>` : ''}<p>30 Tage können je nach Datenmenge länger dauern. Fehlende Recorder-Daten oder ältere, bereits gelöschte Verläufe sind nicht rekonstruierbar.</p>`;
-	if (bLoading) sBody = `<p role="status" class="advisor-progress">Historie wird gelesen · ${escapeHtml(oHistory.progress)} Pakete</p><p>Die laufende Heizungsvisualisierung bleibt unverändert. Abbrechen beendet weitere Abfragen.</p>`;
-	if (oHistory.status === 'error') sBody = `<p role="alert" class="advisor-alert">${escapeHtml(oHistory.error)}</p>`;
-	if (oReport && oHistory.status === 'ready')
-	{
-		const oB = oReport.burner, oH = oReport.hydraulic;
-		const iValid = oReport.sources.filter(o => o.valid).length;
-		const fnCounter = o => o ? fnAdvisorValue(o.increase, o.unit, 3) : '—';
-		sBody = `<p class="advisor-period">${escapeHtml(new Date(oReport.start).toLocaleString('de-DE'))} – ${escapeHtml(new Date(oReport.end).toLocaleString('de-DE'))} · ${iValid}/${oReport.sources.length} Datenquellen mit gültigem Verlauf · ${oHistory.result.rows.toLocaleString('de-DE')} Historienzeilen</p>${bStale ? '<p class="advisor-alert">Analyse seit der Auswertung geändert oder älter als 15 Minuten. Neu analysieren; die angezeigten Vorschläge sind nicht mehr aktuell.</p>' : ''}${oReport.omitted ? `<p class="advisor-alert">${oReport.omitted} Entitäten nicht gelesen. ${(oReport.criticalOmitted ?? oReport.omitted) ? 'Wesentliche Daten fehlen; konkrete Einstellvorschläge gesperrt.' : 'Nur zusätzlicher Kontext betroffen; Kernsignale wurden abgefragt.'}</p>` : ''}<div class="advisor-section"><h4>Betriebsübersicht</h4><div class="advisor-metrics">${advisorMetric('Brennerstarts', fnAdvisorFmt(oB.starts, 0), 'Heizung + Warmwasser')}${advisorMetric('Brennerlaufzeit', fnAdvisorValue(oB.runtime, 'h', 2), `${fnAdvisorFmt(oB.coverage, 0)} % historisch bekannt`)}${advisorMetric('Ø kompletter Lauf', fnAdvisorValue(oB.cycleMinutes, 'min'), `${oB.cycles} vollständige Zyklen`)}${advisorMetric('Ø Außen', fnAdvisorValue(oReport.outdoor, '°C'))}${advisorMetric('Gas · erfasste Zunahme', fnCounter(oReport.gas))}${advisorMetric('Strom · erfasste Zunahme', fnCounter(oReport.electricity))}</div><small>Starts nur beobachtete AUS→EIN-Übergänge. Zählerzunahmen ohne Sprünge durch Resets oder Datenlücken; keine garantierten Gesamtverbräuche.</small></div>
-		<div class="advisor-section"><h4>Pumpe · Hydraulik</h4><div class="advisor-metrics advisor-hydraulic-metrics">${advisorMetric('Ø Volumenstrom', fnAdvisorValue(oH.flow, 'm³/h', 3), `${fnAdvisorFmt(oH.hours, 2)} h Heizkreisfluss`)}${advisorMetric('Ø Modulation', fnAdvisorValue(oH.pump, '%'), 'Istwert, kein Sollwert')}${advisorMetric('Ø Spreizung', fnAdvisorValue(oH.delta, 'K'), `${fnAdvisorFmt(oH.thermalHours, 2)} h mit Rücklauf`)}${advisorMetric('Ø Wärmeleistung', fnAdvisorValue(oH.power, 'kW', 2), 'Näherung für Wasser')}</div><p>${escapeHtml(oH.reason)}</p>${oH.groups.length ? advisorTable(['Modulation','Messzeit','Ø Durchfluss','Ø Außen','Ø ΔT'], oH.groups.map(o => [`${o.min}–${o.max} %`, fnAdvisorValue(o.hours,'h',2), fnAdvisorValue(o.flow,'m³/h',3), fnAdvisorValue(o.outdoor,'°C'), fnAdvisorValue(o.delta,'K')])) + '<small>Beobachtete Betriebsgruppen, kein kausaler Vergleich von Pumpen-Sollwerten.</small>' : ''}<p class="advisor-manual">Pumpenparameter werden ausschließlich am Gerät eingestellt. Keine automatische Änderung.</p></div>
-		<div class="advisor-section"><h4>Heizkurve · Referenzräume</h4><p>${fnAdvisorValue(oReport.heating,'h',2)} Heizfreigabe bei bekannter Route und Außentemperatur ≤ 15 °C. ${fnAdvisorValue(oReport.storage,'h',2)} Warmwasser, ${fnAdvisorValue(oReport.unknown,'h',2)} unbekannte Route, ${oReport.windowSources ? fnAdvisorValue(oReport.windows,'h',2) + ' offene Fenster (' + oReport.windowSources + ' Kontakte; ' + fnAdvisorValue(oReport.unknownWindow,'h',2) + ' teilweise unbekannt)' : 'Fensterstatus nicht erfasst'}; ${oReport.solarSources ? fnAdvisorValue(oReport.solar,'h',2) + ' starke gemessene Einstrahlung' : 'Sonneneinstrahlung nicht erfasst'}. Ausschluss erfolgt nur bei erkennbaren Störeinflüssen.</p>${oReport.curves.map(oC => `<div class="advisor-circuit"><div class="advisor-circuit-title"><strong>${escapeHtml(oC.name)}</strong><small>${oC.eligible}/${oC.total} belastbare Referenzräume</small></div>${oC.kind === 'proposal' && !bStale && !oGuided ? `<div class="advisor-proposal"><small>Testvorschlag · Niveau</small><strong>${escapeHtml(fnAdvisorSigned(oC.current))} → ${escapeHtml(fnAdvisorSigned(oC.candidate))}</strong><span>Manuell über vorhandene +/- Bedienung oder am Gerät; niemals automatisch.</span></div>` : `<div class="advisor-advice ${oC.kind === 'distribution' ? 'advisor-warn' : ''}">${escapeHtml(({insufficient:'Datenlage unzureichend',distribution:'Wärmeverteilung prüfen',observe:'Beobachten',stable:'Keine eindeutige Änderung empfohlen',proposal:bStale?'Vorschlag nicht mehr aktuell':'Testvorschlag im Empfehlungsbereich'})[oC.kind])}</div>`}<p>${escapeHtml(bStale && oC.kind === 'proposal' ? 'Die ursprüngliche Empfehlung ist veraltet. Bitte Analyse erneut starten.' : oC.reason)}</p>${advisorTable(['Raum','Ø Ist − Soll','Messzeit','Nacht'],oC.rooms.map(o => [o.name,fnAdvisorSigned(o.mean),fnAdvisorValue(o.hours,'h',2),fnAdvisorValue(o.nights,'h',2)]))}</div>`).join('')}<small>Regelbasierte Hinweise, keine automatische Regelung und kein Nachweis einer Einsparung. Nicht überwachte Räume, solare Gewinne, Zeitprogramme und Lüftung können die Bewertung beeinflussen.</small></div><div class="advisor-section"><button type="button" class="advisor-source-toggle" data-advisor-action="sources" aria-expanded="${bSources}">Datenquellen (${oReport.sources.length}) ${bSources ? '▴' : '▾'}</button>${bSources ? advisorTable(['Entität','Zuordnung','Historienzeilen','Letzter Wert'],oReport.sources.map(o => [o.id,o.configured ? 'Konfiguriert' : 'Erkannt',fnAdvisorFmt(o.points,0),o.last])) + '<small>Erkannte Kontextentitäten werden nicht automatisch einer Heizfläche oder einem Heizkreis zugeordnet. Ihre Historie ist sichtbar; nur eindeutig zugeordnete Signale und erkannte Fenster-/Strahlungsdaten beeinflussen die Regeln.</small>' : ''}</div>`;
-	}
-	if (oGuided)
-	{
-		const bReady = oReport && oHistory.status === 'ready';
-		const sGuidance = renderAdvisorGuidance(oGuided,bReady ? oReport : null,bStale,bLoading);
-		if (bReady) sBody = `<p class="advisor-period">${oReport.sources.filter(o=>o.valid).length}/${oReport.sources.length} gültige Datenquellen · ${oHistory.result.rows.toLocaleString('de-DE')} Historienzeilen${oReport.omitted?` · ${oReport.omitted} nicht gelesen (${oReport.criticalOmitted?'auch Kernsignale':'zusätzlicher Kontext'})`:''}</p>${sGuidance}<div class="advisor-section"><button type="button" class="advisor-source-toggle" data-advisor-action="expert" aria-expanded="${oGuided.expert}">Expertenansicht ${oGuided.expert ? '▴' : '▾'}</button>${oGuided.expert ? sBody : ''}</div>`;
-		else sBody = sGuidance + sBody;
-	}
-	return `<section class="advisor-panel" aria-label="Heating Advisor">${sHead}<div class="advisor-body">${sBody}</div></section>`;
-}
-
-// Primary view: one next action, not an unexplained list of statistics.
-function renderAdvisorGuidance(oGuide,oReport,bStale,bLoading)
-{
-	const oJournal=oGuide.journal, oT=oJournal?.active;
-	const oPlan=advisorPumpPlan(oReport,oJournal);
-	const oProfile=oJournal?.pump;
-	const sProfile=!oT?`<div class="advisor-section"><div class="advisor-circuit-title"><strong>Heizkreispumpe · Geräte-Sollwert</strong>${oProfile?`<strong>${fnAdvisorValue(oProfile.value,'%')}</strong>`:'<small>Nicht hinterlegt</small>'}</div>${!oProfile||oGuide.pumpProfile?`<p>Am Gerät ablesen (nicht die aktuelle Pumpenmodulation). Bei einer manuellen Änderung den neuen Wert hier speichern.</p><div class="advisor-inputs"><label>Aktueller Geräte-Sollwert (%)<input type="number" min="1" max="100" step="0.1" data-trial-input="pump-profile-value" ${oProfile?`value="${oProfile.value}"`:''} placeholder="z. B. 82"></label></div><label class="advisor-confirm"><input type="checkbox" data-trial-input="pump-profile-stable"> Dieser Wert und die übrigen Einstellungen waren seit mindestens 72 Stunden unverändert. Sonst frei lassen.</label><button type="button" data-advisor-action="pump-profile-save" ${!oJournal?.available||bLoading?'disabled':''}>Geräte-Sollwert speichern</button>`:`<small>Manuell bestätigt · ${escapeHtml(new Date(oProfile.recorded).toLocaleString('de-DE'))}</small><div class="advisor-actions"><button type="button" data-advisor-action="pump-profile-edit" ${bLoading?'disabled':''}>Einstellung aktualisieren</button></div>`}</div>`:'';
-	const sHoldSettings=`<div class="advisor-hold-values"><span>Heizkreispumpe: ${oProfile?fnAdvisorValue(oProfile.value,'%'):'unverändert lassen'}</span>${(oGuide.settings||[]).map(c=>`<span>${escapeHtml(c.name)}: Neigung ${fnAdvisorFmt(c.slope)} · Niveau ${fnAdvisorSigned(c.level)} · Raum-Soll ${fnAdvisorValue(c.target,'°C')}</span>`).join('')}</div>`;
-	const fnValue=(d,u)=>u==='K'?fnAdvisorSigned(d):fnAdvisorValue(d,u);
-	const sMessage=`<p ${oGuide.message?'role="status" class="advisor-alert"':'hidden'}>${escapeHtml(oGuide.message||'')}</p>`;
-	const sStorage=oJournal?.available===false?'<p class="advisor-alert">Lokaler Browserspeicher nicht verfügbar. Empfehlungen sind lesbar, aber ein Versuch kann nicht dauerhaft dokumentiert werden.</p>':'';
-	const sLog=oJournal?.log?.length?`<div class="advisor-section"><button type="button" class="advisor-source-toggle" data-advisor-action="journal" aria-expanded="${oGuide.showLog}">Optimierungstagebuch (${oJournal.log.length}) ${oGuide.showLog?'▴':'▾'}</button>${oGuide.showLog?advisorTable(['Versuch','Wert','Entscheidung','Begründung','Datum'],oJournal.log.map(o=>[o.label,`${fnValue(o.from,o.unit)} → ${fnValue(o.to,o.unit)}`,({kept:'Beibehalten',reverted:'Zurückgestellt',cancelled:'Abgebrochen'})[o.decision]||'—',o.reason||'—',new Date(o.ended).toLocaleDateString('de-DE')])):''}</div>`:'';
-	const sAbort='<button type="button" data-advisor-action="trial-cancel">Versuch abbrechen (ohne Bewertung)</button>';
-	let sMain='';
-	if(oT)
-	{
-		const sTitle=`${escapeHtml(oT.label)} · ${escapeHtml(fnValue(oT.from,oT.unit))} → ${escapeHtml(fnValue(oT.to,oT.unit))}`;
-		if(oT.phase==='prepared')
-		{
-			sMain=`<div class="advisor-guidance"><small>Schritt 2 von 3 · Ausgangszustand gespeichert</small><h4>Änderung durchführen</h4><div class="advisor-trial-value">${sTitle}</div><p>${oT.kind==='pump'?'Manuell am Gerät den bestätigten, zulässigen Heizkreispumpen-Sollwert einstellen. Nicht die gemessene Modulation und nicht die Warmwasserpumpe.':'Niveau mit der vorhandenen Bedienung oder am Gerät auf den Testwert stellen.'} Alle anderen Parameter unverändert lassen. Prüfe den tatsächlichen Wert und bestätige erst dann.</p><div class="advisor-actions"><button type="button" class="advisor-primary" data-advisor-action="trial-confirm">Änderung durchgeführt</button>${sAbort}</div></div>`;
-		}
-		else if(oT.phase==='observing')
-		{
-			const iDue=oT.confirmed+TRIAL_SETTLE+TRIAL_OBSERVE;
-			const bDue=Date.now()>=iDue;
-			sMain=`<div class="advisor-guidance"><small>Schritt 3 von 3 · Beobachtungsphase</small><h4>${bDue?'Ergebnis auswerten':'Neue Einstellung beobachten'}</h4><div class="advisor-trial-value">${sTitle}</div><p>Bestätigt: ${escapeHtml(new Date(oT.confirmed).toLocaleString('de-DE'))}. Früheste Auswertung: ${escapeHtml(new Date(iDue).toLocaleString('de-DE'))} (24 h Einlaufzeit + 48 h Beobachtung).</p><p>Nur diesen Parameter verändern. Bei weiteren manuellen Änderungen Versuch ohne Bewertung beenden. Bei unzureichendem Komfort oder auffälligem Betrieb den vorherigen Wert wiederherstellen. Der Advisor läuft nicht im Hintergrund.</p>${oT.result?`<p class="advisor-advice">${escapeHtml(oT.result.reason)}</p>`:''}<div class="advisor-actions"><button type="button" class="advisor-primary" data-advisor-action="trial-review" ${!bDue||bLoading?'disabled':''}>Erneut analysieren</button><button type="button" data-advisor-action="trial-revert">Vorherigen Wert wiederhergestellt</button>${sAbort}</div></div>`;
-		}
-		else
-		{
-			const o=oT.result||{};
-			sMain=`<div class="advisor-guidance"><small>Schritt 3 von 3 · Ergebnis</small><h4>${o.status==='revert'?'Vorherigen Wert wiederherstellen':o.status==='invalid'?'Versuch nicht bewertbar':o.recommendation==='keep-provisional'?'Testwert vorläufig beibehalten':o.recommendation==='reconsider'?'Vorherigen Wert erwägen':'Wirkung prüfen'}</h4><div class="advisor-trial-value">${sTitle}</div><p>${escapeHtml(o.reason||'Keine belastbare Bewertung.')}</p>${o.rooms?.length?`<p><strong>${o.rooms.filter(r=>r.hours>=24).length} vergleichbare Referenzräume.</strong> Messwerte im Detail ansehen.</p><details class="advisor-missing"><summary>Vorher-Nachher-Messwerte</summary>`:''}${o.rooms?.length?advisorTable(['Referenzraum','Vorher Ist−Soll','Nachher Ist−Soll','Vergleichszeit'],o.rooms.map(r=>[r.name,fnAdvisorSigned(r.before),fnAdvisorSigned(r.after),fnAdvisorValue(r.hours,'h',2)])):''}${o.flow?.hours?`<p>Durchfluss in ähnlichen Wetter-/Tageszeitgruppen: ${fnAdvisorValue(o.flow.before,'m³/h',3)} → ${fnAdvisorValue(o.flow.after,'m³/h',3)} (${fnAdvisorValue(o.flow.hours,'h',2)} Vergleichszeit). Ventilstellungen und Wärmeanforderung können abweichen.</p>`:''}${o.burnerBefore?.coverage>=90&&o.burnerAfter?.coverage>=90?`<p>Brenner (Heizung + Warmwasser): ${fnAdvisorFmt(o.burnerBefore.starts,1)} → ${fnAdvisorFmt(o.burnerAfter.starts,1)} Starts/24 h; ${fnAdvisorValue(o.burnerBefore.cycleMinutes,'min')} → ${fnAdvisorValue(o.burnerAfter.cycleMinutes,'min')} Ø kompletter Lauf. Nicht witterungsbereinigt.</p>`:''}${o.gasBefore||o.electricityBefore?`<div class="advisor-section"><small>Erfasste Zählerzunahmen pro 24 h · nicht witterungsbereinigt · mögliche Datenlücken/Resets</small>${advisorTable(['Verbrauch','Vorher','Nachher'],[['Gas',fnAdvisorValue(o.gasBefore?.perDay,o.gasBefore?.unit,3),fnAdvisorValue(o.gasAfter?.perDay,o.gasAfter?.unit,3)],['Strom',fnAdvisorValue(o.electricityBefore?.perDay,o.electricityBefore?.unit,3),fnAdvisorValue(o.electricityAfter?.perDay,o.electricityAfter?.unit,3)]])}<small>Ø Außen vorher/nachher: ${fnAdvisorValue(o.beforeOutdoor,'°C')} / ${fnAdvisorValue(o.afterOutdoor,'°C')}. Kein Nachweis einer Einsparung.</small></div>`:''}${o.rooms?.length?'</details>':''}<div class="advisor-actions">${o.status==='review'?'<button type="button" class="advisor-primary" data-advisor-action="trial-keep">Testwert beibehalten</button>':''}<button type="button" data-advisor-action="trial-revert">Vorherigen Wert wiederhergestellt</button>${sAbort}</div></div>`;
-		}
-	}
-	else if(oReport)
-	{
-		const iProposal=oReport.curves.findIndex(o=>o.kind==='proposal'&&!advisorRejectedProposal(oJournal,o));
-		const oRejected=oReport.curves.map(o=>advisorRejectedProposal(oJournal,o)).find(Boolean);
-		const oP=oReport.curves[iProposal];
-		const aCold=oReport.curves.flatMap(c=>c.rooms.filter(r=>r.hours>=24&&Number.isFinite(r.mean)&&r.mean<-.5).map(r=>`${r.name} (${fnAdvisorSigned(r.mean)})`));
-		const aMissing=oReport.curves.flatMap(c=>c.rooms.filter(r=>r.missing).map(r=>`${r.name}: ${r.missing}`));
-		if(!bStale && oPlan.kind==='wait')
-			sMain=`<div class="advisor-guidance"><small>Dein nächster Schritt</small><h4>Einstellungen stabilisieren</h4><p class="advisor-advice">${escapeHtml(oPlan.reason)}</p>${sHoldSettings}<p><strong>Frühestens erneut analysieren:</strong> ${escapeHtml(new Date(oPlan.due).toLocaleString('de-DE'))}. Bis dahin keine weitere Änderung.</p></div>`;
-		else if(!bStale && oP)
-			sMain=`<div class="advisor-guidance"><small>Schritt 1 von 3 · Empfehlung</small><h4>Heizkurvenniveau testen · ${escapeHtml(oP.name)}</h4><div class="advisor-proposal"><small>Aktuell → Testwert</small><strong>${fnAdvisorSigned(oP.current)} → ${fnAdvisorSigned(oP.candidate)}</strong><span>Manuell über vorhandene Bedienung oder am Gerät.</span></div><p>${escapeHtml(oP.reason)}</p><label class="advisor-confirm"><input type="checkbox" data-trial-input="level-stable"> Alle manuellen Einstellungen (auch Pumpen-Sollwerte) waren in den letzten 72 Stunden unverändert.</label><button type="button" class="advisor-primary" data-advisor-action="trial-prepare" data-days="${iProposal}" ${!oJournal?.available?'disabled':''}>Test vorbereiten</button></div>`;
-		else if(!bStale&&oPlan.kind==='proposal')
-			sMain=`<div class="advisor-guidance"><small>Schritt 1 von 3 · Empfehlung</small><h4>Heizkreispumpe testen</h4><div class="advisor-proposal"><small>Geräte-Sollwert · aktuell → Testwert</small><strong>${fnAdvisorValue(oPlan.from,'%')} → ${fnAdvisorValue(oPlan.to,'%')}</strong><span>Manuell am Gerät · kontrollierter Test, kein berechnetes Optimum.</span></div><p>${escapeHtml(oPlan.reason)}</p><p>Heizkurve und Warmwasserpumpe unverändert lassen. Strömungsgeräusche und Komfort aller Räume kontrollieren.</p><label class="advisor-confirm"><input type="checkbox" data-trial-input="pump-suggested-stable"> Der Testwert ist laut Gerät zulässig; Ausgangswert und alle übrigen Einstellungen waren seit 72 Stunden unverändert. Ich kann den ursprünglichen Wert wiederherstellen.</label><button type="button" class="advisor-primary" data-advisor-action="pump-suggested-prepare" ${!oJournal?.available?'disabled':''}>Test vorbereiten</button></div>`;
-		else if(!bStale&&oRejected)
-			sMain=`<div class="advisor-guidance"><small>Erkenntnis aus einem früheren Versuch</small><h4>Test nicht sofort wiederholen</h4><p>Die gleiche Änderung wurde bereits wegen eines gemessenen Komfortverlusts zurückgestellt. Erst Wärmeverteilung und Referenzräume prüfen. ${escapeHtml(oRejected.reason||'')}</p></div>`;
-		else
-			sMain=`<div class="advisor-guidance"><small>Dein nächster Schritt</small><h4>${bStale?'Neu analysieren':oPlan.kind==='record'?'Pumpen-Sollwert hinterlegen':aCold.length?'Gezielt Wärmeverteilung prüfen':oReport.curves.some(o=>o.kind==='insufficient')?'Datenlage verbessern':'Einstellung vorerst belassen'}</h4><p class="advisor-advice">${bStale?'Analyse nicht mehr aktuell.':aCold.length?'Heizkurve und Pumpe zunächst unverändert lassen. Die betroffenen Räume erreichen ihr Soll nicht zuverlässig.':'Keine eindeutige globale Einstelländerung empfohlen.'}</p>${!bStale?sHoldSettings:''}${!bStale&&aCold.length?`<p><strong>Diese Räume prüfen:</strong> ${escapeHtml(aCold.join(', '))}. Am jeweiligen Thermostat prüfen, ob der eingestellte Sollwert zur gewünschten Temperatur passt und während der kalten Phasen eine Heizanforderung vorliegt. Bei aktiver Anforderung prüfen, ob die Heizfläche warm wird. Nicht ohne Prüfung die gesamte Heizkurve erhöhen.</p>`:''}${!bStale&&aMissing.length?`<details class="advisor-missing"><summary>Fehlende oder unzureichende Raumdaten (${aMissing.length})</summary><ul>${aMissing.map(s=>`<li>${escapeHtml(s)}</li>`).join('')}</ul><small>Bei Heizkörpern ohne elektronisches Thermostat ist fehlende Soll-Historie erwartbar. Nur Referenzräume mit eindeutigem Ist- und Sollwert automatisch auswerten; andere Räume manuell kontrollieren.</small></details>`:''}${!bStale&&(oReport.criticalOmitted??oReport.omitted)?'<p>Wesentliche Entitäten fehlen. Kürzeren Zeitraum wählen oder nicht benötigte manuelle Quellen entfernen.</p>':''}${!bStale?`<p><strong>Nächster Schritt:</strong> ${escapeHtml(oPlan.reason)}</p>`:''}</div>`;
-		if(!bStale && oPlan.kind!=='wait' && oPlan.kind!=='proposal')
-			sMain+=`<div class="advisor-section"><button type="button" class="advisor-source-toggle" data-advisor-action="pump-form" aria-expanded="${oGuide.pumpForm}">Eigenen Pumpentest dokumentieren ${oGuide.pumpForm?'▴':'▾'}</button>${oGuide.pumpForm?`<p>Der Advisor kann den Geräte-Sollwert nicht lesen. Trage die aktuelle Einstellung und deinen eigenen zulässigen Testwert ein (maximal 5 Prozentpunkte). Keine errechnete Drehzahlempfehlung. Für einen Test werden stabile Heizkurvenparameter und vergleichbare Referenzraumdaten benötigt.</p><div class="advisor-inputs"><label>Geräte-Sollwert aktuell (%)<input type="number" min="1" max="100" step="0.1" data-trial-input="from" placeholder="z. B. 82"></label><label>Eigener Testwert (%)<input type="number" min="1" max="100" step="0.1" data-trial-input="to" placeholder="z. B. 80"></label></div><label class="advisor-confirm"><input type="checkbox" data-trial-input="pump-stable"> Beide Werte sind am Gerät zulässig. Der aktuelle Wert und die übrigen Einstellungen galten unverändert während der letzten 72 Stunden.</label><button type="button" class="advisor-primary" data-advisor-action="pump-prepare" ${!oJournal?.available?'disabled':''}>Pumpentest vorbereiten</button>`:''}</div>`;
-	}
-	else if(oPlan.kind==='wait') sMain=`<div class="advisor-guidance"><small>Dein nächster Schritt</small><h4>Einstellungen stabilisieren</h4><p class="advisor-advice">${escapeHtml(oPlan.reason)}</p>${sHoldSettings}<p><strong>Frühestens erneut analysieren:</strong> ${escapeHtml(new Date(oPlan.due).toLocaleString('de-DE'))}. Bis dahin keine weitere Änderung.</p></div>`;
-	else sMain='<div class="advisor-guidance"><small>Schritt 1 von 3</small><h4>Ausgangszustand analysieren</h4><p>Starte möglichst eine 7-Tage-Analyse. Der Advisor zeigt dir anschließend den nächsten sinnvollen Schritt und begründet ihn.</p></div>';
-	return `${sMessage}${sStorage}${sMain}${sProfile}${sLog}<small class="advisor-journal-note">Versuche und zusammengefasste Vergleichsdaten bleiben lokal in diesem Browser, für diese Anlage und diesen HA-Benutzer. Kein automatischer Schreibzugriff auf die Heizung.</small>`;
+	if(!journal?.available)return '<p>Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.</p>';
+	return `<div class="advisor-inputs"><label>Änderungszeit (leer = jetzt)<input type="datetime-local" data-analysis-input="time"></label><label>Parameter / Ereignis<input maxlength="120" data-analysis-input="label" placeholder="z. B. Heizkurvenniveau"></label><label>Vorher<input maxlength="120" data-analysis-input="before"></label><label>Nachher<input maxlength="120" data-analysis-input="after"></label><label class="analysis-note">Notiz (optional)<input maxlength="500" data-analysis-input="note"></label></div>${aButton('journal-add','Eintrag speichern')}<p role="status">${aEsc(ui.message||'')}</p>${journal.entries.map((e,i)=>`<div class="analysis-entry"><small>${aEsc(aDate(e.time))}</small><strong>${aEsc(e.label)}</strong><span>${aEsc(e.before)} → ${aEsc(e.after)}</span>${e.note?`<small>${aEsc(e.note)}</small>`:''}<div class="advisor-actions">${aButton('compare-entry','Vorher / Nachher',`data-days="${i}" ${ui.hasReport?'':'disabled'}`)}</div></div>`).join('')||'<small>Noch keine Änderungen dokumentiert.</small>'}`;
 }
 
 // --- src/topology/layout.js ---
@@ -2659,7 +2247,7 @@ function renderTopology(oConfig, oData)
 
 // --- src/styles/generated.js ---
 // Generated by tools/build.mjs; edit CSS sources instead.
-const CARD_CSS = ":host {\n\t--ht-bg: var(--ha-card-background, var(--card-background-color, #fff));\n\t--ht-text: var(--primary-text-color, #25313b);\n\t--ht-muted: var(--secondary-text-color, #64717e);\n\t--ht-line: #b7c0c7;\n\t--ht-panel: #e8edf0;\n\t--ht-component: #f0f3f5;\n\t--ht-room: #fafbfc;\n\t--ht-pipe-idle: #8c959f;\n\t--ht-red: #be4d36;\n\t--ht-blue: #2874ad;\n\t--ht-warm-text: #a63e2a;\n\t--ht-cool-text: #23689a;\n\t--ht-active: #24784b;\n\t--ht-unknown: #8b681f;\n\t--ht-demand: #8c5521;\n\t--ht-rotor: #586976;\n\t--ht-meter: #c1cbd2;\n\tdisplay: block;\n\tfont-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);\n\tcolor: var(--ht-text);\n}\n.shell.dark {\n\t--ht-bg: #171b20;\n\t--ht-text: #e0e6eb;\n\t--ht-muted: #a6b0bb;\n\t--ht-line: #465360;\n\t--ht-panel: #202831;\n\t--ht-component: #2a333c;\n\t--ht-room: #1b222a;\n\t--ht-pipe-idle: #68737d;\n\t--ht-red: #dd725d;\n\t--ht-blue: #629bce;\n\t--ht-warm-text: #f19b86;\n\t--ht-cool-text: #9ac9f0;\n\t--ht-active: #82cba1;\n\t--ht-unknown: #ddbc79;\n\t--ht-demand: #e9b77e;\n\t--ht-rotor: #c4cbd1;\n\t--ht-meter: #414d58;\n}\n.shell.light {\n\t--ht-bg: #fff;\n\t--ht-text: #25313b;\n\t--ht-muted: #5e6d79;\n}\nha-card { display: block; overflow: hidden; }\n.shell { background: var(--ht-bg); color: var(--ht-text); }\n.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }\n.title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }\n.outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }\n.outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }\n.diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }\n.topology { display: block; width: 100%; min-width: var(--ht-diagram-min-width, 0px); height: auto; color: var(--ht-text); overflow: visible; }\n.topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }\n.topology .heading { font-size: 15px; font-weight: 650; }\n.topology .room-heading { font-size: 14px; font-weight: 650; }\n.topology .label { font-size: 12.5px; }\n.topology .tiny { font-size: 11px; }\n.topology .value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .large-value { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .muted, .topology .state-off { fill: var(--ht-muted); }\n.topology .warm-text { fill: var(--ht-warm-text); }\n.topology .cool-text { fill: var(--ht-cool-text); }\n.topology .state-active { fill: var(--ht-active); }\n.topology .state-unknown { fill: var(--ht-unknown); }\n.topology .request-text { fill: var(--ht-demand); }\n.component-body, .pump-body, .valve-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.6; }\n.circuit-body { fill: var(--ht-panel); fill-opacity: .18; stroke: var(--ht-line); stroke-width: 1; }\n.room-body { fill: none; stroke: var(--ht-line); stroke-width: .8; stroke-dasharray: 4 4; }\n.instrument-leader { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }\n.instrument-tap { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.pipe, .pipe-bridge, .flow-motion { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe { stroke: var(--ht-pipe-idle); stroke-width: 4; }\n.pipe-bridge { stroke: var(--ht-bg); stroke-width: 10; }\n.pipe.supply.conducting { stroke: var(--ht-red); stroke-width: 5; }\n.pipe.return.conducting { stroke: var(--ht-blue); stroke-width: 5; }\n.junction { fill: var(--ht-pipe-idle); }\n.junction.supply.conducting { fill: var(--ht-red); }\n.junction.return.conducting { fill: var(--ht-blue); }\n.flow-motion { stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow var(--flow-duration, 1.8s) linear infinite; }\n.flow-motion.schematic { stroke-opacity: .55; }\n@keyframes ht-flow { to { stroke-dashoffset: -19; } }\n.pump-direction { fill: var(--ht-pipe-idle); }\n.pump-direction.running { fill: var(--ht-active); }\n.pump-motion-ring { fill: none; stroke: var(--ht-muted); stroke-width: 1.8; stroke-dasharray: 5 10 2 10; }\n.pump-rotor.spinning .pump-motion-ring { stroke: var(--ht-active); }\n.pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }\n@keyframes ht-spin { to { transform: rotate(360deg); } }\n.flame { fill: var(--ht-pipe-idle); }\n.flame-tongue { opacity: 0; }\n.flame-middle { fill: var(--ht-component); opacity: .38; }\n.flame-inner { fill: var(--ht-component); }\n.flame.burning { animation: ht-flame 1.8s ease-in-out infinite; }\n.flame.burning .flame-outer { fill: url(#ht-flame); transform-box: fill-box; transform-origin: 50% 100%; animation: ht-flame-outer 2.45s ease-in-out -.6s infinite; }\n.flame.burning .flame-tongue { opacity: .92; fill: url(#ht-flame-tongue); }\n.flame.burning .flame-left, .flame.burning .flame-right,\n.flame.burning .flame-middle, .flame.burning .flame-inner {\n\ttransform-box: fill-box; transform-origin: 50% 100%;\n}\n.flame.burning .flame-left { animation: ht-flame-left 1.55s ease-in-out -.42s infinite; }\n.flame.burning .flame-right { animation: ht-flame-right 2.05s ease-in-out -.83s infinite; }\n.flame.burning .flame-middle { fill: url(#ht-flame-tongue); animation: ht-flame-middle 1.35s ease-in-out -.27s infinite; }\n.flame.burning .flame-inner { fill: url(#ht-flame-core); animation: ht-flame-inner .95s ease-in-out -.18s infinite; }\n@keyframes ht-flame { 0%, 100% { opacity: 1; } 32% { opacity: .94; } 65% { opacity: .99; } }\n@keyframes ht-flame-outer {\n\t0%, 100% { transform: skewX(-2deg) scale(1,.96); }\n\t40% { transform: skewX(4deg) scale(.98,1.04); }\n\t72% { transform: skewX(-3deg) scale(1.02,1); }\n}\n@keyframes ht-flame-left {\n\t0%, 100% { transform: skewX(-5deg) scale(1,.92); opacity: .88; }\n\t38% { transform: skewX(8deg) scale(.91,1.12); opacity: 1; }\n\t72% { transform: skewX(-3deg) scale(1.05,.99); opacity: .82; }\n}\n@keyframes ht-flame-right {\n\t0%, 100% { transform: skewX(4deg) scale(.98,1.02); opacity: .92; }\n\t34% { transform: skewX(-9deg) scale(1.02,.86); opacity: .78; }\n\t71% { transform: skewX(7deg) scale(.93,1.12); opacity: 1; }\n}\n@keyframes ht-flame-middle {\n\t0%, 100% { transform: skewX(4deg) scale(1,.93); opacity: .94; }\n\t42% { transform: skewX(-8deg) scale(.94,1.13); opacity: 1; }\n\t75% { transform: skewX(3deg) scale(1.02,.98); opacity: .86; }\n}\n@keyframes ht-flame-inner {\n\t0%, 100% { transform: skewX(-4deg) scale(1,.96); opacity: .96; }\n\t50% { transform: skewX(7deg) scale(.93,1.16); opacity: 1; }\n}\n/* Functional hydraulic symbols (not a certified standard drawing). */\n.tank-vessel { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.8; }\n.tank-seam { fill: none; stroke: var(--ht-line); stroke-width: 1.3; }\n.hydraulic-port { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.valve-port { fill: var(--ht-bg); stroke: var(--ht-muted); stroke-width: 1.5; stroke-linejoin: round; }\n.valve-port.selected { fill: var(--ht-red); stroke: var(--ht-warm-text); }\n.valve-actuator, .valve-actuator-stem { fill: none; stroke: var(--ht-muted); stroke-width: 1.2; }\n.emitter-valve.open .valve-actuator { fill: var(--ht-active); stroke: var(--ht-active); }\n.generator-symbol { fill: none; stroke: var(--ht-line); stroke-width: 1.5; }\n/* The inline supply is masked independently of the configurable face fill. */\n.instrument-bubble { fill: var(--ht-instrument-fill, transparent); stroke: var(--ht-text); stroke-width: 1.5; }\n.instrument-mark { fill: none; stroke: var(--ht-text); stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }\n.instrument-arrowhead, .instrument-mercury { fill: var(--ht-text); stroke: none; }\n.thermometer-ticks { stroke-width: 1; }\n.thermometer-column { stroke-width: 1.6; }\n.radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }\n.radiator-fin, .radiator-manifold { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 2.8; stroke-linecap: round; }\n.floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }\n.surface.requested .radiator-body, .surface.requested .floor-body { stroke: var(--ht-demand); }\n.surface.requested .radiator-fin, .surface.requested .radiator-manifold { stroke: var(--ht-red); }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.info-target, .html-info { cursor: pointer; }\n.info-target:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 3px; }\n.info-target:hover text { text-decoration: underline; }\n.html-info:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n.legend { padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: var(--ht-muted); }\n.legend span { display: flex; align-items: center; gap: 6px; }\n.legend i { width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: var(--ht-pipe-idle); }\n.legend .supply-key { background: var(--ht-red); }\n.legend .return-key { background: var(--ht-blue); }\n.legend .request-key { background: var(--ht-demand); }\n.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame { animation: none !important; } }\n.info-target text { pointer-events: visiblePainted; }\n\n/* Schematic valve indicator: open line, closed crossbar, unknown cross. */\n.emitter-valve .valve-port { fill: var(--ht-bg); }\n.emitter-valve.open .valve-port { stroke: var(--ht-active); }\n.emitter-valve.closed .valve-port { fill: var(--ht-pipe-idle); }\n.valve-indicator { fill: none; stroke: var(--ht-muted); stroke-width: 2; stroke-linecap: round; }\n.emitter-valve.open .valve-indicator { stroke: var(--ht-active); }\n.emitter-valve.unknown .valve-port { stroke-dasharray: 2 2; }\n.emitter-valve.unknown .valve-indicator { stroke: var(--ht-unknown); }\n.flow-motion.branch-motion { stroke-opacity: .55; }\n.topology .energy-reading { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }\n\n/* Optional setpoint operator controls: independent of hydraulic animations. */\n.parameter-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button { cursor: pointer; }\n.parameter-button rect { fill: var(--ht-meter); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button:not(.disabled):hover rect, .parameter-button:focus-visible rect { stroke: var(--ht-cool-text); stroke-width: 2; }\n.parameter-button.disabled { cursor: default; opacity: .35; }\n.topology .parameter-sign { font-size: 16px; font-weight: 650; }\n.topology .parameter-value { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.topology .parameter-value.tiny { font-size: 11px; }\n.parameter-control.pending .parameter-body { stroke: var(--ht-unknown); }\n.parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }\n\n/* Independent space-heating permission symbol and compact settings rows. */\n\n.settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }\n.settings-row .parameter-value { font-size: 16px; }\n.topology .storage-value { font-size: 13px; }\n\n.plant-data-status text { pointer-events: visiblePainted; cursor: help; }\n\n\n/* Dimensioned HMI materials: neutral graphite and saturated process colors. */\n:host {\n\t--ht-surface-top: #f5f5f5;\n\t--ht-surface-bottom: #d7d9db;\n\t--ht-metal-edge: #777b80;\n\t--ht-metal-light: #f5f5f5;\n\t--ht-metal-mid: #c6c9cc;\n\t--ht-room-top: #fafafa;\n\t--ht-room-bottom: #e9ebed;\n\t--ht-hot-edge: #9d2409;\n\t--ht-hot-light: #e95614;\n\t--ht-pipe-shadow: #505459;\n\t--ht-highlight: #fff;\n}\n.shell.dark {\n\t--ht-bg: #111315;\n\t--ht-text: #f5f5f5;\n\t--ht-muted: #bcbfc3;\n\t--ht-line: #494e53;\n\t--ht-panel: #202326;\n\t--ht-component: #292c30;\n\t--ht-meter: #45494d;\n\t--ht-demand: #ff8b23;\n\t--ht-unknown: #ffc044;\n\t--ht-rotor: #a4a8ac;\n\t--ht-red: #e83b18;\n\t--ht-blue: #0789ed;\n\t--ht-pipe-idle: #676d73;\n\t--ht-active: #36da5b;\n\t--ht-warm-text: #ff7935;\n\t--ht-cool-text: #40a7ff;\n\t--ht-surface-top: #24272b;\n\t--ht-surface-bottom: #17191c;\n\t--ht-metal-edge: #151719;\n\t--ht-metal-light: #5d6166;\n\t--ht-metal-mid: #282b2f;\n\t--ht-room-top: #202326;\n\t--ht-room-bottom: #17191c;\n\t--ht-hot-edge: #9f260d;\n\t--ht-hot-light: #ff741f;\n\t--ht-pipe-shadow: #08090a;\n\t--ht-highlight: #eeeeee;\n}\n.shell { background: linear-gradient(150deg,var(--ht-bg),var(--ht-room-bottom)); }\n.header { align-items: center; padding-bottom: 14px; }\n.title { font-size: 23px; font-weight: 720; }\n.outdoor { font-size: 19px; padding: 6px 12px; border: 1px solid var(--ht-line); border-radius: 12px; background: var(--ht-panel); }\n.outdoor small { font-size: 13px; }\n.topology .heading { font-size: 17px; font-weight: 700; }\n.topology .room-heading { font-size: 18px; font-weight: 720; }\n.topology .label { font-size: 15px; }\n.topology .tiny { font-size: 13px; }\n.topology .value { font-size: 21px; font-weight: 700; }\n.topology .large-value { font-size: 28px; font-weight: 720; }\n.topology .energy-reading { font-size: 18px; font-weight: 700; }\n.topology .emitter-status { font-weight: 700; }\n.topology .parameter-value { font-size: 17px; }\n.topology .storage-value { font-size: 15px; }\n.topology .parameter-sign { font-size: 19px; }\n.component-body,.settings-panel { fill: url(#ht-panel-face); stroke-width: 1.6; }\n.component-divider { stroke: var(--ht-line); stroke-width: 1; }\n.energy-panel,.parameter-body { fill: var(--ht-metal-edge); stroke: var(--ht-line); stroke-width: 1; }\n.shell.light .energy-panel,.shell.light .parameter-body { fill: var(--ht-component); }\n.parameter-button rect { fill: url(#ht-panel-face); }\n.circuit-body { fill: url(#ht-panel-face); fill-opacity: .55; stroke-width: 1.4; }\n.room-body { fill: url(#ht-room-face); stroke: var(--ht-line); stroke-width: 1.1; stroke-dasharray: none; }\n.pipe-rim,.pipe-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe-rim { stroke: var(--ht-pipe-shadow); stroke-width: 8; }\n.pipe-rim.conducting { stroke-width: 9; }\n.pipe-rim.supply.conducting { stroke: #8c210e; }\n.pipe-rim.return.conducting { stroke: #06467e; }\n.pipe { stroke-width: 5; }\n.pipe.supply.conducting,.pipe.return.conducting { stroke-width: 6; }\n.pipe-shine { stroke: var(--ht-highlight); stroke-width: 1.6; stroke-opacity: .28; }\n.pipe-shine.conducting { stroke-opacity: .38; }\n.flow-motion { stroke-width: 2.4; stroke-opacity: .72; stroke-dasharray: 4 15; }\n.junction { stroke: var(--ht-pipe-shadow); stroke-width: 1.1; }\n.pump-body { fill: url(#ht-pump-face); stroke-width: 2; }\n.pump-direction.running { filter: drop-shadow(0 0 2px var(--ht-active)); }\n/* Alpha.24: continuous primary heat exchanger, independent permission lamp. */\n.boiler-coil-edge, .boiler-coil-tube, .boiler-coil-light { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.boiler-coil-edge { stroke: var(--ht-pipe-shadow); stroke-width: 8; }\n.boiler-coil-tube { stroke: var(--ht-pipe-idle); stroke-width: 5; }\n.boiler-coil-light { stroke: var(--ht-highlight); stroke-width: 1.2; stroke-opacity: .38; }\n.boiler-heat-exchanger.conducting .boiler-coil-tube { stroke: url(#ht-boiler-coil); stroke-width: 6; }\n.boiler-heat-exchanger.conducting .boiler-coil-light { stroke-opacity: .48; }\n.boiler-port { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }\n.heating-permission-dot { stroke: var(--ht-muted); stroke-width: 1; fill: var(--ht-pipe-idle); }\n.heating-permission-dot.state-active { fill: var(--ht-active); stroke: var(--ht-active); }\n.heating-permission-dot.state-unknown { fill: var(--ht-unknown); stroke: var(--ht-unknown); }\n.topology .boiler-label.heating-permission-label { font-size: 15px; }\n.topology .heating-permission-warning.state-exception { font-size: 11px; }\n.no-animations .boiler-flow-motion { opacity: 0; }\n@media (prefers-reduced-motion: reduce) { .boiler-flow-motion { opacity: 0; } }\n.tank-vessel { fill: url(#ht-metal-face); stroke-width: 1.8; }\n.tank-lid,.tank-bottom { fill: url(#ht-lid-face); stroke: var(--ht-line); stroke-width: 1; }\n.tank-seam { stroke: var(--ht-highlight); stroke-opacity: .5; }\n.hydraulic-port { fill: url(#ht-pump-face); stroke-width: 1.4; }\n.radiator-body,.floor-body { fill: url(#ht-metal-face); }\n.emitter-inset { fill: var(--ht-room-bottom); stroke: var(--ht-line); stroke-width: .8; }\n.radiator-fin { fill: url(#ht-metal-face); stroke: var(--ht-pipe-idle); stroke-width: .8; }\n.surface.requested .radiator-fin { fill: url(#ht-hot-fin); stroke: var(--ht-hot-edge); stroke-width: .8; }\n.surface.requested .radiator-manifold { stroke: var(--ht-red); stroke-width: 4; }\n.floor-coil { stroke-width: 4.5; }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.topology .emitter-state-pill { fill: var(--ht-room-bottom); stroke: var(--ht-line); stroke-width: 1; }\n.topology .emitter-state-pill.state-active { stroke: var(--ht-active); }\n.topology .emitter-state-pill.state-unknown { stroke: var(--ht-unknown); }\n\n.floor-coil-rim,.floor-coil-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.floor-coil-rim { stroke: var(--ht-metal-edge); stroke-width: 7; }\n.floor-coil-shine { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .38; }\n.surface.requested .floor-coil-rim { stroke: var(--ht-hot-edge); }\n.surface.requested .floor-coil-shine { stroke: #ffb04b; stroke-opacity: .65; }\n\n/* Alpha.11: compact widget and balanced generator proportions. */\n.header { flex-wrap: wrap; align-items: center; padding: 14px 20px 10px; }\n.outdoor { display: inline-flex; align-items: baseline; gap: 10px; margin-left: auto; padding: 6px 12px; border-radius: 9px; }\n.outdoor small { display: inline; font-size: 13px; }\n.outdoor-value { font-size: 18px; font-variant-numeric: tabular-nums; }\n.diagram-scroll { padding-inline: 12px; }\n.topology .boiler-heading { font-size: 18px; }\n.topology .boiler-label { font-size: 16px; }\n.topology .boiler-state { font-size: 19px; }\n.topology .boiler-modulation { font-size: 24px; }\n\n/* Alpha.12: unobtrusive outdoor reading, no surrounding widget. */\n.outdoor { border: 0; border-radius: 0; background: none; padding: 0; }\n\n/* Alpha.13: outer card material is configurable, never dim the components. */\nha-card { box-sizing: border-box; }\n.shell { background: transparent; }\n.no-animations .flame *, .no-animations .flame { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flame *, .flame { animation: none !important; } }\n\n/* Alpha.14: open schematic surfaces, independent of physical materials. */\n.circuit-body { fill: var(--ht-circuit-fill, transparent); fill-opacity: 1; stroke-opacity: .75; }\n.room-body { fill: var(--ht-room-fill, transparent); fill-opacity: 1; stroke-opacity: .65; }\n.settings-panel { fill: var(--ht-settings-fill, transparent); fill-opacity: 1; stroke-opacity: .8; }\n\n/* Alpha.15: symbol-first hierarchy, larger readings and aligned operator controls. */\n.title { font-size: 24px; font-weight: 720; }\n.outdoor small { font-size: 14px; }\n.outdoor-value { font-size: 20px; }\n.topology .heading { font-size: 19px; font-weight: 700; }\n.topology .boiler-heading { font-size: 21px; }\n.topology .boiler-label { font-size: 18px; font-weight: 550; }\n.topology .room-heading { font-size: 21px; font-weight: 700; }\n.topology .room-temperature { font-size: 17px; font-variant-numeric: tabular-nums; }\n.topology .strand-label { font-size: 17px; font-weight: 650; }\n.topology .label { font-size: 17px; }\n.topology .tiny { font-size: 14px; }\n.topology .metric-label { font-size: 16px; }\n.topology .value { font-size: 22px; }\n.topology .metric-value { font-size: 24px; }\n.topology .large-value { font-size: 30px; }\n.topology .boiler-modulation { font-size: 27px; }\n.topology .energy-reading { font-size: 21px; }\n.topology .parameter-value { font-size: 19px; }\n.topology .settings-row .parameter-value { font-size: 19px; }\n.topology .parameter-sign { font-size: 22px; }\n.topology .storage-value { font-size: 16px; }\n.topology .storage-status { font-size: 15px; font-weight: 550; }\n.topology .emitter-label { font-size: 14px; }\n.topology .emitter-status { font-size: 20px; font-weight: 700; }\n.topology .state-exception { font-size: 15px; font-weight: 650; }\n.topology .pump-label { font-size: 16px; }\n.parameter-body { stroke-width: 1.2; }\n.parameter-button rect { fill: url(#ht-panel-face); }\n.parameter-button:not(.disabled):hover rect { stroke: var(--ht-cool-text); }\n\n\n/* Alpha.16: quiet header, inline circuit settings and touch-safe focus. */\n.header { align-items: baseline; padding-block: 15px 9px; gap: 8px 14px; }\n.title { font-size: 19px; font-weight: 500; letter-spacing: 0; line-height: 1.35; }\n.outdoor { gap: 8px; }\n.outdoor small { font-size: 13px; }\n.outdoor-value { font-size: 17px; font-weight: 550; }\n.settings-panel { stroke-opacity: .38; stroke-width: 1; }\n.topology .settings-heading { font-size: 17px; font-weight: 600; }\n.topology .settings-label { font-size: 15px; fill: var(--ht-text); }\n.settings-rule { fill: none; stroke: var(--ht-line); stroke-opacity: .4; stroke-width: 1; pointer-events: none; }\n.settings-row:last-child .settings-rule { display: none; }\n.settings-row .parameter-body, .shell.light .settings-row .parameter-body { fill: transparent; stroke: none; }\n.settings-row .parameter-button rect { fill: var(--ht-component); fill-opacity: .32; stroke: var(--ht-line); stroke-opacity: .65; }\n.topology .settings-row .parameter-value { font-size: 18px; font-weight: 600; }\n.topology .settings-row .parameter-sign { font-size: 20px; font-weight: 500; }\n.settings-row .parameter-control.pending .parameter-body { stroke: var(--ht-unknown); stroke-width: 1.5; }\n.settings-row .parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }\n.surface.requested .floor-coil-shine { stroke-opacity: .48; }\n/* Touch highlights are distinct from keyboard focus; keep keyboard navigation visible. */\n:host, .shell, .diagram-scroll, .topology, .info-target, .html-info, .parameter-button { -webkit-tap-highlight-color: transparent; }\n.topology .info-target text { pointer-events: auto; }\n.info-target:focus, .html-info:focus, .parameter-button:focus, .diagram-scroll:focus { outline: none; }\n.info-target:focus-visible, .html-info:focus-visible, .parameter-button:focus-visible, .diagram-scroll:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n:host([data-pointer-focus]) .info-target:focus,\n:host([data-pointer-focus]) .html-info:focus,\n:host([data-pointer-focus]) .parameter-button:focus,\n:host([data-pointer-focus]) .diagram-scroll:focus { outline: none; }\n@media (hover: none) {\n  .info-target:hover text { text-decoration: none; }\n  .parameter-button:not(.disabled):hover rect { stroke: var(--ht-line); stroke-width: 1; }\n}\n\n/* A manual/unmonitored valve has no electronic actuator or position indicator. */\n.emitter-valve.unmonitored .valve-port { fill: var(--ht-component); stroke: var(--ht-muted); }\n\n/* Alpha.17: allow for wider platform fonts inside the cylinder caption. */\n.topology .storage-name { font-size: 14px; font-weight: 600; }\n\n/* Alpha.19: fit the entire SVG in the HA editor's available preview width.\n   Normal cards keep their minimum diagram width and horizontal scrolling. */\n:host([data-editor-preview]) { min-width: 0; max-width: 100%; }\n:host([data-editor-preview]) .topology { min-width: 0; max-width: 100%; }\n:host([data-editor-preview]) .diagram-scroll { min-width: 0; }\n\n\n/* Alpha.23: wall-mounted enclosure and recessed appliance display. */\n:host {\n\t--ht-boiler-front-light: #fafafa;\n\t--ht-boiler-front-mid: #e2e4e6;\n\t--ht-boiler-front-edge: #b6b9bc;\n\t--ht-boiler-display-top: #f9fafa;\n\t--ht-boiler-display-bottom: #e8eaec;\n\t--ht-boiler-display-rim: #b4b8bc;\n}\n.shell.dark {\n\t--ht-boiler-front-light: #55595d;\n\t--ht-boiler-front-mid: #303337;\n\t--ht-boiler-front-edge: #1c1e20;\n\t--ht-boiler-display-top: #222629;\n\t--ht-boiler-display-bottom: #111416;\n\t--ht-boiler-display-rim: #101214;\n}\n.boiler-front { fill: url(#ht-boiler-front); stroke: var(--ht-line); stroke-width: 1.1; }\n.boiler-case-highlight, .boiler-case-edge, .boiler-display-divider { fill: none; stroke-linecap: round; pointer-events: none; }\n.boiler-case-highlight { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .35; }\n.boiler-case-edge { stroke: var(--ht-pipe-shadow); stroke-width: 1.4; stroke-opacity: .8; }\n.boiler-display-rim { fill: var(--ht-boiler-display-rim); stroke: var(--ht-line); stroke-width: 1; }\n.boiler-display { fill: url(#ht-boiler-display); stroke: var(--ht-highlight); stroke-width: .8; stroke-opacity: .16; }\n.boiler-display-divider { stroke: var(--ht-line); stroke-width: 1; stroke-opacity: .75; }\n.topology .boiler-state.state-exception { font-size: 13px; }\n.topology .boiler-modulation { font-size: 27px; font-weight: 680; }\n\n/* Alpha.25: one-line return reading above the common return collector. */\n.topology .metric-value.return-value { font-size: 22px; }\n\n/* Compact daily comparisons: no change to the appliance or hydraulic geometry. */\n.topology .energy-with-comparison .energy-caption { font-size: 12px; }\n.topology .energy-with-comparison .energy-reading { font-size: 18px; }\n.topology .energy-comparison { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.shell.light .energy-more { fill: #a52a21; }\n.shell.light .energy-less { fill: #236d3c; }\n.shell.light .energy-neutral { fill: #545d65; }\n.shell.dark .energy-more { fill: #ff9a90; }\n.shell.dark .energy-less { fill: #80e6a3; }\n.shell.dark .energy-neutral { fill: #c4cbd0; }\n\n/* Alpha.29: stack room readings in narrow room cells, not the hydraulic row. */\n.topology .compact-room-temperature { font-size: 15px; }\n\n/* Alpha.30: optional read-only Advisor. Keep collapsed header and SVG compact. */\n.advisor-title-group { display:flex; align-items:center; gap:8px; min-width:0; }\n.advisor-toggle { display:inline-flex; align-items:center; justify-content:center; width:26px; height:20px; padding:0; flex:none; background:none; border:1px solid transparent; border-radius:6px; color:var(--ht-muted); cursor:pointer; }\n.advisor-toggle:hover,.advisor-toggle[aria-expanded=true] { border-color:var(--ht-line); color:var(--ht-text); }\n.advisor-toggle.advisor-has-proposal { color:#e4b752; }\n.advisor-toggle:focus-visible,.advisor-panel button:focus-visible { outline:2px solid #44a7cf; outline-offset:2px; }\n.advisor-panel { container-type:inline-size; margin:0 16px 8px; padding:14px; border:1px solid var(--ht-line); border-radius:10px; background:var(--ht-panel); color:var(--ht-text); font-size:13px; line-height:1.45; }\n.advisor-heading,.advisor-toolbar,.advisor-circuit-title { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }\n.advisor-heading h3,.advisor-section h4 { margin:0; font-size:15px; font-weight:650; }\n.advisor-panel small { color:var(--ht-muted); font-size:11px; }\n.advisor-toolbar { margin:10px 0; }\n.advisor-ranges { display:flex; flex-wrap:wrap; gap:4px; }\n.advisor-panel button { font:inherit; font-weight:600; color:inherit; border:1px solid var(--ht-line); border-radius:6px; padding:5px 9px; background:transparent; cursor:pointer; }\n.advisor-panel button[aria-pressed=true],.advisor-panel .advisor-primary { border-color:#459cb8; background:rgba(69,156,184,.14); }\n.advisor-panel button:disabled { opacity:.5; cursor:default; }\n.advisor-panel p { margin:7px 0; overflow-wrap:anywhere; }\n.advisor-section { border-top:1px solid var(--ht-line); margin-top:12px; padding-top:10px; }\n.advisor-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:8px 0; }\n.advisor-metric { display:flex; flex-direction:column; gap:2px; min-width:0; padding:7px; border:1px solid var(--ht-line); border-radius:6px; }\n.advisor-metric strong { font-size:17px; font-variant-numeric:tabular-nums; }\n.advisor-circuit { border:1px solid var(--ht-line); border-radius:7px; margin:9px 0; padding:9px; }\n.advisor-advice,.advisor-proposal { padding:7px; border-left:3px solid #459cb8; margin:7px 0; background:rgba(69,156,184,.08); }\n.advisor-proposal { border-left-color:#d6a64a; background:rgba(214,166,74,.12); display:flex; flex-direction:column; gap:2px; }\n.advisor-proposal strong { font-size:19px; }\n.advisor-alert,.advisor-warn { border-left:3px solid #d6a64a; padding-left:8px; }\n.advisor-period,.advisor-manual { color:var(--ht-muted); font-size:12px; }\n.advisor-table-scroll { overflow-x:auto; margin:6px 0; }\n.advisor-panel table { width:100%; border-collapse:collapse; text-align:left; font-size:12px; font-variant-numeric:tabular-nums; }\n.advisor-panel th,.advisor-panel td { padding:5px 6px; border-bottom:1px solid var(--ht-line); vertical-align:top; overflow-wrap:anywhere; }\n.advisor-panel th { font-weight:550; color:var(--ht-muted); }\n.advisor-panel td:not(:first-child) { white-space:nowrap; }\n.advisor-panel td:first-child { min-width:60px; }\n.advisor-panel .advisor-source-toggle { width:100%; text-align:left; }\n\n.advisor-hydraulic-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }\n@container (max-width: 560px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }\n@container (max-width: 240px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:minmax(0,1fr); } }\n\n/* Guided optimization: primary action and a separate expert disclosure. */\n.advisor-guidance { border:1px solid var(--ht-line); border-radius:8px; padding:12px; margin:9px 0; min-width:0; }\n.advisor-guidance h4 { margin:3px 0 7px; font-size:17px; font-weight:650; }\n.advisor-trial-value { font-size:17px; font-weight:650; color:var(--ht-text); overflow-wrap:anywhere; }\n.advisor-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }\n.advisor-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0; }\n.advisor-inputs label { display:flex; flex-direction:column; gap:4px; min-width:0; }\n.advisor-inputs input { box-sizing:border-box; width:100%; min-width:0; background:var(--ht-panel); color:var(--ht-text); border:1px solid var(--ht-line); border-radius:6px; padding:7px; font:inherit; }\n.advisor-missing { margin-top:9px; }\n.advisor-missing summary { cursor:pointer; font-weight:600; }\n.advisor-missing ul { margin:6px 0; padding-left:22px; }\n.advisor-journal-note { display:block; margin-top:8px; }\n@container (max-width: 380px) { .advisor-inputs { grid-template-columns:minmax(0,1fr); } .advisor-actions button { width:100%; } }\n.advisor-panel td:nth-child(4) { white-space:normal; }\n.advisor-confirm { display:flex; align-items:flex-start; gap:7px; margin:9px 0; cursor:pointer; }\n.advisor-confirm input { accent-color:#459cb8; margin:3px 0 0; flex:none; }\n\n.advisor-hold-values { display:flex; flex-direction:column; gap:4px; padding:7px 0; font-size:12px; color:var(--ht-text); }\n";
+const CARD_CSS = ":host {\n\t--ht-bg: var(--ha-card-background, var(--card-background-color, #fff));\n\t--ht-text: var(--primary-text-color, #25313b);\n\t--ht-muted: var(--secondary-text-color, #64717e);\n\t--ht-line: #b7c0c7;\n\t--ht-panel: #e8edf0;\n\t--ht-component: #f0f3f5;\n\t--ht-room: #fafbfc;\n\t--ht-pipe-idle: #8c959f;\n\t--ht-red: #be4d36;\n\t--ht-blue: #2874ad;\n\t--ht-warm-text: #a63e2a;\n\t--ht-cool-text: #23689a;\n\t--ht-active: #24784b;\n\t--ht-unknown: #8b681f;\n\t--ht-demand: #8c5521;\n\t--ht-rotor: #586976;\n\t--ht-meter: #c1cbd2;\n\tdisplay: block;\n\tfont-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);\n\tcolor: var(--ht-text);\n}\n.shell.dark {\n\t--ht-bg: #171b20;\n\t--ht-text: #e0e6eb;\n\t--ht-muted: #a6b0bb;\n\t--ht-line: #465360;\n\t--ht-panel: #202831;\n\t--ht-component: #2a333c;\n\t--ht-room: #1b222a;\n\t--ht-pipe-idle: #68737d;\n\t--ht-red: #dd725d;\n\t--ht-blue: #629bce;\n\t--ht-warm-text: #f19b86;\n\t--ht-cool-text: #9ac9f0;\n\t--ht-active: #82cba1;\n\t--ht-unknown: #ddbc79;\n\t--ht-demand: #e9b77e;\n\t--ht-rotor: #c4cbd1;\n\t--ht-meter: #414d58;\n}\n.shell.light {\n\t--ht-bg: #fff;\n\t--ht-text: #25313b;\n\t--ht-muted: #5e6d79;\n}\nha-card { display: block; overflow: hidden; }\n.shell { background: var(--ht-bg); color: var(--ht-text); }\n.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }\n.title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }\n.outdoor { font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }\n.outdoor small { display: block; font-size: 11px; font-weight: 400; color: var(--ht-muted); }\n.diagram-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }\n.topology { display: block; width: 100%; min-width: var(--ht-diagram-min-width, 0px); height: auto; color: var(--ht-text); overflow: visible; }\n.topology text { fill: var(--ht-text); font-family: inherit; pointer-events: none; }\n.topology .heading { font-size: 15px; font-weight: 650; }\n.topology .room-heading { font-size: 14px; font-weight: 650; }\n.topology .label { font-size: 12.5px; }\n.topology .tiny { font-size: 11px; }\n.topology .value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .large-value { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.topology .muted, .topology .state-off { fill: var(--ht-muted); }\n.topology .warm-text { fill: var(--ht-warm-text); }\n.topology .cool-text { fill: var(--ht-cool-text); }\n.topology .state-active { fill: var(--ht-active); }\n.topology .state-unknown { fill: var(--ht-unknown); }\n.topology .request-text { fill: var(--ht-demand); }\n.component-body, .pump-body, .valve-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.6; }\n.circuit-body { fill: var(--ht-panel); fill-opacity: .18; stroke: var(--ht-line); stroke-width: 1; }\n.room-body { fill: none; stroke: var(--ht-line); stroke-width: .8; stroke-dasharray: 4 4; }\n.instrument-leader { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }\n.instrument-tap { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.pipe, .pipe-bridge, .flow-motion { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe { stroke: var(--ht-pipe-idle); stroke-width: 4; }\n.pipe-bridge { stroke: var(--ht-bg); stroke-width: 10; }\n.pipe.supply.conducting { stroke: var(--ht-red); stroke-width: 5; }\n.pipe.return.conducting { stroke: var(--ht-blue); stroke-width: 5; }\n.junction { fill: var(--ht-pipe-idle); }\n.junction.supply.conducting { fill: var(--ht-red); }\n.junction.return.conducting { fill: var(--ht-blue); }\n.flow-motion { stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow var(--flow-duration, 1.8s) linear infinite; }\n.flow-motion.schematic { stroke-opacity: .55; }\n@keyframes ht-flow { to { stroke-dashoffset: -19; } }\n.pump-direction { fill: var(--ht-pipe-idle); }\n.pump-direction.running { fill: var(--ht-active); }\n.pump-motion-ring { fill: none; stroke: var(--ht-muted); stroke-width: 1.8; stroke-dasharray: 5 10 2 10; }\n.pump-rotor.spinning .pump-motion-ring { stroke: var(--ht-active); }\n.pump-rotor.spinning { animation: ht-spin var(--pump-duration, 2s) linear infinite; }\n@keyframes ht-spin { to { transform: rotate(360deg); } }\n.flame { fill: var(--ht-pipe-idle); }\n.flame-tongue { opacity: 0; }\n.flame-middle { fill: var(--ht-component); opacity: .38; }\n.flame-inner { fill: var(--ht-component); }\n.flame.burning { animation: ht-flame 1.8s ease-in-out infinite; }\n.flame.burning .flame-outer { fill: url(#ht-flame); transform-box: fill-box; transform-origin: 50% 100%; animation: ht-flame-outer 2.45s ease-in-out -.6s infinite; }\n.flame.burning .flame-tongue { opacity: .92; fill: url(#ht-flame-tongue); }\n.flame.burning .flame-left, .flame.burning .flame-right,\n.flame.burning .flame-middle, .flame.burning .flame-inner {\n\ttransform-box: fill-box; transform-origin: 50% 100%;\n}\n.flame.burning .flame-left { animation: ht-flame-left 1.55s ease-in-out -.42s infinite; }\n.flame.burning .flame-right { animation: ht-flame-right 2.05s ease-in-out -.83s infinite; }\n.flame.burning .flame-middle { fill: url(#ht-flame-tongue); animation: ht-flame-middle 1.35s ease-in-out -.27s infinite; }\n.flame.burning .flame-inner { fill: url(#ht-flame-core); animation: ht-flame-inner .95s ease-in-out -.18s infinite; }\n@keyframes ht-flame { 0%, 100% { opacity: 1; } 32% { opacity: .94; } 65% { opacity: .99; } }\n@keyframes ht-flame-outer {\n\t0%, 100% { transform: skewX(-2deg) scale(1,.96); }\n\t40% { transform: skewX(4deg) scale(.98,1.04); }\n\t72% { transform: skewX(-3deg) scale(1.02,1); }\n}\n@keyframes ht-flame-left {\n\t0%, 100% { transform: skewX(-5deg) scale(1,.92); opacity: .88; }\n\t38% { transform: skewX(8deg) scale(.91,1.12); opacity: 1; }\n\t72% { transform: skewX(-3deg) scale(1.05,.99); opacity: .82; }\n}\n@keyframes ht-flame-right {\n\t0%, 100% { transform: skewX(4deg) scale(.98,1.02); opacity: .92; }\n\t34% { transform: skewX(-9deg) scale(1.02,.86); opacity: .78; }\n\t71% { transform: skewX(7deg) scale(.93,1.12); opacity: 1; }\n}\n@keyframes ht-flame-middle {\n\t0%, 100% { transform: skewX(4deg) scale(1,.93); opacity: .94; }\n\t42% { transform: skewX(-8deg) scale(.94,1.13); opacity: 1; }\n\t75% { transform: skewX(3deg) scale(1.02,.98); opacity: .86; }\n}\n@keyframes ht-flame-inner {\n\t0%, 100% { transform: skewX(-4deg) scale(1,.96); opacity: .96; }\n\t50% { transform: skewX(7deg) scale(.93,1.16); opacity: 1; }\n}\n/* Functional hydraulic symbols (not a certified standard drawing). */\n.tank-vessel { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.8; }\n.tank-seam { fill: none; stroke: var(--ht-line); stroke-width: 1.3; }\n.hydraulic-port { fill: var(--ht-component); stroke: var(--ht-muted); stroke-width: 1.5; }\n.valve-port { fill: var(--ht-bg); stroke: var(--ht-muted); stroke-width: 1.5; stroke-linejoin: round; }\n.valve-port.selected { fill: var(--ht-red); stroke: var(--ht-warm-text); }\n.valve-actuator, .valve-actuator-stem { fill: none; stroke: var(--ht-muted); stroke-width: 1.2; }\n.emitter-valve.open .valve-actuator { fill: var(--ht-active); stroke: var(--ht-active); }\n.generator-symbol { fill: none; stroke: var(--ht-line); stroke-width: 1.5; }\n/* The inline supply is masked independently of the configurable face fill. */\n.instrument-bubble { fill: var(--ht-instrument-fill, transparent); stroke: var(--ht-text); stroke-width: 1.5; }\n.instrument-mark { fill: none; stroke: var(--ht-text); stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }\n.instrument-arrowhead, .instrument-mercury { fill: var(--ht-text); stroke: none; }\n.thermometer-ticks { stroke-width: 1; }\n.thermometer-column { stroke-width: 1.6; }\n.radiator-body, .floor-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.4; }\n.radiator-fin, .radiator-manifold { fill: none; stroke: var(--ht-pipe-idle); stroke-width: 2.8; stroke-linecap: round; }\n.floor-coil { stroke: var(--ht-pipe-idle); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }\n.surface.requested .radiator-body, .surface.requested .floor-body { stroke: var(--ht-demand); }\n.surface.requested .radiator-fin, .surface.requested .radiator-manifold { stroke: var(--ht-red); }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.info-target, .html-info { cursor: pointer; }\n.info-target:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 3px; }\n.info-target:hover text { text-decoration: underline; }\n.html-info:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n.legend { padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: var(--ht-muted); }\n.legend span { display: flex; align-items: center; gap: 6px; }\n.legend i { width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: var(--ht-pipe-idle); }\n.legend .supply-key { background: var(--ht-red); }\n.legend .return-key { background: var(--ht-blue); }\n.legend .request-key { background: var(--ht-demand); }\n.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flow-motion, .pump-rotor, .flame { animation: none !important; } }\n.info-target text { pointer-events: visiblePainted; }\n\n/* Schematic valve indicator: open line, closed crossbar, unknown cross. */\n.emitter-valve .valve-port { fill: var(--ht-bg); }\n.emitter-valve.open .valve-port { stroke: var(--ht-active); }\n.emitter-valve.closed .valve-port { fill: var(--ht-pipe-idle); }\n.valve-indicator { fill: none; stroke: var(--ht-muted); stroke-width: 2; stroke-linecap: round; }\n.emitter-valve.open .valve-indicator { stroke: var(--ht-active); }\n.emitter-valve.unknown .valve-port { stroke-dasharray: 2 2; }\n.emitter-valve.unknown .valve-indicator { stroke: var(--ht-unknown); }\n.flow-motion.branch-motion { stroke-opacity: .55; }\n.topology .energy-reading { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }\n\n/* Optional setpoint operator controls: independent of hydraulic animations. */\n.parameter-body { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button { cursor: pointer; }\n.parameter-button rect { fill: var(--ht-meter); stroke: var(--ht-line); stroke-width: 1; }\n.parameter-button:not(.disabled):hover rect, .parameter-button:focus-visible rect { stroke: var(--ht-cool-text); stroke-width: 2; }\n.parameter-button.disabled { cursor: default; opacity: .35; }\n.topology .parameter-sign { font-size: 16px; font-weight: 650; }\n.topology .parameter-value { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.topology .parameter-value.tiny { font-size: 11px; }\n.parameter-control.pending .parameter-body { stroke: var(--ht-unknown); }\n.parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }\n\n/* Independent space-heating permission symbol and compact settings rows. */\n\n.settings-panel { fill: var(--ht-panel); stroke: var(--ht-line); stroke-width: 1.2; }\n.settings-row .parameter-value { font-size: 16px; }\n.topology .storage-value { font-size: 13px; }\n\n.plant-data-status text { pointer-events: visiblePainted; cursor: help; }\n\n\n/* Dimensioned HMI materials: neutral graphite and saturated process colors. */\n:host {\n\t--ht-surface-top: #f5f5f5;\n\t--ht-surface-bottom: #d7d9db;\n\t--ht-metal-edge: #777b80;\n\t--ht-metal-light: #f5f5f5;\n\t--ht-metal-mid: #c6c9cc;\n\t--ht-room-top: #fafafa;\n\t--ht-room-bottom: #e9ebed;\n\t--ht-hot-edge: #9d2409;\n\t--ht-hot-light: #e95614;\n\t--ht-pipe-shadow: #505459;\n\t--ht-highlight: #fff;\n}\n.shell.dark {\n\t--ht-bg: #111315;\n\t--ht-text: #f5f5f5;\n\t--ht-muted: #bcbfc3;\n\t--ht-line: #494e53;\n\t--ht-panel: #202326;\n\t--ht-component: #292c30;\n\t--ht-meter: #45494d;\n\t--ht-demand: #ff8b23;\n\t--ht-unknown: #ffc044;\n\t--ht-rotor: #a4a8ac;\n\t--ht-red: #e83b18;\n\t--ht-blue: #0789ed;\n\t--ht-pipe-idle: #676d73;\n\t--ht-active: #36da5b;\n\t--ht-warm-text: #ff7935;\n\t--ht-cool-text: #40a7ff;\n\t--ht-surface-top: #24272b;\n\t--ht-surface-bottom: #17191c;\n\t--ht-metal-edge: #151719;\n\t--ht-metal-light: #5d6166;\n\t--ht-metal-mid: #282b2f;\n\t--ht-room-top: #202326;\n\t--ht-room-bottom: #17191c;\n\t--ht-hot-edge: #9f260d;\n\t--ht-hot-light: #ff741f;\n\t--ht-pipe-shadow: #08090a;\n\t--ht-highlight: #eeeeee;\n}\n.shell { background: linear-gradient(150deg,var(--ht-bg),var(--ht-room-bottom)); }\n.header { align-items: center; padding-bottom: 14px; }\n.title { font-size: 23px; font-weight: 720; }\n.outdoor { font-size: 19px; padding: 6px 12px; border: 1px solid var(--ht-line); border-radius: 12px; background: var(--ht-panel); }\n.outdoor small { font-size: 13px; }\n.topology .heading { font-size: 17px; font-weight: 700; }\n.topology .room-heading { font-size: 18px; font-weight: 720; }\n.topology .label { font-size: 15px; }\n.topology .tiny { font-size: 13px; }\n.topology .value { font-size: 21px; font-weight: 700; }\n.topology .large-value { font-size: 28px; font-weight: 720; }\n.topology .energy-reading { font-size: 18px; font-weight: 700; }\n.topology .emitter-status { font-weight: 700; }\n.topology .parameter-value { font-size: 17px; }\n.topology .storage-value { font-size: 15px; }\n.topology .parameter-sign { font-size: 19px; }\n.component-body,.settings-panel { fill: url(#ht-panel-face); stroke-width: 1.6; }\n.component-divider { stroke: var(--ht-line); stroke-width: 1; }\n.energy-panel,.parameter-body { fill: var(--ht-metal-edge); stroke: var(--ht-line); stroke-width: 1; }\n.shell.light .energy-panel,.shell.light .parameter-body { fill: var(--ht-component); }\n.parameter-button rect { fill: url(#ht-panel-face); }\n.circuit-body { fill: url(#ht-panel-face); fill-opacity: .55; stroke-width: 1.4; }\n.room-body { fill: url(#ht-room-face); stroke: var(--ht-line); stroke-width: 1.1; stroke-dasharray: none; }\n.pipe-rim,.pipe-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.pipe-rim { stroke: var(--ht-pipe-shadow); stroke-width: 8; }\n.pipe-rim.conducting { stroke-width: 9; }\n.pipe-rim.supply.conducting { stroke: #8c210e; }\n.pipe-rim.return.conducting { stroke: #06467e; }\n.pipe { stroke-width: 5; }\n.pipe.supply.conducting,.pipe.return.conducting { stroke-width: 6; }\n.pipe-shine { stroke: var(--ht-highlight); stroke-width: 1.6; stroke-opacity: .28; }\n.pipe-shine.conducting { stroke-opacity: .38; }\n.flow-motion { stroke-width: 2.4; stroke-opacity: .72; stroke-dasharray: 4 15; }\n.junction { stroke: var(--ht-pipe-shadow); stroke-width: 1.1; }\n.pump-body { fill: url(#ht-pump-face); stroke-width: 2; }\n.pump-direction.running { filter: drop-shadow(0 0 2px var(--ht-active)); }\n/* Alpha.24: continuous primary heat exchanger, independent permission lamp. */\n.boiler-coil-edge, .boiler-coil-tube, .boiler-coil-light { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.boiler-coil-edge { stroke: var(--ht-pipe-shadow); stroke-width: 8; }\n.boiler-coil-tube { stroke: var(--ht-pipe-idle); stroke-width: 5; }\n.boiler-coil-light { stroke: var(--ht-highlight); stroke-width: 1.2; stroke-opacity: .38; }\n.boiler-heat-exchanger.conducting .boiler-coil-tube { stroke: url(#ht-boiler-coil); stroke-width: 6; }\n.boiler-heat-exchanger.conducting .boiler-coil-light { stroke-opacity: .48; }\n.boiler-port { fill: none; stroke: var(--ht-muted); stroke-width: 1.4; }\n.heating-permission-dot { stroke: var(--ht-muted); stroke-width: 1; fill: var(--ht-pipe-idle); }\n.heating-permission-dot.state-active { fill: var(--ht-active); stroke: var(--ht-active); }\n.heating-permission-dot.state-unknown { fill: var(--ht-unknown); stroke: var(--ht-unknown); }\n.topology .boiler-label.heating-permission-label { font-size: 15px; }\n.topology .heating-permission-warning.state-exception { font-size: 11px; }\n.no-animations .boiler-flow-motion { opacity: 0; }\n@media (prefers-reduced-motion: reduce) { .boiler-flow-motion { opacity: 0; } }\n.tank-vessel { fill: url(#ht-metal-face); stroke-width: 1.8; }\n.tank-lid,.tank-bottom { fill: url(#ht-lid-face); stroke: var(--ht-line); stroke-width: 1; }\n.tank-seam { stroke: var(--ht-highlight); stroke-opacity: .5; }\n.hydraulic-port { fill: url(#ht-pump-face); stroke-width: 1.4; }\n.radiator-body,.floor-body { fill: url(#ht-metal-face); }\n.emitter-inset { fill: var(--ht-room-bottom); stroke: var(--ht-line); stroke-width: .8; }\n.radiator-fin { fill: url(#ht-metal-face); stroke: var(--ht-pipe-idle); stroke-width: .8; }\n.surface.requested .radiator-fin { fill: url(#ht-hot-fin); stroke: var(--ht-hot-edge); stroke-width: .8; }\n.surface.requested .radiator-manifold { stroke: var(--ht-red); stroke-width: 4; }\n.floor-coil { stroke-width: 4.5; }\n.surface.requested .floor-coil { stroke: var(--ht-red); }\n.topology .emitter-state-pill { fill: var(--ht-room-bottom); stroke: var(--ht-line); stroke-width: 1; }\n.topology .emitter-state-pill.state-active { stroke: var(--ht-active); }\n.topology .emitter-state-pill.state-unknown { stroke: var(--ht-unknown); }\n\n.floor-coil-rim,.floor-coil-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }\n.floor-coil-rim { stroke: var(--ht-metal-edge); stroke-width: 7; }\n.floor-coil-shine { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .38; }\n.surface.requested .floor-coil-rim { stroke: var(--ht-hot-edge); }\n.surface.requested .floor-coil-shine { stroke: #ffb04b; stroke-opacity: .65; }\n\n/* Alpha.11: compact widget and balanced generator proportions. */\n.header { flex-wrap: wrap; align-items: center; padding: 14px 20px 10px; }\n.outdoor { display: inline-flex; align-items: baseline; gap: 10px; margin-left: auto; padding: 6px 12px; border-radius: 9px; }\n.outdoor small { display: inline; font-size: 13px; }\n.outdoor-value { font-size: 18px; font-variant-numeric: tabular-nums; }\n.diagram-scroll { padding-inline: 12px; }\n.topology .boiler-heading { font-size: 18px; }\n.topology .boiler-label { font-size: 16px; }\n.topology .boiler-state { font-size: 19px; }\n.topology .boiler-modulation { font-size: 24px; }\n\n/* Alpha.12: unobtrusive outdoor reading, no surrounding widget. */\n.outdoor { border: 0; border-radius: 0; background: none; padding: 0; }\n\n/* Alpha.13: outer card material is configurable, never dim the components. */\nha-card { box-sizing: border-box; }\n.shell { background: transparent; }\n.no-animations .flame *, .no-animations .flame { animation: none !important; }\n@media (prefers-reduced-motion: reduce) { .flame *, .flame { animation: none !important; } }\n\n/* Alpha.14: open schematic surfaces, independent of physical materials. */\n.circuit-body { fill: var(--ht-circuit-fill, transparent); fill-opacity: 1; stroke-opacity: .75; }\n.room-body { fill: var(--ht-room-fill, transparent); fill-opacity: 1; stroke-opacity: .65; }\n.settings-panel { fill: var(--ht-settings-fill, transparent); fill-opacity: 1; stroke-opacity: .8; }\n\n/* Alpha.15: symbol-first hierarchy, larger readings and aligned operator controls. */\n.title { font-size: 24px; font-weight: 720; }\n.outdoor small { font-size: 14px; }\n.outdoor-value { font-size: 20px; }\n.topology .heading { font-size: 19px; font-weight: 700; }\n.topology .boiler-heading { font-size: 21px; }\n.topology .boiler-label { font-size: 18px; font-weight: 550; }\n.topology .room-heading { font-size: 21px; font-weight: 700; }\n.topology .room-temperature { font-size: 17px; font-variant-numeric: tabular-nums; }\n.topology .strand-label { font-size: 17px; font-weight: 650; }\n.topology .label { font-size: 17px; }\n.topology .tiny { font-size: 14px; }\n.topology .metric-label { font-size: 16px; }\n.topology .value { font-size: 22px; }\n.topology .metric-value { font-size: 24px; }\n.topology .large-value { font-size: 30px; }\n.topology .boiler-modulation { font-size: 27px; }\n.topology .energy-reading { font-size: 21px; }\n.topology .parameter-value { font-size: 19px; }\n.topology .settings-row .parameter-value { font-size: 19px; }\n.topology .parameter-sign { font-size: 22px; }\n.topology .storage-value { font-size: 16px; }\n.topology .storage-status { font-size: 15px; font-weight: 550; }\n.topology .emitter-label { font-size: 14px; }\n.topology .emitter-status { font-size: 20px; font-weight: 700; }\n.topology .state-exception { font-size: 15px; font-weight: 650; }\n.topology .pump-label { font-size: 16px; }\n.parameter-body { stroke-width: 1.2; }\n.parameter-button rect { fill: url(#ht-panel-face); }\n.parameter-button:not(.disabled):hover rect { stroke: var(--ht-cool-text); }\n\n\n/* Alpha.16: quiet header, inline circuit settings and touch-safe focus. */\n.header { align-items: baseline; padding-block: 15px 9px; gap: 8px 14px; }\n.title { font-size: 19px; font-weight: 500; letter-spacing: 0; line-height: 1.35; }\n.outdoor { gap: 8px; }\n.outdoor small { font-size: 13px; }\n.outdoor-value { font-size: 17px; font-weight: 550; }\n.settings-panel { stroke-opacity: .38; stroke-width: 1; }\n.topology .settings-heading { font-size: 17px; font-weight: 600; }\n.topology .settings-label { font-size: 15px; fill: var(--ht-text); }\n.settings-rule { fill: none; stroke: var(--ht-line); stroke-opacity: .4; stroke-width: 1; pointer-events: none; }\n.settings-row:last-child .settings-rule { display: none; }\n.settings-row .parameter-body, .shell.light .settings-row .parameter-body { fill: transparent; stroke: none; }\n.settings-row .parameter-button rect { fill: var(--ht-component); fill-opacity: .32; stroke: var(--ht-line); stroke-opacity: .65; }\n.topology .settings-row .parameter-value { font-size: 18px; font-weight: 600; }\n.topology .settings-row .parameter-sign { font-size: 20px; font-weight: 500; }\n.settings-row .parameter-control.pending .parameter-body { stroke: var(--ht-unknown); stroke-width: 1.5; }\n.settings-row .parameter-control.parameter-error .parameter-body { stroke: #db7961; stroke-width: 2; }\n.surface.requested .floor-coil-shine { stroke-opacity: .48; }\n/* Touch highlights are distinct from keyboard focus; keep keyboard navigation visible. */\n:host, .shell, .diagram-scroll, .topology, .info-target, .html-info, .parameter-button { -webkit-tap-highlight-color: transparent; }\n.topology .info-target text { pointer-events: auto; }\n.info-target:focus, .html-info:focus, .parameter-button:focus, .diagram-scroll:focus { outline: none; }\n.info-target:focus-visible, .html-info:focus-visible, .parameter-button:focus-visible, .diagram-scroll:focus-visible { outline: 2px solid var(--ht-cool-text); outline-offset: 2px; }\n:host([data-pointer-focus]) .info-target:focus,\n:host([data-pointer-focus]) .html-info:focus,\n:host([data-pointer-focus]) .parameter-button:focus,\n:host([data-pointer-focus]) .diagram-scroll:focus { outline: none; }\n@media (hover: none) {\n  .info-target:hover text { text-decoration: none; }\n  .parameter-button:not(.disabled):hover rect { stroke: var(--ht-line); stroke-width: 1; }\n}\n\n/* A manual/unmonitored valve has no electronic actuator or position indicator. */\n.emitter-valve.unmonitored .valve-port { fill: var(--ht-component); stroke: var(--ht-muted); }\n\n/* Alpha.17: allow for wider platform fonts inside the cylinder caption. */\n.topology .storage-name { font-size: 14px; font-weight: 600; }\n\n/* Alpha.19: fit the entire SVG in the HA editor's available preview width.\n   Normal cards keep their minimum diagram width and horizontal scrolling. */\n:host([data-editor-preview]) { min-width: 0; max-width: 100%; }\n:host([data-editor-preview]) .topology { min-width: 0; max-width: 100%; }\n:host([data-editor-preview]) .diagram-scroll { min-width: 0; }\n\n\n/* Alpha.23: wall-mounted enclosure and recessed appliance display. */\n:host {\n\t--ht-boiler-front-light: #fafafa;\n\t--ht-boiler-front-mid: #e2e4e6;\n\t--ht-boiler-front-edge: #b6b9bc;\n\t--ht-boiler-display-top: #f9fafa;\n\t--ht-boiler-display-bottom: #e8eaec;\n\t--ht-boiler-display-rim: #b4b8bc;\n}\n.shell.dark {\n\t--ht-boiler-front-light: #55595d;\n\t--ht-boiler-front-mid: #303337;\n\t--ht-boiler-front-edge: #1c1e20;\n\t--ht-boiler-display-top: #222629;\n\t--ht-boiler-display-bottom: #111416;\n\t--ht-boiler-display-rim: #101214;\n}\n.boiler-front { fill: url(#ht-boiler-front); stroke: var(--ht-line); stroke-width: 1.1; }\n.boiler-case-highlight, .boiler-case-edge, .boiler-display-divider { fill: none; stroke-linecap: round; pointer-events: none; }\n.boiler-case-highlight { stroke: var(--ht-highlight); stroke-width: 1.4; stroke-opacity: .35; }\n.boiler-case-edge { stroke: var(--ht-pipe-shadow); stroke-width: 1.4; stroke-opacity: .8; }\n.boiler-display-rim { fill: var(--ht-boiler-display-rim); stroke: var(--ht-line); stroke-width: 1; }\n.boiler-display { fill: url(#ht-boiler-display); stroke: var(--ht-highlight); stroke-width: .8; stroke-opacity: .16; }\n.boiler-display-divider { stroke: var(--ht-line); stroke-width: 1; stroke-opacity: .75; }\n.topology .boiler-state.state-exception { font-size: 13px; }\n.topology .boiler-modulation { font-size: 27px; font-weight: 680; }\n\n/* Alpha.25: one-line return reading above the common return collector. */\n.topology .metric-value.return-value { font-size: 22px; }\n\n/* Compact daily comparisons: no change to the appliance or hydraulic geometry. */\n.topology .energy-with-comparison .energy-caption { font-size: 12px; }\n.topology .energy-with-comparison .energy-reading { font-size: 18px; }\n.topology .energy-comparison { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.shell.light .energy-more { fill: #a52a21; }\n.shell.light .energy-less { fill: #236d3c; }\n.shell.light .energy-neutral { fill: #545d65; }\n.shell.dark .energy-more { fill: #ff9a90; }\n.shell.dark .energy-less { fill: #80e6a3; }\n.shell.dark .energy-neutral { fill: #c4cbd0; }\n\n/* Alpha.29: stack room readings in narrow room cells, not the hydraulic row. */\n.topology .compact-room-temperature { font-size: 15px; }\n\n/* Alpha.30: optional read-only Advisor. Keep collapsed header and SVG compact. */\n.advisor-title-group { display:flex; align-items:center; gap:8px; min-width:0; }\n.advisor-toggle { display:inline-flex; align-items:center; justify-content:center; width:26px; height:20px; padding:0; flex:none; background:none; border:1px solid transparent; border-radius:6px; color:var(--ht-muted); cursor:pointer; }\n.advisor-toggle:hover,.advisor-toggle[aria-expanded=true] { border-color:var(--ht-line); color:var(--ht-text); }\n.advisor-toggle:focus-visible,.advisor-panel button:focus-visible { outline:2px solid #44a7cf; outline-offset:2px; }\n.advisor-panel { container-type:inline-size; margin:0 16px 8px; padding:14px; border:1px solid var(--ht-line); border-radius:10px; background:var(--ht-panel); color:var(--ht-text); font-size:13px; line-height:1.45; }\n.advisor-heading,.advisor-toolbar,.advisor-circuit-title { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }\n.advisor-heading h3,.advisor-section h4 { margin:0; font-size:15px; font-weight:650; }\n.advisor-panel small { color:var(--ht-muted); font-size:11px; }\n.advisor-toolbar { margin:10px 0; }\n.advisor-ranges { display:flex; flex-wrap:wrap; gap:4px; }\n.advisor-panel button { font:inherit; font-weight:600; color:inherit; border:1px solid var(--ht-line); border-radius:6px; padding:5px 9px; background:transparent; cursor:pointer; }\n.advisor-panel button[aria-pressed=true],.advisor-panel .advisor-primary { border-color:#459cb8; background:rgba(69,156,184,.14); }\n.advisor-panel button:disabled { opacity:.5; cursor:default; }\n.advisor-panel p { margin:7px 0; overflow-wrap:anywhere; }\n.advisor-section { border-top:1px solid var(--ht-line); margin-top:12px; padding-top:10px; }\n.advisor-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:8px 0; }\n.advisor-metric { display:flex; flex-direction:column; gap:2px; min-width:0; padding:7px; border:1px solid var(--ht-line); border-radius:6px; }\n.advisor-metric strong { font-size:17px; font-variant-numeric:tabular-nums; }\n.advisor-circuit { border:1px solid var(--ht-line); border-radius:7px; margin:9px 0; padding:9px; }\n.advisor-alert,.advisor-warn { border-left:3px solid #d6a64a; padding-left:8px; }\n.advisor-period,.advisor-manual { color:var(--ht-muted); font-size:12px; }\n.advisor-table-scroll { overflow-x:auto; margin:6px 0; }\n.advisor-panel table { width:100%; border-collapse:collapse; text-align:left; font-size:12px; font-variant-numeric:tabular-nums; }\n.advisor-panel th,.advisor-panel td { padding:5px 6px; border-bottom:1px solid var(--ht-line); vertical-align:top; overflow-wrap:anywhere; }\n.advisor-panel th { font-weight:550; color:var(--ht-muted); }\n.advisor-panel td:not(:first-child) { white-space:nowrap; }\n.advisor-panel td:first-child { min-width:60px; }\n.advisor-panel .advisor-source-toggle { width:100%; text-align:left; }\n\n.advisor-hydraulic-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }\n@container (max-width: 560px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }\n@container (max-width: 240px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:minmax(0,1fr); } }\n\n/* Guided optimization: primary action and a separate expert disclosure. */\n.advisor-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }\n.advisor-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0; }\n.advisor-inputs label { display:flex; flex-direction:column; gap:4px; min-width:0; }\n.advisor-inputs input { box-sizing:border-box; width:100%; min-width:0; background:var(--ht-panel); color:var(--ht-text); border:1px solid var(--ht-line); border-radius:6px; padding:7px; font:inherit; }\n.advisor-missing { margin-top:9px; }\n.advisor-missing summary { cursor:pointer; font-weight:600; }\n.advisor-missing ul { margin:6px 0; padding-left:22px; }\n.advisor-journal-note { display:block; margin-top:8px; }\n@container (max-width: 380px) { .advisor-inputs { grid-template-columns:minmax(0,1fr); } .advisor-actions button { width:100%; } }\n.advisor-panel td:nth-child(4) { white-space:normal; }\n\n\n/* Neutral analysis; the closed topology retains its original geometry. */\n.analysis-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:9px 0; }\n.analysis-chart { border:1px solid var(--ht-line); border-radius:7px; padding:8px; min-width:0; margin-top:6px; }\n.analysis-chart svg { display:block; width:100%; height:auto; color:#459cb8; }\n.analysis-hist { display:grid; gap:5px; margin-top:8px; }\n.analysis-hist-row { display:grid; grid-template-columns:80px minmax(0,1fr) 28px; gap:7px; align-items:center; font-variant-numeric:tabular-nums; }\n.analysis-track { height:10px; background:rgba(127,127,127,.15); border-radius:4px; overflow:hidden; }\n.analysis-track i { display:block; height:100%; background:#459cb8; }\n.analysis-entry { display:flex; flex-direction:column; gap:4px; border-top:1px solid var(--ht-line); margin-top:9px; padding-top:9px; overflow-wrap:anywhere; }\n.analysis-note { grid-column:1/-1; }\n@container (max-width: 440px) { .analysis-charts {grid-template-columns: minmax(0,1fr);} }\n";
 const EDITOR_CSS = ":host { display: block; color: var(--primary-text-color, #25313b); font: inherit; }\n.editor { padding: 2px; }\n.editor-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0 15px; font-weight:600; }\n.editor-header small { font-size:11px; font-weight:400; color:var(--secondary-text-color, #687786); }\n.intro { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.55; margin:0 0 12px; }\ndetails { border:1px solid var(--divider-color, #b8c0c7); border-radius:7px; padding:0 10px 10px; margin:8px 0; }\nsummary { padding:12px 0 3px; cursor:pointer; font-weight:600; }\ndetails:not([open]) { padding-bottom:0; } details:not([open]) summary { padding-bottom:12px; }\n.field { display:flex; flex-direction:column; gap:5px; margin:10px 0; font-size:12px; }\n.field span { color:var(--secondary-text-color, #687786); }\ninput:not([type=checkbox]), select { font:inherit; font-size:14px; color:var(--primary-text-color, #25313b); background:var(--secondary-background-color, #edf0f3); border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; min-height:38px; box-sizing:border-box; width:100%; padding:8px; }\nha-entity-picker { display:block; min-width:0; }\n.check-field { display:flex; align-items:center; gap:10px; margin:10px 0; font-size:14px; }\ninput[type=checkbox] { width:18px; height:18px; accent-color:var(--primary-color, #257daf); }\n.actions { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }\nbutton { color:var(--primary-color, #257daf); background:transparent; border:1px solid var(--divider-color, #b8c0c7); border-radius:5px; padding:8px 11px; font:inherit; font-size:12px; cursor:pointer; }\nbutton:disabled { opacity:.45; cursor:not-allowed; }\nbutton.remove { color:var(--error-color, #c44e43); }\n.sub-label { font-size:12px; color:var(--secondary-text-color, #687786); line-height:1.5; }\n.room-editor { margin-left:5px; }\n.emitter-editor { margin-left:5px; }\n\n.strand-board { display:grid; gap:9px; margin:12px 0; }\n.strand-lane { border:1px solid var(--divider-color,#70767b); border-radius:7px; padding:8px; background:var(--secondary-background-color,#eceff1); }\n.strand-heading { font-size:12px; font-weight:650; margin-bottom:7px; }\n.strand-rooms { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:6px; }\n.strand-room { min-width:0; border:1px solid var(--divider-color,#70767b); border-radius:5px; background:var(--card-background-color,var(--secondary-background-color,#eceff1)); color:var(--primary-text-color,#25313b); padding:5px; }\n.strand-room-head { display:flex; gap:2px; align-items:center; }\n.strand-grip { text-align:left; cursor:grab; border:0; font-weight:600; color:inherit; padding:6px 3px; flex:1; min-width:0; overflow-wrap:anywhere; }\n.strand-grip:active { cursor:grabbing; }\n.strand-order-buttons { display:flex; gap:2px; }\n.strand-order { padding:5px; min-width:24px; }\n.strand-select { font-size:11px; min-height:29px; padding:3px; margin:3px 0; }\n.strand-emitter { border-top:1px solid var(--divider-color,#70767b); margin-top:3px; padding-top:2px; }\n.strand-emitter .emitter-grip { width:100%; font-size:11px; font-weight:400; }\n.strand-end,.strand-empty { grid-column:1/-1; color:var(--secondary-text-color,#687786); font-size:11px; border:1px dashed var(--divider-color,#70767b); border-radius:5px; padding:8px; text-align:center; }\n.strand-empty { border:0; }\n.strand-drop-active { outline:2px solid var(--primary-color,#257daf); outline-offset:-2px; }\n.strand-dragging { opacity:.45; }\n\n/* Alpha.13: readable single-column strand board for narrow HA editors. */\n.strand-rooms { grid-template-columns: minmax(0, 1fr); gap: 8px; }\n.strand-heading { display:flex; align-items:flex-end; gap:8px; }\n.strand-heading label { flex:1; min-width:0; display:grid; gap:5px; }\n.strand-heading small { color:var(--secondary-text-color,#687786); white-space:nowrap; padding-bottom:10px; }\n.strand-room { padding:8px; }\n.strand-grip { min-height:38px; padding:8px; border:1px dashed var(--divider-color,#70767b); font-size:14px; background:var(--secondary-background-color,#eceff1); }\n.strand-order { min-width:36px; min-height:38px; font-size:16px; }\n.strand-select { min-height:36px; font-size:12px; padding:6px; }\n.strand-emitter { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; align-items:center; }\n.strand-emitter .emitter-grip { font-size:12px; text-align:left; }\n.strand-end { min-height:32px; display:grid; place-items:center; font-size:12px; }\n.appearance-color { display:grid; grid-template-columns:48px minmax(0,1fr); gap:8px; }\n.appearance-color input[type=color] { padding:4px; cursor:pointer; }\n";
 
 // --- src/card.js ---
@@ -2688,15 +2276,13 @@ class HeatingTopologyCard extends HTMLElement
 		this._iAdvisorDays = 7;
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
-		this._sAdvisorSettings = '';
-		this._bAdvisorInvalid = false;
-		this._bAdvisorExpert = false;
-		this._bAdvisorPumpForm = false;
-		this._bAdvisorPumpProfile = false;
-		this._bAdvisorJournalLog = false;
-		this._sAdvisorJournalKey = '';
-		this._oAdvisorJournal = null;
-		this._sAdvisorMessage = '';
+		this._bAnalysisJournal = false;
+		this._oAnalysisJournal = null;
+		this._sAnalysisJournalKey = '';
+		this._sAnalysisMessage = '';
+		this._bAnalysisCompare = false;
+		this._iAnalysisSplit = null;
+		this._oAnalysisComparison = null;
 		this._fnKeyboardFocus = () => this.removeAttribute('data-pointer-focus');
 		this.shadowRoot.addEventListener('pointerdown', () => this.setAttribute('data-pointer-focus', ''));
 		this.shadowRoot.addEventListener('click', (oEvent) => this._activate(oEvent));
@@ -2730,12 +2316,13 @@ class HeatingTopologyCard extends HTMLElement
 		this._oAdvisorReport = null;
 		this._bAdvisorOpen = false;
 		this._bAdvisorSources = false;
-		this._bAdvisorExpert = false;
-		this._bAdvisorPumpForm = false;
-		this._bAdvisorPumpProfile = false;
-		this._sAdvisorJournalKey = '';
-		this._oAdvisorJournal = null;
-		this._sAdvisorMessage = '';
+		this._bAnalysisJournal = false;
+		this._oAnalysisJournal = null;
+		this._sAnalysisJournalKey = '';
+		this._sAnalysisMessage = '';
+		this._bAnalysisCompare = false;
+		this._iAnalysisSplit = null;
+		this._oAnalysisComparison = null;
 		this._oConfig = oNext;
 		this._sConfig = sConfig;
 		this._sSnapshot = '';
@@ -2808,118 +2395,53 @@ class HeatingTopologyCard extends HTMLElement
 		this._changeParameter(oButton.dataset.parameter, Number(oButton.dataset.direction));
 	}
 
-	_advisorSettings()
-	{
-		return JSON.stringify(this._oConfig.circuits.map(oC => [oC.level_entity, oC.slope_entity, oC.room_target_entity].map(sId => { const o = this._oHass?.states?.[sId]; return [o?.state, o?.attributes?.temperature, o?.attributes?.min, o?.attributes?.max, o?.attributes?.step]; })));
-	}
-
-	_advisorStorage()
+	_analysisStorage()
 	{
 		try { return window.localStorage; } catch { return null; }
 	}
 
-	_advisorJournal(bRefresh=false)
+	_analysisJournal(refresh=false)
 	{
-		const sKey=advisorJournalKey(this._oConfig,this._oHass);
-		if(bRefresh||sKey!==this._sAdvisorJournalKey||!this._oAdvisorJournal)
-		{
-			this._sAdvisorJournalKey=sKey;
-			this._oAdvisorJournal=advisorReadJournal(this._advisorStorage(),sKey);
-		}
-		return this._oAdvisorJournal;
+		const key=analysisJournalKey(this._oConfig,this._oHass);
+		if(refresh||key!==this._sAnalysisJournalKey||!this._oAnalysisJournal){this._sAnalysisJournalKey=key;this._oAnalysisJournal=analysisReadJournal(this._analysisStorage(),this._oConfig,this._oHass);}
+		return this._oAnalysisJournal;
 	}
 
-	_saveAdvisorJournal(oJournal)
+	_analysisCompare(split)
 	{
-		if(!advisorWriteJournal(this._advisorStorage(),this._sAdvisorJournalKey,oJournal))
-		{
-			this._sAdvisorMessage='Versuch konnte nicht im lokalen Browserspeicher gespeichert werden. Bitte keine Einstellung auf dieser Grundlage verändern.';
-			return false;
-		}
-		this._oAdvisorJournal=oJournal;
-		return true;
+		this._iAnalysisSplit=split;
+		this._bAnalysisCompare=true;
+		this._oAnalysisComparison=this._oAdvisorHistory.result?compareHistory(this._oAdvisorHistory.result,this._oConfig,this._oHass,split):null;
 	}
 
 	_advisorAction(sAction, iDays)
 	{
 		if (!this._oConfig?.show_advisor || this._isEditorPreview()) return;
-		if (sAction === 'toggle')
-		{
-			this._bAdvisorOpen = !this._bAdvisorOpen;
-			if (!this._bAdvisorOpen) this._oAdvisorHistory.cancel();
-			else this._advisorJournal(true);
-		}
-		else if (this._bAdvisorOpen)
-		{
-			if (sAction === 'sources') this._bAdvisorSources = !this._bAdvisorSources;
-			if (sAction === 'expert') this._bAdvisorExpert = !this._bAdvisorExpert;
-			if (sAction === 'pump-form') this._bAdvisorPumpForm = !this._bAdvisorPumpForm;
-			if (sAction === 'journal') this._bAdvisorJournalLog = !this._bAdvisorJournalLog;
-			if (sAction === 'pump-profile-edit') this._bAdvisorPumpProfile = !this._bAdvisorPumpProfile;
-			if (sAction === 'pump-profile-save')
-			{
-				const oJ=this._advisorJournal(true);
-				const dValue=Number(this.shadowRoot.querySelector('[data-trial-input="pump-profile-value"]')?.value || NaN);
-				const bStable=!!this.shadowRoot.querySelector('[data-trial-input="pump-profile-stable"]')?.checked;
-				const oP=advisorPumpProfile(dValue,bStable);
-				if(oJ.available&&!oJ.active&&oP&&this._saveAdvisorJournal({...oJ,pump:oP}))
-				{
-					this._bAdvisorPumpProfile=false;
-					this._sAdvisorMessage='Geräte-Sollwert gespeichert. '+(bStable?'Eine frische 7-Tage-Analyse starten.':'72 Stunden unverändert lassen, dann erneut analysieren.');
-					this._oAdvisorHistory.clear();
-				}
-				else this._sAdvisorMessage='Gültigen Geräte-Sollwert eingeben. Während eines aktiven Versuchs kann das Profil nicht geändert werden.';
+		const h=this._oAdvisorHistory;
+		if(sAction==='toggle'){
+			this._bAdvisorOpen=!this._bAdvisorOpen;
+			if(!this._bAdvisorOpen)h.cancel();else this._analysisJournal(true);
+		}else if(this._bAdvisorOpen){
+			if(sAction==='sources')this._bAdvisorSources=!this._bAdvisorSources;
+			if(sAction==='journal'){this._bAnalysisJournal=!this._bAnalysisJournal;this._sAnalysisMessage='';}
+			if(sAction==='journal-add'){
+				const journal=this._analysisJournal(true),read=k=>this.shadowRoot.querySelector(`[data-analysis-input="${k}"]`)?.value||'';
+				const date=read('time'),entry=analysisNewEntry(date?new Date(date).getTime():Date.now(),read('label'),read('before'),read('after'),read('note'));
+				if(!entry)this._sAnalysisMessage='Zeitpunkt, Bezeichnung, Vorher und Nachher prüfen.';
+				else if(journal.available&&analysisWriteJournal(this._analysisStorage(),this._sAnalysisJournalKey,[entry,...journal.entries].sort((a,b)=>b.time-a.time))){
+					this._analysisJournal(true);this._sAnalysisMessage='Eintrag gespeichert.';
+					for(const input of this.shadowRoot.querySelectorAll('[data-analysis-input]'))input.value='';
+				}else this._sAnalysisMessage='Speichern nicht möglich.';
 			}
-			if (sAction.startsWith('trial-') || sAction==='pump-prepare'||sAction==='pump-suggested-prepare')
-			{
-				const oJ=this._advisorJournal(true), oT=oJ.active;
-				this._sAdvisorMessage='';
-				if ((sAction==='trial-prepare'||sAction==='pump-prepare'||sAction==='pump-suggested-prepare')&&!oT&&oJ.available&&this._oAdvisorHistory.status==='ready'&&!this._bAdvisorInvalid)
-				{
-					const bStable=!!this.shadowRoot.querySelector(sAction==='trial-prepare'?'[data-trial-input="level-stable"]':sAction==='pump-suggested-prepare'?'[data-trial-input="pump-suggested-stable"]':'[data-trial-input="pump-stable"]')?.checked;
-					const oPlan=advisorPumpPlan(this._oAdvisorReport,oJ);
-					const oChoice=sAction==='pump-suggested-prepare'?{kind:'pump',from:oPlan.from,to:oPlan.to,stable:bStable&&oPlan.kind==='proposal'}:sAction==='trial-prepare'?{kind:'level',index:iDays,stable:bStable}:{kind:'pump',from:this.shadowRoot.querySelector('[data-trial-input="from"]')?.value,to:this.shadowRoot.querySelector('[data-trial-input="to"]')?.value,stable:bStable};
-					const bRejected=oChoice.kind==='level'&&(oPlan.kind==='wait'||advisorRejectedProposal(oJ,this._oAdvisorReport?.curves[oChoice.index]));
-					const oNew=bRejected?null:advisorPrepareTrial(this._oAdvisorHistory.result,this._oAdvisorReport,this._oConfig,this._oHass,oChoice);
-					if(oNew) this._saveAdvisorJournal({...oJ,active:oNew});
-					else this._sAdvisorMessage='Test nicht vorbereitet. Frische 7-Tage-Analyse, Bestätigung unveränderter Einstellungen in den letzten 72 h, ausreichend Referenzdaten und zulässigen Testwert prüfen.';
-				}
-				else if(sAction==='trial-confirm'&&oT)
-				{
-					const oNew=advisorConfirmTrial(oT,this._oConfig,this._oHass);
-					if(oNew) this._saveAdvisorJournal({...oJ,active:oNew,pump:oNew.kind==='pump'?{value:oNew.to,since:oNew.confirmed,recorded:oNew.confirmed}:oJ.pump});
-					else this._sAdvisorMessage='Testwert wurde noch nicht bestätigt, andere Heizkurvenparameter sind verändert oder die Vorbereitung ist älter als 24 Stunden. Geräteeinstellung und HA-Wert prüfen.';
-				}
-				else if(sAction==='trial-review'&&oT?.phase==='observing'&&this._oAdvisorHistory.status!=='loading')
-				{
-					this._iAdvisorDays=Date.now()-oT.confirmed>6*86400000?30:7;
-					this._oAdvisorHistory.clear();
-					this._oAdvisorHistory.load(this._oConfig,this._oHass,this._iAdvisorDays);
-				}
-				else if (oT&&['trial-keep','trial-revert','trial-cancel'].includes(sAction))
-				{
-					const sDecision=({'trial-keep':'kept','trial-revert':'reverted','trial-cancel':'cancelled'})[sAction];
-					if(sDecision==='kept'&&(oT.phase!=='reviewed'||oT.result?.status!=='review'||!advisorSettingsMatch(oT,this._oConfig,this._oHass,true))) this._sAdvisorMessage='Testwert oder weitere Heizkurvenparameter stimmen nicht überein.';
-					else if(sDecision==='reverted'&&!advisorSettingsMatch(oT,this._oConfig,this._oHass,false)) this._sAdvisorMessage='Vorherige Einstellungen sind in Home Assistant noch nicht wiederhergestellt.';
-					else if(this._saveAdvisorJournal(advisorFinishTrial(oJ,sDecision)))
-					{
-						this._oAdvisorHistory.clear();
-						this._sAdvisorMessage=sDecision==='cancelled'?'Versuch ohne Bewertung beendet. Einstellungen am Gerät selbst prüfen; es wurde nichts verändert.':'Versuch im lokalen Tagebuch gespeichert. Neue Analyse starten.';
-					}
-				}
-			}
-			if (sAction === 'cancel') this._oAdvisorHistory.cancel();
-			if (sAction === 'range' && [1, 7, 30].includes(iDays) && this._iAdvisorDays !== iDays)
-			{
-				this._iAdvisorDays = iDays;
-				this._oAdvisorHistory.clear();
-			}
-			if (sAction === 'load' && this._oAdvisorHistory.status !== 'loading')
-			{
-				this._sAdvisorMessage='';
-				// Force a new snapshot when a curve setting has changed.
-				if (this._bAdvisorInvalid || this._sAdvisorSettings !== this._advisorSettings()) this._oAdvisorHistory.clear();
-				this._oAdvisorHistory.load(this._oConfig, this._oHass, this._iAdvisorDays);
+			if(sAction==='compare'&&h.result){if(this._bAnalysisCompare)this._bAnalysisCompare=false;else this._analysisCompare((h.result.start+h.result.end)/2);}
+			if(sAction==='compare-mid'&&h.result)this._analysisCompare((h.result.start+h.result.end)/2);
+			if(sAction==='compare-entry'&&h.result){const e=this._analysisJournal().entries[iDays];if(e)this._analysisCompare(e.time);}
+			if(sAction==='cancel')h.cancel();
+			if(sAction==='range'&&[1,7,30].includes(iDays)&&iDays!==this._iAdvisorDays){this._iAdvisorDays=iDays;h.clear();this._bAnalysisCompare=false;}
+			if(sAction==='load'&&h.status!=='loading'){h.clear();h.load(this._oConfig,this._oHass,this._iAdvisorDays);}
+			if(sAction==='export'&&h.result){
+				const url=URL.createObjectURL(new Blob(['\uFEFF',analysisCsv(h.result)],{type:'text/csv;charset=utf-8'}));
+				const link=document.createElement('a');link.href=url;link.download='heating-analysis-history.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 			}
 		}
 		this._render();
@@ -3019,45 +2541,22 @@ class HeatingTopologyCard extends HTMLElement
 		const bDark = oConfig.theme === 'dark' || (oConfig.theme === 'auto' && this._oHass?.themes?.darkMode === true);
 		const sTheme = bDark ? 'dark' : 'light';
 		const oAdvisor = this._oAdvisorHistory;
-		if (oAdvisor.result !== this._oAdvisorAnalyzed)
-		{
-			this._oAdvisorAnalyzed = oAdvisor.result;
-			this._oAdvisorReport = oAdvisor.result ? analyzeAdvisor(oAdvisor.result, oConfig, this._oHass) : null;
-			if(this._oAdvisorReport&&oAdvisor.result.end-oAdvisor.result.start>=3*86400000)
-			{
-				this._oAdvisorReport.recent=analyzeAdvisor({...oAdvisor.result,start:oAdvisor.result.end-3*86400000},oConfig,this._oHass);
-				const oSettings=advisorTrialSettings(oConfig,this._oHass);
-				const oBaseline=Object.keys(oSettings).length&&Object.values(oSettings).every(Number.isFinite)?advisorTrialWindow(oAdvisor.result,oConfig,this._oHass,oAdvisor.result.end-3*86400000,oAdvisor.result.end,oSettings):null;
-				this._oAdvisorReport.baselineReady=!!oBaseline&&oBaseline.flowHours>=24&&oBaseline.rooms.filter(r=>r.hours>=24).length>=2;
-			}
-			this._sAdvisorSettings = this._advisorSettings();
-			this._bAdvisorInvalid = false;
-			if(oAdvisor.result && this._bAdvisorOpen)
-			{
-				const oJ=this._advisorJournal(true),oT=oJ.active;
-				if(oT?.phase==='observing')
-				{
-					const oReview=advisorReviewTrial(oT,oAdvisor.result,oConfig,this._oHass);
-					if(oReview) this._saveAdvisorJournal({...oJ,active:{...oT,result:oReview,phase:oReview.status==='waiting'?'observing':'reviewed'}});
-				}
-			}
+		if(oAdvisor.result!==this._oAdvisorAnalyzed){
+			this._oAdvisorAnalyzed=oAdvisor.result;
+			this._oAdvisorReport=oAdvisor.result?analyzeHistory(oAdvisor.result,oConfig,this._oHass):null;
+			this._oAnalysisComparison=oAdvisor.result&&this._bAnalysisCompare?compareHistory(oAdvisor.result,oConfig,this._oHass,this._iAnalysisSplit):null;
 		}
-		if (this._oAdvisorReport && this._sAdvisorSettings !== this._advisorSettings()) this._bAdvisorInvalid = true;
-		const bAdvisorStale = !!this._oAdvisorReport && (Date.now() - this._oAdvisorReport.end >= 900000 || this._bAdvisorInvalid);
-		const bAdvisor = oConfig.show_advisor && !this._isEditorPreview();
-		const oAdvisorInventory = bAdvisor && this._bAdvisorOpen && oAdvisor.status === 'idle' ? advisorInventory(oConfig, this._oHass) : { entries: [], omitted: 0 };
-		const oLiveSettings=advisorTrialSettings(oConfig,this._oHass);
-		const oGuided = bAdvisor&&this._bAdvisorOpen?{journal:this._advisorJournal(),expert:this._bAdvisorExpert,pumpForm:this._bAdvisorPumpForm,pumpProfile:this._bAdvisorPumpProfile,settings:oConfig.circuits.map(c=>({name:c.name,level:oLiveSettings[c.level_entity],slope:oLiveSettings[c.slope_entity],target:oLiveSettings[c.room_target_entity]})),showLog:this._bAdvisorJournalLog,message:this._sAdvisorMessage}:null;
-		const bTrialDue=!!(oGuided?.journal?.active?.confirmed && Date.now()>=oGuided.journal.active.confirmed+TRIAL_SETTLE+TRIAL_OBSERVE);
-		const bPumpDue=!!(oGuided?.journal?.pump && Date.now()>=oGuided.journal.pump.since+3*86400000);
-		const oHeaderPlan=advisorPumpPlan(this._oAdvisorReport,this._oAdvisorJournal);
-		const sSnapshot = JSON.stringify([oData, sTheme, bAdvisor, oGuided, bTrialDue, bPumpDue, oHeaderPlan.kind, this._bAdvisorOpen, this._iAdvisorDays, this._bAdvisorSources, oAdvisor.status, oAdvisor.progress, oAdvisor.error, this._oAdvisorReport?.end, bAdvisorStale, oAdvisorInventory.entries.length, oAdvisorInventory.omitted]);
+		const bAdvisorStale=!!this._oAdvisorReport&&Date.now()-this._oAdvisorReport.end>=900000;
+		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
+		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
+		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport}:null;
+		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
 		const sMarkup = `<style>${CARD_CSS}</style><ha-card style="${escapeHtml(cardAppearance(oConfig, bDark))}"><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${bAdvisor ? renderAdvisorButton(this._bAdvisorOpen, oAdvisor.status, bAdvisorStale || this._oAdvisorJournal?.active ? null : this._oAdvisorReport, oHeaderPlan) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
-			<div class="advisor-container">${bAdvisor && this._bAdvisorOpen ? renderAdvisorPanel(oAdvisor, this._oAdvisorReport, this._iAdvisorDays, this._bAdvisorSources, oAdvisorInventory, bAdvisorStale, oGuided) : ''}</div>
+			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${bAdvisor ? renderAnalysisButton(this._bAdvisorOpen, oAdvisor.status) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
+			<div class="advisor-container">${bAdvisor && this._bAdvisorOpen ? renderAnalysisPanel(oAdvisor, this._oAdvisorReport, this._iAdvisorDays, this._bAdvisorSources, oAdvisorInventory, bAdvisorStale, oUi) : ''}</div>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema">${renderTopology(oConfig, oData)}</div>
 			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
 			</div></ha-card>`;
@@ -3192,7 +2691,7 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 {
 	const fnDetails = (sKey, sTitle, sBody) => `<details data-section="${escapeHtml(sKey)}" ${aOpen.includes(sKey) ? 'open' : ''}><summary>${escapeHtml(sTitle)}</summary>${sBody}</details>`;
 	const fnEntity = (sLabel, sPath, sValue, sDomains = 'sensor,binary_sensor,switch,input_boolean,input_number,number,climate') => editorField(sLabel, sPath, sValue, 'entity', sDomains);
-	const aGeneral = [editorField('Kartentitel', 'title', oConfig.title), editorField('Name des Wärmeerzeugers', 'boiler_name', oConfig.boiler_name), editorSelect('Darstellung', 'theme', oConfig.theme, [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]), editorField('Animationen aktivieren', 'animations', oConfig.animations, 'checkbox'), editorField('Legende anzeigen', 'show_legend', oConfig.show_legend, 'checkbox'), editorField('Gas/Strom: Vergleich zum Vortag anzeigen', 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), '<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>', editorField('Heating Advisor anzeigen', 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField('Advisor: zusätzliche relevante Entitäten automatisch erkennen', 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField('Advisor: weitere Entitäts-IDs (kommagetrennt, optional)', 'advisor_extra_entities', oConfig.advisor_extra_entities), '<p class="sub-label">Der Advisor liest erst nach Analyse-Start historische HA-Daten, ausschließlich lesend. Er verändert keine Sollwerte.</p>', editorField('Sollwerte über Plus/Minus verändern (optional)', 'allow_controls', oConfig.allow_controls, 'checkbox'), '<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>'];
+	const aGeneral = [editorField('Kartentitel', 'title', oConfig.title), editorField('Name des Wärmeerzeugers', 'boiler_name', oConfig.boiler_name), editorSelect('Darstellung', 'theme', oConfig.theme, [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]), editorField('Animationen aktivieren', 'animations', oConfig.animations, 'checkbox'), editorField('Legende anzeigen', 'show_legend', oConfig.show_legend, 'checkbox'), editorField('Gas/Strom: Vergleich zum Vortag anzeigen', 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), '<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>', editorField('Heating Analysis anzeigen', 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField('Analyse: zusätzliche relevante Entitäten automatisch erkennen', 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)', 'advisor_extra_entities', oConfig.advisor_extra_entities), '<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>', editorField('Sollwerte über Plus/Minus verändern (optional)', 'allow_controls', oConfig.allow_controls, 'checkbox'), '<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>'];
 	const aAppearance = [
 		editorColor('Hintergrundfarbe', 'background_color', oConfig.background_color, '#111315'),
 		editorNumber('Hintergrunddeckkraft (%)', 'background_opacity', oConfig.background_opacity, 0, 100),

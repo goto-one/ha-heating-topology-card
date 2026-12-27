@@ -1,7 +1,7 @@
 import { finiteNumber } from '../core/helpers.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// Heating Advisor: bounded, read-only Recorder access using the logged-in
+// Heating Analysis: bounded, read-only Recorder access using the logged-in
 // HA session. Discover relevant live entities, without guessing their roles.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export const ADVISOR_DAY = 86400000;
@@ -119,7 +119,7 @@ export function advisorValid(oPoint)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // One in-flight analysis per card. Batches of 20 IDs and one day. Explicit
 // requests only, 15-minute memory cache, cancelled on close/config change.
-// Limits fail closed: never recommend settings from a truncated load.
+// Limits fail closed: never silently analyze a truncated core load.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export class AdvisorHistory
 {

@@ -16,3 +16,8 @@ Die Card bleibt eine Entwicklungs-Alpha. Es gibt keine Einreichung in den offizi
 7. In HACS die neue Version installieren und das Dashboard neu laden. Nach der einmaligen Migration von `/local/` zu `/hacsfiles/` sind keine manuellen Dateiübertragungen oder Änderungen der Ressourcen-URL nötig. Details siehe README.
 
 Der Workflow akzeptiert Tags der Form `v*-alpha.*` und `v*-beta.*`, die mit der Paketversion exakt übereinstimmen müssen. Ein veröffentlichter Tag wird nicht nachträglich umgebogen. Eine neue Änderung erhält eine neue Alpha-Version. Die tatsächliche Erkennung und Installation des Releases in HACS ist nach der ersten Veröffentlichung praktisch zu prüfen.
+
+
+## Migration from Alpha.32
+
+Use the full Alpha.33 repository contents, preserving your existing `.git` directory. When copying over a checkout, remove retired `src/advisor/`, `tests/advisor.test.mjs`, `tests/advisor_browser_test.py` and `tests/guided_browser_test.py` first. The legacy YAML keys remain supported.

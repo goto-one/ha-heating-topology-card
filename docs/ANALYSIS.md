@@ -1,0 +1,29 @@
+# Heating Analysis
+
+## Ziel
+
+Messen, visualisieren, vergleichen, verstehen. Die Analyse arbeitet unabhängig von Herstellermodellen und bewertet keine individuellen Einstellungen. Sie ändert keine Gerätewerte. Die optionalen manuellen Plus/Minus-Tasten im bestehenden Anlagenschema sind davon unabhängig.
+
+## Bedienung
+
+1. Diagrammsymbol neben dem Kartentitel öffnen.
+2. 24 h, 7 Tage oder 30 Tage auswählen und Analyse starten. Die vorhandenen Recorder-Daten werden über die angemeldete HA-Sitzung gelesen; keine externe Übertragung.
+3. Messgrößen, Datenabdeckung und Quellen betrachten. Neu laden erzeugt einen neuen Zeitstand.
+4. Optional eigene Änderungen im Änderungsprotokoll mit Datum, Bezeichnung, vorher/nachher und Notiz erfassen. Das Protokoll speichert ausschließlich im Browser; kein Gerätebefehl. Mit Vorher/Nachher wird der Zeitpunkt als Trennpunkt verwendet. Der allgemeine Vergleich nutzt die Mitte des geladenen Zeitraums. Beide Fenster sind gleich lang und auf die verfügbare Historie beschränkt.
+5. Unter Datenquellen lässt sich die geladene Historie als CSV exportieren.
+
+## Kennzahlen und Grenzen
+
+- Zeitgewichtete Minima/Mittelwerte/Maxima aus bekannten Recorder-Zustandsintervallen; Messzeit wird ausgewiesen. Unbekannte Zustände sind nicht null oder aus. Recorder-Zeitstempel beschreiben die verfügbaren Zustandsänderungen, nicht notwendigerweise eine ununterbrochene physische Messung.
+- Brennerstarts zählen beobachtete Aus→An-Wechsel, vollständige Lauf- und Pausenphasen benötigen zwei beobachtete Grenzen. Anfangs- und Endphasen sowie durch unbekannte Zustände unterbrochene Phasen bleiben aus der Verteilung ausgeschlossen. Brennerzeit enthält Warmwasser; die Ladetabelle zeigt bestätigte Ladezustände getrennt. Keine Speicherladung ist nicht gleichbedeutend mit aktivem Heizbetrieb.
+- Durchfluss ist unabhängig von Pumpen- oder Rücklaufsensoren auswertbar. Pumpenanzeige bezeichnet die zugeordnete Entität; keine Annahme über Ist- oder Sollwert. Wärmeleistung nur aus gleichzeitigen gültigen Vor-/Rücklauf- und Durchflusswerten, unter Wasser-Annahme. Kein Wirkungsgrad.
+- Raum-Ist/Soll gemäß expliziter Zuordnung oder Thermostat (Heizkörper bevorzugt). Lüften, Fremdwärme und bewusst geänderte Thermostatwerte bleiben Teil der Daten; keine Komfortnote.
+- Verbrauch: beobachtete positive Tageszählerzunahmen; Resets und ungültige Daten werden nicht überbrückt. Die Werte können unvollständig sein. Keine Witterungsbereinigung oder behauptete Einsparung.
+- Vorher/Nachher ist eine deskriptive Gegenüberstellung, kein kausaler Nachweis.
+- Diagramme zeigen maximal 241 gleichmäßig verteilte Zustandsstichproben; kürzere Ereignisse können fehlen. Kennzahlen werden aus den Zustandsintervallen berechnet.
+- Export enthält die geladenen Zustände (inklusive vorhandener Klimaattribute) und synthetische Lückenmarker, nicht beliebige Recorder-Metadaten. UTC-Zeit; potenziell ausführbare Tabellenformeln werden als Text maskiert.
+- Die Historie ist auf 300 Entitäten und 350.000 Zeilen begrenzt. Optionaler Kontext darf fehlen, fehlgeschlagene Kernabfragen zeigen einen Fehler. Keine automatische Langzeitaufzeichnung oder HA-Statistikdatenbank in dieser Version.
+- Das Protokoll gilt für die aktuelle Anlagenkonfiguration und den HA-Benutzer im selben Browser. Bestätigte Altversuche aus Alpha.32 werden als manuelle Einträge angeboten; alte Storage-Daten bleiben unverändert. Kein Browser-übergreifender Sync.
+- Vorhandene YAML-Felder `show_advisor`, `advisor_discovery`, `advisor_extra_entities` bleiben kompatibel.
+
+[Beispielansicht (synthetische HA-Daten)](screenshots/demo-analysis.png) · [Hellmodus](screenshots/demo-analysis-light.png)

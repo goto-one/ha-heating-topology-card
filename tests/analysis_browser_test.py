@@ -1,0 +1,101 @@
+"""Exercise the local read-only Heating Analysis with simulated HA history in Chromium."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser()
+parser.add_argument('--screenshots', action='store_true')
+args = parser.parse_args()
+fixture = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import {createAdvisorFixture} from './tests/advisor-fixture.mjs'; console.log(JSON.stringify(createAdvisorFixture()))"], cwd=ROOT, text=True, encoding='utf-8'))
+count = 0
+
+
+def check(condition, label):
+    global count
+    assert condition, label
+    count += 1
+    print('PASS', label, flush=True)
+
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'), args=['--no-sandbox'])
+    page = browser.new_page(viewport={'width': 828, 'height': 1500}, device_scale_factor=1)
+    errors, requests = [], []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('request', lambda request: requests.append(request.url))
+    page.set_content('''<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:24px;background:#08282b;font:14px system-ui}ha-heating-topology-card{display:block;width:780px}</style><ha-heating-topology-card id="card"></ha-heating-topology-card>''')
+    page.evaluate("""()=>{const m=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)}})}""")
+    page.add_script_tag(path=str(ROOT / 'ha-heating-topology-card.js'))
+    page.evaluate('''fixture => {
+      window.fixture=fixture;window.card=document.querySelector('#card');window.root=card.shadowRoot;
+      window.apiCalls=[];window.serviceCalls=[];window.failAPI=false;window.delayAPI=false;window.releaseAPI=null;
+      fixture.hass.services={number:{set_value:{}}};fixture.hass.callService=(...args)=>{serviceCalls.push(args);return Promise.resolve()};
+      fixture.config.allow_controls=true;
+      fixture.hass.callApi=async(method,path)=>{
+        apiCalls.push([method,path]);if(failAPI)throw Error('simulated recorder denial');
+        if(delayAPI)await new Promise(r=>window.releaseAPI=r);
+        const u=new URL('https://example.test/'+path),start=Date.parse(decodeURIComponent(u.pathname.split('/').at(-1))),end=Date.parse(u.searchParams.get('end_time'));
+        return u.searchParams.get('filter_entity_id').split(',').map(id=>{
+          const s=fixture.hass.states[id];if(!s)return [];
+          const row=(t,v=s.state)=>({...s,entity_id:id,state:String(v),last_updated:new Date(t).toISOString()});
+          if(id===fixture.config.entities.gas_today||id===fixture.config.entities.electricity_today)return [row(start,0),row(start+3600000,id===fixture.config.entities.gas_today?1.5:.2),row(start+12*3600000,id===fixture.config.entities.gas_today?4.6:1.1)];
+          if(id===fixture.config.entities.burner)return [row(start,'off'),...Array.from({length:12},(_,i)=>[row(start+i*7200000+600000,'on'),row(start+i*7200000+2400000,'off')]).flat().filter(r=>Date.parse(r.last_updated)<end)];
+          return [row(start)];
+        });
+      };
+      card.setConfig({...fixture.config,show_advisor:false});card.hass=fixture.hass;
+      window.oldHeight=card.getBoundingClientRect().height;window.oldSvgBox=root.querySelector('.topology').getBoundingClientRect().height;
+      card.setConfig(fixture.config);card.hass=fixture.hass;
+    }''', fixture)
+    check(page.evaluate("apiCalls.length===0&&serviceCalls.length===0&&root.querySelector('.advisor-toggle')&&!root.querySelector('.advisor-panel')"), 'collapsed analysis does not query history or write')
+    check(page.evaluate("Math.abs(card.getBoundingClientRect().height-oldHeight)<1&&Math.abs(root.querySelector('.topology').getBoundingClientRect().height-oldSvgBox)<1"), 'collapsed topology geometry unchanged')
+    page.locator('#card .advisor-toggle').click()
+    check(page.evaluate('apiCalls.length===0'), 'opening panel alone does not read history')
+    page.locator('#card [data-advisor-action=load]').click()
+    page.locator('#card .analysis-hist').wait_for(timeout=15000)
+    panel=page.locator('#card .advisor-panel')
+    check('Brennerstarts' in panel.inner_text() and 'Heating Analysis' in panel.inner_text(), 'statistics visible directly')
+    check(page.evaluate("apiCalls.every(([m,p])=>m==='GET'&&p.startsWith('history/period/'))&&serviceCalls.length===0"), 'only read-only history operations even when controls enabled')
+    check(page.locator('#card .advisor-proposal, #card [data-advisor-action=trial-prepare]').count()==0, 'no proposal or guided workflow')
+    check(page.locator('#card .analysis-chart svg').count()>=3, 'historical charts rendered')
+    page.locator('#card [data-advisor-action=compare]').click()
+    check('Vorher:' in panel.inner_text() and 'Nachher:' in panel.inner_text(), 'equal-window comparison shown')
+    page.locator('#card [data-advisor-action=journal]').click()
+    for key,value in [('label','Pumpe'),('before','70–90 %'),('after','70–100 %'),('note','Manueller Versuch')]:
+        page.locator(f'#card [data-analysis-input={key}]').fill(value)
+    page.locator('#card [data-advisor-action=journal-add]').click()
+    check('Manueller Versuch' in panel.inner_text() and 'Eintrag gespeichert' in panel.inner_text(), 'journal saved locally')
+    page.locator('#card .advisor-toggle').click();page.locator('#card .advisor-toggle').click()
+    check('Manueller Versuch' in panel.inner_text(), 'journal survives panel close/open')
+    page.locator('#card [data-advisor-action=sources]').click()
+    check('sensor.extra_heating_power' in panel.inner_text(), 'source inventory visible')
+    with page.expect_download() as download:
+        page.locator('#card [data-advisor-action=export]').click()
+    check(download.value.suggested_filename=='heating-analysis-history.csv', 'CSV downloads')
+    check('synthetic_unknown' in Path(download.value.path()).read_text(encoding='utf-8-sig'), 'CSV content verified')
+    page.locator('#card [data-advisor-action=sources]').click()
+    page.locator('#card [data-advisor-action=journal]').click()
+    page.locator('#card [data-advisor-action=compare]').click()
+    if args.screenshots:
+        panel.screenshot(path=str(ROOT/'docs/screenshots/demo-analysis.png'), animations='disabled')
+    page.evaluate("fixture.hass.themes.darkMode=false;card.hass=fixture.hass;document.body.style.background='#edf1f3'")
+    check(panel.is_visible(), 'light theme renders')
+    if args.screenshots:
+        panel.screenshot(path=str(ROOT/'docs/screenshots/demo-analysis-light.png'), animations='disabled')
+    page.evaluate("card.style.width='360px'")
+    check(page.evaluate("const e=root.querySelector('.advisor-panel');e.getBoundingClientRect().right<=card.getBoundingClientRect().right+1&&e.scrollWidth<=e.clientWidth+1"), 'narrow card does not overflow analysis panel')
+    page.evaluate("card.style.width='780px'")
+    page.locator('#card [data-advisor-action=range][data-days="1"]').click()
+    page.evaluate('failAPI=true')
+    page.locator('#card [data-advisor-action=load]').click()
+    panel.locator('[role=alert]').wait_for(timeout=15000)
+    check(page.locator('#card .analysis-hist').count()==0, 'failed history does not show partial metrics')
+    check(page.evaluate('serviceCalls.length===0'), 'all analysis actions remain read-only')
+    check(not errors, 'no browser runtime errors')
+    browser.close()
+print(f'{count} analysis browser checks passed')

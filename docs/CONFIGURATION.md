@@ -6,17 +6,17 @@ Kartentitel, Name des Wärmeerzeugers, Theme, Animationen und Legende einstellen
 Die Option **Sollwerte über Plus/Minus verändern (optional)** ist standardmäßig aus (`allow_controls: false`).
 Die SVG-Anordnung ist standardmäßig automatisch. Optional kann die Strangzuordnung je Heizkreis im Editor geändert werden. Schmale Dashboards oder sehr breite Stränge erlauben horizontales Scrollen, damit die technischen Beschriftungen lesbar bleiben.
 
-## Heating Advisor (optional)
+## Heating Analysis (optional)
 
-Im Abschnitt Allgemein stehen `Heating Advisor anzeigen` (Standard: ein), `Advisor: zusätzliche relevante Entitäten automatisch erkennen` (Standard: ein) und das optionale Textfeld `Advisor: weitere Entitäts-IDs (kommagetrennt)` zur Verfügung. Beim Öffnen der Karte wird keine Advisor-Historie geladen. Erst nach Klick auf Glühbirne und Analyse starten werden die History-Daten über die angemeldete HA-Sitzung gelesen.
+Im Abschnitt Allgemein stehen `Heating Analysis anzeigen`, die automatische Erkennung und optionale weitere Entitäts-IDs zur Verfügung. Beim Öffnen der Karte wird keine Analysehistorie geladen. Erst nach Klick auf das Diagrammsymbol und Analyse starten werden die History-Daten über die angemeldete HA-Sitzung gelesen.
 
-| YAML-Feld | Standard | Zweck |
+| YAML-Feld (kompatibel mit Alpha.32) | Standard | Zweck |
 | --- | --- | --- |
-| `show_advisor` | `true` | Glühbirne anzeigen, abschaltbar |
+| `show_advisor` | `true` | Analysesymbol anzeigen, abschaltbar |
 | `advisor_discovery` | `true` | Zusätzliche relevante Entitäten anhand von Namen und Geräteklassen erkennen |
-| `advisor_extra_entities` | leer | Weitere Entitäts-IDs (kommagetrennter Text; YAML-Liste wird ebenfalls akzeptiert) |
+| `advisor_extra_entities` | leer | Weitere Entitäts-IDs (kommagetrennter Text oder YAML-Liste) |
 
-Die Zusatzentitäten werden als Kontext behandelt, nicht automatisch einer bestimmten Heizfläche zugeordnet. Regelbasierte Empfehlungen verwenden ausschließlich eindeutige historische Signalrollen sowie erkannte Fenster- und Strahlungsdaten. Mehr Details und Datenlimits siehe [Heating Advisor](ADVISOR.md).
+Die Zusatzentitäten sind Kontextquellen für Inventar und CSV; die Software weist ihnen keine unbekannten Messrollen zu. Die Auswertung nutzt die expliziten Signalzuordnungen. Fehlende Sensoren sind kein Grund, vorhandene Durchfluss- oder Temperaturdaten zu verwerfen. [Heating Analysis](ANALYSIS.md) beschreibt Kennzahlen und Grenzen.
 
 ## Hintergrund und Rahmen
 

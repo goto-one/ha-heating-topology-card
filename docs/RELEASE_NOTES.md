@@ -1,3 +1,12 @@
+# v0.1.0-alpha.33
+
+- Replace the Heating Advisor with a neutral, read-only Heating Analysis workspace.
+- Remove automatic parameter suggestions, guided optimization and revert recommendations.
+- Add time-weighted operating metrics, complete burner cycles and pauses, hydraulic and room statistics, heating circuit parameter history and local charts.
+- Add a manual change journal, equal-duration before/after comparisons and history CSV export.
+- Preserve the existing topology, YAML configuration, explicit manual controls and HACS release process.
+- Passed 144 Node tests and 273 Chromium checks with synthetic HA data; live HA and GitHub CI remain unverified. See `docs/ANALYSIS.md`.
+
 # v0.1.0-alpha.32
 
 - Add a persistent, manually confirmed heating circuit pump setpoint profile and stabilization deadline.

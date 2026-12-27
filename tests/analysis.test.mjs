@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAdvisorFixture } from './advisor-fixture.mjs';
+import { normalizeConfig } from '../src/configuration/normalize.js';
+import { ADVISOR_DAY, ADVISOR_LIMIT, advisorInventory, advisorHistoryPath, advisorAppendHistory, advisorAt, AdvisorHistory } from '../src/analysis/history.js';
+import { analyzeHistory, compareHistory, analysisCsv } from '../src/analysis/metrics.js';
+import { renderAnalysisPanel } from '../src/analysis/view.js';
+import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysisNewEntry } from '../src/analysis/journal.js';
+const iEnd = Date.parse('2026-12-25T10:00:00Z');
+const iStart = iEnd - 7 * ADVISOR_DAY;
+function makeAdvisorData()
+{
+	const { config: oInput, hass } = createAdvisorFixture();
+	const config = normalizeConfig(oInput);
+	const inventory = advisorInventory(config, hass);
+	const history = new Map(inventory.entries.map(o => [o.id, []]));
+	for (const o of inventory.entries)
+	{
+		const oState = hass.states[o.id];
+		if (oState) advisorAppendHistory(history, [[{ ...oState, entity_id: o.id, last_updated: new Date(iStart).toISOString() }]], [o.id], iStart, iEnd);
+	}
+	for (const [id,a] of history) history.set(id,a.filter((p,i)=>a[i+1]?.time!==p.time));
+	const result = { start: iStart, end: iEnd, inventory, history, rows: inventory.entries.length };
+	const point = (sId, vState, iTime = iStart, oExtra = {}) =>
+	{
+		const a = history.get(sId) || [];
+		const oPrevious = a[0] || {};
+		if (iTime === iStart) history.set(sId, [{ ...oPrevious, state: String(vState), time: iTime, ...oExtra }]);
+		else { a.push({ ...oPrevious, state: String(vState), time: iTime, ...oExtra }); a.sort((oA, oB) => oA.time - oB.time); history.set(sId, a); }
+	};
+	return { config, hass, result, point, report: () => analyzeHistory(result, config, hass) };
+}
+
+test('advisor default visible but discovery can be disabled; normalize manual IDs', () => {
+	const { config, hass } = createAdvisorFixture();
+	const o = normalizeConfig({ ...config, advisor_discovery:false, show_advisor:false, advisor_extra_entities:['sensor.unrelated_download_speed','sensor.unrelated_download_speed','invalid'] });
+	assert.equal(o.show_advisor,false); assert.equal(o.advisor_extra_entities,'sensor.unrelated_download_speed');
+	const a = advisorInventory(o,hass).entries;
+	assert.ok(a.some(o => o.id==='sensor.unrelated_download_speed' && o.configured));
+	assert.ok(!a.some(o => o.id==='binary_sensor.demo_window'));
+});
+test('inventory discovers relevant extra entities without mapping unrelated sensors', () => {
+	const { config, hass } = createAdvisorFixture();
+	const a = advisorInventory(normalizeConfig(config),hass).entries;
+	assert.ok(a.some(o=>o.id==='binary_sensor.demo_window'&&o.roles.includes('window')));
+	assert.ok(a.some(o=>o.id==='sensor.demo_solar'&&o.roles.includes('solar')));
+	assert.ok(a.some(o=>o.id==='sensor.extra_heating_power'&&!o.configured));
+	assert.ok(!a.some(o=>o.id==='sensor.unrelated_download_speed'));
+	assert.equal(new Set(a.map(o=>o.id)).size,a.length);
+});
+test('inventory limit prioritizes explicit assignments and reports omitted IDs', () => {
+	const { config,hass }=createAdvisorFixture();
+	for(let i=0;i<ADVISOR_LIMIT+10;i++) hass.states[`sensor.temperature_${i}`]={state:'20',attributes:{device_class:'temperature'}};
+	const o=advisorInventory(normalizeConfig(config),hass);
+	assert.equal(o.entries.length,ADVISOR_LIMIT);assert.ok(o.omitted>0);assert.ok(o.entries.some(o=>o.id===config.entities.burner&&o.configured));
+});
+test('history path uses bounded filtered full state payload', () => {
+	const s=advisorHistoryPath(['climate.one','sensor.two'],iStart,iStart+ADVISOR_DAY);
+	assert.match(s,/^history\/period\//);assert.match(s,/filter_entity_id=climate.one%2Csensor.two/);assert.match(s,/end_time=/);assert.doesNotMatch(s,/minimal_response|no_attributes/);
+});
+test('history parser retains historical climate attributes and rejects unrequested rows', () => {
+	const o=new Map([['climate.one',[]]]);
+	assert.equal(advisorAppendHistory(o,[[{entity_id:'climate.one',state:'heat',last_updated:new Date(iStart).toISOString(),attributes:{current_temperature:20,temperature:21,hvac_action:'heating'}},{entity_id:'sensor.other',state:'1',last_updated:new Date(iStart).toISOString()}]],['climate.one'],iStart,iEnd),1);
+	const p=advisorAt(o.get('climate.one'),iStart);assert.equal(p.actual,20);assert.equal(p.target,21);assert.equal(p.action,'heating');assert.equal(o.size,1);
+});
+test('missing chunk and unavailable state do not inherit numeric data',()=>{
+	const o=new Map([['sensor.one',[]]]);
+	advisorAppendHistory(o,[[{entity_id:'sensor.one',state:'7',last_updated:new Date(iStart).toISOString()}]],['sensor.one'],iStart,iStart+ADVISOR_DAY);
+	advisorAppendHistory(o,[],['sensor.one'],iStart+ADVISOR_DAY,iEnd);
+	assert.equal(advisorAt(o.get('sensor.one'),iStart+ADVISOR_DAY).state,'unknown');
+});
+test('history class batches on demand, caches results, and only calls GET',async()=>{
+	const {config,hass}=createAdvisorFixture();const oConfig=normalizeConfig(config);const aCalls=[];
+	hass.callApi=async(method,path)=>{aCalls.push([method,path]);const u=new URL('https://example.test/'+path);return u.searchParams.get('filter_entity_id').split(',').map(id=>[{...hass.states[id],entity_id:id,last_updated:decodeURIComponent(u.pathname.split('/').at(-1))}]);};
+	const o=new AdvisorHistory(()=>{},()=>iEnd);assert.equal(aCalls.length,0);await o.load(oConfig,hass,1);assert.equal(o.status,'ready');assert.ok(aCalls.length>=1&&aCalls.every(([m,p])=>m==='GET'&&new URL('https://example.test/'+p).searchParams.get('filter_entity_id').split(',').length<=20));
+	const i=aCalls.length;await o.load(oConfig,hass,1);assert.equal(aCalls.length,i);assert.ok(o.result.history.size>0);
+});
+test('failed API returns error, no partial report',async()=>{
+	const {config,hass}=createAdvisorFixture();hass.callApi=async()=>{throw Error('403')};const o=new AdvisorHistory(()=>{},()=>iEnd);await o.load(normalizeConfig(config),hass,1);assert.equal(o.status,'error');assert.equal(o.result,null);
+});
+test('cancelled analysis ignores in-flight response and stops subsequent batches',async()=>{
+	const {config,hass}=createAdvisorFixture();let fnResolve;let i=0;hass.callApi=()=>{i++;return new Promise(r=>fnResolve=r)};const o=new AdvisorHistory(()=>{},()=>iEnd);const p=o.load(normalizeConfig(config),hass,7);await Promise.resolve();o.cancel();fnResolve([]);await p;assert.equal(i,1);assert.equal(o.result,null);assert.equal(o.status,'idle');
+});
+test('optional context failure retains complete essential history without pretending to read it',async()=>{
+	const {config,hass}=createAdvisorFixture();const cfg=normalizeConfig(config);const aCalls=[];
+	hass.callApi=async(method,path)=>{const u=new URL('https://example.test/'+path),ids=u.searchParams.get('filter_entity_id').split(',');aCalls.push(ids);if(ids.includes('sensor.extra_heating_power'))throw Error('optional timeout');return ids.map(id=>[{...hass.states[id],entity_id:id,last_updated:decodeURIComponent(u.pathname.split('/').at(-1))}]);};
+	const o=new AdvisorHistory(()=>{},()=>iEnd);await o.load(cfg,hass,1);assert.equal(o.status,'ready');assert.ok(o.result.inventory.omitted>0);assert.equal(o.result.inventory.criticalOmitted,0);assert.ok(o.result.history.has(cfg.entities.burner));assert.ok(!o.result.history.has('sensor.extra_heating_power'));assert.ok(aCalls.at(-1).includes('sensor.extra_heating_power'));
+});
+
+test('flow works with no pump or return sensor; no fabricated thermal result',()=>{
+ const o=makeAdvisorData();o.result.history.set(o.config.entities.return,[]);o.result.history.set(o.config.entities.pump_modulation,[]);const r=o.report();assert.equal(r.metrics.flow.mean,620);assert.equal(r.spread.mean,null);assert.equal(r.thermal.mean,null);assert.equal(r.metrics.pump.mean,null);
+});
+test('true change-duration mean and missing intervals, not average of update events',()=>{
+ const o=makeAdvisorData(),id=o.config.entities.flow;o.result.end=iStart+3600000;o.point(id,.6,iStart,{unit:'m³/h'});o.point(id,.9,iStart+900000);o.point(id,'unknown',iStart+1800000);const r=o.report();assert.equal(r.metrics.flow.mean,750);assert.equal(r.metrics.flow.hours,.5);assert.equal(r.metrics.flow.min,600);assert.equal(r.metrics.flow.max,900);
+});
+test('observed complete burner cycles and pauses exclude boundaries and unknown gaps',()=>{
+ const o=makeAdvisorData(),id=o.config.entities.burner;o.result.end=iStart+3600000;o.point(id,'off');o.point(id,'on',iStart+60000);o.point(id,'off',iStart+660000);o.point(id,'on',iStart+1200000);o.point(id,'unavailable',iStart+1800000);const r=o.report().burner;assert.equal(r.starts,2);assert.equal(r.runs.count,1);assert.equal(r.runs.mean,10);assert.equal(r.pauses.mean,9);assert.equal(r.coverage,50);
+});
+test('separate storage and unknown routes; no pump prerequisite',()=>{
+ const o=makeAdvisorData(),id=o.config.entities.charge;o.result.end=iStart+3600000;o.point(id,'off');o.point(id,'on',iStart+900000);o.point(id,'unknown',iStart+1800000);const r=o.report();assert.equal(r.modes.heating.hours,.25);assert.equal(r.modes.storage.hours,.25);assert.equal(r.modes.unknown.hours,.5);assert.equal(r.metrics.flow.mean,620);
+});
+test('counter resets and gaps are not counted as consumption',()=>{
+ const o=makeAdvisorData(),id=o.config.entities.gas_today;o.point(id,1);o.point(id,2,iStart+60000);o.point(id,.1,iStart+120000);o.point(id,.3,iStart+180000);o.point(id,'unknown',iStart+240000);o.point(id,5,iStart+300000);const r=o.report().gas;assert.equal(r.increase,1.2);assert.equal(r.resets,1);assert.equal(r.gap,true);
+});
+test('comparison uses equal windows and correct opening state at the split',()=>{
+ const o=makeAdvisorData(),id=o.config.entities.flow;o.result.end=iStart+7200000;o.point(id,.6,iStart,{unit:'m³/h'});o.point(id,.9,iStart+3600000);const c=compareHistory(o.result,o.config,o.hass,iStart+3600000);assert.equal(c.before.hours,1);assert.equal(c.after.hours,1);assert.equal(c.before.metrics.flow.mean,600);assert.equal(c.after.metrics.flow.mean,900);assert.equal(compareHistory(o.result,o.config,o.hass,iStart),null);
+});
+test('room values and multiple emitter states remain descriptive',()=>{
+ const o=makeAdvisorData(),room=o.config.circuits[0].rooms[0],id=room.emitters[0].entity;o.point(id,'heat',iStart,{actual:19,target:22,action:'heating'});const r=o.report().rooms[0];assert.equal(r.delta.mean,-3);assert.equal(r.belowHours,168);assert.equal(r.emitters[0].activeHours,168);
+});
+test('manual journal saves and restores user entries without a proposal or device writes',()=>{
+ const o=makeAdvisorData(),map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};const key=analysisJournalKey(o.config,o.hass);const e=analysisNewEntry(iStart,'Niveau','3 K','2 K','manual');assert.ok(e);assert.equal(analysisNewEntry(iStart,'','',''),null);assert.equal(analysisWriteJournal(storage,key,[e]),true);assert.deepEqual(analysisReadJournal(storage,o.config,o.hass).entries,[e]);const oldKey=key.replace('heating-topology-analysis:v1:','heating-topology-advisor:v1:');map.delete(key);map.set(oldKey,JSON.stringify({log:[{label:'Pumpe',confirmed:iStart,from:60,to:70,unit:'%'}]}));assert.equal(analysisReadJournal(storage,o.config,o.hass).entries[0].after,'70 %');assert.ok(map.has(oldKey));
+});
+test('CSV contains observed and explicit missing markers, no executable formula strings',()=>{
+ const o=makeAdvisorData();o.result.history.set('sensor.test',[{time:iStart,state:'=1+1',unit:'',synthetic:true}]);const s=analysisCsv(o.result);assert.match(s,/synthetic_unknown/);assert.match(s,/"'=1\+1"/);
+});
+test('view escapes labels and shows statistics rather than proposal workflow',()=>{
+ const o=makeAdvisorData();o.config.circuits[0].rooms[0].name='<img src=x onerror=alert(1)>';const r=o.report();const s=renderAnalysisPanel({status:'ready'},r,7,true,o.result.inventory,true,{journal:{available:true,entries:[]}});assert.match(s,/&lt;img/);assert.match(s,/Brennerstarts/);assert.match(s,/gespeicherter Stand/);assert.doesNotMatch(s,/<img|advisor-proposal|trial-prepare|pump-suggested/);
+});

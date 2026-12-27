@@ -459,7 +459,6 @@ ha-card { box-sizing: border-box; }
 .advisor-title-group { display:flex; align-items:center; gap:8px; min-width:0; }
 .advisor-toggle { display:inline-flex; align-items:center; justify-content:center; width:26px; height:20px; padding:0; flex:none; background:none; border:1px solid transparent; border-radius:6px; color:var(--ht-muted); cursor:pointer; }
 .advisor-toggle:hover,.advisor-toggle[aria-expanded=true] { border-color:var(--ht-line); color:var(--ht-text); }
-.advisor-toggle.advisor-has-proposal { color:#e4b752; }
 .advisor-toggle:focus-visible,.advisor-panel button:focus-visible { outline:2px solid #44a7cf; outline-offset:2px; }
 .advisor-panel { container-type:inline-size; margin:0 16px 8px; padding:14px; border:1px solid var(--ht-line); border-radius:10px; background:var(--ht-panel); color:var(--ht-text); font-size:13px; line-height:1.45; }
 .advisor-heading,.advisor-toolbar,.advisor-circuit-title { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -476,9 +475,6 @@ ha-card { box-sizing: border-box; }
 .advisor-metric { display:flex; flex-direction:column; gap:2px; min-width:0; padding:7px; border:1px solid var(--ht-line); border-radius:6px; }
 .advisor-metric strong { font-size:17px; font-variant-numeric:tabular-nums; }
 .advisor-circuit { border:1px solid var(--ht-line); border-radius:7px; margin:9px 0; padding:9px; }
-.advisor-advice,.advisor-proposal { padding:7px; border-left:3px solid #459cb8; margin:7px 0; background:rgba(69,156,184,.08); }
-.advisor-proposal { border-left-color:#d6a64a; background:rgba(214,166,74,.12); display:flex; flex-direction:column; gap:2px; }
-.advisor-proposal strong { font-size:19px; }
 .advisor-alert,.advisor-warn { border-left:3px solid #d6a64a; padding-left:8px; }
 .advisor-period,.advisor-manual { color:var(--ht-muted); font-size:12px; }
 .advisor-table-scroll { overflow-x:auto; margin:6px 0; }
@@ -494,9 +490,6 @@ ha-card { box-sizing: border-box; }
 @container (max-width: 240px) { .advisor-metrics,.advisor-hydraulic-metrics { grid-template-columns:minmax(0,1fr); } }
 
 /* Guided optimization: primary action and a separate expert disclosure. */
-.advisor-guidance { border:1px solid var(--ht-line); border-radius:8px; padding:12px; margin:9px 0; min-width:0; }
-.advisor-guidance h4 { margin:3px 0 7px; font-size:17px; font-weight:650; }
-.advisor-trial-value { font-size:17px; font-weight:650; color:var(--ht-text); overflow-wrap:anywhere; }
 .advisor-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
 .advisor-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0; }
 .advisor-inputs label { display:flex; flex-direction:column; gap:4px; min-width:0; }
@@ -507,7 +500,16 @@ ha-card { box-sizing: border-box; }
 .advisor-journal-note { display:block; margin-top:8px; }
 @container (max-width: 380px) { .advisor-inputs { grid-template-columns:minmax(0,1fr); } .advisor-actions button { width:100%; } }
 .advisor-panel td:nth-child(4) { white-space:normal; }
-.advisor-confirm { display:flex; align-items:flex-start; gap:7px; margin:9px 0; cursor:pointer; }
-.advisor-confirm input { accent-color:#459cb8; margin:3px 0 0; flex:none; }
 
-.advisor-hold-values { display:flex; flex-direction:column; gap:4px; padding:7px 0; font-size:12px; color:var(--ht-text); }
+
+/* Neutral analysis; the closed topology retains its original geometry. */
+.analysis-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:9px 0; }
+.analysis-chart { border:1px solid var(--ht-line); border-radius:7px; padding:8px; min-width:0; margin-top:6px; }
+.analysis-chart svg { display:block; width:100%; height:auto; color:#459cb8; }
+.analysis-hist { display:grid; gap:5px; margin-top:8px; }
+.analysis-hist-row { display:grid; grid-template-columns:80px minmax(0,1fr) 28px; gap:7px; align-items:center; font-variant-numeric:tabular-nums; }
+.analysis-track { height:10px; background:rgba(127,127,127,.15); border-radius:4px; overflow:hidden; }
+.analysis-track i { display:block; height:100%; background:#459cb8; }
+.analysis-entry { display:flex; flex-direction:column; gap:4px; border-top:1px solid var(--ht-line); margin-top:9px; padding-top:9px; overflow-wrap:anywhere; }
+.analysis-note { grid-column:1/-1; }
+@container (max-width: 440px) { .analysis-charts {grid-template-columns: minmax(0,1fr);} }
