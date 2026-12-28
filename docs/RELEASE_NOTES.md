@@ -1,3 +1,11 @@
+# v0.3.1 – Visible Analysis Progress
+
+- Hide previous analysis results immediately while a new report is running.
+- Show a compact animated loading state with actual completed history requests and a processing phase.
+- Disable stale exports and tab/range changes during analysis; restore the last successful report after cancellation or failure.
+- Preserve cached snapshots, Excel export, topology and configuration compatibility.
+- Local checks: 155 Node tests and 333 Chromium checks (78 analysis checks using a storage test double). Native IndexedDB, live HA and GitHub CI remain unverified.
+
 # v0.3.0 – Tabbed Heating Analysis
 
 - Organize Heating Analysis into three focused tabs: Overview, Heating and Rooms.

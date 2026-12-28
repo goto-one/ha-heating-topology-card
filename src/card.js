@@ -240,7 +240,7 @@ export class HeatingTopologyCard extends HTMLElement
 
 	async _exportAnalysisXlsx()
 	{
-		if(this._bAnalysisExport||!this._oAdvisorHistory.result||!this._oAdvisorReport)return;
+		if(this._bAnalysisExport||this._oAdvisorHistory.status==='loading'||!this._oAdvisorHistory.result||!this._oAdvisorReport)return;
 		const result=this._oAdvisorHistory.result,report=this._oAdvisorReport;
 		const options={version:VERSION,created:this._iAnalysisCreated,config:this._oConfig,temperatureUnit:this._sAnalysisUnit||'°C',journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
 		this._bAnalysisExport=true;this._sAnalysisExport='Excel-Datei wird erstellt …';this._render();
@@ -262,7 +262,7 @@ export class HeatingTopologyCard extends HTMLElement
 			this._bAdvisorOpen=!this._bAdvisorOpen;
 			if(!this._bAdvisorOpen)h.cancel();else this._analysisJournal(true);
 		}else if(this._bAdvisorOpen){
-			if(sAction==='tab'&&this._oAdvisorReport){
+			if(sAction==='tab'&&h.status!=='loading'&&this._oAdvisorReport){
 				this._sAnalysisTab=analysisTab(sTab);
 				try{if(this._sAnalysisCacheKey)this._analysisStorage()?.setItem('heating-topology-analysis-tab:v1:'+this._sAnalysisCacheKey,this._sAnalysisTab);}catch{/* Tab selection is usable without local storage. */}
 			}
@@ -282,7 +282,7 @@ export class HeatingTopologyCard extends HTMLElement
 			if(sAction==='compare-entry'&&h.result){const e=this._analysisJournal().entries[iDays];if(e)this._analysisCompare(e.time);}
 			if(sAction==='cancel')h.cancel();
 			if(sAction==='range'&&[1,7,30].includes(iDays)&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring')this._iAdvisorDays=iDays;
-			if(sAction==='load'&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring')h.load(this._oConfig,this._oHass,this._iAdvisorDays);
+			if(sAction==='load'&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring'&&!this._bAnalysisExport){this._sAnalysisExport='';h.load(this._oConfig,this._oHass,this._iAdvisorDays);}
 			if(sAction==='export-xlsx'&&h.result){this._exportAnalysisXlsx();return;}
 		}
 		this._render();
@@ -398,7 +398,7 @@ export class HeatingTopologyCard extends HTMLElement
 		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
 		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
 		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport,cacheStatus:this._sAnalysisCacheStatus,created:this._iAnalysisCreated,tab:this._sAnalysisTab}:null;
-		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.tab,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
+		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.tab,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.phase,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
@@ -409,7 +409,7 @@ export class HeatingTopologyCard extends HTMLElement
 			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
 			</div></ha-card>`;
 		updateMarkup(this.shadowRoot, sMarkup);
-		if (bAdvisor && this._bAdvisorOpen && this._oAdvisorReport)
+		if (bAdvisor && this._bAdvisorOpen && oAdvisor.status!=='loading' && this._oAdvisorReport)
 			{
 				// Build each tab on first visit. Its DOM stays mounted when hidden.
 				const host=this.shadowRoot.querySelector(`[data-analysis-visual-host="${this._sAnalysisTab}"]`);

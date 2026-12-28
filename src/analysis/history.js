@@ -136,12 +136,13 @@ export class AdvisorHistory
 		this.result = null;
 		this.status = 'idle';
 		this.progress = '';
+		this.phase = '';
 		this.error = '';
 	}
 
 	cancel()
 	{
-		if (this.status === 'loading') { this._oToken=null;this.status=this.result?'ready':'idle';this.progress='';this.error=''; }
+		if (this.status === 'loading') { this._oToken=null;this.status=this.result?'ready':'idle';this.progress='';this.phase='';this.error=''; }
 	}
 
 	async _fetch(oHass, sPath)
@@ -160,7 +161,7 @@ export class AdvisorHistory
 		const oInventory = advisorInventory(oConfig, oHass);
 		const aIds = oInventory.entries.map(oEntry => oEntry.id);
 		const iNow = this._fnNow();
-		this.error='';this.progress='';
+		this.error='';this.progress='';this.phase='';
 		if (![1, 7, 30].includes(iDays) || typeof oHass?.callApi !== 'function' || !aIds.length)
 		{
 			this.status = 'error';
@@ -171,6 +172,7 @@ export class AdvisorHistory
 		const oToken = {};
 		this._oToken = oToken;
 		this.status = 'loading';
+		this.phase = 'reading';
 		const iEnd = iNow;
 		const iStart = iEnd - iDays * ADVISOR_DAY;
 		const oMap = new Map(aIds.map(sId => [sId, []]));
@@ -220,6 +222,11 @@ export class AdvisorHistory
 					oInventory.omitted += oBatch.ids.length;
 				}
 			}
+			// Paint the processing status before sorting and synchronous metric calculation.
+			this.phase = 'processing';
+			this._fnChanged();
+			await new Promise(fnResolve => setTimeout(fnResolve, 40));
+			if (this._oToken !== oToken) return;
 			oInventory.entries = oInventory.entries.filter(o => oMap.has(o.id));
 			for (const [sId, aPoints] of oMap)
 			{
@@ -241,6 +248,8 @@ export class AdvisorHistory
 			if (this._oToken === oToken)
 			{
 				this._oToken = null;
+				this.phase = '';
+				this.progress = '';
 				this._fnChanged();
 			}
 		}

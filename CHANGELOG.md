@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.1 – Visible Analysis Progress
+
+- Alte Ergebnisse werden beim Analysestart ausgeblendet; Tabs und Zeitraumwahl sind während des Abrufs gesperrt.
+- Ladeanimation mit tatsächlichem Abfragefortschritt und separatem Auswertungsstatus. Keine geschätzten Prozentangaben.
+- Excel-Export erst nach Abschluss; bei Fehler oder Abbruch wird die letzte erfolgreiche Analyse wieder angezeigt.
+- Lokal bestanden: 155 Node-Tests und 333 Chromium-Prüfungen (221 allgemein, 20 Verbrauch, 14 Layout, 78 Analyse). Native IndexedDB, Live-HA und GitHub CI noch nicht geprüft; Analyse-Browsertest mit simulierten HA-Daten und Storage-Testdouble.
+
 ## v0.3.0 – Tabbed Heating Analysis
 
 - Drei kompakte Analyse-Tabs: Übersicht mit zwölf Kennzahlen, Brennerlaufzeitverteilung, Vergleich und Protokoll; Heizung mit technischen Zeitverläufen; Räume mit Ist-/Soll-Verläufen der konfigurierten Räume.

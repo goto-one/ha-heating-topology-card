@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.3.0 · Beta · Deutsch · Optionale Sollwertbedienung**
+**v0.3.1 · Beta · Deutsch · Optionale Sollwertbedienung**
+
+v0.3.1: **Sichtbarer Analysestatus.** Beim erneuten Start werden alte Ergebnisse ausgeblendet. Ladeanimation, Anzahl gelesener Historienabfragen und Auswertungsstatus bleiben bis zum Abschluss sichtbar. Abbruch oder Fehler stellt den letzten erfolgreichen Bericht wieder her; Excel ist während des Abrufs nicht verfügbar. [Ladeansicht (simuliert)](docs/screenshots/demo-analysis-loading.png).
 
 v0.3.0: **Kompakte Betriebsanalyse mit drei Tabs.** Übersicht mit Kennzahlen, Laufzeitverteilung und optionalen Details; Heizung mit Betriebs-, Hydraulik-, Warmwasser- und Energiediagrammen; Räume mit Ist-/Soll-Verläufen aller konfigurierten Räume. Die zuletzt gewählte Ansicht bleibt lokal gespeichert. Analyse und Excel-Export sind in jedem Tab erreichbar. Lange Einführungstexte entfallen, Datenqualität und technische Details bleiben aufklappbar. Keine neue History-Abfrage beim Tabwechsel; bestehende Analyse-Momentaufnahme und XLSX-Struktur bleiben erhalten.
 
@@ -102,7 +104,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.3.0`.
+   `/local/ha-heating-topology-card.js?v=0.3.1`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

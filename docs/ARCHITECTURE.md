@@ -119,3 +119,7 @@ Alpha.28: `energyDeltaDigits` und `roundEnergy` runden den absoluten Vergleichsw
 - `analysis/view.js` organizes the same report into Overview, Heating and Rooms panels. The common toolbar remains independent of the selected tab. Detail tables and concise data-quality notes remain available.
 - `card.js` persists the selected tab separately from the analysis snapshot, scoped to the existing analysis key. Tab changes and keyboard navigation do not read Recorder history.
 - `analysis/charts.js` mounts the selected chart groups on demand and retains mounted charts across tab changes and live updates. All configured rooms retain their order, including rooms without valid historical series. No XLSX format or analysis-cache schema changes.
+
+## v0.3.1 – Analysis Progress
+
+The active history request owns a loading phase (reading / processing). The view hides the previous report without deleting it or its persistent snapshot. Only successful completed loads replace the previous result. The request counter represents completed history reads, not an estimated percentage; optional skipped requests can leave it below the planned total. The processing phase yields briefly before synchronous sorting and analysis.
