@@ -40,7 +40,13 @@ Voraussetzungen: Home Assistant mit installiertem HACS, ein erreichbares öffent
 
 5. Dashboard bearbeiten → Karte hinzufügen → **Heating Topology Card** auswählen.
 
-Updates über HACS installieren und die Ansicht neu laden. Bei Migration von `/local/` die alte Ressourcenregistrierung entfernen; die HACS-Ressource einschließlich eines eventuell vorhandenen `hacstag`-Parameters beibehalten. Nicht zwei Versionen gleichzeitig registrieren.
+Updates über HACS installieren und die Ansicht neu laden.
+
+**Migration einer manuellen Installation:**
+
+- Alte Ressourcenregistrierung `/local/ha-heating-topology-card.js?v=...` (auch ohne Versionsparameter) entfernen.
+- HACS-Ressource `/hacsfiles/ha-heating-topology-card/ha-heating-topology-card.js` einschließlich eines eventuell vorhandenen `hacstag`-Parameters beibehalten.
+- **Nur eine Ressourcenregistrierung** der Karte aktiv lassen. Nicht zwei Versionen gleichzeitig laden.
 
 ### Manuelle Installation
 
