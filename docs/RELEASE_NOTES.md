@@ -1,3 +1,12 @@
+# v0.4.0 – Configurable Combustion Types
+
+- Independent appliance name and fuel type.
+- Dynamic topology, editor, analysis and workbook labels with sensor-native units.
+- Backward-compatible gas configuration and saved reports.
+- Optional burner modulation; display discrete status when unmapped.
+- Heating systems with the existing supported hydraulic model only; no heat pumps.
+- Local validation: 161 Node tests and 343 Chromium checks passed; analysis uses simulated storage. Live HA for this version, native IndexedDB, desktop Excel and GitHub CI remain unverified.
+
 # v0.3.3 – Clear Thermal Colour Gradients
 
 - Use blue to orange/red through a neutral midpoint; no violet or pink.

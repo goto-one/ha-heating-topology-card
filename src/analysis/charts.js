@@ -135,7 +135,7 @@ export function mountAnalysisCharts(host,result,report,options={})
 	// Use aligned single-unit plots in HA; retain dual axes in Excel.
 	const groups=visual.groups.filter(g=>!g.secondaryAxis);
 	const categories=[['heating','Heizbetrieb und Hydraulik'],['storage','Warmwasser'],['energy','Energie und elektrische Leistung'],['rooms','Raumtemperaturen · Ist und Soll']];
-	const sectionFor=g=>g.section==='rooms'?'rooms':g.title.startsWith('Warmwasser')?'storage':/^(Gas|Strom|Elektrische Leistung)/.test(g.title)?'energy':'heating';
+	const sectionFor=g=>g.section==='rooms'?'rooms':g.section==='energy'?'energy':g.title.startsWith('Warmwasser')?'storage':/^(Gas|Strom|Elektrische Leistung)/.test(g.title)?'energy':'heating';
 	const sections=categories.filter(([id])=>tab==='rooms'?id==='rooms':id!=='rooms').map(([id,label])=>{
 		let plots=groups.map((g,i)=>sectionFor(g)===id?renderAnalysisPlot(g,i):'').join('');
 		if(id==='rooms'){

@@ -1,6 +1,8 @@
 # Einrichtung der Heating Topology Card
 
-**Version 0.3.3 · Bebilderte Anleitung**
+**Version 0.4.0 · Bebilderte Anleitung**
+
+Die echten Screenshots zeigen v0.3.3 mit Gasheizung. Seit v0.4.0 steht zusätzlich der Heizungstyp zur Auswahl.
 
 [Zur Startseite](../README.md) · [Konfigurationsreferenz](CONFIGURATION.md) · [Heating Analysis](ANALYSIS.md)
 
@@ -16,19 +18,22 @@ Die Standardkonfiguration enthält sechs Beispielräume; alle Entitätsfelder si
 
 ![Editor: Allgemein, Version 0.3.3](screenshots/live-v0.3.3/editor-general.png)
 
+![Heizungstyp im Editor der v0.4.0 (lokale Demo)](screenshots/demo-fuel-editor.png)
+
 | Einstellung | Bedeutung |
 | --- | --- |
 | Kartentitel / Name des Wärmeerzeugers | Eigene Beschriftung der Karte und des Wärmeerzeugers |
+| Heizungstyp | Gas, Öl, Pellets, Holz oder sonstige Verbrennungsheizung; Name und Sensoren separat einstellbar |
 | Darstellung | Automatisch, Hell oder Dunkel |
 | Animationen aktivieren | Bewegte Flussanzeige und animierte Symbole |
 | Legende anzeigen | Erläuterung der Funktionssymbole |
-| Gas/Strom: Vergleich zum Vortag anzeigen | Verbrauch bis zur gleichen lokalen Uhrzeit des Vortags, sofern die Recorder-Daten passen |
+| Brennstoff/Strom: Vergleich zum Vortag anzeigen | Verbrauch bis zur gleichen lokalen Uhrzeit des Vortags, sofern die Recorder-Daten passen |
 | Heating Analysis anzeigen | Diagrammsymbol und lesende Betriebsanalyse aktivieren |
 | Analyse: zusätzliche relevante Entitäten automatisch erkennen | Kontextsensoren anhand ihrer Namen und Geräteklassen in die Analyse aufnehmen |
 | Analyse: weitere Entitäts-IDs | Zusätzliche Kontextquellen als kommagetrennte IDs |
 | Sollwerte über Plus/Minus verändern (optional) | Bewusste Freigabe manueller Sollwertänderungen; standardmäßig aus |
 
-Die automatische Erkennung ergänzt Kontextdaten, sie ersetzt nicht die expliziten Signalzuordnungen. Für Änderungen an der Anlage sind die optionalen Plus-/Minus-Tasten und deren HA-Berechtigungen getrennt von der Analyse zu betrachten. Das im Screenshot sichtbare Wort „Alpha“ ist ein verbliebener Editor-Text der v0.3.3; die aktuelle Entwicklungsstufe ist Beta.
+Die automatische Erkennung ergänzt Kontextdaten, sie ersetzt nicht die expliziten Signalzuordnungen. Für Änderungen an der Anlage sind die optionalen Plus-/Minus-Tasten und deren HA-Berechtigungen getrennt von der Analyse zu betrachten. Das im Screenshot sichtbare Wort „Alpha“ ist ein verbliebener Editor-Text der v0.3.3; in v0.4.0 ist der Editor-Text auf Beta korrigiert.
 
 ### Darstellung anpassen
 
@@ -46,7 +51,7 @@ Den Abschnitt **Wärmeerzeuger, Hydraulik und Energie** aufklappen. Die Entität
 | --- | --- | --- |
 | Raumheizung freigegeben | Climate- oder Ein/Aus-Entität | Heizfreigabe unabhängig von Brenner und Pumpe |
 | Brenner Ein/Aus | Tatsächlicher Brennerzustand | Flammensymbol |
-| Brennermodulation | Sensor in % | Modulation am Wärmeerzeuger |
+| Brennermodulation (optional) | Sensor in % | Modulation am Wärmeerzeuger, sonst EIN/AUS |
 | Pumpe Ein/Aus | Zustand der internen bzw. gemeinsamen Pumpe | Pumpensymbol |
 | Pumpenmodulation | Prozentwert, z. B. Soll-Modulation | Zugeordneter Wert, keine automatische Soll/Ist-Unterscheidung |
 | Volumenstrom | Durchflusssensor, z. B. m³/h oder l/h | Gesamtfluss und Grundlage der Flussanimation |
@@ -61,7 +66,7 @@ Im abgebildeten Beispiel ist die Rücklauftemperatur nicht verfügbar. Das verhi
 | --- | --- |
 | Anlagendruck | Druckwert, typischerweise bar (kein Pumpendifferenzdruck) |
 | Außentemperatur | Außentemperatur in °C |
-| Gasverbrauch heute | Aufsummierter Tagesverbrauch, z. B. m³ |
+| Brennstoffverbrauch heute | Aufsummierter Tagesverbrauch, z. B. m³, l, kg oder kWh; Einheit vom Sensor |
 | Stromverbrauch heute | Aufsummierter Tagesverbrauch, z. B. kWh |
 | Elektrische Leistung der Anlage (optional) | Momentane Leistung in W/kW, z. B. eines zugeordneten Shelly-Leistungssensors |
 

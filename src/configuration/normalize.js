@@ -1,3 +1,4 @@
+import { normalizeFuelType } from './fuel.js';
 import { MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
 import { normalizeAppearance } from './appearance.js';
 import { strandCount, strandNumber } from '../topology/strands.js';
@@ -19,6 +20,7 @@ export function normalizeConfig(oInput = {})
 		states: { ...oDefaults.states, ...oInput.states },
 	};
 	normalizeAppearance(oConfig);
+	oConfig.fuel_type = normalizeFuelType(oConfig.fuel_type);
 	oConfig.show_legend = oConfig.show_legend === true;
 	oConfig.show_energy_comparison = oConfig.show_energy_comparison !== false;
 	oConfig.show_advisor = oConfig.show_advisor !== false;

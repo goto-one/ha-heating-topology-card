@@ -1,3 +1,4 @@
+import { fuelLabels } from '../configuration/fuel.js';
 import { finiteNumber } from '../core/helpers.js';
 import { parseBinary, flowLitresPerHour } from '../process-data/entities.js';
 import { advisorAt, advisorValid } from './history.js';
@@ -31,7 +32,7 @@ export function visualHourlyPower(points,from,to){
 	return {times,values};
 }
 export function analysisVisualSeries(result,report,options={}){
-	const cfg=options.config||{},unit=options.temperatureUnit||'°C';
+	const cfg=options.config||{},unit=options.temperatureUnit||'°C',fuel=fuelLabels(report.fuelType??cfg.fuel_type);
 	const role=k=>cfg.entities?.[k]||report.sources?.find(s=>s.roles?.includes(k))?.id||'';
 	const from=result.start,to=result.end;
 	const gridCount=Math.min(4320,Math.max(1,Math.ceil((to-from)/300000)));
@@ -59,15 +60,15 @@ export function analysisVisualSeries(result,report,options={}){
 	const temperatures=groups.find(g=>g.title==='Heizbetrieb · Temperaturen'),flow=groups.find(g=>g.title==='Hydraulik · Volumenstrom');
 	if(temperatures&&flow){groups.unshift({title:'Heizbetrieb · Temperaturen und Volumenstrom',axis:'°C',secondaryAxis:'l/h',times:grid,series:[...temperatures.series.map(v=>({...v,label:v.label+' (°C)'})),...flow.series.map(v=>({...v,label:v.label+' (l/h)',secondary:true}))],exact:false});}
 
-	build('Modulation und Pumpenanzeige','%',[number(role('burner_modulation'),'Brennermodulation','D97732',visualPercent),number(role('pump_modulation'),'Pumpenanzeige','278A9C',visualPercent)]);
+	build('Modulation und Pumpenanzeige','%',[number(role('burner_modulation'),fuel.modulation,'D97732',visualPercent),number(role('pump_modulation'),'Pumpenanzeige','278A9C',visualPercent)]);
 	const burner=role('burner'),mod=role('burner_modulation');
-	build('Brenner · Betriebszustand (0/1)','0 / 1',[number(burner||mod,'Brenner','D97732',burner?p=>visualBinary(p,cfg,'burner'):p=>{const v=visualPercent(p);return v===null?null:Number(v>0);})],true);
+	build(`${fuel.burner} · Betriebszustand (0/1)`,'0 / 1',[number(burner||mod,fuel.burner,'D97732',burner?p=>visualBinary(p,cfg,'burner'):p=>{const v=visualPercent(p);return v===null?null:Number(v>0);})],true);
 	build('Warmwasser · Temperaturen','°C',[t(role('storage_temperature'),'Speicher','277BB1'),t(role('supply'),'Vorlauf','D97732'),t(role('storage_target'),'Speicher-Soll','64748B',role('storage_target').startsWith('water_heater.')?'target':'',true)]);
 	build('Warmwasser · erfasster Ladezustand (0/1)','0 / 1',[number(role('charge'),'Ladezustand','277BB1',p=>visualBinary(p,cfg,'charge'))],true);
 	const powerId=role('electricity_power');
 	build('Elektrische Leistung · Sensor','W',[number(powerId,'Leistung','278A9C',visualPower)]);
 	const gasId=role('gas_today'),electricId=role('electricity_today'),gasUnit=report.gas?.unit,elUnit=report.electricity?.unit;
-	if(gasUnit)build('Gas · Tageszähler',gasUnit,[number(gasId,'Gaszähler','537A5A',p=>visualCounter(p,gasUnit))]);
+	if(gasUnit)build(`${fuel.short} · Tageszähler`,gasUnit,[number(gasId,fuel.counter,'537A5A',p=>visualCounter(p,gasUnit))],false,'energy');
 	if(elUnit)build('Strom · Tageszähler',elUnit,[number(electricId,'Stromzähler','537A5A',p=>visualCounter(p,elUnit))]);
 	const avg=visualHourlyPower(result.history.get(electricId)||[],from,to);
 	if(avg.values.some(Number.isFinite))groups.push({title:'Elektrische Leistung · Stundenmittel aus Energiezähler',axis:'W',times:avg.times,series:[{id:electricId,label:'Stundenmittel (berechnet)',color:'537A5A',values:avg.values}],exact:true});

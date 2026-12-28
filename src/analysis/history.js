@@ -19,7 +19,7 @@ function advisorDiscoveryRole(sId, oState)
 	if (sDomain === 'sensor' && sClass === 'humidity') return 'humidity';
 	if (sDomain === 'sensor' && sClass === 'temperature') return 'temperature';
 	if (sDomain === 'climate') return 'climate';
-	if (['sensor', 'binary_sensor', 'number', 'input_number', 'switch', 'water_heater'].includes(sDomain) && /heiz|heating|vitodens|vicare|viessmann|boiler|brenner|burner|radiator|thermostat|vorlauf|rücklauf|ruecklauf|warmwasser|hot.?water|dhw|hydraul|volumenstrom|circulation|pumpen|heizkurve|heating.?curve|gasverbrauch|gas_consumption/.test(sLabel)) return 'context';
+	if (['sensor', 'binary_sensor', 'number', 'input_number', 'switch', 'water_heater'].includes(sDomain) && /heiz|heating|vitodens|vicare|viessmann|boiler|brenner|burner|radiator|thermostat|vorlauf|rücklauf|ruecklauf|warmwasser|hot.?water|dhw|hydraul|volumenstrom|circulation|pumpen|heizkurve|heating.?curve|gasverbrauch|gas_consumption|ölverbrauch|oelverbrauch|oil_consumption|pelletverbrauch|pellet_consumption|holzverbrauch|wood_consumption|brennstoffverbrauch|fuel_consumption/.test(sLabel)) return 'context';
 	return '';
 }
 

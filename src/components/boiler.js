@@ -1,3 +1,4 @@
+import { fuelLabels } from '../configuration/fuel.js';
 import { formatValue, escapeHtml } from '../core/helpers.js';
 import { svgText, infoGroup, stateClass, stateLabel } from './svg.js';
 import { flowDuration } from '../animation/flow.js';
@@ -37,6 +38,7 @@ function boilerEnergy(oValue, iX, sLabel, sColor, bCompare)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function boiler(oConfig, oData)
 {
+	const oFuel = fuelLabels(oConfig.fuel_type);
 	const bActive = oData.burner === true;
 	const bFlow = oData.flowing === true;
 	const bAnimate = oConfig.animations !== false;
@@ -77,12 +79,12 @@ export function boiler(oConfig, oData)
 		<rect class="boiler-display-rim" x="62" y="81" width="296" height="162" rx="9"/>
 		<rect class="boiler-display" x="66" y="85" width="288" height="154" rx="6"/>
 		<path class="boiler-display-divider" d="M210 95 V229"/>
-		${infoGroup(oConfig.entities.burner, `Brenner: ${stateLabel(oData.burner)}`, sFlame + svgText(138, 181, 'Brenner', 'label boiler-label', 'middle') + svgText(138, 200, oData.burner === null ? 'Unbekannt' : '', 'value boiler-state state-exception state-unknown', 'middle'))}
-		${infoGroup(oData.burnerModulation.entity, 'Brennermodulation', svgText(138, 231, formatValue(oData.burnerModulation, 1, 1), 'large-value boiler-modulation', 'middle'))}
+		${infoGroup(oConfig.entities.burner, `${oFuel.burner}: ${stateLabel(oData.burner)}`, sFlame + svgText(138, 181, oFuel.burner, 'label boiler-label', 'middle') + svgText(138, 200, oData.burner === null ? 'Unbekannt' : '', 'value boiler-state state-exception state-unknown', 'middle'))}
+		${oConfig.entities.burner_modulation ? infoGroup(oData.burnerModulation.entity, oFuel.modulation, svgText(138, 231, formatValue(oData.burnerModulation, 1, 1), 'large-value boiler-modulation', 'middle')) : infoGroup(oConfig.entities.burner, oFuel.burner, svgText(138, 231, oData.burner === null ? '—' : stateLabel(oData.burner), 'large-value boiler-modulation', 'middle'))}
 		${infoGroup(oConfig.entities.heating_enabled, `Raumheizung: ${stateLabel(oData.heatingEnabled)} (Freigabe, nicht Heizanforderung)`, `<g class="heating-status" data-state="${stateClass(oData.heatingEnabled)}"><circle class="heating-permission-dot ${stateClass(oData.heatingEnabled)}" cx="224" cy="100" r="4"/>${svgText(288, 105, 'Raumheizung', 'label boiler-label heating-permission-label', 'middle')}${svgText(288, 118, oData.heatingEnabled === null ? 'Unbekannt' : '', 'value boiler-state state-exception state-unknown heating-permission-warning', 'middle')}</g>`)}
 		${sHeatExchanger}
 		<rect class="energy-panel" x="62" y="${bCompare ? 246 : 251}" width="296" height="${bCompare ? 56 : 51}" rx="6"/><path class="component-divider" d="M210 ${bCompare ? 252 : 257} V296"/>
-		${boilerEnergy(oData.gas, 138, 'Gas heute', 'warm-text', oConfig.show_energy_comparison)}
+		${boilerEnergy(oData.gas, 138, `${oFuel.short} heute`, 'warm-text', oConfig.show_energy_comparison)}
 		${boilerEnergy(oData.electricity, 282, 'Strom heute', 'cool-text', oConfig.show_energy_comparison)}
 		<title>${escapeHtml(oConfig.boiler_name)} · Wärmeerzeuger</title></g>`;
 }

@@ -1,3 +1,4 @@
+import { fuelLabels } from '../configuration/fuel.js';
 import { analysisVisualSeries } from './visual-series.js';
 
 // Minimal local OOXML writer: numeric cells, explicit text, UTC dates,
@@ -69,9 +70,9 @@ function xSummary(report,result,options){
 	const gap=()=>row([],0,8);
 	const table=(heads,items)=>{const head=row(heads,3,28);for(const v of items)row(v,4,v.some(x=>typeof x==='string'&&x.length>35)?34:20);return head+1;};
 	const stat=(name,s,u)=>[name,u,s.min,s.mean,s.max,s.hours];
-	const r=report,b=r.burner;
+	const r=report,b=r.burner,fuel=fuelLabels(r.fuelType??options.config?.fuel_type);
 	band('Heating Analysis | Betriebsanalyse',1,32);
-	row(['Version',options.version||''],0,20);
+	row(['Version',options.version||'','Wärmeerzeuger',r.boilerName||options.config?.boiler_name||'','Heizungstyp',fuel.name],0,28);
 	band(`Zeitraum (UTC): ${xIso(r.start).slice(0,16).replace('T',' ')} – ${xIso(r.end).slice(0,16).replace('T',' ')}`,4,24);
 	if(options.created)band(`Analyse erstellt (UTC): ${xIso(options.created).slice(0,16).replace('T',' ')}`,4,22);
 	row(['Dauer (h)',r.hours,'Datenzeilen',Array.from(result.history.values()).reduce((a,v)=>a+v.length,0),'Quellen',r.sources.length],0,20);
@@ -85,12 +86,12 @@ function xSummary(report,result,options){
 		row(labels,7,23);row(values,8,36);gap();
 	};
 	band('Übersicht',2,26);
-	kpis([['Brennerstarts',b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min']]);
-	kpis([['Pause gesamt',b.off,'h'],['Ø vollständige Pause',b.pauses.mean,'min'],['Brenner-Datenabdeckung',b.coverage,'%']]);
+	kpis([[fuel.starts,b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min']]);
+	kpis([['Pause gesamt',b.off,'h'],['Ø vollständige Pause',b.pauses.mean,'min'],[fuel.coverage,b.coverage,'%']]);
 	kpis([['Volumenstrom Ø',r.metrics.flow.mean,'l/h'],['Vorlauf Ø',r.metrics.supply.mean,'°C'],['Außen Ø',r.metrics.outdoor.mean,'°C']]);
-	kpis([['Gas · Zählerzunahme',r.gas?.increase,r.gas?.unit],['Strom · Zählerzunahme',r.electricity?.increase,r.electricity?.unit],['Speicher Ø',r.metrics.storage.mean,'°C']]);
+	kpis([[`${fuel.short} · Zählerzunahme`,r.gas?.increase,r.gas?.unit],['Strom · Zählerzunahme',r.electricity?.increase,r.electricity?.unit],['Speicher Ø',r.metrics.storage.mean,'°C']]);
 	note('Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe hier wie in der Card; mehr Details im Blatt Diagramme.');
-	const chartDefs=[['flow','Volumenstrom (l/h)','278A9C','B'],['supply','Vorlauf (°C)','D97732','C'],['modulation','Brennermodulation (%)','D97732','D'],['pump','Pumpenanzeige (%)','278A9C','G'],['storage','Speichertemperatur (°C)','277BB1','E'],['outdoor','Außentemperatur (°C)','687B92','F']].filter(([key])=>r.series[key]?.some(Number.isFinite));
+	const chartDefs=[['flow','Volumenstrom (l/h)','278A9C','B'],['supply','Vorlauf (°C)','D97732','C'],['modulation',`${fuel.modulation} (%)`,'D97732','D'],['pump','Pumpenanzeige (%)','278A9C','G'],['storage','Speichertemperatur (°C)','277BB1','E'],['outdoor','Außentemperatur (°C)','687B92','F']].filter(([key])=>r.series[key]?.some(Number.isFinite));
 	const histAvailable=b.runs.count>0,roomsAvailable=r.rooms.some(v=>Number.isFinite(v.delta.mean));
 	const chartCount=chartDefs.length+Number(histAvailable)+Number(roomsAvailable);
 	band('Diagramme · native Excel-Objekte',2,26);
@@ -99,16 +100,16 @@ function xSummary(report,result,options){
 	else for(let i=0;i<Math.ceil(chartCount/2)*17;i++)row([],0,16);
 	gap();band('Detailauswertung',1,30);
 	if(options.sourceNote)note(options.sourceNote);
-	band('Brennerbetrieb');
-	table(['Kennzahl','Wert','Einheit'],[['Brennerstarts',b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Pause gesamt',b.off,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min'],['Ø vollständige Pause',b.pauses.mean,'min'],['Datenabdeckung',b.coverage,'%']]);
-	table(['Vollständige Phasen','Anzahl','Min. (min)','Median (min)','Max. (min)'],[['Brenner an',b.runs.count,b.runs.min,b.runs.median,b.runs.max],['Brenner aus',b.pauses.count,b.pauses.min,b.pauses.median,b.pauses.max]]);
+	band(fuel.operation);
+	table(['Kennzahl','Wert','Einheit'],[[fuel.starts,b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Pause gesamt',b.off,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min'],['Ø vollständige Pause',b.pauses.mean,'min'],['Datenabdeckung',b.coverage,'%']]);
+	table(['Vollständige Phasen','Anzahl','Min. (min)','Median (min)','Max. (min)'],[[`${fuel.burner} an`,b.runs.count,b.runs.min,b.runs.median,b.runs.max],[`${fuel.burner} aus`,b.pauses.count,b.pauses.min,b.pauses.median,b.pauses.max]]);
 	note('Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser.');
-	row(['Brennerquelle',b.source||'nicht zugeordnet']);
+	row([fuel.source,b.source||'nicht zugeordnet']);
 	histStart=table(['Laufzeitverteilung (min)','Anzahl'],b.runs.histogram.map(v=>[v.label,v.count]));
 	band('Hydraulik und Temperaturen');
-	table(['Messgröße','Einheit','Min.','Ø','Max.','Messzeit (h)'],[stat('Volumenstrom',r.metrics.flow,'l/h'),stat('Pumpenanzeige',r.metrics.pump,'%'),stat('Vorlauf',r.metrics.supply,'°C'),stat('Rücklauf',r.metrics.return,'°C'),stat('Spreizung',r.spread,'K'),stat('Außen',r.metrics.outdoor,'°C'),stat('Brennermodulation (an)',r.activeMod,'%'),stat('Speicher',r.metrics.storage,'°C'),stat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')]);
+	table(['Messgröße','Einheit','Min.','Ø','Max.','Messzeit (h)'],[stat('Volumenstrom',r.metrics.flow,'l/h'),stat('Pumpenanzeige',r.metrics.pump,'%'),stat('Vorlauf',r.metrics.supply,'°C'),stat('Rücklauf',r.metrics.return,'°C'),stat('Spreizung',r.spread,'K'),stat('Außen',r.metrics.outdoor,'°C'),stat(`${fuel.modulation} (an)`,r.activeMod,'%'),stat('Speicher',r.metrics.storage,'°C'),stat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')]);
 	note('Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Soll/Ist-Unterscheidung. Wärmeleistung nur aus gültigem Vorlauf, Rücklauf und Durchfluss; kein Wirkungsgrad.');
-	table(['Ladezustand','Dauer (h)','Brenner an (h)','Ø Durchfluss (l/h)','Ø Vorlauf (°C)'],[['Keine Speicherladung',r.modes.heating],['Speicherladung',r.modes.storage],['Unbekannt',r.modes.unknown]].map(([label,m])=>[label,m.hours,m.burner,m.flow.mean,m.supply.mean]));
+	table(['Ladezustand','Dauer (h)',`${fuel.burner} an (h)`,'Ø Durchfluss (l/h)','Ø Vorlauf (°C)'],[['Keine Speicherladung',r.modes.heating],['Speicherladung',r.modes.storage],['Unbekannt',r.modes.unknown]].map(([label,m])=>[label,m.hours,m.burner,m.flow.mean,m.supply.mean]));
 	note('Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände bleiben getrennt.');
 	band('Heizkreisparameter · Historie');
 	table(['Parameter','Einheit','Min.','Ø','Max.','Messzeit (h)'],r.settings.map(v=>stat(v.name,v.stats,v.unit)));
@@ -117,23 +118,23 @@ function xSummary(report,result,options){
 	note('Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø wird nur aus gemeinsamen gültigen Paaren berechnet. Lüften, Abschaltung und Fremdwärme werden nicht herausgerechnet.');
 	table(['Raum / Heizfläche','Aktiv (h)','Bekannt (h)','Entität'],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name}`,e.activeHours,e.knownHours,e.id||'nicht zugeordnet'])));
 	band('Energie');
-	table(['Tageszähler','Zählerzunahme','Einheit','Resets','Lücken','Gültige Zunahmepaare'],[['Gas',r.gas],['Strom',r.electricity]].map(([name,v])=>[name,v?.increase,v?.unit,v?.resets,v?v.gap?'Ja':'Nein':'Unbekannt',v?.pairs]));
+	table(['Tageszähler','Zählerzunahme','Einheit','Resets','Lücken','Gültige Zunahmepaare'],[[fuel.short,r.gas],['Strom',r.electricity]].map(([name,v])=>[name,v?.increase,v?.unit,v?.resets,v?v.gap?'Ja':'Nein':'Unbekannt',v?.pairs]));
 	note('Summe beobachteter positiver Tageszähleränderungen. Reset-Differenzen werden nicht addiert, Datenlücken nicht überbrückt. Kein Nachweis von Einsparungen.');
 	band('Änderungsprotokoll · lokal dokumentiert');
 	table(['Zeit (UTC)','Parameter / Ereignis','Vorher','Nachher','Notiz'],(options.journal||[]).map(e=>[xIso(e.time),e.label,e.before,e.after,e.note]));
 	if(options.comparison){const a=options.comparison.before,z=options.comparison.after;band('Zeitraumvergleich · gleich lange Fenster');
 		const cmp=(label,fn)=>[label,fn(a),fn(z)];
-		table(['Kennzahl','Vorher','Nachher'],[cmp('Beginn (UTC)',v=>xIso(v.start)),cmp('Ende (UTC)',v=>xIso(v.end)),cmp('Dauer (h)',v=>v.hours),cmp('Außen Ø (°C)',v=>v.metrics.outdoor.mean),cmp('Vorlauf Ø (°C)',v=>v.metrics.supply.mean),cmp('Volumenstrom Ø (l/h)',v=>v.metrics.flow.mean),cmp('Pumpenanzeige Ø (%)',v=>v.metrics.pump.mean),cmp('Brennerstarts',v=>v.burner.starts),cmp('Brennerlaufzeit (h)',v=>v.burner.runtime),cmp('Vollständige Zyklen Ø (min)',v=>v.burner.runs.mean),cmp('Brenner-Datenabdeckung (%)',v=>v.burner.coverage),cmp('Gas (erfasste Zunahme)',v=>v.gas?.increase),cmp('Gas Einheit',v=>v.gas?.unit),cmp('Strom (erfasste Zunahme)',v=>v.electricity?.increase),cmp('Strom Einheit',v=>v.electricity?.unit),...a.rooms.map((v,i)=>cmp(`${v.circuit} · ${v.name}: Ist Ø (°C)`,s=>s.rooms[i]?.actual.mean))]);note('Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.');}
+		table(['Kennzahl','Vorher','Nachher'],[cmp('Beginn (UTC)',v=>xIso(v.start)),cmp('Ende (UTC)',v=>xIso(v.end)),cmp('Dauer (h)',v=>v.hours),cmp('Außen Ø (°C)',v=>v.metrics.outdoor.mean),cmp('Vorlauf Ø (°C)',v=>v.metrics.supply.mean),cmp('Volumenstrom Ø (l/h)',v=>v.metrics.flow.mean),cmp('Pumpenanzeige Ø (%)',v=>v.metrics.pump.mean),cmp(fuel.starts,v=>v.burner.starts),cmp(`${fuel.runtime} (h)`,v=>v.burner.runtime),cmp('Vollständige Zyklen Ø (min)',v=>v.burner.runs.mean),cmp(`${fuel.coverage} (%)`,v=>v.burner.coverage),cmp(`${fuel.short} (erfasste Zunahme)`,v=>v.gas?.increase),cmp(`${fuel.short} Einheit`,v=>v.gas?.unit),cmp('Strom (erfasste Zunahme)',v=>v.electricity?.increase),cmp('Strom Einheit',v=>v.electricity?.unit),...a.rooms.map((v,i)=>cmp(`${v.circuit} · ${v.name}: Ist Ø (°C)`,s=>s.rooms[i]?.actual.mean))]);note('Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.');}
 	band('Datenquellen');
 	row(['Nicht enthaltene Quellen',r.omitted||0]);
 	table(['Entität','Zuordnung','Messzeit (h)','Letzter Zustand','Einheit','Zustandszeilen'],r.sources.map(s=>[s.id,s.roles.join(', '),s.hours,s.last&&!s.last.synthetic?s.last.state:null,s.last&&!s.last.synthetic?s.last.unit:null,s.points]));
 	band('Verläufe · Diagrammdaten');
 	note('Gleiche gleichmäßig verteilte Zustandsstichproben wie in der Card. Kurze Ereignisse können fehlen. Vollständige geladene Zustandsdaten stehen im Blatt Daten.');
-	row(['Zeit (UTC)','Volumenstrom (l/h)','Vorlauf (°C)','Brennermodulation (%)','Speicher (°C)','Außen (°C)','Pumpenanzeige (%)'],3,22);
+	row(['Zeit (UTC)','Volumenstrom (l/h)','Vorlauf (°C)',`${fuel.modulation} (%)`,'Speicher (°C)','Außen (°C)','Pumpenanzeige (%)'],3,22);
 	const count=r.series.flow.length;seriesStart=n+1;for(let i=0;i<count;i++)row([xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)),r.series.flow[i],r.series.supply[i],r.series.modulation[i],r.series.storage[i],r.series.outdoor[i],r.series.pump[i]],[5,0,0,0,0,0,0]);
 	const times=Array.from({length:count},(_,i)=>xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)));
 	for(const [key,title,color,col] of chartDefs)specs.push({kind:'line',title,color,col,values:r.series[key],labels:times,start:seriesStart,end:seriesStart+count-1});
-	if(histAvailable)specs.push({kind:'column',title:'Vollständige Brennerlaufzeiten · Anzahl',color:'D97732',col:'B',labels:b.runs.histogram.map(v=>v.label),values:b.runs.histogram.map(v=>v.count),start:histStart,end:histStart+b.runs.histogram.length-1});
+	if(histAvailable)specs.push({kind:'column',title:`${fuel.runDistribution} · Anzahl`,color:'D97732',col:'B',labels:b.runs.histogram.map(v=>v.label),values:b.runs.histogram.map(v=>v.count),start:histStart,end:histStart+b.runs.histogram.length-1});
 	if(roomsAvailable)specs.push({kind:'horizontal',title:'Raumabweichung · Ist − Soll (K)',color:'278A9C',col:'D',labels:r.rooms.map(v=>`${v.circuit} · ${v.name}`),values:r.rooms.map(v=>v.delta.mean),start:roomStart,end:roomStart+r.rooms.length-1});
 	return {specs,chartRow,parts:[xSheetHeader([45,21,21,22,22,22,22],0,`A1:G${n}`),...rows,`</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>${specs.length?'<drawing r:id="rId1"/>':''}</worksheet>`]};
 }

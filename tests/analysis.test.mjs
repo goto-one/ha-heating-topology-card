@@ -160,7 +160,7 @@ test('hourly energy-derived watts use whole valid windows and omit resets, gaps 
 });
 test('unmapped context power is not treated as appliance input and old cache key remains usable',()=>{
  const o=makeAdvisorData(),v=analysisVisualSeries(o.result,o.report(),{config:o.config});assert.equal(v.hasPower,false);assert.ok(!v.groups.some(g=>g.series.some(s=>s.id==='sensor.extra_heating_power')));
- const previous=structuredClone(o.config);delete previous.entities.electricity_power;assert.equal(analysisCacheKey(o.config,o.hass),JSON.stringify([1,o.hass?.user?.id||'local',previous]));
+ const previous=structuredClone(o.config);delete previous.entities.electricity_power;delete previous.fuel_type;assert.equal(analysisCacheKey(o.config,o.hass),JSON.stringify([1,o.hass?.user?.id||'local',previous]));
 });
 test('detailed workbook contains native dual-axis and paired room charts with visible data references',async()=>{
  const o=makeAdvisorData(),r=o.report(),m=xlsxParts(await (await analysisXlsx(o.result,r,{config:o.config})).arrayBuffer());
@@ -173,3 +173,40 @@ test('detailed workbook contains native dual-axis and paired room charts with vi
 test('optional power mapping does not fork the existing change journal',()=>{
  const o=makeAdvisorData();const before=analysisJournalKey(o.config,o.hass);o.config.entities.electricity_power='sensor.heating_power';assert.equal(analysisJournalKey(o.config,o.hass),before);
 });
+
+// v0.4.0: the fuel changes labels, not the underlying measurements or units.
+import { fuelLabels } from '../src/configuration/fuel.js';
+import { renderEditor } from '../src/editor/view.js';
+import { deriveProcessData } from '../src/process-data/model.js';
+import { renderTopology } from '../src/topology/render.js';
+
+test('legacy gas configuration and invalid types retain the configured appliance name and sensor',()=>{
+ const o=makeAdvisorData(),legacy=structuredClone(o.config);delete legacy.fuel_type;
+ legacy.boiler_name='Custom appliance';
+ for(const v of [undefined,'unknown','heat_pump','__proto__']){
+  const cfg=normalizeConfig({...legacy,fuel_type:v});assert.equal(cfg.fuel_type,'gas');assert.equal(cfg.boiler_name,legacy.boiler_name);assert.equal(cfg.entities.gas_today,legacy.entities.gas_today);
+ }
+ assert.equal(analysisCacheKey(legacy,o.hass),analysisCacheKey(normalizeConfig(legacy),o.hass));
+ assert.notEqual(analysisCacheKey(legacy,o.hass),analysisCacheKey(normalizeConfig({...legacy,fuel_type:'oil'}),o.hass));
+});
+for(const [type,unit] of [['gas','kWh'],['oil','l'],['pellets','kg'],['wood','kg'],['other','MWh']]){
+ test(`${type}: consistent editor, topology, analysis and workbook labels with original unit`,async()=>{
+  const o=makeAdvisorData(),label=fuelLabels(type),id=o.config.entities.gas_today;
+  o.config.fuel_type=type;o.config.boiler_name='Custom '+type;
+  o.result.end=iStart+3600000;o.point(id,1,iStart,{unit});o.point(id,2.25,iStart+1800000,{unit});
+  o.hass.states[id]={state:'2.25',attributes:{unit_of_measurement:unit}};
+  const cfg=normalizeConfig(o.config),report=o.report();
+  assert.equal(report.gas.increase,1.25);assert.equal(report.gas.unit,unit);assert.equal(report.fuelType,type);
+  const editor=renderEditor(cfg,['general'],[]);assert.ok(editor.includes(label.consumption+' heute'));assert.ok(editor.includes('data-path="fuel_type"'));assert.ok(editor.includes('Custom '+type));
+  const data=deriveProcessData(cfg,o.hass);assert.equal(data.gas.unit,unit);assert.equal(data.gas.value,2.25);
+  const svg=renderTopology(cfg,data);assert.ok(svg.includes(label.short+' heute'));assert.ok(svg.includes('Custom '+type));
+  const panel=renderAnalysisPanel({status:'ready'},report,1,true,o.result.inventory,false,{journal:{available:true,entries:[]}});
+  assert.ok(panel.includes(label.short+' · Zählerzunahme'));assert.ok(panel.includes(label.starts));
+  if(type!=='gas')assert.ok(!panel.includes('Gas · Zählerzunahme'));
+  const group=analysisVisualSeries(o.result,report,{config:cfg}).groups.find(g=>g.title===label.short+' · Tageszähler');assert.ok(group);assert.equal(group.section,'energy');assert.equal(group.axis,unit);assert.ok(group.series[0].values.includes(2.25));
+  const m=xlsxParts(await (await analysisXlsx(o.result,report,{config:cfg})).arrayBuffer());
+  assert.ok(m.get('xl/worksheets/sheet1.xml').includes(label.short+' · Zählerzunahme'));assert.ok(m.get('xl/worksheets/sheet1.xml').includes('Custom '+type));
+  assert.ok([...m].some(([p,v])=>p.startsWith('xl/charts/chart')&&v.includes(label.short+' · Tageszähler')));
+  cfg.entities.burner_modulation='';const plain=renderTopology(cfg,deriveProcessData(cfg,o.hass));assert.ok(plain.includes('boiler-modulation" text-anchor="middle">EIN')||plain.includes('boiler-modulation" text-anchor="middle">AUS'));
+ });
+}

@@ -1,8 +1,8 @@
 # Heating Topology Card
 
-**Home Assistant · v0.3.3 (Beta) · Deutsch · HACS Custom Repository**
+**Home Assistant · v0.4.0 (Beta) · Deutsch · HACS Custom Repository**
 
-Ein hydraulisches Anlagenbild und eine grafische Betriebsanalyse für die eigene Heizung. Wärmeerzeuger, Warmwasserspeicher, Heizkreise, Heizkörper und Fußbodenheizungen werden mit den vorhandenen Home-Assistant-Entitäten verbunden. Die Karte zeigt, was die Anlage macht – sie gibt keine automatischen Einstellempfehlungen.
+Ein hydraulisches Anlagenbild und eine grafische Betriebsanalyse für wasserführende Verbrennungsheizungen. Wärmeerzeuger, Warmwasserspeicher, Heizkreise, Heizkörper und Fußbodenheizungen werden mit den vorhandenen Home-Assistant-Entitäten verbunden. Die Karte zeigt, was die Anlage macht – sie gibt keine automatischen Einstellempfehlungen.
 
 | Dunkles Theme | Helles Theme |
 | :---: | :---: |
@@ -12,14 +12,23 @@ Ein hydraulisches Anlagenbild und eine grafische Betriebsanalyse für die eigene
 
 [Installation](#installation) · [Bebilderte Einrichtung](docs/GETTING_STARTED.md) · [Betriebsanalyse](docs/ANALYSIS.md) · [Excel-Auswertung](docs/EXCEL.md) · [Konfigurationsreferenz](docs/CONFIGURATION.md) · [Änderungen](CHANGELOG.md)
 
+## Brennstofftypen
+
+Der Gerätename und der Heizungstyp sind unabhängig konfigurierbar. Gas, Öl, Pellets, Holz und sonstige Verbrennungsheizungen verwenden dieselben Messstellen und das gleiche hydraulische Modell.
+
+![Ölheizung mit frei wählbarem Namen und Ein/Aus-Anzeige (simulierte Messwerte)](docs/screenshots/demo-fuel-oil.png)
+
 ## Funktionen
 
+- **Brennstofftyp und Gerätename:** Gas, Öl, Pellets, Holz oder sonstige Verbrennungsheizung; frei wählbarer Wärmeerzeugername. Verbrauchsbezeichnungen, Brennertexte und Diagramme passen sich an. Einheiten stammen unverändert von HA.
 - **Live-Anlagenbild:** Brenner, Modulation, Pumpe, Durchfluss, Temperaturen, Druck, Speicher, Räume und Heizflächen. Optionale Animationen, Legende und anpassbare Farben/Rahmen; Hell-/Dunkelmodus.
 - **Flexible Konfiguration:** bis zu acht Heizkreise, je 24 Räume und sechs Heizflächen pro Raum. Automatische Anordnung oder bis zu drei benannte manuelle Stränge je Heizkreis. Heizflächen können unabhängig vom Raum einem Strang zugeordnet werden.
-- **Heizungs- und Warmwasserbetrieb:** schematische Umschaltung anhand der zugeordneten Ladeentität. Anzeige von Gas und Strom heute mit optionalem Vergleich zur gleichen Uhrzeit am Vortag.
+- **Heizungs- und Warmwasserbetrieb:** schematische Umschaltung anhand der zugeordneten Ladeentität. Anzeige von Brennstoff- und Stromverbrauch heute mit optionalem Vergleich zur gleichen Uhrzeit am Vortag.
 - **Heating Analysis:** 24 Stunden, 7 oder 30 Tage Recorder-Historie; Brennerlaufzeiten, Hydraulik, Temperaturen, Energie und Raum-Ist/Soll. Interaktive Zeitmarke und Messwertanzeige, Details aufklappbar.
 - **Excel-Export:** Kennzahlen, native bearbeitbare Diagramme und vollständige geladene Zustandsdaten in einer XLSX-Datei. Letzte erfolgreiche Analyse lokal im Browser gespeichert.
 - **Optionale manuelle Sollwertbedienung:** Plus/Minus für zugeordnete, beschreibbare Heizkreis- und Speicher-Sollwerte. Standardmäßig deaktiviert. Die Analyse selbst arbeitet ausschließlich lesend.
+
+**Anlagenumfang:** Das hydraulische Modell setzt die dokumentierte Anlagenstruktur voraus. Wärmepumpen, Pufferspeicher-Hydraulik und komplexe Kaskaden werden nicht unterstützt. Gas ist mit einer realen HA-Installation erprobt; die übrigen Brennstofftypen sind lokal mit simulierten Daten geprüft.
 
 Keine externe Diagrammbibliothek, kein externer Dienst, keine zusätzliche Heizungsintegration erforderlich. Die Daten stammen aus bereits vorhandenen HA-Entitäten; die tatsächliche Auswahl hängt von der Anlage ab.
 
@@ -50,7 +59,7 @@ Updates über HACS installieren und die Ansicht neu laden.
 
 ### Manuelle Installation
 
-Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.3.3`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
+Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.4.0`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 
 ## Einrichtung
 
@@ -95,7 +104,7 @@ Der Excel-Export enthält drei Arbeitsblätter: **Anzeige** (Kennzahlen und Deta
 
 ![Excel-Kennzahlenübersicht aus realen Messdaten](docs/screenshots/excel/overview.png)
 
-*Gerenderter Ausschnitt aus einem echten Export der v0.3.1; das Exportformat ist in v0.3.3 unverändert.*
+*Gerenderter Ausschnitt aus einem echten Export der v0.3.1; die Darstellung ist ein Gasbeispiel. Seit v0.4.0 passen sich die Beschriftungen an den Brennstofftyp an.*
 
 ## Was die Karte nicht misst
 

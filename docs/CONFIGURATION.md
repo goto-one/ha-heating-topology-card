@@ -1,4 +1,4 @@
-# Konfigurationsreferenz · v0.3.3
+# Konfigurationsreferenz · v0.4.0
 
 [Zur Startseite](../README.md) · [Bebilderte Schritt-für-Schritt-Anleitung](GETTING_STARTED.md) · [Heating Analysis](ANALYSIS.md)
 
@@ -9,6 +9,32 @@ Diese Seite dokumentiert die technischen Felder und Grenzen. Für die Einrichtun
 Kartentitel, Name des Wärmeerzeugers, Theme, Animationen und Legende einstellen. Die Legende ist standardmäßig ausgeblendet (`show_legend: false`).
 Die Option **Sollwerte über Plus/Minus verändern (optional)** ist standardmäßig aus (`allow_controls: false`).
 Die SVG-Anordnung ist standardmäßig automatisch. Optional kann die Strangzuordnung je Heizkreis im Editor geändert werden. Schmale Dashboards oder sehr breite Stränge erlauben horizontales Scrollen, damit die technischen Beschriftungen lesbar bleiben.
+
+## Wärmeerzeuger und Brennstofftyp
+
+Unter **Allgemein** sind Name des Wärmeerzeugers (`boiler_name`) und Heizungstyp (`fuel_type`) unabhängig voneinander einstellbar. Der Name bleibt beim Typwechsel erhalten. Die fünf Typen betreffen die Darstellung, nicht die Anlagenregelung:
+
+| YAML-Wert | Auswahl | Verbrauch / typische Einheit |
+| --- | --- | --- |
+| `gas` | Gasheizung (Standard für bestehende Karten) | Gasverbrauch, m³ oder kWh |
+| `oil` | Ölheizung | Ölverbrauch, l |
+| `pellets` | Pelletheizung | Pelletverbrauch, kg |
+| `wood` | Holzheizung | Holzverbrauch, kg |
+| `other` | Sonstige Verbrennungsheizung | Brennstoffverbrauch, sensorabhängig |
+
+Die Einheit kommt ausschließlich aus der zugeordneten Entität; keine Umrechnung von Masse, Volumen oder Energie. Der bisherige YAML-Schlüssel `entities.gas_today` bleibt aus Kompatibilitätsgründen für alle Brennstofftypen bestehen und bezeichnet den aufsummierten Tagesverbrauch des ausgewählten Brennstoffs. Auch die technischen Rollen in den Rohdaten behalten ihre bisherigen Namen. Beim Umstellen des Brennstofftyps die Zuordnung des Verbrauchssensors prüfen. Ohne zugeordneten Modulationssensor wird EIN/AUS angezeigt; unbekannte Zustände bleiben unbekannt. Die Auswahl verändert keine HA-Dienste, Hydraulik, Geräteeinstellungen oder Verbrauchswerte.
+
+```yaml
+type: custom:ha-heating-topology-card
+boiler_name: Buderus Öl
+fuel_type: oil
+entities:
+  gas_today: sensor.oelverbrauch_heute # Beispiel-ID, durch eigene Entität ersetzen
+  burner: binary_sensor.oelbrenner # Beispiel-ID
+  burner_modulation: ''
+```
+
+Bestehende Konfigurationen ohne `fuel_type` bleiben Gas-Konfigurationen. Gespeicherte Gas-Analysen bleiben mit dem bisherigen Cache-Schlüssel kompatibel. Andere Typen erhalten getrennte Analyse-Snapshots; nach einem Typwechsel eine neue Analyse erstellen. Das vorhandene Umschaltmodell für Heizbetrieb und Warmwasser gilt unverändert. Wärmepumpen und abweichende Pufferspeicher-Hydraulik sind nicht Bestandteil dieser Version.
 
 ## Heating Analysis (optional)
 
@@ -55,7 +81,7 @@ Leere Farben übernehmen die Hell-/Dunkel-Standardwerte. Farbwähler und Hex-Fel
 | --- | --- | --- |
 | Raumheizung freigegeben | Climate, Binary Sensor, Switch, Sensor | Separate Statusanzeige im Wärmeerzeuger, unabhängig von Brenner, Pumpe und Durchfluss |
 | Brenner Ein/Aus | Binary Sensor, Switch, Sensor | Flammensymbol und Zustand |
-| Brennermodulation | Sensor (%) | Prozentwert unter dem Brennersymbol |
+| Brennermodulation (optional) | Sensor (%) | Prozentwert unter dem Brennersymbol, sonst EIN/AUS |
 | Pumpe Ein/Aus | Binary Sensor, Switch, Sensor | Pumpensymbol und Rotation |
 | Pumpenmodulation | Sensor (%) | Zugeordneter Prozentwert, visuelle Rotationsgeschwindigkeit; keine automatische Soll/Ist-Unterscheidung |
 | Volumenstrom | Sensor | Messwert und Flussanimation |
@@ -63,7 +89,7 @@ Leere Farben übernehmen die Hell-/Dunkel-Standardwerte. Farbwähler und Hex-Fel
 | Rücklauftemperatur | Sensor, optional | Temperatur der Rücklaufleitung |
 | Anlagendruck | Sensor | Druckmesswert |
 | Außentemperatur | Sensor | Kartenkopf |
-| Gasverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
+| Brennstoffverbrauch heute (Bezeichnung je Typ) | Sensor | Tageswert mit Originaleinheit im Wärmeerzeuger |
 | Stromverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
 | Elektrische Leistung der Anlage (optional) | Sensor (W/kW) | Momentane Leistung für die Betriebsanalyse; nicht mit dem Tagesverbrauch verwechseln |
 
@@ -82,9 +108,9 @@ nicht verfügbare Zustände werden niemals automatisch zu AUS umgedeutet.
 
 ### Vortagsvergleich der Tagesverbräuche
 
-Im Editor unter **Allgemein → Gas/Strom: Vergleich zum Vortag anzeigen** (`show_energy_comparison: true`, Standard) ist die Zusatzanzeige ein- und ausschaltbar. Es werden ausschließlich die vorhandenen `entities.gas_today` und `entities.electricity_today` verwendet. Die Sensoren müssen den aktuellen Tagesverbrauch liefern (seit lokalem Mitternacht zurückgesetzt) und im HA-Recorder aufgezeichnet werden. Kumulative Gesamtzähler sind ungeeignet.
+Im Editor unter **Allgemein → Brennstoff/Strom: Vergleich zum Vortag anzeigen** (Brennstoffbezeichnung abhängig vom Typ) (`show_energy_comparison: true`, Standard) ist die Zusatzanzeige ein- und ausschaltbar. Es werden ausschließlich die vorhandenen `entities.gas_today` und `entities.electricity_today` verwendet. Die Sensoren müssen den aktuellen Tagesverbrauch liefern (seit lokalem Mitternacht zurückgesetzt) und im HA-Recorder aufgezeichnet werden. Kumulative Gesamtzähler sind ungeeignet.
 
-Die Card vergleicht den heutigen aktuellen Wert mit dem letzten aufgezeichneten Zustand zur gleichen lokalen Minute des Vortags. Der Referenzwert stammt aus dem HA-Verlauf, nicht aus dem gestrigen Gesamtverbrauch. Rot kennzeichnet Mehrverbrauch, Grün Minderverbrauch und Grau Gleichstand bzw. fehlende Daten. Die Differenz wird bei Gas (m³) mit bis zu zwei, bei Strom (kWh) mit bis zu drei und der Prozentwert mit bis zu einer Nachkommastelle angezeigt. Prozent wird aus der ungerundeten Differenz berechnet. Nur wenn beide gerundeten Werte null sind, ist der Vergleich neutral. Absoluter Wert und Prozent werden angezeigt; bei einem Vortagswert von null ist die Prozentangabe nicht definiert (`— %`). Einheiten werden übernommen und müssen übereinstimmen. Der Tooltip nennt Referenzzeit und Vortagswert. Kein Hochrechnen oder Interpolieren.
+Die Card vergleicht den heutigen aktuellen Wert mit dem letzten aufgezeichneten Zustand zur gleichen lokalen Minute des Vortags. Der Referenzwert stammt aus dem HA-Verlauf, nicht aus dem gestrigen Gesamtverbrauch. Rot kennzeichnet Mehrverbrauch, Grün Minderverbrauch und Grau Gleichstand bzw. fehlende Daten. Die Differenz wird bei Brennstoffverbrauch (m³) mit bis zu zwei, bei Strom (kWh) mit bis zu drei und der Prozentwert mit bis zu einer Nachkommastelle angezeigt. Prozent wird aus der ungerundeten Differenz berechnet. Nur wenn beide gerundeten Werte null sind, ist der Vergleich neutral. Absoluter Wert und Prozent werden angezeigt; bei einem Vortagswert von null ist die Prozentangabe nicht definiert (`— %`). Einheiten werden übernommen und müssen übereinstimmen. Der Tooltip nennt Referenzzeit und Vortagswert. Kein Hochrechnen oder Interpolieren.
 
 Die HA-Zeitzone (Browser-Zeitzone nur als Fallback) bestimmt die Tagesgrenzen. Bei doppelten Stunden der Zeitumstellung gilt die erste, bei fehlenden lokalen Uhrzeiten wird kein Vergleich erzeugt. Ohne gültigen heutigen und gestrigen aufgezeichneten Zustand, bei nicht verfügbarem Recorder oder inkompatiblen Einheiten zeigt die betreffende Vergleichszeile `Vortag: —`. Ein alter Tageswert vor Mitternacht wird nicht als heutiger Verbrauch verwendet. Selten aktualisierte Sensoren begrenzen die Aussagekraft des Vergleichs. Der Vergleich ist nicht wetterbereinigt.
 

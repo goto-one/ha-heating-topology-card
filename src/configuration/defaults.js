@@ -73,6 +73,7 @@ export function createDefaultConfig()
 		type: `custom:${CARD_TYPE}`,
 		title: 'Heizungsanlage',
 		boiler_name: 'Vitodens 300',
+		fuel_type: 'gas', // Presentation only; retain legacy gas_today sensor key.
 		theme: 'auto',
 		background_color: '',
 		background_opacity: 0,

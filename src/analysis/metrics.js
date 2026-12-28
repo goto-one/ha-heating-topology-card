@@ -1,3 +1,4 @@
+import { normalizeFuelType } from '../configuration/fuel.js';
 import { finiteNumber } from '../core/helpers.js';
 import { parseBinary, flowLitresPerHour } from '../process-data/entities.js';
 import { advisorAt, advisorValid } from './history.js';
@@ -99,7 +100,7 @@ export function analyzeHistory(result,config,hass,from=result.start,to=result.en
 	const series=Object.fromEntries(Object.keys(defs).map(k=>[k,[]]));
 	const n=Math.min(240,Math.max(2,Math.ceil((to-from)/900000)));
 	for(let i=0;i<=n;i++){const t=from+(to-from)*i/n;for(const [k,[id,fn]] of Object.entries(defs))series[k].push(fn(advisorAt(result.history.get(id),t)));}
-	return {start:from,end:to,hours:(to-from)/HOUR,metrics:Object.fromEntries(Object.entries(acc).map(([k,a])=>[k,a.result()])),spread:spread.result(),thermal:thermal.result(),activeMod:activeMod.result(),burner:{source:burnerId,starts:known?starts:null,runtime:known?analysisRound(onMs/HOUR):null,off:known?analysisRound((known-onMs)/HOUR):null,coverage:analysisRound(100*known/(to-from),1),runs:analysisDurationStats(runs),pauses:analysisDurationStats(pauses)},modes:Object.fromEntries(Object.entries(modes).map(([k,m])=>[k,{hours:analysisRound(m.hours/HOUR),burner:m.burnerKnown?analysisRound(m.burner/HOUR):null,flow:m.flow.result(),supply:m.supply.result()}])),gas:analysisCounter(result,e.gas_today,from,to),electricity:analysisCounter(result,e.electricity_today,from,to),rooms:config.circuits.flatMap(c=>c.rooms.map(r=>({...analysisRoom(result,r,from,to,unit),circuit:c.name}))),sources,omitted:result.inventory.omitted,settings,series};
+	return {fuelType:normalizeFuelType(config.fuel_type),boilerName:config.boiler_name||'Wärmeerzeuger',start:from,end:to,hours:(to-from)/HOUR,metrics:Object.fromEntries(Object.entries(acc).map(([k,a])=>[k,a.result()])),spread:spread.result(),thermal:thermal.result(),activeMod:activeMod.result(),burner:{source:burnerId,starts:known?starts:null,runtime:known?analysisRound(onMs/HOUR):null,off:known?analysisRound((known-onMs)/HOUR):null,coverage:analysisRound(100*known/(to-from),1),runs:analysisDurationStats(runs),pauses:analysisDurationStats(pauses)},modes:Object.fromEntries(Object.entries(modes).map(([k,m])=>[k,{hours:analysisRound(m.hours/HOUR),burner:m.burnerKnown?analysisRound(m.burner/HOUR):null,flow:m.flow.result(),supply:m.supply.result()}])),gas:analysisCounter(result,e.gas_today,from,to),electricity:analysisCounter(result,e.electricity_today,from,to),rooms:config.circuits.flatMap(c=>c.rooms.map(r=>({...analysisRoom(result,r,from,to,unit),circuit:c.name}))),sources,omitted:result.inventory.omitted,settings,series};
 }
 
 // Equal-length raw windows. No inferred causal effect or weather correction.

@@ -1,3 +1,4 @@
+import { fuelLabels } from '../configuration/fuel.js';
 import { FLOW_THRESHOLD } from '../core/constants.js';
 import { getEntity, readMeasurement, readBinary, readHeatingEnabled, flowLitresPerHour } from './entities.js';
 import { readThermostat } from './thermostat.js';
@@ -52,11 +53,12 @@ export function selectRoomMeasurement(aEmitters, sKey)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function readPlantAvailability(oConfig, oHass)
 {
+	const oFuel = fuelLabels(oConfig.fuel_type);
 	const oLabels = {
-		heating_enabled: 'Raumheizung', burner: 'Brenner', burner_modulation: 'Brennermodulation',
+		heating_enabled: 'Raumheizung', burner: oFuel.burner, burner_modulation: oFuel.modulation,
 		pump: 'Pumpe', pump_modulation: 'Pumpenmodulation', flow: 'Volumenstrom',
 		supply: 'Vorlauf', return: 'Rücklauf', pressure: 'Anlagendruck',
-		outdoor: 'Außentemperatur', gas_today: 'Gasverbrauch', electricity_today: 'Stromverbrauch',
+		outdoor: 'Außentemperatur', gas_today: oFuel.consumption, electricity_today: 'Stromverbrauch',
 	};
 	if (oConfig.show_storage) Object.assign(oLabels, { charge: 'Speicherladung', storage_temperature: 'Speichertemperatur', storage_target: 'Speicher-Sollwert' });
 	const aConfigured = Object.entries(oLabels).filter(([sKey]) => oConfig.entities[sKey]);

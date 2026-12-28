@@ -116,7 +116,7 @@ export class HeatingTopologyEditor extends HTMLElement
 			oEmitter.active_value = '';
 			oEmitter.inactive_value = '';
 		}
-		this._emit(oNext, bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count') || sPath.includes('.strand_names.') || /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sPath));
+		this._emit(oNext, sPath === 'fuel_type' || bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count') || sPath.includes('.strand_names.') || /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sPath));
 	}
 
 	_change(oEvent)

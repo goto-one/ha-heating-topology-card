@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.3.3 | Generated from src/ | Beta */
+/* Heating Topology Card v0.4.0 | Generated from src/ | Beta */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.3.3';
+const VERSION = '0.4.0';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
@@ -234,6 +234,7 @@ function createDefaultConfig()
 		type: `custom:${CARD_TYPE}`,
 		title: 'Heizungsanlage',
 		boiler_name: 'Vitodens 300',
+		fuel_type: 'gas', // Presentation only; retain legacy gas_today sensor key.
 		theme: 'auto',
 		background_color: '',
 		background_opacity: 0,
@@ -281,6 +282,39 @@ function createDefaultConfig()
 			createRoom('Raum 5'), createRoom('Raum 6'),
 		])],
 	};
+}
+
+// --- src/configuration/fuel.js ---
+// Combustion type controls presentation, never the sensor value or hydraulics.
+const FUEL_TYPES = Object.freeze([
+	['gas', 'Gasheizung', 'Gas', 'Brenner'],
+	['oil', 'Ölheizung', 'Öl', 'Ölbrenner'],
+	['pellets', 'Pelletheizung', 'Pellets', 'Pelletbrenner'],
+	['wood', 'Holzheizung', 'Holz', 'Feuerung'],
+	['other', 'Sonstige Verbrennungsheizung', 'Brennstoff', 'Brenner'],
+]);
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     normalizeFuelType
+// Comments:     Legacy configurations are gas; unsupported values do not
+//               activate a different plant model.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function normalizeFuelType(vType)
+{
+	return FUEL_TYPES.some(([sId]) => sId === vType) ? vType : 'gas';
+}
+
+function fuelLabels(vType)
+{
+	const [id, name, short, burner] = FUEL_TYPES.find(([sId]) => sId === normalizeFuelType(vType));
+	const consumption = id === 'pellets' ? 'Pelletverbrauch' : `${short}verbrauch`;
+	const stem = id === 'wood' ? 'Feuerungs' : burner;
+	return { id, name, short, consumption, burner, modulation: `${stem}modulation`,
+		starts: `${stem}starts`, runtime: `${stem}laufzeit`, coverage: `${burner}-Datenabdeckung`,
+		operation: id === 'wood' ? 'Feuerungsbetrieb' : `${burner}betrieb`,
+		source: id === 'wood' ? 'Quelle Feuerung' : `${burner}quelle`,
+		counter: id === 'pellets' ? 'Pelletzähler' : `${short}zähler`,
+		runDistribution: id === 'wood' ? 'Vollständige Feuerungslaufzeiten' : `Vollständige ${burner}laufzeiten` };
 }
 
 // --- src/configuration/appearance.js ---
@@ -456,6 +490,7 @@ function normalizeConfig(oInput = {})
 		states: { ...oDefaults.states, ...oInput.states },
 	};
 	normalizeAppearance(oConfig);
+	oConfig.fuel_type = normalizeFuelType(oConfig.fuel_type);
 	oConfig.show_legend = oConfig.show_legend === true;
 	oConfig.show_energy_comparison = oConfig.show_energy_comparison !== false;
 	oConfig.show_advisor = oConfig.show_advisor !== false;
@@ -949,11 +984,12 @@ function selectRoomMeasurement(aEmitters, sKey)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function readPlantAvailability(oConfig, oHass)
 {
+	const oFuel = fuelLabels(oConfig.fuel_type);
 	const oLabels = {
-		heating_enabled: 'Raumheizung', burner: 'Brenner', burner_modulation: 'Brennermodulation',
+		heating_enabled: 'Raumheizung', burner: oFuel.burner, burner_modulation: oFuel.modulation,
 		pump: 'Pumpe', pump_modulation: 'Pumpenmodulation', flow: 'Volumenstrom',
 		supply: 'Vorlauf', return: 'Rücklauf', pressure: 'Anlagendruck',
-		outdoor: 'Außentemperatur', gas_today: 'Gasverbrauch', electricity_today: 'Stromverbrauch',
+		outdoor: 'Außentemperatur', gas_today: oFuel.consumption, electricity_today: 'Stromverbrauch',
 	};
 	if (oConfig.show_storage) Object.assign(oLabels, { charge: 'Speicherladung', storage_temperature: 'Speichertemperatur', storage_target: 'Speicher-Sollwert' });
 	const aConfigured = Object.entries(oLabels).filter(([sKey]) => oConfig.entities[sKey]);
@@ -1055,7 +1091,7 @@ function advisorDiscoveryRole(sId, oState)
 	if (sDomain === 'sensor' && sClass === 'humidity') return 'humidity';
 	if (sDomain === 'sensor' && sClass === 'temperature') return 'temperature';
 	if (sDomain === 'climate') return 'climate';
-	if (['sensor', 'binary_sensor', 'number', 'input_number', 'switch', 'water_heater'].includes(sDomain) && /heiz|heating|vitodens|vicare|viessmann|boiler|brenner|burner|radiator|thermostat|vorlauf|rücklauf|ruecklauf|warmwasser|hot.?water|dhw|hydraul|volumenstrom|circulation|pumpen|heizkurve|heating.?curve|gasverbrauch|gas_consumption/.test(sLabel)) return 'context';
+	if (['sensor', 'binary_sensor', 'number', 'input_number', 'switch', 'water_heater'].includes(sDomain) && /heiz|heating|vitodens|vicare|viessmann|boiler|brenner|burner|radiator|thermostat|vorlauf|rücklauf|ruecklauf|warmwasser|hot.?water|dhw|hydraul|volumenstrom|circulation|pumpen|heizkurve|heating.?curve|gasverbrauch|gas_consumption|ölverbrauch|oelverbrauch|oil_consumption|pelletverbrauch|pellet_consumption|holzverbrauch|wood_consumption|brennstoffverbrauch|fuel_consumption/.test(sLabel)) return 'context';
 	return '';
 }
 
@@ -1390,7 +1426,7 @@ function analyzeHistory(result,config,hass,from=result.start,to=result.end)
 	const series=Object.fromEntries(Object.keys(defs).map(k=>[k,[]]));
 	const n=Math.min(240,Math.max(2,Math.ceil((to-from)/900000)));
 	for(let i=0;i<=n;i++){const t=from+(to-from)*i/n;for(const [k,[id,fn]] of Object.entries(defs))series[k].push(fn(advisorAt(result.history.get(id),t)));}
-	return {start:from,end:to,hours:(to-from)/HOUR,metrics:Object.fromEntries(Object.entries(acc).map(([k,a])=>[k,a.result()])),spread:spread.result(),thermal:thermal.result(),activeMod:activeMod.result(),burner:{source:burnerId,starts:known?starts:null,runtime:known?analysisRound(onMs/HOUR):null,off:known?analysisRound((known-onMs)/HOUR):null,coverage:analysisRound(100*known/(to-from),1),runs:analysisDurationStats(runs),pauses:analysisDurationStats(pauses)},modes:Object.fromEntries(Object.entries(modes).map(([k,m])=>[k,{hours:analysisRound(m.hours/HOUR),burner:m.burnerKnown?analysisRound(m.burner/HOUR):null,flow:m.flow.result(),supply:m.supply.result()}])),gas:analysisCounter(result,e.gas_today,from,to),electricity:analysisCounter(result,e.electricity_today,from,to),rooms:config.circuits.flatMap(c=>c.rooms.map(r=>({...analysisRoom(result,r,from,to,unit),circuit:c.name}))),sources,omitted:result.inventory.omitted,settings,series};
+	return {fuelType:normalizeFuelType(config.fuel_type),boilerName:config.boiler_name||'Wärmeerzeuger',start:from,end:to,hours:(to-from)/HOUR,metrics:Object.fromEntries(Object.entries(acc).map(([k,a])=>[k,a.result()])),spread:spread.result(),thermal:thermal.result(),activeMod:activeMod.result(),burner:{source:burnerId,starts:known?starts:null,runtime:known?analysisRound(onMs/HOUR):null,off:known?analysisRound((known-onMs)/HOUR):null,coverage:analysisRound(100*known/(to-from),1),runs:analysisDurationStats(runs),pauses:analysisDurationStats(pauses)},modes:Object.fromEntries(Object.entries(modes).map(([k,m])=>[k,{hours:analysisRound(m.hours/HOUR),burner:m.burnerKnown?analysisRound(m.burner/HOUR):null,flow:m.flow.result(),supply:m.supply.result()}])),gas:analysisCounter(result,e.gas_today,from,to),electricity:analysisCounter(result,e.electricity_today,from,to),rooms:config.circuits.flatMap(c=>c.rooms.map(r=>({...analysisRoom(result,r,from,to,unit),circuit:c.name}))),sources,omitted:result.inventory.omitted,settings,series};
 }
 
 // Equal-length raw windows. No inferred causal effect or weather correction.
@@ -1435,7 +1471,8 @@ function analysisCacheKey(config,hass)
 {
 	// Preserve Alpha 35 cache keys when the new optional source is unset.
 	const entities={...config.entities};if(!entities.electricity_power)delete entities.electricity_power;
-	return JSON.stringify([1,hass?.user?.id||'local',{...config,entities}]);
+	const normalized={...config,entities};if(!normalized.fuel_type||normalized.fuel_type==='gas')delete normalized.fuel_type;
+	return JSON.stringify([1,hass?.user?.id||'local',normalized]);
 }
 const analysisCachePending=new Map();
 function analysisCacheOpen()
@@ -1504,7 +1541,7 @@ function visualHourlyPower(points,from,to){
 	return {times,values};
 }
 function analysisVisualSeries(result,report,options={}){
-	const cfg=options.config||{},unit=options.temperatureUnit||'°C';
+	const cfg=options.config||{},unit=options.temperatureUnit||'°C',fuel=fuelLabels(report.fuelType??cfg.fuel_type);
 	const role=k=>cfg.entities?.[k]||report.sources?.find(s=>s.roles?.includes(k))?.id||'';
 	const from=result.start,to=result.end;
 	const gridCount=Math.min(4320,Math.max(1,Math.ceil((to-from)/300000)));
@@ -1532,15 +1569,15 @@ function analysisVisualSeries(result,report,options={}){
 	const temperatures=groups.find(g=>g.title==='Heizbetrieb · Temperaturen'),flow=groups.find(g=>g.title==='Hydraulik · Volumenstrom');
 	if(temperatures&&flow){groups.unshift({title:'Heizbetrieb · Temperaturen und Volumenstrom',axis:'°C',secondaryAxis:'l/h',times:grid,series:[...temperatures.series.map(v=>({...v,label:v.label+' (°C)'})),...flow.series.map(v=>({...v,label:v.label+' (l/h)',secondary:true}))],exact:false});}
 
-	build('Modulation und Pumpenanzeige','%',[number(role('burner_modulation'),'Brennermodulation','D97732',visualPercent),number(role('pump_modulation'),'Pumpenanzeige','278A9C',visualPercent)]);
+	build('Modulation und Pumpenanzeige','%',[number(role('burner_modulation'),fuel.modulation,'D97732',visualPercent),number(role('pump_modulation'),'Pumpenanzeige','278A9C',visualPercent)]);
 	const burner=role('burner'),mod=role('burner_modulation');
-	build('Brenner · Betriebszustand (0/1)','0 / 1',[number(burner||mod,'Brenner','D97732',burner?p=>visualBinary(p,cfg,'burner'):p=>{const v=visualPercent(p);return v===null?null:Number(v>0);})],true);
+	build(`${fuel.burner} · Betriebszustand (0/1)`,'0 / 1',[number(burner||mod,fuel.burner,'D97732',burner?p=>visualBinary(p,cfg,'burner'):p=>{const v=visualPercent(p);return v===null?null:Number(v>0);})],true);
 	build('Warmwasser · Temperaturen','°C',[t(role('storage_temperature'),'Speicher','277BB1'),t(role('supply'),'Vorlauf','D97732'),t(role('storage_target'),'Speicher-Soll','64748B',role('storage_target').startsWith('water_heater.')?'target':'',true)]);
 	build('Warmwasser · erfasster Ladezustand (0/1)','0 / 1',[number(role('charge'),'Ladezustand','277BB1',p=>visualBinary(p,cfg,'charge'))],true);
 	const powerId=role('electricity_power');
 	build('Elektrische Leistung · Sensor','W',[number(powerId,'Leistung','278A9C',visualPower)]);
 	const gasId=role('gas_today'),electricId=role('electricity_today'),gasUnit=report.gas?.unit,elUnit=report.electricity?.unit;
-	if(gasUnit)build('Gas · Tageszähler',gasUnit,[number(gasId,'Gaszähler','537A5A',p=>visualCounter(p,gasUnit))]);
+	if(gasUnit)build(`${fuel.short} · Tageszähler`,gasUnit,[number(gasId,fuel.counter,'537A5A',p=>visualCounter(p,gasUnit))],false,'energy');
 	if(elUnit)build('Strom · Tageszähler',elUnit,[number(electricId,'Stromzähler','537A5A',p=>visualCounter(p,elUnit))]);
 	const avg=visualHourlyPower(result.history.get(electricId)||[],from,to);
 	if(avg.values.some(Number.isFinite))groups.push({title:'Elektrische Leistung · Stundenmittel aus Energiezähler',axis:'W',times:avg.times,series:[{id:electricId,label:'Stundenmittel (berechnet)',color:'537A5A',values:avg.values}],exact:true});
@@ -1688,7 +1725,7 @@ function mountAnalysisCharts(host,result,report,options={})
 	// Use aligned single-unit plots in HA; retain dual axes in Excel.
 	const groups=visual.groups.filter(g=>!g.secondaryAxis);
 	const categories=[['heating','Heizbetrieb und Hydraulik'],['storage','Warmwasser'],['energy','Energie und elektrische Leistung'],['rooms','Raumtemperaturen · Ist und Soll']];
-	const sectionFor=g=>g.section==='rooms'?'rooms':g.title.startsWith('Warmwasser')?'storage':/^(Gas|Strom|Elektrische Leistung)/.test(g.title)?'energy':'heating';
+	const sectionFor=g=>g.section==='rooms'?'rooms':g.section==='energy'?'energy':g.title.startsWith('Warmwasser')?'storage':/^(Gas|Strom|Elektrische Leistung)/.test(g.title)?'energy':'heating';
 	const sections=categories.filter(([id])=>tab==='rooms'?id==='rooms':id!=='rooms').map(([id,label])=>{
 		let plots=groups.map((g,i)=>sectionFor(g)===id?renderAnalysisPlot(g,i):'').join('');
 		if(id==='rooms'){
@@ -1777,9 +1814,9 @@ function xSummary(report,result,options){
 	const gap=()=>row([],0,8);
 	const table=(heads,items)=>{const head=row(heads,3,28);for(const v of items)row(v,4,v.some(x=>typeof x==='string'&&x.length>35)?34:20);return head+1;};
 	const stat=(name,s,u)=>[name,u,s.min,s.mean,s.max,s.hours];
-	const r=report,b=r.burner;
+	const r=report,b=r.burner,fuel=fuelLabels(r.fuelType??options.config?.fuel_type);
 	band('Heating Analysis | Betriebsanalyse',1,32);
-	row(['Version',options.version||''],0,20);
+	row(['Version',options.version||'','Wärmeerzeuger',r.boilerName||options.config?.boiler_name||'','Heizungstyp',fuel.name],0,28);
 	band(`Zeitraum (UTC): ${xIso(r.start).slice(0,16).replace('T',' ')} – ${xIso(r.end).slice(0,16).replace('T',' ')}`,4,24);
 	if(options.created)band(`Analyse erstellt (UTC): ${xIso(options.created).slice(0,16).replace('T',' ')}`,4,22);
 	row(['Dauer (h)',r.hours,'Datenzeilen',Array.from(result.history.values()).reduce((a,v)=>a+v.length,0),'Quellen',r.sources.length],0,20);
@@ -1793,12 +1830,12 @@ function xSummary(report,result,options){
 		row(labels,7,23);row(values,8,36);gap();
 	};
 	band('Übersicht',2,26);
-	kpis([['Brennerstarts',b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min']]);
-	kpis([['Pause gesamt',b.off,'h'],['Ø vollständige Pause',b.pauses.mean,'min'],['Brenner-Datenabdeckung',b.coverage,'%']]);
+	kpis([[fuel.starts,b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min']]);
+	kpis([['Pause gesamt',b.off,'h'],['Ø vollständige Pause',b.pauses.mean,'min'],[fuel.coverage,b.coverage,'%']]);
 	kpis([['Volumenstrom Ø',r.metrics.flow.mean,'l/h'],['Vorlauf Ø',r.metrics.supply.mean,'°C'],['Außen Ø',r.metrics.outdoor.mean,'°C']]);
-	kpis([['Gas · Zählerzunahme',r.gas?.increase,r.gas?.unit],['Strom · Zählerzunahme',r.electricity?.increase,r.electricity?.unit],['Speicher Ø',r.metrics.storage.mean,'°C']]);
+	kpis([[`${fuel.short} · Zählerzunahme`,r.gas?.increase,r.gas?.unit],['Strom · Zählerzunahme',r.electricity?.increase,r.electricity?.unit],['Speicher Ø',r.metrics.storage.mean,'°C']]);
 	note('Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe hier wie in der Card; mehr Details im Blatt Diagramme.');
-	const chartDefs=[['flow','Volumenstrom (l/h)','278A9C','B'],['supply','Vorlauf (°C)','D97732','C'],['modulation','Brennermodulation (%)','D97732','D'],['pump','Pumpenanzeige (%)','278A9C','G'],['storage','Speichertemperatur (°C)','277BB1','E'],['outdoor','Außentemperatur (°C)','687B92','F']].filter(([key])=>r.series[key]?.some(Number.isFinite));
+	const chartDefs=[['flow','Volumenstrom (l/h)','278A9C','B'],['supply','Vorlauf (°C)','D97732','C'],['modulation',`${fuel.modulation} (%)`,'D97732','D'],['pump','Pumpenanzeige (%)','278A9C','G'],['storage','Speichertemperatur (°C)','277BB1','E'],['outdoor','Außentemperatur (°C)','687B92','F']].filter(([key])=>r.series[key]?.some(Number.isFinite));
 	const histAvailable=b.runs.count>0,roomsAvailable=r.rooms.some(v=>Number.isFinite(v.delta.mean));
 	const chartCount=chartDefs.length+Number(histAvailable)+Number(roomsAvailable);
 	band('Diagramme · native Excel-Objekte',2,26);
@@ -1807,16 +1844,16 @@ function xSummary(report,result,options){
 	else for(let i=0;i<Math.ceil(chartCount/2)*17;i++)row([],0,16);
 	gap();band('Detailauswertung',1,30);
 	if(options.sourceNote)note(options.sourceNote);
-	band('Brennerbetrieb');
-	table(['Kennzahl','Wert','Einheit'],[['Brennerstarts',b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Pause gesamt',b.off,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min'],['Ø vollständige Pause',b.pauses.mean,'min'],['Datenabdeckung',b.coverage,'%']]);
-	table(['Vollständige Phasen','Anzahl','Min. (min)','Median (min)','Max. (min)'],[['Brenner an',b.runs.count,b.runs.min,b.runs.median,b.runs.max],['Brenner aus',b.pauses.count,b.pauses.min,b.pauses.median,b.pauses.max]]);
+	band(fuel.operation);
+	table(['Kennzahl','Wert','Einheit'],[[fuel.starts,b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Pause gesamt',b.off,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min'],['Ø vollständige Pause',b.pauses.mean,'min'],['Datenabdeckung',b.coverage,'%']]);
+	table(['Vollständige Phasen','Anzahl','Min. (min)','Median (min)','Max. (min)'],[[`${fuel.burner} an`,b.runs.count,b.runs.min,b.runs.median,b.runs.max],[`${fuel.burner} aus`,b.pauses.count,b.pauses.min,b.pauses.median,b.pauses.max]]);
 	note('Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser.');
-	row(['Brennerquelle',b.source||'nicht zugeordnet']);
+	row([fuel.source,b.source||'nicht zugeordnet']);
 	histStart=table(['Laufzeitverteilung (min)','Anzahl'],b.runs.histogram.map(v=>[v.label,v.count]));
 	band('Hydraulik und Temperaturen');
-	table(['Messgröße','Einheit','Min.','Ø','Max.','Messzeit (h)'],[stat('Volumenstrom',r.metrics.flow,'l/h'),stat('Pumpenanzeige',r.metrics.pump,'%'),stat('Vorlauf',r.metrics.supply,'°C'),stat('Rücklauf',r.metrics.return,'°C'),stat('Spreizung',r.spread,'K'),stat('Außen',r.metrics.outdoor,'°C'),stat('Brennermodulation (an)',r.activeMod,'%'),stat('Speicher',r.metrics.storage,'°C'),stat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')]);
+	table(['Messgröße','Einheit','Min.','Ø','Max.','Messzeit (h)'],[stat('Volumenstrom',r.metrics.flow,'l/h'),stat('Pumpenanzeige',r.metrics.pump,'%'),stat('Vorlauf',r.metrics.supply,'°C'),stat('Rücklauf',r.metrics.return,'°C'),stat('Spreizung',r.spread,'K'),stat('Außen',r.metrics.outdoor,'°C'),stat(`${fuel.modulation} (an)`,r.activeMod,'%'),stat('Speicher',r.metrics.storage,'°C'),stat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')]);
 	note('Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Soll/Ist-Unterscheidung. Wärmeleistung nur aus gültigem Vorlauf, Rücklauf und Durchfluss; kein Wirkungsgrad.');
-	table(['Ladezustand','Dauer (h)','Brenner an (h)','Ø Durchfluss (l/h)','Ø Vorlauf (°C)'],[['Keine Speicherladung',r.modes.heating],['Speicherladung',r.modes.storage],['Unbekannt',r.modes.unknown]].map(([label,m])=>[label,m.hours,m.burner,m.flow.mean,m.supply.mean]));
+	table(['Ladezustand','Dauer (h)',`${fuel.burner} an (h)`,'Ø Durchfluss (l/h)','Ø Vorlauf (°C)'],[['Keine Speicherladung',r.modes.heating],['Speicherladung',r.modes.storage],['Unbekannt',r.modes.unknown]].map(([label,m])=>[label,m.hours,m.burner,m.flow.mean,m.supply.mean]));
 	note('Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände bleiben getrennt.');
 	band('Heizkreisparameter · Historie');
 	table(['Parameter','Einheit','Min.','Ø','Max.','Messzeit (h)'],r.settings.map(v=>stat(v.name,v.stats,v.unit)));
@@ -1825,23 +1862,23 @@ function xSummary(report,result,options){
 	note('Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø wird nur aus gemeinsamen gültigen Paaren berechnet. Lüften, Abschaltung und Fremdwärme werden nicht herausgerechnet.');
 	table(['Raum / Heizfläche','Aktiv (h)','Bekannt (h)','Entität'],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name}`,e.activeHours,e.knownHours,e.id||'nicht zugeordnet'])));
 	band('Energie');
-	table(['Tageszähler','Zählerzunahme','Einheit','Resets','Lücken','Gültige Zunahmepaare'],[['Gas',r.gas],['Strom',r.electricity]].map(([name,v])=>[name,v?.increase,v?.unit,v?.resets,v?v.gap?'Ja':'Nein':'Unbekannt',v?.pairs]));
+	table(['Tageszähler','Zählerzunahme','Einheit','Resets','Lücken','Gültige Zunahmepaare'],[[fuel.short,r.gas],['Strom',r.electricity]].map(([name,v])=>[name,v?.increase,v?.unit,v?.resets,v?v.gap?'Ja':'Nein':'Unbekannt',v?.pairs]));
 	note('Summe beobachteter positiver Tageszähleränderungen. Reset-Differenzen werden nicht addiert, Datenlücken nicht überbrückt. Kein Nachweis von Einsparungen.');
 	band('Änderungsprotokoll · lokal dokumentiert');
 	table(['Zeit (UTC)','Parameter / Ereignis','Vorher','Nachher','Notiz'],(options.journal||[]).map(e=>[xIso(e.time),e.label,e.before,e.after,e.note]));
 	if(options.comparison){const a=options.comparison.before,z=options.comparison.after;band('Zeitraumvergleich · gleich lange Fenster');
 		const cmp=(label,fn)=>[label,fn(a),fn(z)];
-		table(['Kennzahl','Vorher','Nachher'],[cmp('Beginn (UTC)',v=>xIso(v.start)),cmp('Ende (UTC)',v=>xIso(v.end)),cmp('Dauer (h)',v=>v.hours),cmp('Außen Ø (°C)',v=>v.metrics.outdoor.mean),cmp('Vorlauf Ø (°C)',v=>v.metrics.supply.mean),cmp('Volumenstrom Ø (l/h)',v=>v.metrics.flow.mean),cmp('Pumpenanzeige Ø (%)',v=>v.metrics.pump.mean),cmp('Brennerstarts',v=>v.burner.starts),cmp('Brennerlaufzeit (h)',v=>v.burner.runtime),cmp('Vollständige Zyklen Ø (min)',v=>v.burner.runs.mean),cmp('Brenner-Datenabdeckung (%)',v=>v.burner.coverage),cmp('Gas (erfasste Zunahme)',v=>v.gas?.increase),cmp('Gas Einheit',v=>v.gas?.unit),cmp('Strom (erfasste Zunahme)',v=>v.electricity?.increase),cmp('Strom Einheit',v=>v.electricity?.unit),...a.rooms.map((v,i)=>cmp(`${v.circuit} · ${v.name}: Ist Ø (°C)`,s=>s.rooms[i]?.actual.mean))]);note('Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.');}
+		table(['Kennzahl','Vorher','Nachher'],[cmp('Beginn (UTC)',v=>xIso(v.start)),cmp('Ende (UTC)',v=>xIso(v.end)),cmp('Dauer (h)',v=>v.hours),cmp('Außen Ø (°C)',v=>v.metrics.outdoor.mean),cmp('Vorlauf Ø (°C)',v=>v.metrics.supply.mean),cmp('Volumenstrom Ø (l/h)',v=>v.metrics.flow.mean),cmp('Pumpenanzeige Ø (%)',v=>v.metrics.pump.mean),cmp(fuel.starts,v=>v.burner.starts),cmp(`${fuel.runtime} (h)`,v=>v.burner.runtime),cmp('Vollständige Zyklen Ø (min)',v=>v.burner.runs.mean),cmp(`${fuel.coverage} (%)`,v=>v.burner.coverage),cmp(`${fuel.short} (erfasste Zunahme)`,v=>v.gas?.increase),cmp(`${fuel.short} Einheit`,v=>v.gas?.unit),cmp('Strom (erfasste Zunahme)',v=>v.electricity?.increase),cmp('Strom Einheit',v=>v.electricity?.unit),...a.rooms.map((v,i)=>cmp(`${v.circuit} · ${v.name}: Ist Ø (°C)`,s=>s.rooms[i]?.actual.mean))]);note('Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.');}
 	band('Datenquellen');
 	row(['Nicht enthaltene Quellen',r.omitted||0]);
 	table(['Entität','Zuordnung','Messzeit (h)','Letzter Zustand','Einheit','Zustandszeilen'],r.sources.map(s=>[s.id,s.roles.join(', '),s.hours,s.last&&!s.last.synthetic?s.last.state:null,s.last&&!s.last.synthetic?s.last.unit:null,s.points]));
 	band('Verläufe · Diagrammdaten');
 	note('Gleiche gleichmäßig verteilte Zustandsstichproben wie in der Card. Kurze Ereignisse können fehlen. Vollständige geladene Zustandsdaten stehen im Blatt Daten.');
-	row(['Zeit (UTC)','Volumenstrom (l/h)','Vorlauf (°C)','Brennermodulation (%)','Speicher (°C)','Außen (°C)','Pumpenanzeige (%)'],3,22);
+	row(['Zeit (UTC)','Volumenstrom (l/h)','Vorlauf (°C)',`${fuel.modulation} (%)`,'Speicher (°C)','Außen (°C)','Pumpenanzeige (%)'],3,22);
 	const count=r.series.flow.length;seriesStart=n+1;for(let i=0;i<count;i++)row([xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)),r.series.flow[i],r.series.supply[i],r.series.modulation[i],r.series.storage[i],r.series.outdoor[i],r.series.pump[i]],[5,0,0,0,0,0,0]);
 	const times=Array.from({length:count},(_,i)=>xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)));
 	for(const [key,title,color,col] of chartDefs)specs.push({kind:'line',title,color,col,values:r.series[key],labels:times,start:seriesStart,end:seriesStart+count-1});
-	if(histAvailable)specs.push({kind:'column',title:'Vollständige Brennerlaufzeiten · Anzahl',color:'D97732',col:'B',labels:b.runs.histogram.map(v=>v.label),values:b.runs.histogram.map(v=>v.count),start:histStart,end:histStart+b.runs.histogram.length-1});
+	if(histAvailable)specs.push({kind:'column',title:`${fuel.runDistribution} · Anzahl`,color:'D97732',col:'B',labels:b.runs.histogram.map(v=>v.label),values:b.runs.histogram.map(v=>v.count),start:histStart,end:histStart+b.runs.histogram.length-1});
 	if(roomsAvailable)specs.push({kind:'horizontal',title:'Raumabweichung · Ist − Soll (K)',color:'278A9C',col:'D',labels:r.rooms.map(v=>`${v.circuit} · ${v.name}`),values:r.rooms.map(v=>v.delta.mean),start:roomStart,end:roomStart+r.rooms.length-1});
 	return {specs,chartRow,parts:[xSheetHeader([45,21,21,22,22,22,22],0,`A1:G${n}`),...rows,`</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>${specs.length?'<drawing r:id="rId1"/>':''}</worksheet>`]};
 }
@@ -1924,8 +1961,8 @@ function analysisHist(s)
 function analysisCompareView(c)
 {
 	if(!c)return '<p class="advisor-period">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>';
-	const a=c.before,b=c.after;
-	const rows=[['Zeitraum',aFmt(a.hours,'h'),aFmt(b.hours,'h')],['Außen Ø',aFmt(a.metrics.outdoor.mean,'°C'),aFmt(b.metrics.outdoor.mean,'°C')],['Vorlauf Ø',aFmt(a.metrics.supply.mean,'°C'),aFmt(b.metrics.supply.mean,'°C')],['Volumenstrom Ø',aFmt(a.metrics.flow.mean,'l/h'),aFmt(b.metrics.flow.mean,'l/h')],['Pumpenanzeige Ø',aFmt(a.metrics.pump.mean,'%'),aFmt(b.metrics.pump.mean,'%')],['Brennerstarts',aFmt(a.burner.starts),aFmt(b.burner.starts)],['Brennerlaufzeit',aFmt(a.burner.runtime,'h'),aFmt(b.burner.runtime,'h')],['Vollständige Zyklen Ø',aFmt(a.burner.runs.mean,'min'),aFmt(b.burner.runs.mean,'min')],['Brenner-Datenabdeckung',aFmt(a.burner.coverage,'%'),aFmt(b.burner.coverage,'%')],['Gas (erfasste Zunahme)',aEnergy(a.gas),aEnergy(b.gas)],['Strom (erfasste Zunahme)',aEnergy(a.electricity),aEnergy(b.electricity)],...a.rooms.map((r,i)=>[`${r.circuit} · ${r.name}: Ist Ø`,aFmt(r.actual.mean,'°C'),aFmt(b.rooms[i]?.actual.mean,'°C')])];
+	const a=c.before,b=c.after,fuel=fuelLabels(a.fuelType);
+	const rows=[['Zeitraum',aFmt(a.hours,'h'),aFmt(b.hours,'h')],['Außen Ø',aFmt(a.metrics.outdoor.mean,'°C'),aFmt(b.metrics.outdoor.mean,'°C')],['Vorlauf Ø',aFmt(a.metrics.supply.mean,'°C'),aFmt(b.metrics.supply.mean,'°C')],['Volumenstrom Ø',aFmt(a.metrics.flow.mean,'l/h'),aFmt(b.metrics.flow.mean,'l/h')],['Pumpenanzeige Ø',aFmt(a.metrics.pump.mean,'%'),aFmt(b.metrics.pump.mean,'%')],[fuel.starts,aFmt(a.burner.starts),aFmt(b.burner.starts)],[fuel.runtime,aFmt(a.burner.runtime,'h'),aFmt(b.burner.runtime,'h')],['Vollständige Zyklen Ø',aFmt(a.burner.runs.mean,'min'),aFmt(b.burner.runs.mean,'min')],[fuel.coverage,aFmt(a.burner.coverage,'%'),aFmt(b.burner.coverage,'%')],[`${fuel.short} (erfasste Zunahme)`,aEnergy(a.gas),aEnergy(b.gas)],['Strom (erfasste Zunahme)',aEnergy(a.electricity),aEnergy(b.electricity)],...a.rooms.map((r,i)=>[`${r.circuit} · ${r.name}: Ist Ø`,aFmt(r.actual.mean,'°C'),aFmt(b.rooms[i]?.actual.mean,'°C')])];
 	return `<p class="advisor-period">Vorher: ${aEsc(aDate(a.start))} – ${aEsc(aDate(a.end))}<br>Nachher: ${aEsc(aDate(b.start))} – ${aEsc(aDate(b.end))}</p>${aTable(['Kennzahl','Vorher','Nachher'],rows)}<small>Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.</small>`;
 }
 function renderAnalysisButton(open,status)
@@ -1955,16 +1992,16 @@ function renderAnalysisPanel(history,report,days,showSources,inventory,stale,ui)
 	// Stable status slots avoid moving existing chart hosts on live updates.
 	sections.push(`<div class="analysis-status">${restoring?'<p role="status">Analyse wird geladen …</p>':''}${ui.cacheStatus==='unavailable'?'<p role="status">Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>':''}${history.error?`<p role="alert">${aEsc(history.error)}${report?' · Letzte erfolgreiche Analyse angezeigt.':''}</p>`:''}${!report&&!busy&&!restoring?`<p class="advisor-period">${inventory.entries.length} Datenquellen${inventory.omitted?` · ${inventory.omitted} nicht enthalten`:''}</p>`:''}${ui.exportMessage?`<p role="status">${aEsc(ui.exportMessage)}</p>`:''}</div>`);
 	if(report){
-		const r=report,b=r.burner;
+		const r=report,b=r.burner,fuel=fuelLabels(r.fuelType);
 		sections.push(`<p class="advisor-period">${aEsc(aDate(r.start))} – ${aEsc(aDate(r.end))}${stale?' · gespeicherter Stand':''}${ui.created?` · erstellt ${aEsc(aDate(ui.created))}`:''}${ui.cacheStatus==='saved'?' · lokal gespeichert':ui.cacheStatus==='saving'?' · wird gespeichert':''}</p>`);
 		sections.push(`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([id,label])=>aButton('tab',label,`id="analysis-tab-${id}" data-analysis-tab="${id}" role="tab" aria-controls="analysis-panel-${id}" aria-selected="${id===active}" tabindex="${id===active?0:-1}"`)).join('')}</div>`);
-		overview.push(`<section class="advisor-section"><div class="advisor-metrics">${aMetric('Brennerstarts',aFmt(b.starts))}${aMetric('Laufzeit gesamt',aFmt(b.runtime,'h'))}${aMetric('Pause gesamt',aFmt(b.off,'h'))}${aMetric('Ø vollständige Laufzeit',aFmt(b.runs.mean,'min'))}${aMetric('Ø vollständige Pause',aFmt(b.pauses.mean,'min'))}${aMetric('Datenabdeckung',aFmt(b.coverage,'%'))}${aMetric('Ø Volumenstrom',aFmt(r.metrics.flow.mean,'l/h'))}${aMetric('Ø Vorlauf',aFmt(r.metrics.supply.mean,'°C'))}${aMetric('Ø Außen',aFmt(r.metrics.outdoor.mean,'°C'))}${aMetric('Gas · Zählerzunahme',aEnergy(r.gas))}${aMetric('Strom · Zählerzunahme',aEnergy(r.electricity))}${aMetric('Ø Speicher',aFmt(r.metrics.storage.mean,'°C'))}</div></section><section class="advisor-section"><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(b.runs)}</div><details class="advisor-missing analysis-detail"><summary>Details zum Brennerbetrieb</summary>${aTable(['Vollständige Phasen','Anzahl','Min.','Median','Max.'],[['Brenner an',aFmt(b.runs.count),aFmt(b.runs.min,'min'),aFmt(b.runs.median,'min'),aFmt(b.runs.max,'min')],['Brenner aus',aFmt(b.pauses.count),aFmt(b.pauses.min,'min'),aFmt(b.pauses.median,'min'),aFmt(b.pauses.max,'min')]])}<small>Vollständige Phasen inkl. Warmwasser. Quelle: ${aEsc(b.source||'nicht zugeordnet')}</small></details></section>`);
+		overview.push(`<section class="advisor-section"><div class="advisor-metrics">${aMetric(fuel.starts,aFmt(b.starts))}${aMetric('Laufzeit gesamt',aFmt(b.runtime,'h'))}${aMetric('Pause gesamt',aFmt(b.off,'h'))}${aMetric('Ø vollständige Laufzeit',aFmt(b.runs.mean,'min'))}${aMetric('Ø vollständige Pause',aFmt(b.pauses.mean,'min'))}${aMetric('Datenabdeckung',aFmt(b.coverage,'%'))}${aMetric('Ø Volumenstrom',aFmt(r.metrics.flow.mean,'l/h'))}${aMetric('Ø Vorlauf',aFmt(r.metrics.supply.mean,'°C'))}${aMetric('Ø Außen',aFmt(r.metrics.outdoor.mean,'°C'))}${aMetric(`${fuel.short} · Zählerzunahme`,aEnergy(r.gas))}${aMetric('Strom · Zählerzunahme',aEnergy(r.electricity))}${aMetric('Ø Speicher',aFmt(r.metrics.storage.mean,'°C'))}</div></section><section class="advisor-section"><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(b.runs)}</div><details class="advisor-missing analysis-detail"><summary>Details zum ${aEsc(fuel.operation)}</summary>${aTable(['Vollständige Phasen','Anzahl','Min.','Median','Max.'],[[`${fuel.burner} an`,aFmt(b.runs.count),aFmt(b.runs.min,'min'),aFmt(b.runs.median,'min'),aFmt(b.runs.max,'min')],[`${fuel.burner} aus`,aFmt(b.pauses.count),aFmt(b.pauses.min,'min'),aFmt(b.pauses.median,'min'),aFmt(b.pauses.max,'min')]])}<small>Vollständige Phasen inkl. Warmwasser. Quelle: ${aEsc(b.source||'nicht zugeordnet')}</small></details></section>`);
 		heating.push('<div data-analysis-visual-host="heating"></div>');
 		roomSections.push('<div data-analysis-visual-host="rooms"></div>');
-		heating.push(`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>${aTable(['Messgröße','Min.','Ø','Max.','Messzeit'],[aStat('Volumenstrom',r.metrics.flow,'l/h'),aStat('Pumpenanzeige',r.metrics.pump,'%'),aStat('Vorlauf',r.metrics.supply,'°C'),aStat('Rücklauf',r.metrics.return,'°C'),aStat('Spreizung',r.spread,'K'),aStat('Außen',r.metrics.outdoor,'°C'),aStat('Brennermodulation (an)',r.activeMod,'%'),aStat('Speicher',r.metrics.storage,'°C'),aStat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')])}<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>${aTable(['Ladezustand','Dauer','Brenner an','Ø Durchfluss','Ø Vorlauf'],[['Keine Speicherladung',...analysisModeRow(r.modes.heating)],['Speicherladung',...analysisModeRow(r.modes.storage)],['Unbekannt',...analysisModeRow(r.modes.unknown)]])}</details></section>`);
+		heating.push(`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>${aTable(['Messgröße','Min.','Ø','Max.','Messzeit'],[aStat('Volumenstrom',r.metrics.flow,'l/h'),aStat('Pumpenanzeige',r.metrics.pump,'%'),aStat('Vorlauf',r.metrics.supply,'°C'),aStat('Rücklauf',r.metrics.return,'°C'),aStat('Spreizung',r.spread,'K'),aStat('Außen',r.metrics.outdoor,'°C'),aStat(`${fuel.modulation} (an)`,r.activeMod,'%'),aStat('Speicher',r.metrics.storage,'°C'),aStat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')])}<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>${aTable(['Ladezustand','Dauer',`${fuel.burner} an`,'Ø Durchfluss','Ø Vorlauf'],[['Keine Speicherladung',...analysisModeRow(r.modes.heating)],['Speicherladung',...analysisModeRow(r.modes.storage)],['Unbekannt',...analysisModeRow(r.modes.unknown)]])}</details></section>`);
 		if(r.settings.length)heating.push(`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Heizkreisparameter · Historie</summary>${aTable(['Parameter','Min.','Ø','Max.','Messzeit'],r.settings.map(v=>aStat(v.name,v.stats,v.unit)))}</details></section>`);
 		roomSections.push(`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Räumen und Heizflächen</summary>${aTable(['Raum','Ist Ø','Soll Ø','Δ Ø','Unter Soll','Paar-Messzeit'],r.rooms.map(v=>[`${v.circuit} · ${v.name}`,aFmt(v.actual.mean,'°C'),aFmt(v.target.mean,'°C'),aFmt(v.delta.mean,'K'),v.delta.hours?aFmt(v.belowHours,'h'):'—',aFmt(v.delta.hours,'h')]))}<small>Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.</small><details class="advisor-missing"><summary>Heizflächen und Quellen</summary>${aTable(['Raum / Heizfläche','Aktiv','Bekannt'],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name} (${e.id||'nicht zugeordnet'})`,aFmt(e.activeHours,'h'),aFmt(e.knownHours,'h')])))}</details></details></section>`);
-		heating.push(`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · Gas: ${r.gas?r.gas.resets+' Reset(s)'+(r.gas.gap?' · Lücken erkannt':''):'keine auswertbaren Paare'}; Strom: ${r.electricity?r.electricity.resets+' Reset(s)'+(r.electricity.gap?' · Lücken erkannt':''):'keine auswertbaren Paare'}.</small></details></section>`);
+		heating.push(`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · ${aEsc(fuel.short)}: ${r.gas?r.gas.resets+' Reset(s)'+(r.gas.gap?' · Lücken erkannt':''):'keine auswertbaren Paare'}; Strom: ${r.electricity?r.electricity.resets+' Reset(s)'+(r.electricity.gap?' · Lücken erkannt':''):'keine auswertbaren Paare'}.</small></details></section>`);
 	}
 	overview.push(`<section class="advisor-section"><div class="advisor-heading"><h4>Änderungsprotokoll</h4>${aButton('journal',ui.showJournal?'Schließen':'Öffnen')}</div>${ui.showJournal?analysisJournalView(journal,ui):''}</section>`);
 	if(report)overview.push(`<section class="advisor-section"><div class="advisor-heading"><h4>Zeitraumvergleich</h4>${aButton('compare',ui.compare?'Schließen':'Öffnen')}</div>${ui.compare?`<p>Trennzeitpunkt: ${aEsc(aDate(ui.split))}</p><div class="advisor-actions">${aButton('compare-mid','Mitte des Zeitraums')}</div>${analysisCompareView(ui.comparison)}`:''}</section>`);
@@ -2369,6 +2406,7 @@ function boilerEnergy(oValue, iX, sLabel, sColor, bCompare)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function boiler(oConfig, oData)
 {
+	const oFuel = fuelLabels(oConfig.fuel_type);
 	const bActive = oData.burner === true;
 	const bFlow = oData.flowing === true;
 	const bAnimate = oConfig.animations !== false;
@@ -2409,12 +2447,12 @@ function boiler(oConfig, oData)
 		<rect class="boiler-display-rim" x="62" y="81" width="296" height="162" rx="9"/>
 		<rect class="boiler-display" x="66" y="85" width="288" height="154" rx="6"/>
 		<path class="boiler-display-divider" d="M210 95 V229"/>
-		${infoGroup(oConfig.entities.burner, `Brenner: ${stateLabel(oData.burner)}`, sFlame + svgText(138, 181, 'Brenner', 'label boiler-label', 'middle') + svgText(138, 200, oData.burner === null ? 'Unbekannt' : '', 'value boiler-state state-exception state-unknown', 'middle'))}
-		${infoGroup(oData.burnerModulation.entity, 'Brennermodulation', svgText(138, 231, formatValue(oData.burnerModulation, 1, 1), 'large-value boiler-modulation', 'middle'))}
+		${infoGroup(oConfig.entities.burner, `${oFuel.burner}: ${stateLabel(oData.burner)}`, sFlame + svgText(138, 181, oFuel.burner, 'label boiler-label', 'middle') + svgText(138, 200, oData.burner === null ? 'Unbekannt' : '', 'value boiler-state state-exception state-unknown', 'middle'))}
+		${oConfig.entities.burner_modulation ? infoGroup(oData.burnerModulation.entity, oFuel.modulation, svgText(138, 231, formatValue(oData.burnerModulation, 1, 1), 'large-value boiler-modulation', 'middle')) : infoGroup(oConfig.entities.burner, oFuel.burner, svgText(138, 231, oData.burner === null ? '—' : stateLabel(oData.burner), 'large-value boiler-modulation', 'middle'))}
 		${infoGroup(oConfig.entities.heating_enabled, `Raumheizung: ${stateLabel(oData.heatingEnabled)} (Freigabe, nicht Heizanforderung)`, `<g class="heating-status" data-state="${stateClass(oData.heatingEnabled)}"><circle class="heating-permission-dot ${stateClass(oData.heatingEnabled)}" cx="224" cy="100" r="4"/>${svgText(288, 105, 'Raumheizung', 'label boiler-label heating-permission-label', 'middle')}${svgText(288, 118, oData.heatingEnabled === null ? 'Unbekannt' : '', 'value boiler-state state-exception state-unknown heating-permission-warning', 'middle')}</g>`)}
 		${sHeatExchanger}
 		<rect class="energy-panel" x="62" y="${bCompare ? 246 : 251}" width="296" height="${bCompare ? 56 : 51}" rx="6"/><path class="component-divider" d="M210 ${bCompare ? 252 : 257} V296"/>
-		${boilerEnergy(oData.gas, 138, 'Gas heute', 'warm-text', oConfig.show_energy_comparison)}
+		${boilerEnergy(oData.gas, 138, `${oFuel.short} heute`, 'warm-text', oConfig.show_energy_comparison)}
 		${boilerEnergy(oData.electricity, 282, 'Strom heute', 'cool-text', oConfig.show_energy_comparison)}
 		<title>${escapeHtml(oConfig.boiler_name)} · Wärmeerzeuger</title></g>`;
 }
@@ -3260,7 +3298,8 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 {
 	const fnDetails = (sKey, sTitle, sBody) => `<details data-section="${escapeHtml(sKey)}" ${aOpen.includes(sKey) ? 'open' : ''}><summary>${escapeHtml(sTitle)}</summary>${sBody}</details>`;
 	const fnEntity = (sLabel, sPath, sValue, sDomains = 'sensor,binary_sensor,switch,input_boolean,input_number,number,climate') => editorField(sLabel, sPath, sValue, 'entity', sDomains);
-	const aGeneral = [editorField('Kartentitel', 'title', oConfig.title), editorField('Name des Wärmeerzeugers', 'boiler_name', oConfig.boiler_name), editorSelect('Darstellung', 'theme', oConfig.theme, [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]), editorField('Animationen aktivieren', 'animations', oConfig.animations, 'checkbox'), editorField('Legende anzeigen', 'show_legend', oConfig.show_legend, 'checkbox'), editorField('Gas/Strom: Vergleich zum Vortag anzeigen', 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), '<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>', editorField('Heating Analysis anzeigen', 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField('Analyse: zusätzliche relevante Entitäten automatisch erkennen', 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)', 'advisor_extra_entities', oConfig.advisor_extra_entities), '<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>', editorField('Sollwerte über Plus/Minus verändern (optional)', 'allow_controls', oConfig.allow_controls, 'checkbox'), '<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>'];
+	const oFuel = fuelLabels(oConfig.fuel_type);
+	const aGeneral = [editorField('Kartentitel', 'title', oConfig.title), editorField('Name des Wärmeerzeugers', 'boiler_name', oConfig.boiler_name), editorSelect('Heizungstyp', 'fuel_type', oFuel.id, FUEL_TYPES.map(([sId, sName]) => [sId, sName])), editorSelect('Darstellung', 'theme', oConfig.theme, [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]), editorField('Animationen aktivieren', 'animations', oConfig.animations, 'checkbox'), editorField('Legende anzeigen', 'show_legend', oConfig.show_legend, 'checkbox'), editorField(`${oFuel.short}/Strom: Vergleich zum Vortag anzeigen`, 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), '<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>', editorField('Heating Analysis anzeigen', 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField('Analyse: zusätzliche relevante Entitäten automatisch erkennen', 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)', 'advisor_extra_entities', oConfig.advisor_extra_entities), '<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>', editorField('Sollwerte über Plus/Minus verändern (optional)', 'allow_controls', oConfig.allow_controls, 'checkbox'), '<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>'];
 	const aAppearance = [
 		editorColor('Hintergrundfarbe', 'background_color', oConfig.background_color, '#111315'),
 		editorNumber('Hintergrunddeckkraft (%)', 'background_opacity', oConfig.background_opacity, 0, 100),
@@ -3289,13 +3328,13 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 		editorButton('reset-appearance', '', 'Standard-Kartenstil wiederherstellen'),
 	];
 	const aMain = [
-		['heating_enabled', 'Raumheizung freigegeben (Climate oder Ein/Aus, optional)'], ['burner', 'Brenner Ein/Aus'], ['burner_modulation', 'Brennermodulation'], ['pump', 'Pumpe Ein/Aus'], ['pump_modulation', 'Pumpenmodulation'],
+		['heating_enabled', 'Raumheizung freigegeben (Climate oder Ein/Aus, optional)'], ['burner', `${oFuel.burner} Ein/Aus`], ['burner_modulation', `${oFuel.modulation} (optional)`], ['pump', 'Pumpe Ein/Aus'], ['pump_modulation', 'Pumpenmodulation'],
 		['flow', 'Volumenstrom'], ['supply', 'Vorlauftemperatur'], ['return', 'Rücklauftemperatur (optional)'], ['pressure', 'Anlagendruck'], ['outdoor', 'Außentemperatur'],
-		['gas_today', 'Gasverbrauch heute'], ['electricity_today', 'Stromverbrauch heute'], ['electricity_power', 'Elektrische Leistung der Anlage (W/kW, optional)'],
+		['gas_today', `${oFuel.consumption} heute`], ['electricity_today', 'Stromverbrauch heute'], ['electricity_power', 'Elektrische Leistung der Anlage (W/kW, optional)'],
 	].map(([sKey, sLabel]) => fnEntity(sLabel, `entities.${sKey}`, oConfig.entities[sKey]));
 	const aStates = ['burner', 'pump', 'charge', 'heating_enabled'].map((sKey) =>
 	{
-		const sLabel = { burner: 'Brenner', pump: 'Pumpe', charge: 'Speicherladung', heating_enabled: 'Raumheizung freigegeben' }[sKey];
+		const sLabel = { burner: oFuel.burner, pump: 'Pumpe', charge: 'Speicherladung', heating_enabled: 'Raumheizung freigegeben' }[sKey];
 		return editorField(`${sLabel}: EIN-Zustand (optional)`, `states.${sKey}_active`, oConfig.states[`${sKey}_active`]) + editorField(`${sLabel}: AUS-Zustand (optional)`, `states.${sKey}_inactive`, oConfig.states[`${sKey}_inactive`]);
 	});
 	const aStorage = [editorField('Warmwasserspeicher darstellen', 'show_storage', oConfig.show_storage, 'checkbox'), editorField('Name des Speichers', 'storage_name', oConfig.storage_name), fnEntity('Warmwasserladung aktiv/inaktiv', 'entities.charge', oConfig.entities.charge), fnEntity('Speichertemperatur (optional)', 'entities.storage_temperature', oConfig.entities.storage_temperature), fnEntity('Speicher-Solltemperatur (optional)', 'entities.storage_target', oConfig.entities.storage_target, 'number,input_number,sensor,water_heater'), '<p class="sub-label">Das Schema nimmt eine Anlage mit Umschaltung zwischen Heizkreis und Speicherladung an. Die Ladeentität muss die tatsächliche Ladephase abbilden.</p>'];
@@ -3318,7 +3357,7 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 		}).join('');
 		return fnDetails(sC, oCircuit.name || `Heizkreis ${iCircuit + 1}`, fnDetails(`${sC}.strands`, 'Strangzuordnung und Reihenfolge', renderStrandEditor(oCircuit, iCircuit)) + aFields.join('') + sRooms + `<div class="actions">${editorButton('add-room', `${sC}.rooms`, '+ Raum hinzufügen', oCircuit.rooms.length >= MAX_ROOMS)}${editorButton('remove', sC, 'Heizkreis entfernen', false, 'remove')}</div>`);
 	}).join('');
-	return `<div class="editor"><div class="editor-header"><span>Heating Topology Card</span><small>v${VERSION}</small></div><p class="intro">Alpha · hydraulisches Schema · Sollwertbedienung optional. EIN/AUS und Ventile sind Funktionsanzeigen; Teilströme werden schematisch aus Heizanforderung und gemessenem Kreisfluss abgeleitet.</p><datalist id="entity-ids">${aEntityIds.map((sId) => `<option value="${escapeHtml(sId)}"></option>`).join('')}</datalist>${fnDetails('general', 'Allgemein', aGeneral.join(''))}${fnDetails('appearance', 'Hintergrund und Rahmen', aAppearance.join(''))}${fnDetails('main', 'Wärmeerzeuger, Hydraulik und Energie', aMain.join('') + fnDetails('states', 'Abweichende Zustandswerte (optional)', '<p class="sub-label">Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.</p>' + aStates.join('')))}${fnDetails('storage', 'Warmwasserbereitung', aStorage.join(''))}${fnDetails('circuits', 'Heizkreise und Räume', sCircuits + editorButton('add-circuit', 'circuits', '+ Heizkreis hinzufügen', oConfig.circuits.length >= MAX_CIRCUITS))}</div>`;
+	return `<div class="editor"><div class="editor-header"><span>Heating Topology Card</span><small>v${VERSION}</small></div><p class="intro">Beta · hydraulisches Schema · Sollwertbedienung optional. EIN/AUS und Ventile sind Funktionsanzeigen; Teilströme werden schematisch aus Heizanforderung und gemessenem Kreisfluss abgeleitet.</p><datalist id="entity-ids">${aEntityIds.map((sId) => `<option value="${escapeHtml(sId)}"></option>`).join('')}</datalist>${fnDetails('general', 'Allgemein', aGeneral.join(''))}${fnDetails('appearance', 'Hintergrund und Rahmen', aAppearance.join(''))}${fnDetails('main', 'Wärmeerzeuger, Hydraulik und Energie', aMain.join('') + fnDetails('states', 'Abweichende Zustandswerte (optional)', '<p class="sub-label">Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.</p>' + aStates.join('')))}${fnDetails('storage', 'Warmwasserbereitung', aStorage.join(''))}${fnDetails('circuits', 'Heizkreise und Räume', sCircuits + editorButton('add-circuit', 'circuits', '+ Heizkreis hinzufügen', oConfig.circuits.length >= MAX_CIRCUITS))}</div>`;
 }
 
 // --- src/editor/editor.js ---
@@ -3432,7 +3471,7 @@ class HeatingTopologyEditor extends HTMLElement
 			oEmitter.active_value = '';
 			oEmitter.inactive_value = '';
 		}
-		this._emit(oNext, bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count') || sPath.includes('.strand_names.') || /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sPath));
+		this._emit(oNext, sPath === 'fuel_type' || bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count') || sPath.includes('.strand_names.') || /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sPath));
 	}
 
 	_change(oEvent)

@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--screenshots', action='store_true')
+parser.add_argument('--fuel-screenshots', action='store_true')
 args = parser.parse_args()
 fixture = json.loads(subprocess.check_output(['node', 'tools/demo.mjs'], cwd=ROOT, text=True, encoding='utf-8'))
 count = 0
@@ -1098,6 +1099,29 @@ with sync_playwright() as playwright:
     preview_page.evaluate("dialog.shadowRoot.append(previewCard); previewSvg=previewCard.shadowRoot.querySelector('.topology'); previewScroll=previewCard.shadowRoot.querySelector('.diagram-scroll')")
     check(preview_page.evaluate("previewCard.hasAttribute('data-editor-preview') && previewFits()"), 'recognize edit-card dialog fallback without preview wrapper')
     preview_page.close()
+    # v0.4.0: the actual select event updates labels without changing bindings.
+    fuel_page=browser.new_page(viewport={'width':1000,'height':1000},device_scale_factor=1)
+    fuel_page.on('pageerror',lambda error: errors.append(str(error)))
+    fuel_page.on('request',lambda request: requests.append(request.url))
+    fuel_page.set_content('<meta charset="utf-8"><style>body{margin:0;padding:16px;background:#101419;font:14px system-ui;color:#e0e6eb;--primary-text-color:#e0e6eb;--secondary-text-color:#a6b0bb;--secondary-background-color:#202831;--divider-color:#465360;--primary-color:#8fc5e6}ha-heating-topology-card{display:block;width:780px}ha-heating-topology-card-editor{display:block;width:650px}</style><ha-heating-topology-card id="card"></ha-heating-topology-card><ha-heating-topology-card-editor id="editor"></ha-heating-topology-card-editor>')
+    fuel_page.add_script_tag(path=str(ROOT/'ha-heating-topology-card.js'))
+    fuel_page.evaluate("""fixture=>{
+      window.fuelFixture=fixture;window.card=document.querySelector('#card');window.editor=document.querySelector('#editor');
+      fixture.config.boiler_name='Eigener Wärmeerzeuger';fixture.config.entities.burner_modulation='';
+      card.setConfig(fixture.config);card.hass=fixture.hass;editor.setConfig(fixture.config);editor.hass=fixture.hass;
+      window.configEvents=[];editor.addEventListener('config-changed',e=>{configEvents.push(e.detail.config);card.setConfig(e.detail.config);});
+    }""",fixture)
+    for kind,label,unit in [('oil','Ölverbrauch','l'),('pellets','Pelletverbrauch','kg'),('wood','Holzverbrauch','kg'),('other','Brennstoffverbrauch','kWh'),('gas','Gasverbrauch','m³')]:
+        fuel_page.evaluate("unit=>{fuelFixture.hass.states[fuelFixture.config.entities.gas_today].attributes.unit_of_measurement=unit;card.hass=fuelFixture.hass;}",unit)
+        fuel_page.locator('#editor select[data-path=fuel_type]').select_option(kind)
+        check(fuel_page.evaluate("""([kind,label,unit])=>{const c=configEvents.at(-1),r=card.shadowRoot,er=editor.shadowRoot;
+          return c.fuel_type===kind&&c.boiler_name==='Eigener Wärmeerzeuger'&&c.entities.gas_today===fuelFixture.config.entities.gas_today&&
+          er.textContent.includes(label+' heute')&&r.querySelector('.boiler-heading').textContent===c.boiler_name&&
+          r.querySelector('.boiler-modulation').textContent==='EIN'&&r.querySelector('[data-entity="sensor.demo_gas_today"] .energy-reading').textContent.endsWith(' '+unit);}""",[kind,label,unit]),kind+' selection updates editor and card, keeps name, binding and unit')
+        if kind=='oil' and args.fuel_screenshots:
+            fuel_page.locator('#card').screenshot(path=str(ROOT/'docs/screenshots/demo-fuel-oil.png'),animations='disabled')
+            fuel_page.locator('#editor details[data-section=general]').screenshot(path=str(ROOT/'docs/screenshots/demo-fuel-editor.png'),animations='disabled')
+    fuel_page.close()
     check(not errors, f'no browser errors: {errors}')
     check(not any(url.startswith(('http:', 'https:')) for url in requests), 'no external requests')
     browser.close()

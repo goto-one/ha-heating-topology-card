@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.0 – Configurable Combustion Types
+
+- Add independent fuel type selection for gas, oil, pellets, wood and other combustion systems.
+- Adapt live topology, editor, analysis, comparison and Excel labels. Preserve original sensor units and values.
+- Keep existing appliance names, `gas_today` assignments and gas snapshot keys; add on/off display for appliances without modulation sensors.
+- Document supported hydraulic model and limitations; no heat-pump support.
+- Local validation: 161 Node tests and 343 Chromium checks passed; analysis uses simulated storage. Live HA for this version, native IndexedDB, desktop Excel and GitHub CI remain unverified.
+
 ## Unreleased – Documentation
 
 - Streamline the README around installation, configuration, analysis and support boundaries.

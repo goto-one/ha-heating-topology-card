@@ -4,6 +4,8 @@
 
 Die Excel-Datei ist ein exportierter Stand einer abgeschlossenen Betriebsanalyse. Sie wird direkt im Browser erstellt und benötigt keine zusätzliche Home-Assistant-Integration. Die Karte liest keine Änderungen aus Excel zurück und sendet keine Geräteeinstellungen.
 
+Ab v0.4.0 enthält der Bericht den Wärmeerzeugernamen und den Heizungstyp; die Verbrauchs- und Brennerbeschriftungen passen sich an. Rohdaten, Einheiten und Zählerlogik bleiben erhalten. Die Abbildungen zeigen ältere Gas-Exporte.
+
 ## 1. Export starten
 
 1. Im Kopf der Karte das Diagrammsymbol wählen.
@@ -43,7 +45,7 @@ Die Speicher- und Vorlauftemperatur lassen sich zeitlich vergleichen. Ein eigene
 
 ![Elektrische Leistungsaufnahme in Watt](screenshots/excel/electrical-power.png)
 
-Die Momentanleistung benötigt einen zugeordneten Leistungssensor. Strom- und Gas-Tageszähler werden getrennt dargestellt. Ein zusätzliches elektrisches Stundenmittel kann aus vollständigen Zählerintervallen berechnet werden; es ist keine gemessene Momentanleistung. Unbekannte Werte und erkannte Zählerlücken werden nicht durch Nullwerte ersetzt.
+Die Momentanleistung benötigt einen zugeordneten Leistungssensor. Strom- und Brennstoff-Tageszähler werden getrennt dargestellt. Ein zusätzliches elektrisches Stundenmittel kann aus vollständigen Zählerintervallen berechnet werden; es ist keine gemessene Momentanleistung. Unbekannte Werte und erkannte Zählerlücken werden nicht durch Nullwerte ersetzt.
 
 ### Räume
 

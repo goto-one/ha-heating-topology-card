@@ -1,6 +1,8 @@
-# Heating Analysis · v0.3.3
+# Heating Analysis · v0.4.0
 
 [Zur Startseite](../README.md) · [Bebilderte Einrichtung](GETTING_STARTED.md) · [Konfigurationsreferenz](CONFIGURATION.md) · [Excel-Auswertung](EXCEL.md)
+
+Seit v0.4.0 verwenden die Kennzahlen, Verbrauchsverläufe und Brennertexte den konfigurierten Heizungstyp. Die Messwerte und Sensoreinheiten bleiben unverändert. Die Abbildungen zeigen eine Gas-Konfiguration.
 
 ## Ziel
 
