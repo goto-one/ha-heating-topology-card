@@ -1,3 +1,13 @@
+# v0.1.0-alpha.34
+
+- Add a native local XLSX workbook export with exactly two worksheets: Anzeige (analysis snapshot) and Daten (loaded history).
+- Reuse the displayed analysis report, include chart sample values, source inventory, local change journal and active before/after comparison.
+- Preserve original state text, typed numeric values, UTC timestamps, climate attributes and synthetic gap markers; add filters and a frozen header.
+- Keep CSV export and the existing topology, YAML configuration, explicit manual controls and HACS release process.
+- No additional history calls, network libraries, executable spreadsheet formulas or automated recommendations. Native Excel chart objects are not included yet.
+- Clarify different actual/target room measurement intervals.
+- Passed 146 Node tests and 282 Chromium checks; large export verified against 173,882 CSV history rows. Desktop Excel, live HA and GitHub CI remain unverified.
+
 # v0.1.0-alpha.33
 
 - Replace the Heating Advisor with a neutral, read-only Heating Analysis workspace.

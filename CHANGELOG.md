@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-alpha.34
+
+- Lokaler XLSX-Export mit genau zwei Arbeitsblättern `Anzeige` und `Daten`.
+- Übernimmt das bereits berechnete Analyseergebnis inklusive geöffnetem Vergleich und manuellem Änderungsprotokoll; Verläufe als numerische Diagrammdaten.
+- Vollständige geladene History mit UTC-Zeit, Originalzustand, numerischem Zustand, Klimaattributen und Lückenmarkern; Filter und fixierte Kopfzeile.
+- Keine zusätzliche Recorder-Abfrage, keine externe Bibliothek, keine Formelausführung. CSV bleibt verfügbar.
+- Erläutert unterschiedliche Raum-Ist-/Soll-Messzeiten. Topologie und Konfiguration unverändert.
+- 146 Node-Tests und 282 Chromium-Prüfungen bestanden; großer Testexport mit 173.882 Zustandszeilen vollständig gegen die CSV geprüft. Microsoft Excel und Live-HA/CI noch nicht praktisch geprüft.
+
 ## v0.1.0-alpha.33
 
 - Heating Advisor durch neutrale Heating Analysis ersetzt. Automatische Einstellvorschläge, Pumpenpläne und Rückstellempfehlungen aus dem aktiven Quellcode entfernt.

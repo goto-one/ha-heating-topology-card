@@ -1,4 +1,4 @@
-import { CARD_TYPE, EDITOR_TYPE } from './core/constants.js';
+import { CARD_TYPE, EDITOR_TYPE, VERSION } from './core/constants.js';
 import { escapeHtml, formatValue } from './core/helpers.js';
 import { updateMarkup } from './core/dom-update.js';
 import { createDefaultConfig } from './configuration/defaults.js';
@@ -12,6 +12,7 @@ import { parameterChange } from './controls/parameters.js';
 import { AdvisorHistory, advisorInventory } from './analysis/history.js';
 import { analyzeHistory, compareHistory, analysisCsv } from './analysis/metrics.js';
 import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysisNewEntry } from './analysis/journal.js';
+import { analysisXlsx } from './analysis/xlsx.js';
 import { renderAnalysisButton, renderAnalysisPanel } from './analysis/view.js';
 import { CARD_CSS } from './styles/generated.js';
 
@@ -44,6 +45,8 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oAnalysisJournal = null;
 		this._sAnalysisJournalKey = '';
 		this._sAnalysisMessage = '';
+		this._bAnalysisExport = false;
+		this._sAnalysisExport = '';
 		this._bAnalysisCompare = false;
 		this._iAnalysisSplit = null;
 		this._oAnalysisComparison = null;
@@ -178,6 +181,22 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oAnalysisComparison=this._oAdvisorHistory.result?compareHistory(this._oAdvisorHistory.result,this._oConfig,this._oHass,split):null;
 	}
 
+	async _exportAnalysisXlsx()
+	{
+		if(this._bAnalysisExport||!this._oAdvisorHistory.result||!this._oAdvisorReport)return;
+		const result=this._oAdvisorHistory.result,report=this._oAdvisorReport;
+		const options={version:VERSION,journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
+		this._bAnalysisExport=true;this._sAnalysisExport='Excel-Datei wird erstellt …';this._render();
+		try{
+			await new Promise(resolve=>setTimeout(resolve,0));
+			const blob=await analysisXlsx(result,report,options);
+			const url=URL.createObjectURL(blob),link=document.createElement('a');
+			link.href=url;link.download=`heating-analysis-${new Date(report.end).toISOString().slice(0,10)}.xlsx`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+			this._sAnalysisExport='Excel-Datei erstellt.';
+		}catch(error){this._sAnalysisExport='Excel-Export fehlgeschlagen: '+(error?.message||'Unbekannter Fehler');}
+		finally{this._bAnalysisExport=false;this._render();}
+	}
+
 	_advisorAction(sAction, iDays)
 	{
 		if (!this._oConfig?.show_advisor || this._isEditorPreview()) return;
@@ -203,6 +222,7 @@ export class HeatingTopologyCard extends HTMLElement
 			if(sAction==='cancel')h.cancel();
 			if(sAction==='range'&&[1,7,30].includes(iDays)&&iDays!==this._iAdvisorDays){this._iAdvisorDays=iDays;h.clear();this._bAnalysisCompare=false;}
 			if(sAction==='load'&&h.status!=='loading'){h.clear();h.load(this._oConfig,this._oHass,this._iAdvisorDays);}
+			if(sAction==='export-xlsx'&&h.result){this._exportAnalysisXlsx();return;}
 			if(sAction==='export'&&h.result){
 				const url=URL.createObjectURL(new Blob(['\uFEFF',analysisCsv(h.result)],{type:'text/csv;charset=utf-8'}));
 				const link=document.createElement('a');link.href=url;link.download='heating-analysis-history.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -313,8 +333,8 @@ export class HeatingTopologyCard extends HTMLElement
 		const bAdvisorStale=!!this._oAdvisorReport&&Date.now()-this._oAdvisorReport.end>=900000;
 		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
 		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
-		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport}:null;
-		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
+		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport}:null;
+		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';

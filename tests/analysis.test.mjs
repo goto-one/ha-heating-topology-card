@@ -4,6 +4,8 @@ import { createAdvisorFixture } from './advisor-fixture.mjs';
 import { normalizeConfig } from '../src/configuration/normalize.js';
 import { ADVISOR_DAY, ADVISOR_LIMIT, advisorInventory, advisorHistoryPath, advisorAppendHistory, advisorAt, AdvisorHistory } from '../src/analysis/history.js';
 import { analyzeHistory, compareHistory, analysisCsv } from '../src/analysis/metrics.js';
+import { analysisXlsx } from '../src/analysis/xlsx.js';
+import { inflateRawSync } from 'node:zlib';
 import { renderAnalysisPanel } from '../src/analysis/view.js';
 import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysisNewEntry } from '../src/analysis/journal.js';
 const iEnd = Date.parse('2026-12-25T10:00:00Z');
@@ -116,4 +118,22 @@ test('CSV contains observed and explicit missing markers, no executable formula 
 });
 test('view escapes labels and shows statistics rather than proposal workflow',()=>{
  const o=makeAdvisorData();o.config.circuits[0].rooms[0].name='<img src=x onerror=alert(1)>';const r=o.report();const s=renderAnalysisPanel({status:'ready'},r,7,true,o.result.inventory,true,{journal:{available:true,entries:[]}});assert.match(s,/&lt;img/);assert.match(s,/Brennerstarts/);assert.match(s,/gespeicherter Stand/);assert.doesNotMatch(s,/<img|advisor-proposal|trial-prepare|pump-suggested/);
+});
+
+function xlsxParts(bytes){
+ const b=Buffer.from(bytes),m=new Map();let i=0;
+ while(b.readUInt32LE(i)===0x04034b50){const method=b.readUInt16LE(i+8),n=b.readUInt32LE(i+18),len=b.readUInt16LE(i+26),extra=b.readUInt16LE(i+28),name=b.toString('utf8',i+30,i+30+len),start=i+30+len+extra;const raw=b.subarray(start,start+n);m.set(name,(method===8?inflateRawSync(raw):raw).toString('utf8'));i=start+n;}
+ return m;
+}
+test('Excel preserves typed measurements, unknown states and safe literal text with both ZIP methods',async()=>{
+ const o=makeAdvisorData();o.result.history.set('sensor.test',[{time:iStart,state:'=1+1<&',unit:'',synthetic:true},{time:iStart+1000,state:'-2.5',unit:'°C',actual:0,target:21}]);
+ for(const compress of [true,false]){
+  const file=await analysisXlsx(o.result,o.report(),{version:'test',compress,journal:[{time:iStart,label:'=evil',before:'a',after:'b',note:'<test>'}]});
+  const m=xlsxParts(await file.arrayBuffer());assert.match(m.get('xl/workbook.xml'),/name="Anzeige".*name="Daten"/);
+  const raw=m.get('xl/worksheets/sheet2.xml'),summary=m.get('xl/worksheets/sheet1.xml');
+  assert.match(raw,/=1\+1&lt;&amp;/);assert.match(raw,/<v>-2.5<\/v>/);assert.match(raw,/<v>0<\/v>/);assert.match(summary,/=evil/);assert.doesNotMatch(raw+summary,/<f[ >]/);assert.match(raw,/autoFilter/);assert.match(summary,/Brennerstarts/);
+ }
+});
+test('Excel rejects mismatched report periods',()=>{
+ const o=makeAdvisorData(),r=o.report();assert.throws(()=>analysisXlsx(o.result,{...r,end:r.end+1}),/passende Analyse/);
 });

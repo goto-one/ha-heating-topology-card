@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import zipfile
+import xml.etree.ElementTree as ET
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +80,30 @@ with sync_playwright() as playwright:
         page.locator('#card [data-advisor-action=export]').click()
     check(download.value.suggested_filename=='heating-analysis-history.csv', 'CSV downloads')
     check('synthetic_unknown' in Path(download.value.path()).read_text(encoding='utf-8-sig'), 'CSV content verified')
+    calls_before = page.evaluate('apiCalls.length')
+    report = page.evaluate('card._oAdvisorReport')
+    with page.expect_download(timeout=30000) as download:
+        page.locator('#card [data-advisor-action=export-xlsx]').click()
+    check(download.value.suggested_filename.endswith('.xlsx'), 'Excel download filename')
+    ns = {'s': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+    with zipfile.ZipFile(download.value.path()) as z:
+        check(z.testzip() is None, 'XLSX ZIP CRC valid')
+        wb = ET.fromstring(z.read('xl/workbook.xml'))
+        check([s.get('name') for s in wb.findall('s:sheets/s:sheet',ns)] == ['Anzeige','Daten'], 'exact two worksheets')
+        sheet = ET.fromstring(z.read('xl/worksheets/sheet1.xml'))
+        rows = sheet.findall('s:sheetData/s:row',ns)
+        def value(cell):
+            v=cell.find('s:v',ns);t=cell.find('s:is/s:t',ns)
+            return v.text if v is not None else t.text if t is not None else None
+        vals = [[value(c) for c in r.findall('s:c',ns)] for r in rows]
+        check(any(r[0]=='Brennerstarts' and float(r[1])==report['burner']['starts'] for r in vals), 'same burner results as card')
+        check(any('Manueller Versuch' in r for r in vals) and any(r[0]=='Zeitraumvergleich · gleich lange Fenster' for r in vals), 'journal and active comparison exported')
+        data = ET.fromstring(z.read('xl/worksheets/sheet2.xml'))
+        expected = page.evaluate('Array.from(card._oAdvisorHistory.result.history.values()).reduce((a,v)=>a+v.length,0)')
+        check(len(data.findall('s:sheetData/s:row',ns)) == expected+1, 'every loaded history row exported')
+        check(data.find('s:autoFilter',ns) is not None and data.find('s:sheetViews/s:sheetView/s:pane',ns) is not None, 'filter and frozen headers')
+        check(not sheet.findall('.//s:f',ns) and not data.findall('.//s:f',ns), 'snapshot has no executable formulas')
+    check(page.evaluate('apiCalls.length')==calls_before, 'export requires no additional history calls')
     page.locator('#card [data-advisor-action=sources]').click()
     page.locator('#card [data-advisor-action=journal]').click()
     page.locator('#card [data-advisor-action=compare]').click()

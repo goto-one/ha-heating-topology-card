@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.33 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.1.0-alpha.34 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+
+Alpha.34: **Excel-Export mit zwei Arbeitsblättern.** Unter Datenquellen erzeugt `Excel (.xlsx)` eine lokale Arbeitsmappe mit `Anzeige` (dieselben berechneten Kennzahlen, Verläufe als Diagrammdaten, Protokoll und ggf. geöffneter Vergleich) und `Daten` (alle geladenen Zustandszeilen, UTC-Zeit, Originalzustand, numerische Werte, Klimaattribute und Lückenmarker). Filter und fixierte Kopfzeile erleichtern die Weiterverarbeitung. Der Export ist eine Momentaufnahme, keine zweite Berechnungslogik; native Excel-Diagrammobjekte sind noch nicht enthalten. CSV bleibt verfügbar. Keine zusätzliche History-Abfrage oder externe Bibliothek.
 
 Alpha.33: **Heating Analysis – ein Mess- und Analysewerkzeug, kein Heizungsberater.** Die bisherigen automatischen Einstellvorschläge, Pumpenpläne und Rückstellempfehlungen entfallen. Über das Diagrammsymbol neben dem Titel historische HA-Daten für 24 Stunden, 7 oder 30 Tage lesen: Brennerlaufzeiten und Pausen, zeitgewichtete Temperaturen, Durchfluss, Raumabweichungen, Verbrauchszähler und Speicherladung. Eigene Änderungen lokal dokumentieren und gleich lange Zeitfenster vergleichen; CSV-Export der geladenen Historie. Unverbindliche Untersuchungsfragen ohne Zielwerte. Fehlende Messwerte bleiben unbekannt. Das Anlagenschema, bestehende YAML-Felder, optionale manuelle Bedienung und HACS-Updatepfad bleiben erhalten.
 
@@ -90,7 +92,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.33`.
+   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.34`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

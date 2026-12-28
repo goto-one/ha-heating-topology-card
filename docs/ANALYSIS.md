@@ -10,7 +10,7 @@ Messen, visualisieren, vergleichen, verstehen. Die Analyse arbeitet unabhängig 
 2. 24 h, 7 Tage oder 30 Tage auswählen und Analyse starten. Die vorhandenen Recorder-Daten werden über die angemeldete HA-Sitzung gelesen; keine externe Übertragung.
 3. Messgrößen, Datenabdeckung und Quellen betrachten. Neu laden erzeugt einen neuen Zeitstand.
 4. Optional eigene Änderungen im Änderungsprotokoll mit Datum, Bezeichnung, vorher/nachher und Notiz erfassen. Das Protokoll speichert ausschließlich im Browser; kein Gerätebefehl. Mit Vorher/Nachher wird der Zeitpunkt als Trennpunkt verwendet. Der allgemeine Vergleich nutzt die Mitte des geladenen Zeitraums. Beide Fenster sind gleich lang und auf die verfügbare Historie beschränkt.
-5. Unter Datenquellen lässt sich die geladene Historie als CSV exportieren.
+5. Unter Datenquellen steht `Excel (.xlsx)` bereit. Die Arbeitsmappe enthält genau zwei Blätter: `Anzeige` übernimmt die berechneten Kennzahlen und die Quellen, das lokale Änderungsprotokoll sowie einen geöffneten Vorher/Nachher-Vergleich. Die Verläufe stehen als numerische Diagrammdaten zur Verfügung; eingebettete native Excel-Diagrammobjekte sind nicht enthalten. `Daten` enthält alle geladenen Zustandszeilen mit filterbaren Spalten und fixierter Kopfzeile. `History CSV` bleibt als zusätzliche Exportoption erhalten.
 
 ## Kennzahlen und Grenzen
 
@@ -21,7 +21,8 @@ Messen, visualisieren, vergleichen, verstehen. Die Analyse arbeitet unabhängig 
 - Verbrauch: beobachtete positive Tageszählerzunahmen; Resets und ungültige Daten werden nicht überbrückt. Die Werte können unvollständig sein. Keine Witterungsbereinigung oder behauptete Einsparung.
 - Vorher/Nachher ist eine deskriptive Gegenüberstellung, kein kausaler Nachweis.
 - Diagramme zeigen maximal 241 gleichmäßig verteilte Zustandsstichproben; kürzere Ereignisse können fehlen. Kennzahlen werden aus den Zustandsintervallen berechnet.
-- Export enthält die geladenen Zustände (inklusive vorhandener Klimaattribute) und synthetische Lückenmarker, nicht beliebige Recorder-Metadaten. UTC-Zeit; potenziell ausführbare Tabellenformeln werden als Text maskiert.
+- XLSX übernimmt den sichtbaren Analysestand als feste Werte, nicht als neu berechnete Excel-Formeln. Fehlende Zahlen bleiben leer. Zeiten werden in UTC exportiert; im Datenblatt zusätzlich als Excel-Datum und exakter ISO-Zeitstempel. Originalzustand bleibt Text, auch wenn er mit `=` beginnt; eine eigene numerische Spalte erleichtert Auswertungen. Die geladenen Zustände (inklusive der bisher exportierten Klimaattribute) und synthetischen Lückenmarker bleiben erhalten, nicht beliebige Recorder-Metadaten. CSV maskiert potenziell ausführbare Formeln als Text.
+- Der Export arbeitet lokal im Browser mit dem bereits geladenen Bericht. ZIP-Kompression wird verwendet, sofern der Browser sie unterstützt; sonst wird eine gültige, aber größere unkomprimierte Datei erzeugt. Große Zeiträume benötigen entsprechend Arbeitsspeicher.
 - Die Historie ist auf 300 Entitäten und 350.000 Zeilen begrenzt. Optionaler Kontext darf fehlen, fehlgeschlagene Kernabfragen zeigen einen Fehler. Keine automatische Langzeitaufzeichnung oder HA-Statistikdatenbank in dieser Version.
 - Das Protokoll gilt für die aktuelle Anlagenkonfiguration und den HA-Benutzer im selben Browser. Bestätigte Altversuche aus Alpha.32 werden als manuelle Einträge angeboten; alte Storage-Daten bleiben unverändert. Kein Browser-übergreifender Sync.
 - Vorhandene YAML-Felder `show_advisor`, `advisor_discovery`, `advisor_extra_entities` bleiben kompatibel.
