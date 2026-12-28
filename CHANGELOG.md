@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.3 – Clear Thermal Colour Gradients
+
+- Replace violet/pink exchanger colours with a blue, light blue, neutral, orange and red gradient in both themes.
+- Preserve existing heat exchanger geometry, flow direction, inactive styling and animation.
+- No changes to analysis, history, controls or Excel export.
+- Local validation: 155 JavaScript tests and 338 Chromium checks (226 topology/editor, 20 energy, 14 compact layout, 78 analysis with simulated storage). Native IndexedDB, live HA and GitHub CI remain unverified.
+
 ## v0.3.2 – Smooth Heat Exchanger Gradients
 
 - Blend the return and supply colours continuously across the boiler heat exchanger.

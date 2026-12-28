@@ -1,3 +1,10 @@
+# v0.3.3 – Clear Thermal Colour Gradients
+
+- Use blue to orange/red through a neutral midpoint; no violet or pink.
+- Match both light and dark modes, preserve flow gating and existing hydraulic geometry.
+- No changes to analysis, cached reports, controls or Excel export.
+- Local validation: 155 JavaScript tests and 338 Chromium checks (226 topology/editor, 20 energy, 14 compact layout, 78 analysis with simulated storage). Native IndexedDB, live HA and GitHub CI remain unverified.
+
 # v0.3.2 – Smooth Heat Exchanger Gradients
 
 - Continuous, theme-aware cold-to-warm colour transition in the boiler heat exchanger.

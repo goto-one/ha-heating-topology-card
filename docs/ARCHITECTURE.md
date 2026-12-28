@@ -126,4 +126,4 @@ The active history request owns a loading phase (reading / processing). The view
 
 ## v0.3.2 – Exchanger colour gradients
 
-Both internal heat exchangers use fixed SVG user-space gradients along their existing vertical geometry. The storage inlet and outlet segments share one gradient so the midpoint has no discontinuity. Active/idle styling still follows the measured flow and route. The colours denote supply and return, not measured local temperatures.
+Both internal heat exchangers use fixed SVG user-space gradients along their existing vertical geometry. The storage inlet and outlet segments share one gradient so the midpoint has no discontinuity. Active/idle styling still follows the measured flow and route. The colours denote supply and return, not measured local temperatures. Since v0.3.3 the stops run blue, light blue, neutral grey, orange and red (in reverse order for the storage coil), avoiding violet and pink between cold and hot.

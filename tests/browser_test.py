@@ -276,17 +276,38 @@ with sync_playwright() as playwright:
       return paths.length===2 && paths.every(p=>getComputedStyle(p).stroke.includes('ht-storage-coil')) &&
         grad.getAttribute('gradientUnits')==='userSpaceOnUse' &&
         +grad.getAttribute('y1')===272 && +grad.getAttribute('y2')===176 &&
-        stops.map(s=>s.getAttribute('offset')).join(',')==='0,.5,1' &&
-        stops[0].getAttribute('stop-color')==='var(--ht-red)' && stops[2].getAttribute('stop-color')==='var(--ht-blue)';
+        stops.map(s=>s.getAttribute('offset')).join(',')==='0,.25,.5,.75,1' &&
+        stops[0].getAttribute('stop-color')==='var(--ht-red)' && stops[4].getAttribute('stop-color')==='var(--ht-blue)';
     }"""), 'storage uses one continuous warm-to-cold gradient across both segments')
     check(page.evaluate("""() => {
       const r=card.shadowRoot, grad=r.querySelector('#ht-boiler-coil');
       const stops=[...grad.querySelectorAll('stop')];
       return +grad.getAttribute('y1')===220 && +grad.getAttribute('y2')===130 &&
-        stops.map(s=>s.getAttribute('offset')).join(',')==='0,.5,1' &&
-        stops[0].getAttribute('stop-color')==='var(--ht-blue)' && stops[2].getAttribute('stop-color')==='var(--ht-red)' &&
+        stops.map(s=>s.getAttribute('offset')).join(',')==='0,.25,.5,.75,1' &&
+        stops[0].getAttribute('stop-color')==='var(--ht-blue)' && stops[4].getAttribute('stop-color')==='var(--ht-red)' &&
         getComputedStyle(r.querySelector('.boiler-coil-tube')).stroke.includes('ht-boiler-coil');
     }"""), 'boiler uses full-height cold-to-warm gradient')
+    page.evaluate("""() => {
+      window.validThermalPalette=()=>{
+        const root=card.shadowRoot;
+        const read=id=>[...root.querySelectorAll(`#${id} stop`)].map(s=>getComputedStyle(s).stopColor.match(/\\d+/g).map(Number));
+        const cold=read('ht-boiler-coil'), hot=read('ht-storage-coil');
+        if(cold.length!==5 || JSON.stringify(cold)!==JSON.stringify(hot.reverse()))return false;
+        if(!(cold[0][2]>cold[0][0] && cold[1][2]>cold[1][0] && cold[2].every(v=>v===cold[2][0]) && cold[3][0]>cold[3][1] && cold[4][0]>cold[4][1]))return false;
+        // Green lies between red and blue on every segment: no purple/pink/green detour.
+        for(let i=0;i<4;i++)for(let j=0;j<=100;j++){
+          const [r,g,b]=cold[i].map((v,k)=>v+(cold[i+1][k]-v)*j/100);
+          if(g<Math.min(r,b)-1e-6 || g>Math.max(r,b)+1e-6)return false;
+        }
+        return true;
+      };
+    }""")
+    check(page.evaluate('validThermalPalette()'), 'light exchanger palette resolves blue-neutral-orange-red without violet or pink')
+    if args.screenshots:
+        page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-storage-light.png'), animations='disabled')
+    page.evaluate("fixture.hass.themes.darkMode=true; card.hass=fixture.hass")
+    check(page.evaluate('validThermalPalette()'), 'dark exchanger palette resolves blue-neutral-orange-red without violet or pink')
+    page.evaluate("fixture.hass.themes.darkMode=false; card.hass=fixture.hass")
     check(page.locator('#card .boiler-heat-exchanger.conducting .boiler-flow-motion').count() == 1, 'boiler exchanger also animates during storage charging')
     check(page.evaluate("""() => {
       const root=card.shadowRoot;

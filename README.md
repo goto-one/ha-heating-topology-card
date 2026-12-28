@@ -1,8 +1,8 @@
 # Heating Topology Card
 
-**v0.3.2 · Beta · Deutsch · Optionale Sollwertbedienung**
+**v0.3.3 · Beta · Deutsch · Optionale Sollwertbedienung**
 
-v0.3.2: **Weiche Farbverläufe in den Wärmetauschern.** Wärmeerzeuger und Speicher zeigen im durchströmten Zustand einen durchgängigen Blau-Violett-Rot-Verlauf in Flussrichtung (Speicher umgekehrt). Keine gemessene Temperaturverteilung; externe Leitungen, ruhende Wärmetauscher, Anschlüsse und Animationen bleiben unverändert.
+v0.3.3: **Eindeutige Temperaturfarben.** Wärmeerzeuger und Speicher zeigen im durchströmten Zustand einen weichen Verlauf von Blau über Hellblau und einen neutralen Übergang zu Orange und Rot (Speicher umgekehrt). Kein Violett oder Rosa. Keine gemessene Temperaturverteilung; externe Leitungen, ruhende Wärmetauscher, Anschlüsse und Animationen bleiben unverändert.
 
 v0.3.1: **Sichtbarer Analysestatus.** Beim erneuten Start werden alte Ergebnisse ausgeblendet. Ladeanimation, Anzahl gelesener Historienabfragen und Auswertungsstatus bleiben bis zum Abschluss sichtbar. Abbruch oder Fehler stellt den letzten erfolgreichen Bericht wieder her; Excel ist während des Abrufs nicht verfügbar. [Ladeansicht (simuliert)](docs/screenshots/demo-analysis-loading.png).
 
@@ -59,7 +59,7 @@ Dies ist eine Entwicklungsfassung für den eigenen Gebrauch. Sie kann als benutz
 *Alle Abbildungen in diesem Repository stammen aus dem Browser-Test mit fiktiven
 Messwerten. Sie sind keine Aufnahmen einer realen Heizungsanlage.*
 
-[Vier Räume in einem Strang](docs/screenshots/demo-compact-rooms.png) · [Vier Räume im Hellmodus](docs/screenshots/demo-compact-rooms-light.png) · [Verbrauchsvergleich (Beispieldaten)](docs/screenshots/demo-energy-comparison.png) · [Verbrauchsvergleich im Hellmodus](docs/screenshots/demo-energy-comparison-light.png) · [Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Transparente Anlagenflächen auf Dashboard-Hintergrund](docs/screenshots/demo-transparent-dashboard.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
+[Vier Räume in einem Strang](docs/screenshots/demo-compact-rooms.png) · [Vier Räume im Hellmodus](docs/screenshots/demo-compact-rooms-light.png) · [Verbrauchsvergleich (Beispieldaten)](docs/screenshots/demo-energy-comparison.png) · [Verbrauchsvergleich im Hellmodus](docs/screenshots/demo-energy-comparison-light.png) · [Hellmodus mit Einstellungen](docs/screenshots/demo-controls-light.png) · [Warmwasserladung](docs/screenshots/demo-storage.png) · [Warmwasserladung im Hellmodus](docs/screenshots/demo-storage-light.png) · [Editor](docs/screenshots/demo-editor.png) · [Drei Stränge](docs/screenshots/demo-three-strands.png) · [Strangzuordnung](docs/screenshots/demo-strand-editor.png) · [Hintergrund und Rahmen](docs/screenshots/demo-appearance-editor.png) · [Transparente Anlagenflächen auf Dashboard-Hintergrund](docs/screenshots/demo-transparent-dashboard.png) · [Simulierter Ausfall der Anlagendaten](docs/screenshots/demo-outage.png)
 
 ## Funktionsumfang
 
@@ -106,7 +106,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.3.2`.
+   `/local/ha-heating-topology-card.js?v=0.3.3`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

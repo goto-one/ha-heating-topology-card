@@ -9,7 +9,9 @@
 	--ht-pipe-idle: #8c959f;
 	--ht-red: #be4d36;
 	--ht-blue: #2874ad;
-	--ht-thermal-mid: #8969a6;
+	--ht-thermal-cool: #69b1d5;
+	--ht-thermal-neutral: #b8b8b8;
+	--ht-thermal-warm: #e29b46;
 	--ht-warm-text: #a63e2a;
 	--ht-cool-text: #23689a;
 	--ht-active: #24784b;
@@ -222,7 +224,9 @@ ha-card { display: block; overflow: hidden; }
 	--ht-rotor: #a4a8ac;
 	--ht-red: #e83b18;
 	--ht-blue: #0789ed;
-	--ht-thermal-mid: #a968cf;
+	--ht-thermal-cool: #48b8ed;
+	--ht-thermal-neutral: #c6c6c6;
+	--ht-thermal-warm: #ff9a36;
 	--ht-pipe-idle: #676d73;
 	--ht-active: #36da5b;
 	--ht-warm-text: #ff7935;
