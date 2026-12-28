@@ -118,7 +118,7 @@ export function advisorValid(oPoint)
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // One in-flight analysis per card. Batches of 20 IDs and one day. Explicit
-// requests only, 15-minute memory cache, cancelled on close/config change.
+// requests only, Preserve the previous complete report until a new request succeeds.
 // Limits fail closed: never silently analyze a truncated core load.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export class AdvisorHistory
@@ -137,13 +137,11 @@ export class AdvisorHistory
 		this.status = 'idle';
 		this.progress = '';
 		this.error = '';
-		this._sKey = '';
-		this._iLoaded = 0;
 	}
 
 	cancel()
 	{
-		if (this.status === 'loading') this.clear();
+		if (this.status === 'loading') { this._oToken=null;this.status=this.result?'ready':'idle';this.progress='';this.error=''; }
 	}
 
 	async _fetch(oHass, sPath)
@@ -161,14 +159,8 @@ export class AdvisorHistory
 		if (this.status === 'loading') return;
 		const oInventory = advisorInventory(oConfig, oHass);
 		const aIds = oInventory.entries.map(oEntry => oEntry.id);
-		const sKey = JSON.stringify([iDays, oConfig, aIds]);
 		const iNow = this._fnNow();
-		if (this.result && this._sKey === sKey && iNow - this._iLoaded < 900000)
-		{
-			this._fnChanged();
-			return;
-		}
-		this.clear();
+		this.error='';this.progress='';
 		if (![1, 7, 30].includes(iDays) || typeof oHass?.callApi !== 'function' || !aIds.length)
 		{
 			this.status = 'error';
@@ -236,8 +228,6 @@ export class AdvisorHistory
 				oMap.set(sId, aPoints.filter((oPoint, iIndex) => aPoints[iIndex + 1]?.time !== oPoint.time));
 			}
 			this.result = { start: iStart, end: iEnd, inventory: oInventory, history: oMap, rows: iRows };
-			this._sKey = sKey;
-			this._iLoaded = this._fnNow();
 			this.status = 'ready';
 		}
 		catch (oError)

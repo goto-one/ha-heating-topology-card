@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.1.0-alpha.34 | Generated from src/ | Alpha */
+/* Heating Topology Card v0.1.0-alpha.35 | Generated from src/ | Alpha */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.1.0-alpha.34';
+const VERSION = '0.1.0-alpha.35';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
@@ -1152,7 +1152,7 @@ function advisorValid(oPoint)
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // One in-flight analysis per card. Batches of 20 IDs and one day. Explicit
-// requests only, 15-minute memory cache, cancelled on close/config change.
+// requests only, Preserve the previous complete report until a new request succeeds.
 // Limits fail closed: never silently analyze a truncated core load.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 class AdvisorHistory
@@ -1171,13 +1171,11 @@ class AdvisorHistory
 		this.status = 'idle';
 		this.progress = '';
 		this.error = '';
-		this._sKey = '';
-		this._iLoaded = 0;
 	}
 
 	cancel()
 	{
-		if (this.status === 'loading') this.clear();
+		if (this.status === 'loading') { this._oToken=null;this.status=this.result?'ready':'idle';this.progress='';this.error=''; }
 	}
 
 	async _fetch(oHass, sPath)
@@ -1195,14 +1193,8 @@ class AdvisorHistory
 		if (this.status === 'loading') return;
 		const oInventory = advisorInventory(oConfig, oHass);
 		const aIds = oInventory.entries.map(oEntry => oEntry.id);
-		const sKey = JSON.stringify([iDays, oConfig, aIds]);
 		const iNow = this._fnNow();
-		if (this.result && this._sKey === sKey && iNow - this._iLoaded < 900000)
-		{
-			this._fnChanged();
-			return;
-		}
-		this.clear();
+		this.error='';this.progress='';
 		if (![1, 7, 30].includes(iDays) || typeof oHass?.callApi !== 'function' || !aIds.length)
 		{
 			this.status = 'error';
@@ -1270,8 +1262,6 @@ class AdvisorHistory
 				oMap.set(sId, aPoints.filter((oPoint, iIndex) => aPoints[iIndex + 1]?.time !== oPoint.time));
 			}
 			this.result = { start: iStart, end: iEnd, inventory: oInventory, history: oMap, rows: iRows };
-			this._sKey = sKey;
-			this._iLoaded = this._fnNow();
 			this.status = 'ready';
 		}
 		catch (oError)
@@ -1400,14 +1390,6 @@ function compareHistory(result,config,hass,split)
 	return {before:analyzeHistory(result,config,hass,split-duration,split),after:analyzeHistory(result,config,hass,split,split+duration)};
 }
 
-function analysisCsv(result)
-{
-	const csv=v=>{let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
-	const a=['entity_id,time_utc,state,unit,room_actual,room_target,hvac_action,temperature_unit,synthetic_unknown'];
-	for(const [id,points] of result.history)for(const p of points)a.push([id,new Date(p.time).toISOString(),p.state,p.unit,p.actual,p.target,p.action,p.tempUnit,p.synthetic?1:0].map(csv).join(','));
-	return a.join('\r\n')+'\r\n';
-}
-
 // --- src/analysis/journal.js ---
 // A new journal namespace preserves the old Alpha 32 data without executing
 // or displaying its recommendations. Confirmed old changes can be imported.
@@ -1435,6 +1417,50 @@ function analysisNewEntry(time,label,before,after,note='')
 	return {time,label:label.trim().slice(0,120),before:before.trim().slice(0,120),after:after.trim().slice(0,120),note:String(note).trim().slice(0,500)};
 }
 
+// --- src/analysis/cache.js ---
+// Persist complete analysis snapshots, scoped to the logged-in user and card configuration.
+// Maps survive IndexedDB structured cloning; never serialize history into localStorage.
+function analysisCacheKey(config,hass)
+{
+	return JSON.stringify([1,hass?.user?.id||'local',config]);
+}
+const analysisCachePending=new Map();
+function analysisCacheOpen()
+{
+	return new Promise((resolve,reject)=>{
+		let req;try{req=indexedDB.open('heating-topology-analysis',1);}catch(e){reject(e);return;}
+		req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('snapshots'))req.result.createObjectStore('snapshots');};
+		req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Lokaler Speicher blockiert'));
+	});
+}
+async function analysisCacheRead(key)
+{
+	const pending=analysisCachePending.get(key);if(pending)try{await pending;}catch{/* A previous committed report may still exist. */}
+	const db=await analysisCacheOpen();
+	try{return await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readonly'),req=tx.objectStore('snapshots').get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+}
+async function analysisCacheWriteTransaction(key,snapshot)
+{
+	const db=await analysisCacheOpen();
+	try{await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);const store=tx.objectStore('snapshots');const req=store.get(key);req.onsuccess=()=>{if(!req.result||req.result.result?.end<=snapshot.result.end)store.put(snapshot,key);};});}finally{db.close();}
+}
+function analysisCacheWrite(key,snapshot)
+{
+	// Serialize writes per configuration; a remounted card waits for the save
+	// already in flight rather than racing an older snapshot from IndexedDB.
+	const previous=analysisCachePending.get(key);
+	const pending=(previous?previous.catch(()=>{}):Promise.resolve()).then(()=>analysisCacheWriteTransaction(key,snapshot));
+	analysisCachePending.set(key,pending);
+	const clear=()=>{if(analysisCachePending.get(key)===pending)analysisCachePending.delete(key);};
+	pending.then(clear,clear);
+	return pending;
+}
+function analysisCacheValid(snapshot)
+{
+	const r=snapshot?.result,p=snapshot?.report;
+	return snapshot?.schema===1&&[1,7,30].includes(snapshot.days)&&Number.isFinite(snapshot.created)&&r?.history instanceof Map&&Array.isArray(r.inventory?.entries)&&Number.isFinite(r.start)&&r.end>r.start&&p?.start===r.start&&p?.end===r.end&&!!p.burner&&!!p.metrics&&Array.isArray(p.rooms)&&Array.isArray(p.sources)&&!!p.series;
+}
+
 // --- src/analysis/xlsx.js ---
 // Minimal local OOXML writer: numeric cells, explicit text, UTC dates,
 // no macros, external links, formulas, libraries or network requests.
@@ -1455,26 +1481,86 @@ function xNumber(s){return typeof s==='number'&&Number.isFinite(s)?s:typeof s===
 function xCell(v,r,c,style=0){const ref=xCol(c)+r;const a=`r="${ref}"${style?` s="${style}"`:''}`;if(v===null||v===undefined||v==='')return `<c ${a}/>`;if(typeof v==='number'&&Number.isFinite(v))return `<c ${a}><v>${v}</v></c>`;return `<c ${a} t="inlineStr"><is><t xml:space="preserve">${xXml(v)}</t></is></c>`;}
 function xRow(values,r,style=0,height){return `<row r="${r}"${height?` ht="${height}" customHeight="1"`:''}>${values.map((v,i)=>xCell(v,r,i,Array.isArray(style)?style[i]||0:style)).join('')}</row>`;}
 function xSheetHeader(widths,freeze,dim){return `${xDecl}<worksheet xmlns="${xNs}" xmlns:r="${xRel}"><dimension ref="${dim}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0">${freeze?`<pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${freeze+1}" sqref="A${freeze+1}"/>`:''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>`;}
+// Native, editable Excel charts. All references target the visible analysis
+// tables on Anzeige. Missing values are gaps, not zeros. UTC is a real date axis.
+const xChartNs='http://schemas.openxmlformats.org/drawingml/2006/chart';
+const xDrawingNs='http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
+const xArtNs='http://schemas.openxmlformats.org/drawingml/2006/main';
+function xChartTitle(title){return `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1250" b="1"/></a:pPr><a:r><a:rPr lang="de-DE"/><a:t>${xXml(title)}</a:t></a:r></a:p></c:rich></c:tx><c:layout/><c:overlay val="0"/></c:title>`;}
+function xChartRef(col,start,end){return `'Anzeige'!$${col}$${start}:$${col}$${end}`;}
+function xChartNum(ref,values,fmt='General'){
+	return `<c:numRef><c:f>${xXml(ref)}</c:f><c:numCache><c:formatCode>${xXml(fmt)}</c:formatCode><c:ptCount val="${values.length}"/>${values.map((v,i)=>Number.isFinite(v)?`<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`:'').join('')}</c:numCache></c:numRef>`;
+}
+function xChartStr(ref,values){return `<c:strRef><c:f>${xXml(ref)}</c:f><c:strCache><c:ptCount val="${values.length}"/>${values.map((v,i)=>`<c:pt idx="${i}"><c:v>${xXml(v)}</c:v></c:pt>`).join('')}</c:strCache></c:strRef>`;}
+function xChartAxis(id,cross,pos,fmt,grid,bounds='',cat=false,reverse=false){
+	const tag=cat?'catAx':'valAx';return `<c:${tag}><c:axId val="${id}"/><c:scaling><c:orientation val="${reverse?'maxMin':'minMax'}"/>${bounds}</c:scaling><c:delete val="0"/><c:axPos val="${pos}"/>${grid?'<c:majorGridlines/>':''}${fmt?`<c:numFmt formatCode="${fmt}" sourceLinked="0"/>`:''}<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${cat&&reverse?'low':'nextTo'}"/><c:crossAx val="${cross}"/><c:crosses val="autoZero"/>${cat?'<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/>':'<c:crossBetween val="between"/>'}</c:${tag}>`;
+}
+function xChartXml(spec){
+	const {title,color,values,labels,start,end,col,kind}=spec;
+	const series=`<c:idx val="0"/><c:order val="0"/><c:tx><c:v>${xXml(title)}</c:v></c:tx>`;
+	const isLine=kind==='line',horizontal=kind==='horizontal';
+	let plot,axes;
+	if(isLine){
+		plot=`<c:scatterChart><c:scatterStyle val="line"/><c:varyColors val="0"/><c:ser>${series}<c:spPr><a:ln w="22000"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:xVal>${xChartNum(xChartRef('A',start,end),labels,'yyyy-mm-dd hh:mm')}</c:xVal><c:yVal>${xChartNum(xChartRef(col,start,end),values)}</c:yVal><c:smooth val="0"/></c:ser><c:axId val="10"/><c:axId val="20"/></c:scatterChart>`;
+		axes=xChartAxis(10,20,'b',labels.at(-1)-labels[0]<=1?'hh:mm':'dd.mm',false,`<c:max val="${labels.at(-1)}"/><c:min val="${labels[0]}"/>`)+xChartAxis(20,10,'l','0.##',true);
+	}else{
+		plot=`<c:barChart><c:barDir val="${horizontal?'bar':'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/><c:ser>${series}<c:spPr><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/><c:cat>${xChartStr(xChartRef('A',start,end),labels)}</c:cat><c:val>${xChartNum(xChartRef(col,start,end),values)}</c:val></c:ser><c:gapWidth val="55"/><c:axId val="10"/><c:axId val="20"/></c:barChart>`;
+		axes=xChartAxis(10,20,horizontal?'l':'b','',false,'',true,horizontal)+xChartAxis(20,10,horizontal?'b':'l',horizontal?'0.0':'0',true,horizontal?'':'<c:min val="0"/>');
+	}
+	return `${xDecl}<c:chartSpace xmlns:c="${xChartNs}" xmlns:a="${xArtNs}" xmlns:r="${xRel}"><c:lang val="de-DE"/><c:chart>${xChartTitle(title)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}${axes}</c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/><c:showDLblsOverMax val="0"/></c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="D8E4E7"/></a:solidFill></a:ln></c:spPr></c:chartSpace>`;
+}
+function xChartEntries(specs,firstRow){
+	if(!specs.length)return [];
+	const anchors=specs.map((s,i)=>{const left=i%2===0,from=firstRow-1+Math.floor(i/2)*17;return `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${left?0:3}</xdr:col><xdr:colOff>38000</xdr:colOff><xdr:row>${from}</xdr:row><xdr:rowOff>38000</xdr:rowOff></xdr:from><xdr:to><xdr:col>${left?3:7}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${from+16}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame><xdr:nvGraphicFramePr><xdr:cNvPr id="${i+1}" name="Diagramm ${i+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${xChartNs}"><c:chart xmlns:c="${xChartNs}" xmlns:r="${xRel}" r:id="rId${i+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;}).join('');
+	const drawing=`${xDecl}<xdr:wsDr xmlns:xdr="${xDrawingNs}" xmlns:a="${xArtNs}">${anchors}</xdr:wsDr>`;
+	return [['xl/worksheets/_rels/sheet1.xml.rels',[`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`]],['xl/drawings/drawing1.xml',[drawing]],['xl/drawings/_rels/drawing1.xml.rels',[`${xDecl}<Relationships xmlns="${xPkg}">${specs.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${xRel}/chart" Target="../charts/chart${i+1}.xml"/>`).join('')}</Relationships>`]],...specs.map((s,i)=>[`xl/charts/chart${i+1}.xml`,[xChartXml(s)]])];
+}
+
 function xSummary(report,result,options){
-	const rows=[],merges=[];let n=0;
+	const rows=[],merges=[],specs=[];let n=0;
+	let histStart,roomStart,seriesStart;
 	const row=(values,style=0,height)=>{rows.push(xRow(values,++n,style,height));return n;};
 	const band=(s,style=2,height=24)=>{const i=row([s,'','','','','',''],style,height);merges.push(`A${i}:G${i}`);};
 	const note=s=>band(s,4,32);
-	const table=(heads,items)=>{row(heads,3,22);for(const v of items)row(v,0,18);};
+	const gap=()=>row([],0,8);
+	const table=(heads,items)=>{const head=row(heads,3,28);for(const v of items)row(v,4,v.some(x=>typeof x==='string'&&x.length>35)?34:20);return head+1;};
 	const stat=(name,s,u)=>[name,u,s.min,s.mean,s.max,s.hours];
 	const r=report,b=r.burner;
 	band('Heating Analysis | Betriebsanalyse',1,32);
 	row(['Version',options.version||''],0,20);
-	row(['Zeitraum (UTC)',xIso(r.start),'bis',xIso(r.end)],0,20);
+	band(`Zeitraum (UTC): ${xIso(r.start).slice(0,16).replace('T',' ')} – ${xIso(r.end).slice(0,16).replace('T',' ')}`,4,24);
+	if(options.created)band(`Analyse erstellt (UTC): ${xIso(options.created).slice(0,16).replace('T',' ')}`,4,22);
 	row(['Dauer (h)',r.hours,'Datenzeilen',Array.from(result.history.values()).reduce((a,v)=>a+v.length,0),'Quellen',r.sources.length],0,20);
-	note('Exportierter Stand der in der Card berechneten Kennzahlen. Keine Geräteeinstellung, keine Bewertung. Leere numerische Felder = unbekannt. Alle Zeitstempel in UTC.');
+	note('Momentaufnahme der Card · UTC · fehlende Werte bleiben leer. Keine Geräteeinstellung oder Bewertung.');
+	const kpis=(items)=>{
+		const labels=[],values=[],styles=[];
+		for(const [i,[label,value,unit]] of items.entries()){
+			const c=[0,2,4][i],end=[1,3,6][i];labels[c]=`${label}${unit?' ('+unit+')':''}`;values[c]=value;for(let j=c;j<=end;j++){labels[j]??='';values[j]??='';styles[j]=7;}
+			merges.push(`${xCol(c)}${n+1}:${xCol(end)}${n+1}`,`${xCol(c)}${n+2}:${xCol(end)}${n+2}`);
+		}
+		row(labels,7,23);row(values,8,36);gap();
+	};
+	band('Übersicht',2,26);
+	kpis([['Brennerstarts',b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min']]);
+	kpis([['Pause gesamt',b.off,'h'],['Ø vollständige Pause',b.pauses.mean,'min'],['Brenner-Datenabdeckung',b.coverage,'%']]);
+	kpis([['Volumenstrom Ø',r.metrics.flow.mean,'l/h'],['Vorlauf Ø',r.metrics.supply.mean,'°C'],['Außen Ø',r.metrics.outdoor.mean,'°C']]);
+	kpis([['Gas · Zählerzunahme',r.gas?.increase,r.gas?.unit],['Strom · Zählerzunahme',r.electricity?.increase,r.electricity?.unit],['Speicher Ø',r.metrics.storage.mean,'°C']]);
+	note('Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe zeigen dieselben Stichproben wie die Card.');
+	const chartDefs=[['flow','Volumenstrom (l/h)','278A9C','B'],['supply','Vorlauf (°C)','D97732','C'],['modulation','Brennermodulation (%)','D97732','D'],['pump','Pumpenanzeige (%)','278A9C','G'],['storage','Speichertemperatur (°C)','277BB1','E'],['outdoor','Außentemperatur (°C)','687B92','F']].filter(([key])=>r.series[key]?.some(Number.isFinite));
+	const histAvailable=b.runs.count>0,roomsAvailable=r.rooms.some(v=>Number.isFinite(v.delta.mean));
+	const chartCount=chartDefs.length+Number(histAvailable)+Number(roomsAvailable);
+	band('Diagramme · native Excel-Objekte',2,26);
+	const chartRow=n+1;
+	if(!chartCount)note('Keine auswertbaren Diagrammdaten vorhanden.');
+	else for(let i=0;i<Math.ceil(chartCount/2)*17;i++)row([],0,16);
+	gap();band('Detailauswertung',1,30);
 	if(options.sourceNote)note(options.sourceNote);
 	band('Brennerbetrieb');
 	table(['Kennzahl','Wert','Einheit'],[['Brennerstarts',b.starts,''],['Laufzeit gesamt',b.runtime,'h'],['Pause gesamt',b.off,'h'],['Ø vollständige Laufzeit',b.runs.mean,'min'],['Ø vollständige Pause',b.pauses.mean,'min'],['Datenabdeckung',b.coverage,'%']]);
 	table(['Vollständige Phasen','Anzahl','Min. (min)','Median (min)','Max. (min)'],[['Brenner an',b.runs.count,b.runs.min,b.runs.median,b.runs.max],['Brenner aus',b.pauses.count,b.pauses.min,b.pauses.median,b.pauses.max]]);
 	note('Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser.');
 	row(['Brennerquelle',b.source||'nicht zugeordnet']);
-	table(['Laufzeitverteilung (min)','Anzahl'],b.runs.histogram.map(v=>[v.label,v.count]));
+	histStart=table(['Laufzeitverteilung (min)','Anzahl'],b.runs.histogram.map(v=>[v.label,v.count]));
 	band('Hydraulik und Temperaturen');
 	table(['Messgröße','Einheit','Min.','Ø','Max.','Messzeit (h)'],[stat('Volumenstrom',r.metrics.flow,'l/h'),stat('Pumpenanzeige',r.metrics.pump,'%'),stat('Vorlauf',r.metrics.supply,'°C'),stat('Rücklauf',r.metrics.return,'°C'),stat('Spreizung',r.spread,'K'),stat('Außen',r.metrics.outdoor,'°C'),stat('Brennermodulation (an)',r.activeMod,'%'),stat('Speicher',r.metrics.storage,'°C'),stat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')]);
 	note('Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Soll/Ist-Unterscheidung. Wärmeleistung nur aus gültigem Vorlauf, Rücklauf und Durchfluss; kein Wirkungsgrad.');
@@ -1483,7 +1569,7 @@ function xSummary(report,result,options){
 	band('Heizkreisparameter · Historie');
 	table(['Parameter','Einheit','Min.','Ø','Max.','Messzeit (h)'],r.settings.map(v=>stat(v.name,v.stats,v.unit)));
 	band('Räume und Heizflächen');
-	table(['Raum','Ist Ø (°C)','Soll Ø (°C)','Δ Ø (K)','Unter Soll (h)','Paar-Messzeit (h)'],r.rooms.map(v=>[`${v.circuit} · ${v.name}`,v.actual.mean,v.target.mean,v.delta.mean,v.delta.hours?v.belowHours:null,v.delta.hours]));
+	roomStart=table(['Raum','Ist Ø (°C)','Soll Ø (°C)','Δ Ø (K)','Unter Soll (h)','Paar-Messzeit (h)'],r.rooms.map(v=>[`${v.circuit} · ${v.name}`,v.actual.mean,v.target.mean,v.delta.mean,v.delta.hours?v.belowHours:null,v.delta.hours]));
 	note('Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø wird nur aus gemeinsamen gültigen Paaren berechnet. Lüften, Abschaltung und Fremdwärme werden nicht herausgerechnet.');
 	table(['Raum / Heizfläche','Aktiv (h)','Bekannt (h)','Entität'],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name}`,e.activeHours,e.knownHours,e.id||'nicht zugeordnet'])));
 	band('Energie');
@@ -1500,8 +1586,12 @@ function xSummary(report,result,options){
 	band('Verläufe · Diagrammdaten');
 	note('Gleiche gleichmäßig verteilte Zustandsstichproben wie in der Card. Kurze Ereignisse können fehlen. Vollständige geladene Zustandsdaten stehen im Blatt Daten.');
 	row(['Zeit (UTC)','Volumenstrom (l/h)','Vorlauf (°C)','Brennermodulation (%)','Speicher (°C)','Außen (°C)','Pumpenanzeige (%)'],3,22);
-	const count=r.series.flow.length;for(let i=0;i<count;i++)row([xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)),r.series.flow[i],r.series.supply[i],r.series.modulation[i],r.series.storage[i],r.series.outdoor[i],r.series.pump[i]],[5,0,0,0,0,0,0]);
-	return [xSheetHeader([60,30,25,34,32,25,26],0,`A1:G${n}`),...rows,`</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells></worksheet>`];
+	const count=r.series.flow.length;seriesStart=n+1;for(let i=0;i<count;i++)row([xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)),r.series.flow[i],r.series.supply[i],r.series.modulation[i],r.series.storage[i],r.series.outdoor[i],r.series.pump[i]],[5,0,0,0,0,0,0]);
+	const times=Array.from({length:count},(_,i)=>xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)));
+	for(const [key,title,color,col] of chartDefs)specs.push({kind:'line',title,color,col,values:r.series[key],labels:times,start:seriesStart,end:seriesStart+count-1});
+	if(histAvailable)specs.push({kind:'column',title:'Vollständige Brennerlaufzeiten · Anzahl',color:'D97732',col:'B',labels:b.runs.histogram.map(v=>v.label),values:b.runs.histogram.map(v=>v.count),start:histStart,end:histStart+b.runs.histogram.length-1});
+	if(roomsAvailable)specs.push({kind:'horizontal',title:'Raumabweichung · Ist − Soll (K)',color:'278A9C',col:'D',labels:r.rooms.map(v=>`${v.circuit} · ${v.name}`),values:r.rooms.map(v=>v.delta.mean),start:roomStart,end:roomStart+r.rooms.length-1});
+	return {specs,chartRow,parts:[xSheetHeader([45,21,21,22,22,22,22],0,`A1:G${n}`),...rows,`</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>${specs.length?'<drawing r:id="rId1"/>':''}</worksheet>`]};
 }
 function xData(result){
 	const count=Array.from(result.history.values()).reduce((a,v)=>a+v.length,0);if(count>=1048576)throw Error('Excel-Zeilenlimit überschritten.');
@@ -1510,7 +1600,7 @@ function xData(result){
 	for(const [id,points] of result.history)for(const p of points){chunk.push(xRow([id,xDate(p.time),xIso(p.time),String(p.state??''),xNumber(p.state),p.unit,xNumber(p.actual),xNumber(p.target),p.action,p.tempUnit,p.synthetic?1:0],++r,[6,5,6,6,6,6,6,6,6,6,6]));if(chunk.length===1024){parts.push(chunk.join(''));chunk=[];}}
 	parts.push(chunk.join(''),`</sheetData><autoFilter ref="A1:K${r}"/></worksheet>`);return parts;
 }
-const xStyles=`${xDecl}<styleSheet xmlns="${xNs}"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss.000"/></numFmts><fonts count="5"><font><sz val="11"/><color rgb="FF17232B"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF173C43"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF28624F"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF173C43"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF27677A"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE0EEF0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="3" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" fontId="4" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const xStyles=`${xDecl}<styleSheet xmlns="${xNs}"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss.000"/></numFmts><fonts count="7"><font><sz val="11"/><color rgb="FF17232B"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF173C43"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF28624F"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF315962"/><name val="Calibri"/></font><font><b/><sz val="24"/><color rgb="FF146879"/><name val="Calibri"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF173C43"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF27677A"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE0EEF0"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F6F7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="3" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" fontId="4" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="5" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" horizontal="center" wrapText="1"/></xf><xf numFmtId="0" fontId="6" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 async function xZip(entries,compress){
 	let offset=0,centralSize=0;const local=[],central=[];
 	for(const [name,parts] of entries){
@@ -1525,11 +1615,13 @@ async function xZip(entries,compress){
 }
 function analysisXlsx(result,report,options={}){
 	if(!result||!report||report.start!==result.start||report.end!==result.end)throw Error('Keine passende Analyse geladen.');
-	const types=`${xDecl}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${[1,2].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+	const summary=xSummary(report,result,options);
+	const chartTypes=summary.specs.length?`<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>${summary.specs.map((_,i)=>`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('')}`:'';
+	const types=`${xDecl}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${[1,2].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${chartTypes}</Types>`;
 	const root=`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
 	const workbook=`${xDecl}<workbook xmlns="${xNs}" xmlns:r="${xRel}"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Anzeige" sheetId="1" r:id="rId1"/><sheet name="Daten" sheetId="2" r:id="rId2"/></sheets></workbook>`;
 	const rels=`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${xRel}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${xRel}/styles" Target="styles.xml"/></Relationships>`;
-	return xZip([['[Content_Types].xml',[types]],['_rels/.rels',[root]],['xl/workbook.xml',[workbook]],['xl/_rels/workbook.xml.rels',[rels]],['xl/styles.xml',[xStyles]],['xl/worksheets/sheet1.xml',xSummary(report,result,options)],['xl/worksheets/sheet2.xml',xData(result)]],options.compress!==false);
+	return xZip([['[Content_Types].xml',[types]],['_rels/.rels',[root]],['xl/workbook.xml',[workbook]],['xl/_rels/workbook.xml.rels',[rels]],['xl/styles.xml',[xStyles]],['xl/worksheets/sheet1.xml',summary.parts],['xl/worksheets/sheet2.xml',xData(result)],...xChartEntries(summary.specs,summary.chartRow)],options.compress!==false);
 }
 
 // --- src/analysis/view.js ---
@@ -1570,15 +1662,18 @@ function renderAnalysisButton(open,status)
 function renderAnalysisPanel(history,report,days,showSources,inventory,stale,ui)
 {
 	const busy=history.status==='loading';
+	const restoring=ui.cacheStatus==='restoring';
 	const journal=ui.journal;
 	const sections=[];
-	sections.push(`<div class="advisor-heading"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><p>Messwerte, Verläufe und Vergleiche. Keine Einstellvorschläge oder automatische Bewertung.</p><div class="advisor-toolbar"><div class="advisor-ranges">${[1,7,30].map(d=>aButton('range',d===1?'24 h':`${d} Tage`,`data-days="${d}" aria-pressed="${days===d}" ${busy?'disabled':''}`)).join('')}</div>${busy?aButton('cancel','Abbrechen'):aButton('load',report?'Neu laden':'Analyse starten','class="advisor-primary"')}</div>`);
+	sections.push(`<div class="advisor-heading"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><p>Messwerte, Verläufe und Vergleiche. Keine Einstellvorschläge oder automatische Bewertung.</p><p><small>Zeitraum für die nächste Analyse</small></p><div class="advisor-toolbar"><div class="advisor-ranges">${[1,7,30].map(d=>aButton('range',d===1?'24 h':`${d} Tage`,`data-days="${d}" aria-pressed="${days===d}" ${busy||restoring?'disabled':''}`)).join('')}</div>${busy?aButton('cancel','Abbrechen'):aButton('load',report?'Neue Analyse starten':'Analyse starten',`class="advisor-primary" ${restoring?'disabled':''}`)}</div>`);
+	if(restoring)sections.push('<p role="status">Gespeicherte Analyse wird geladen …</p>');
+	if(ui.cacheStatus==='unavailable')sections.push('<p role="status">Lokaler Analysespeicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>');
 	if(busy)sections.push(`<p role="status">Historie wird gelesen · ${aEsc(history.progress)}</p>`);
 	if(history.error)sections.push(`<p role="alert">${aEsc(history.error)}</p>`);
-	if(!report&&!busy)sections.push(`<p class="advisor-period">${inventory.entries.length} Datenquellen erkannt${inventory.omitted?` · ${inventory.omitted} nicht enthalten`:''}. Erst beim Start werden historische HA-Daten gelesen.</p>`);
+	if(!report&&!busy&&!restoring)sections.push(`<p class="advisor-period">${inventory.entries.length} Datenquellen erkannt${inventory.omitted?` · ${inventory.omitted} nicht enthalten`:''}. Erst beim Start werden historische HA-Daten gelesen.</p>`);
 	if(report){
 		const r=report,b=r.burner;
-		sections.push(`<p class="advisor-period">${aEsc(aDate(r.start))} – ${aEsc(aDate(r.end))}${stale?' · gespeicherter Stand':''}</p><section class="advisor-section"><h4>Brennerbetrieb</h4><div class="advisor-metrics">${aMetric('Brennerstarts',aFmt(b.starts))}${aMetric('Laufzeit gesamt',aFmt(b.runtime,'h'))}${aMetric('Pause gesamt',aFmt(b.off,'h'))}${aMetric('Ø vollständige Laufzeit',aFmt(b.runs.mean,'min'))}${aMetric('Ø vollständige Pause',aFmt(b.pauses.mean,'min'))}${aMetric('Datenabdeckung',aFmt(b.coverage,'%'))}</div>${aTable(['Vollständige Phasen','Anzahl','Min.','Median','Max.'],[['Brenner an',aFmt(b.runs.count),aFmt(b.runs.min,'min'),aFmt(b.runs.median,'min'),aFmt(b.runs.max,'min')],['Brenner aus',aFmt(b.pauses.count),aFmt(b.pauses.min,'min'),aFmt(b.pauses.median,'min'),aFmt(b.pauses.max,'min')]])}<small>Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser. Quelle: ${aEsc(b.source||'nicht zugeordnet')}</small><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(b.runs)}</div></section>`);
+		sections.push(`<p class="advisor-period">${aEsc(aDate(r.start))} – ${aEsc(aDate(r.end))}${stale?' · gespeicherter Stand':''}${ui.created?` · erstellt ${aEsc(aDate(ui.created))}`:''}${ui.cacheStatus==='saved'?' · lokal gespeichert':ui.cacheStatus==='saving'?' · wird gespeichert':''}</p><div class="advisor-actions">${aButton('export-xlsx',ui.exportBusy?'Excel wird erstellt …':'Excel exportieren',ui.exportBusy?'disabled':'class="advisor-primary"')}</div>${ui.exportMessage?`<p role="status">${aEsc(ui.exportMessage)}</p>`:''}<section class="advisor-section"><h4>Brennerbetrieb</h4><div class="advisor-metrics">${aMetric('Brennerstarts',aFmt(b.starts))}${aMetric('Laufzeit gesamt',aFmt(b.runtime,'h'))}${aMetric('Pause gesamt',aFmt(b.off,'h'))}${aMetric('Ø vollständige Laufzeit',aFmt(b.runs.mean,'min'))}${aMetric('Ø vollständige Pause',aFmt(b.pauses.mean,'min'))}${aMetric('Datenabdeckung',aFmt(b.coverage,'%'))}</div>${aTable(['Vollständige Phasen','Anzahl','Min.','Median','Max.'],[['Brenner an',aFmt(b.runs.count),aFmt(b.runs.min,'min'),aFmt(b.runs.median,'min'),aFmt(b.runs.max,'min')],['Brenner aus',aFmt(b.pauses.count),aFmt(b.pauses.min,'min'),aFmt(b.pauses.median,'min'),aFmt(b.pauses.max,'min')]])}<small>Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser. Quelle: ${aEsc(b.source||'nicht zugeordnet')}</small><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(b.runs)}</div></section>`);
 		sections.push(`<section class="advisor-section"><h4>Hydraulik und Temperaturen</h4>${aTable(['Messgröße','Min.','Ø','Max.','Messzeit'],[aStat('Volumenstrom',r.metrics.flow,'l/h'),aStat('Pumpenanzeige',r.metrics.pump,'%'),aStat('Vorlauf',r.metrics.supply,'°C'),aStat('Rücklauf',r.metrics.return,'°C'),aStat('Spreizung',r.spread,'K'),aStat('Außen',r.metrics.outdoor,'°C'),aStat('Brennermodulation (an)',r.activeMod,'%'),aStat('Speicher',r.metrics.storage,'°C'),aStat('Wasser-Wärmeleistung (berechnet)',r.thermal,'kW')])}<small>Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Unterscheidung Soll/Ist. Berechnete Wärmeleistung nur bei gemeinsam vorhandenem Vorlauf, Rücklauf und Durchfluss (Wasser, 1,163 Wh/l·K); kein Wirkungsgrad.</small>${aTable(['Ladezustand','Dauer','Brenner an','Ø Durchfluss','Ø Vorlauf'],[['Keine Speicherladung',...analysisModeRow(r.modes.heating)],['Speicherladung',...analysisModeRow(r.modes.storage)],['Unbekannt',...analysisModeRow(r.modes.unknown)]])}<small>Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände werden separat ausgewiesen.</small><div class="analysis-charts">${analysisChart(r.series.flow,'Volumenstrom','l/h')}${analysisChart(r.series.supply,'Vorlauf','°C')}${analysisChart(r.series.modulation,'Brennermodulation','%')}${analysisChart(r.series.storage,'Speichertemperatur','°C')}</div><small>Verlauf: bis zu 241 gleichmäßig verteilte Zustandsstichproben; kurze Ereignisse können fehlen. Kennzahlen aus Zustandsintervallen, nicht aus Diagrammstichproben.</small></section>`);
 		if(r.settings.length)sections.push(`<section class="advisor-section"><h4>Heizkreisparameter · Historie</h4>${aTable(['Parameter','Min.','Ø','Max.','Messzeit'],r.settings.map(v=>aStat(v.name,v.stats,v.unit)))}<small>Historische HA-Werte, keine Sollwertberechnung oder Bewertung.</small></section>`);
 		sections.push(`<section class="advisor-section"><h4>Räume und Heizflächen</h4>${aTable(['Raum','Ist Ø','Soll Ø','Δ Ø','Unter Soll','Paar-Messzeit'],r.rooms.map(v=>[`${v.circuit} · ${v.name}`,aFmt(v.actual.mean,'°C'),aFmt(v.target.mean,'°C'),aFmt(v.delta.mean,'K'),v.delta.hours?aFmt(v.belowHours,'h'):'—',aFmt(v.delta.hours,'h')]))}<small>Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø nutzt nur gemeinsame gültige Paare. Auch Lüften, Abschaltung und Fremdwärme bleiben enthalten. Sollwert entsprechend Raumzuordnung, sonst Thermostat (Heizkörper bevorzugt). Keine Komfortbewertung.</small><details class="advisor-missing"><summary>Heizflächen und Quellen</summary>${aTable(['Raum / Heizfläche','Aktiv','Bekannt'],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name} (${e.id||'nicht zugeordnet'})`,aFmt(e.activeHours,'h'),aFmt(e.knownHours,'h')])))}</details></section>`);
@@ -1588,7 +1683,7 @@ function renderAnalysisPanel(history,report,days,showSources,inventory,stale,ui)
 	if(report)sections.push(`<section class="advisor-section"><div class="advisor-heading"><h4>Zeitraumvergleich</h4>${aButton('compare',ui.compare?'Schließen':'Öffnen')}</div>${ui.compare?`<p>Trennzeitpunkt: ${aEsc(aDate(ui.split))}</p><div class="advisor-actions">${aButton('compare-mid','Mitte des Zeitraums')}</div>${analysisCompareView(ui.comparison)}`:'<small>Gleich lange Abschnitte vor und nach einem Zeitpunkt vergleichen. Auch über Protokolleinträge möglich.</small>'}</section>`);
 	sections.push(`<section class="advisor-section"><details class="advisor-missing"><summary>Optionale Untersuchungsideen</summary><p>Wie unterscheiden sich Durchfluss, Vorlauf und Raumtemperatur bei ähnlicher Witterung? Welche Laufzeiten und Pausen zeigen sich bei unterschiedlichen Außentemperaturen? Welchen Anteil haben Speicherladezeiten und andere dokumentierte Ereignisse?</p><small>Offene Fragen, keine automatisch ausgewählten Maßnahmen.</small></details></section>`);
 	const sources=report?.sources||inventory.entries;
-	sections.push(`<section class="advisor-section"><div class="advisor-heading"><h4>Datenquellen (${sources.length})</h4>${aButton('sources',showSources?'Ausblenden':'Anzeigen')}${report?aButton('export-xlsx',ui.exportBusy?'Excel wird erstellt …':'Excel (.xlsx)',ui.exportBusy?'disabled':'class="advisor-primary"')+aButton('export','History CSV'):''}</div>${ui.exportMessage?`<p role="status">${aEsc(ui.exportMessage)}</p>`:''}${(report?.omitted||inventory.omitted)?`<p>${report?.omitted||inventory.omitted} Quellen nicht enthalten (Limit oder Abruffehler).</p>`:''}${showSources?aTable(['Entität','Zuordnung','Messzeit','Letzter Zustand'],sources.map(s=>[s.id,s.roles.join(', '),aFmt(s.hours,'h'),s.last&&!s.last.synthetic?`${s.last.state} ${s.last.unit||''}`:'—'])):''}</section>`);
+	sections.push(`<section class="advisor-section"><div class="advisor-heading"><h4>Datenquellen (${sources.length})</h4>${aButton('sources',showSources?'Ausblenden':'Anzeigen')}</div>${(report?.omitted||inventory.omitted)?`<p>${report?.omitted||inventory.omitted} Quellen nicht enthalten (Limit oder Abruffehler).</p>`:''}${showSources?aTable(['Entität','Zuordnung','Messzeit','Letzter Zustand'],sources.map(s=>[s.id,s.roles.join(', '),aFmt(s.hours,'h'),s.last&&!s.last.synthetic?`${s.last.state} ${s.last.unit||''}`:'—'])):''}</section>`);
 	return `<div class="advisor-panel">${sections.join('')}</div>`;
 }
 function analysisModeRow(m){return [aFmt(m.hours,'h'),aFmt(m.burner,'h'),aFmt(m.flow.mean,'l/h'),aFmt(m.supply.mean,'°C')];}
@@ -2373,6 +2468,11 @@ class HeatingTopologyCard extends HTMLElement
 		this._iAdvisorDays = 7;
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
+		this._sAnalysisCacheKey = '';
+		this._sAnalysisCacheStatus = '';
+		this._iAnalysisCreated = null;
+		this._sAnalysisUnit = '';
+		this._oAnalysisCacheToken = null;
 		this._bAnalysisJournal = false;
 		this._oAnalysisJournal = null;
 		this._sAnalysisJournalKey = '';
@@ -2413,6 +2513,11 @@ class HeatingTopologyCard extends HTMLElement
 		this._oAdvisorHistory.clear();
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
+		this._sAnalysisCacheKey = '';
+		this._sAnalysisCacheStatus = '';
+		this._iAnalysisCreated = null;
+		this._sAnalysisUnit = '';
+		this._oAnalysisCacheToken = null;
 		this._bAdvisorOpen = false;
 		this._bAdvisorSources = false;
 		this._bAnalysisJournal = false;
@@ -2494,6 +2599,37 @@ class HeatingTopologyCard extends HTMLElement
 		this._changeParameter(oButton.dataset.parameter, Number(oButton.dataset.direction));
 	}
 
+	// Restore only on an explicit panel open. No Recorder access during restore.
+	_syncAnalysisCache()
+	{
+		if(!this.isConnected||!this._oHass||!this._oConfig?.show_advisor||this._isEditorPreview())return;
+		const key=analysisCacheKey(this._oConfig,this._oHass);
+		if(this._sAnalysisCacheKey&&key!==this._sAnalysisCacheKey){
+			this._oAdvisorHistory.clear();this._oAdvisorAnalyzed=null;this._oAdvisorReport=null;this._sAnalysisCacheKey='';this._sAnalysisCacheStatus='';this._iAnalysisCreated=null;this._bAnalysisCompare=false;this._oAnalysisComparison=null;this._oAnalysisCacheToken=null;
+		}
+		if(!this._bAdvisorOpen||key===this._sAnalysisCacheKey)return;
+		this._sAnalysisCacheKey=key;this._sAnalysisCacheStatus='restoring';
+		const token={};this._oAnalysisCacheToken=token;
+		analysisCacheRead(key).then(snapshot=>{
+			if(this._oAnalysisCacheToken!==token)return;
+			if(analysisCacheValid(snapshot)){
+				const h=this._oAdvisorHistory;h.result=snapshot.result;h.status='ready';
+				this._oAdvisorAnalyzed=snapshot.result;this._oAdvisorReport=snapshot.report;
+				this._iAdvisorDays=snapshot.days;this._iAnalysisCreated=snapshot.created;this._sAnalysisUnit=snapshot.unit||'°C';
+				this._sAnalysisCacheStatus='saved';
+			}else this._sAnalysisCacheStatus='empty';
+		},()=>{if(this._oAnalysisCacheToken===token)this._sAnalysisCacheStatus='unavailable';}).finally(()=>{if(this._oAnalysisCacheToken===token)this._render();});
+	}
+
+	_saveAnalysisCache()
+	{
+		const key=this._sAnalysisCacheKey,token=this._oAnalysisCacheToken;
+		if(!key||!this._oAdvisorReport)return;
+		const snapshot={schema:1,created:this._iAnalysisCreated,days:Math.round((this._oAdvisorReport.end-this._oAdvisorReport.start)/86400000),unit:this._sAnalysisUnit,result:this._oAdvisorHistory.result,report:this._oAdvisorReport};
+		this._sAnalysisCacheStatus='saving';
+		analysisCacheWrite(key,snapshot).then(()=>{if(this._oAnalysisCacheToken===token&&this._oAdvisorHistory.result===snapshot.result)this._sAnalysisCacheStatus='saved';},()=>{if(this._oAnalysisCacheToken===token&&this._oAdvisorHistory.result===snapshot.result)this._sAnalysisCacheStatus='unavailable';}).finally(()=>{if(this._oAnalysisCacheToken===token)this._render();});
+	}
+
 	_analysisStorage()
 	{
 		try { return window.localStorage; } catch { return null; }
@@ -2510,14 +2646,14 @@ class HeatingTopologyCard extends HTMLElement
 	{
 		this._iAnalysisSplit=split;
 		this._bAnalysisCompare=true;
-		this._oAnalysisComparison=this._oAdvisorHistory.result?compareHistory(this._oAdvisorHistory.result,this._oConfig,this._oHass,split):null;
+		this._oAnalysisComparison=this._oAdvisorHistory.result?compareHistory(this._oAdvisorHistory.result,this._oConfig,{config:{unit_system:{temperature:this._sAnalysisUnit||'°C'}}},split):null;
 	}
 
 	async _exportAnalysisXlsx()
 	{
 		if(this._bAnalysisExport||!this._oAdvisorHistory.result||!this._oAdvisorReport)return;
 		const result=this._oAdvisorHistory.result,report=this._oAdvisorReport;
-		const options={version:VERSION,journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
+		const options={version:VERSION,created:this._iAnalysisCreated,journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
 		this._bAnalysisExport=true;this._sAnalysisExport='Excel-Datei wird erstellt …';this._render();
 		try{
 			await new Promise(resolve=>setTimeout(resolve,0));
@@ -2552,13 +2688,9 @@ class HeatingTopologyCard extends HTMLElement
 			if(sAction==='compare-mid'&&h.result)this._analysisCompare((h.result.start+h.result.end)/2);
 			if(sAction==='compare-entry'&&h.result){const e=this._analysisJournal().entries[iDays];if(e)this._analysisCompare(e.time);}
 			if(sAction==='cancel')h.cancel();
-			if(sAction==='range'&&[1,7,30].includes(iDays)&&iDays!==this._iAdvisorDays){this._iAdvisorDays=iDays;h.clear();this._bAnalysisCompare=false;}
-			if(sAction==='load'&&h.status!=='loading'){h.clear();h.load(this._oConfig,this._oHass,this._iAdvisorDays);}
+			if(sAction==='range'&&[1,7,30].includes(iDays)&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring')this._iAdvisorDays=iDays;
+			if(sAction==='load'&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring')h.load(this._oConfig,this._oHass,this._iAdvisorDays);
 			if(sAction==='export-xlsx'&&h.result){this._exportAnalysisXlsx();return;}
-			if(sAction==='export'&&h.result){
-				const url=URL.createObjectURL(new Blob(['\uFEFF',analysisCsv(h.result)],{type:'text/csv;charset=utf-8'}));
-				const link=document.createElement('a');link.href=url;link.download='heating-analysis-history.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-			}
 		}
 		this._render();
 	}
@@ -2628,6 +2760,11 @@ class HeatingTopologyCard extends HTMLElement
 		this._oAdvisorHistory.clear();
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
+		this._sAnalysisCacheKey = '';
+		this._sAnalysisCacheStatus = '';
+		this._iAnalysisCreated = null;
+		this._sAnalysisUnit = '';
+		this._oAnalysisCacheToken = null;
 		this._bAdvisorOpen = false;
 		this.removeAttribute('data-pointer-focus');
 		for (const oPending of this._oPending.values()) clearTimeout(oPending.timer);
@@ -2646,6 +2783,7 @@ class HeatingTopologyCard extends HTMLElement
 	{
 		if (!this._oConfig) return;
 		const oConfig = this._oConfig;
+		this._syncAnalysisCache();
 		const oData = deriveProcessData(oConfig, this._oHass);
 		const oEnergy = this._oEnergyHistory.update(oConfig, this._oHass, this.isConnected && !this._isEditorPreview());
 		for (const sKey of ['gas', 'electricity'])
@@ -2660,13 +2798,14 @@ class HeatingTopologyCard extends HTMLElement
 		if(oAdvisor.result!==this._oAdvisorAnalyzed){
 			this._oAdvisorAnalyzed=oAdvisor.result;
 			this._oAdvisorReport=oAdvisor.result?analyzeHistory(oAdvisor.result,oConfig,this._oHass):null;
-			this._oAnalysisComparison=oAdvisor.result&&this._bAnalysisCompare?compareHistory(oAdvisor.result,oConfig,this._oHass,this._iAnalysisSplit):null;
+			this._bAnalysisCompare=false;this._oAnalysisComparison=null;
+			if(this._oAdvisorReport){this._iAnalysisCreated=Date.now();this._sAnalysisUnit=this._oHass?.config?.unit_system?.temperature||'°C';this._saveAnalysisCache();}
 		}
 		const bAdvisorStale=!!this._oAdvisorReport&&Date.now()-this._oAdvisorReport.end>=900000;
 		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
 		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
-		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport}:null;
-		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
+		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport,cacheStatus:this._sAnalysisCacheStatus,created:this._iAnalysisCreated}:null;
+		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';

@@ -10,8 +10,9 @@ import { renderTopology } from './topology/render.js';
 import { buildLayout } from './topology/layout.js';
 import { parameterChange } from './controls/parameters.js';
 import { AdvisorHistory, advisorInventory } from './analysis/history.js';
-import { analyzeHistory, compareHistory, analysisCsv } from './analysis/metrics.js';
+import { analyzeHistory, compareHistory } from './analysis/metrics.js';
 import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysisNewEntry } from './analysis/journal.js';
+import { analysisCacheKey, analysisCacheRead, analysisCacheWrite, analysisCacheValid } from './analysis/cache.js';
 import { analysisXlsx } from './analysis/xlsx.js';
 import { renderAnalysisButton, renderAnalysisPanel } from './analysis/view.js';
 import { CARD_CSS } from './styles/generated.js';
@@ -41,6 +42,11 @@ export class HeatingTopologyCard extends HTMLElement
 		this._iAdvisorDays = 7;
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
+		this._sAnalysisCacheKey = '';
+		this._sAnalysisCacheStatus = '';
+		this._iAnalysisCreated = null;
+		this._sAnalysisUnit = '';
+		this._oAnalysisCacheToken = null;
 		this._bAnalysisJournal = false;
 		this._oAnalysisJournal = null;
 		this._sAnalysisJournalKey = '';
@@ -81,6 +87,11 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oAdvisorHistory.clear();
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
+		this._sAnalysisCacheKey = '';
+		this._sAnalysisCacheStatus = '';
+		this._iAnalysisCreated = null;
+		this._sAnalysisUnit = '';
+		this._oAnalysisCacheToken = null;
 		this._bAdvisorOpen = false;
 		this._bAdvisorSources = false;
 		this._bAnalysisJournal = false;
@@ -162,6 +173,37 @@ export class HeatingTopologyCard extends HTMLElement
 		this._changeParameter(oButton.dataset.parameter, Number(oButton.dataset.direction));
 	}
 
+	// Restore only on an explicit panel open. No Recorder access during restore.
+	_syncAnalysisCache()
+	{
+		if(!this.isConnected||!this._oHass||!this._oConfig?.show_advisor||this._isEditorPreview())return;
+		const key=analysisCacheKey(this._oConfig,this._oHass);
+		if(this._sAnalysisCacheKey&&key!==this._sAnalysisCacheKey){
+			this._oAdvisorHistory.clear();this._oAdvisorAnalyzed=null;this._oAdvisorReport=null;this._sAnalysisCacheKey='';this._sAnalysisCacheStatus='';this._iAnalysisCreated=null;this._bAnalysisCompare=false;this._oAnalysisComparison=null;this._oAnalysisCacheToken=null;
+		}
+		if(!this._bAdvisorOpen||key===this._sAnalysisCacheKey)return;
+		this._sAnalysisCacheKey=key;this._sAnalysisCacheStatus='restoring';
+		const token={};this._oAnalysisCacheToken=token;
+		analysisCacheRead(key).then(snapshot=>{
+			if(this._oAnalysisCacheToken!==token)return;
+			if(analysisCacheValid(snapshot)){
+				const h=this._oAdvisorHistory;h.result=snapshot.result;h.status='ready';
+				this._oAdvisorAnalyzed=snapshot.result;this._oAdvisorReport=snapshot.report;
+				this._iAdvisorDays=snapshot.days;this._iAnalysisCreated=snapshot.created;this._sAnalysisUnit=snapshot.unit||'°C';
+				this._sAnalysisCacheStatus='saved';
+			}else this._sAnalysisCacheStatus='empty';
+		},()=>{if(this._oAnalysisCacheToken===token)this._sAnalysisCacheStatus='unavailable';}).finally(()=>{if(this._oAnalysisCacheToken===token)this._render();});
+	}
+
+	_saveAnalysisCache()
+	{
+		const key=this._sAnalysisCacheKey,token=this._oAnalysisCacheToken;
+		if(!key||!this._oAdvisorReport)return;
+		const snapshot={schema:1,created:this._iAnalysisCreated,days:Math.round((this._oAdvisorReport.end-this._oAdvisorReport.start)/86400000),unit:this._sAnalysisUnit,result:this._oAdvisorHistory.result,report:this._oAdvisorReport};
+		this._sAnalysisCacheStatus='saving';
+		analysisCacheWrite(key,snapshot).then(()=>{if(this._oAnalysisCacheToken===token&&this._oAdvisorHistory.result===snapshot.result)this._sAnalysisCacheStatus='saved';},()=>{if(this._oAnalysisCacheToken===token&&this._oAdvisorHistory.result===snapshot.result)this._sAnalysisCacheStatus='unavailable';}).finally(()=>{if(this._oAnalysisCacheToken===token)this._render();});
+	}
+
 	_analysisStorage()
 	{
 		try { return window.localStorage; } catch { return null; }
@@ -178,14 +220,14 @@ export class HeatingTopologyCard extends HTMLElement
 	{
 		this._iAnalysisSplit=split;
 		this._bAnalysisCompare=true;
-		this._oAnalysisComparison=this._oAdvisorHistory.result?compareHistory(this._oAdvisorHistory.result,this._oConfig,this._oHass,split):null;
+		this._oAnalysisComparison=this._oAdvisorHistory.result?compareHistory(this._oAdvisorHistory.result,this._oConfig,{config:{unit_system:{temperature:this._sAnalysisUnit||'°C'}}},split):null;
 	}
 
 	async _exportAnalysisXlsx()
 	{
 		if(this._bAnalysisExport||!this._oAdvisorHistory.result||!this._oAdvisorReport)return;
 		const result=this._oAdvisorHistory.result,report=this._oAdvisorReport;
-		const options={version:VERSION,journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
+		const options={version:VERSION,created:this._iAnalysisCreated,journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
 		this._bAnalysisExport=true;this._sAnalysisExport='Excel-Datei wird erstellt …';this._render();
 		try{
 			await new Promise(resolve=>setTimeout(resolve,0));
@@ -220,13 +262,9 @@ export class HeatingTopologyCard extends HTMLElement
 			if(sAction==='compare-mid'&&h.result)this._analysisCompare((h.result.start+h.result.end)/2);
 			if(sAction==='compare-entry'&&h.result){const e=this._analysisJournal().entries[iDays];if(e)this._analysisCompare(e.time);}
 			if(sAction==='cancel')h.cancel();
-			if(sAction==='range'&&[1,7,30].includes(iDays)&&iDays!==this._iAdvisorDays){this._iAdvisorDays=iDays;h.clear();this._bAnalysisCompare=false;}
-			if(sAction==='load'&&h.status!=='loading'){h.clear();h.load(this._oConfig,this._oHass,this._iAdvisorDays);}
+			if(sAction==='range'&&[1,7,30].includes(iDays)&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring')this._iAdvisorDays=iDays;
+			if(sAction==='load'&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring')h.load(this._oConfig,this._oHass,this._iAdvisorDays);
 			if(sAction==='export-xlsx'&&h.result){this._exportAnalysisXlsx();return;}
-			if(sAction==='export'&&h.result){
-				const url=URL.createObjectURL(new Blob(['\uFEFF',analysisCsv(h.result)],{type:'text/csv;charset=utf-8'}));
-				const link=document.createElement('a');link.href=url;link.download='heating-analysis-history.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-			}
 		}
 		this._render();
 	}
@@ -296,6 +334,11 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oAdvisorHistory.clear();
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
+		this._sAnalysisCacheKey = '';
+		this._sAnalysisCacheStatus = '';
+		this._iAnalysisCreated = null;
+		this._sAnalysisUnit = '';
+		this._oAnalysisCacheToken = null;
 		this._bAdvisorOpen = false;
 		this.removeAttribute('data-pointer-focus');
 		for (const oPending of this._oPending.values()) clearTimeout(oPending.timer);
@@ -314,6 +357,7 @@ export class HeatingTopologyCard extends HTMLElement
 	{
 		if (!this._oConfig) return;
 		const oConfig = this._oConfig;
+		this._syncAnalysisCache();
 		const oData = deriveProcessData(oConfig, this._oHass);
 		const oEnergy = this._oEnergyHistory.update(oConfig, this._oHass, this.isConnected && !this._isEditorPreview());
 		for (const sKey of ['gas', 'electricity'])
@@ -328,13 +372,14 @@ export class HeatingTopologyCard extends HTMLElement
 		if(oAdvisor.result!==this._oAdvisorAnalyzed){
 			this._oAdvisorAnalyzed=oAdvisor.result;
 			this._oAdvisorReport=oAdvisor.result?analyzeHistory(oAdvisor.result,oConfig,this._oHass):null;
-			this._oAnalysisComparison=oAdvisor.result&&this._bAnalysisCompare?compareHistory(oAdvisor.result,oConfig,this._oHass,this._iAnalysisSplit):null;
+			this._bAnalysisCompare=false;this._oAnalysisComparison=null;
+			if(this._oAdvisorReport){this._iAnalysisCreated=Date.now();this._sAnalysisUnit=this._oHass?.config?.unit_system?.temperature||'°C';this._saveAnalysisCache();}
 		}
 		const bAdvisorStale=!!this._oAdvisorReport&&Date.now()-this._oAdvisorReport.end>=900000;
 		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
 		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
-		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport}:null;
-		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
+		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport,cacheStatus:this._sAnalysisCacheStatus,created:this._iAnalysisCreated}:null;
+		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';

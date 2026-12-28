@@ -1,3 +1,13 @@
+# v0.1.0-alpha.35
+
+- Redesign the Excel summary as a dashboard with twelve headline metrics and up to eight native editable charts.
+- Retain all detailed statistics and the complete two-sheet XLSX history export.
+- Persist the last successful analysis and its full history locally in IndexedDB, scoped to the card configuration and HA user.
+- Restore saved results after card remount without querying Recorder. Start a new analysis explicitly; preserve the previous report on cancellation or failure.
+- Show the original analysis period, creation time and storage status. Move Excel export to the report header and remove the separate CSV export.
+- Retain all existing topology, YAML compatibility and manual controls; no automated recommendations or external runtime dependencies.
+- Local checks: 146 Node tests, 255 existing Chromium checks, and 32 analysis checks with a storage test double. Native IndexedDB, desktop Excel and live HA verification remain pending. A real-data test export contains eight charts and a byte-identical data worksheet with 118,309 history rows.
+
 # v0.1.0-alpha.34
 
 - Add a native local XLSX workbook export with exactly two worksheets: Anzeige (analysis snapshot) and Daten (loaded history).

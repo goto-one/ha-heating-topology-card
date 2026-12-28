@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--screenshots', action='store_true')
+parser.add_argument('--mock-storage', action='store_true', help='Use a transaction-shaped test double only when browser policy blocks local origins')
 args = parser.parse_args()
 fixture = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import {createAdvisorFixture} from './tests/advisor-fixture.mjs'; console.log(JSON.stringify(createAdvisorFixture()))"], cwd=ROOT, text=True, encoding='utf-8'))
 count = 0
@@ -30,6 +31,22 @@ with sync_playwright() as playwright:
     errors, requests = [], []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('request', lambda request: requests.append(request.url))
+    if not args.mock_storage:
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from threading import Thread
+        class LocalPage(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html')
+                self.end_headers()
+                self.wfile.write(b'<!doctype html><meta charset="utf-8">')
+            def log_message(self, *_): pass
+        server=ThreadingHTTPServer(('127.0.0.1', 0), LocalPage)
+        Thread(target=server.serve_forever, daemon=True).start()
+        page.goto(f'http://127.0.0.1:{server.server_port}/')
+    else:
+        print('Storage test double enabled; native IndexedDB not verified', flush=True)
+        page.add_script_tag(path=str(ROOT/'tests/mock-indexeddb.js'))
     page.set_content('''<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:24px;background:#08282b;font:14px system-ui}ha-heating-topology-card{display:block;width:780px}</style><ha-heating-topology-card id="card"></ha-heating-topology-card>''')
     page.evaluate("""()=>{const m=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)}})}""")
     page.add_script_tag(path=str(ROOT / 'ha-heating-topology-card.js'))
@@ -76,10 +93,7 @@ with sync_playwright() as playwright:
     check('Manueller Versuch' in panel.inner_text(), 'journal survives panel close/open')
     page.locator('#card [data-advisor-action=sources]').click()
     check('sensor.extra_heating_power' in panel.inner_text(), 'source inventory visible')
-    with page.expect_download() as download:
-        page.locator('#card [data-advisor-action=export]').click()
-    check(download.value.suggested_filename=='heating-analysis-history.csv', 'CSV downloads')
-    check('synthetic_unknown' in Path(download.value.path()).read_text(encoding='utf-8-sig'), 'CSV content verified')
+    check(page.locator('#card [data-advisor-action=export]').count()==0, 'CSV action removed')
     calls_before = page.evaluate('apiCalls.length')
     report = page.evaluate('card._oAdvisorReport')
     with page.expect_download(timeout=30000) as download:
@@ -96,12 +110,14 @@ with sync_playwright() as playwright:
             v=cell.find('s:v',ns);t=cell.find('s:is/s:t',ns)
             return v.text if v is not None else t.text if t is not None else None
         vals = [[value(c) for c in r.findall('s:c',ns)] for r in rows]
-        check(any(r[0]=='Brennerstarts' and float(r[1])==report['burner']['starts'] for r in vals), 'same burner results as card')
-        check(any('Manueller Versuch' in r for r in vals) and any(r[0]=='Zeitraumvergleich · gleich lange Fenster' for r in vals), 'journal and active comparison exported')
+        check(any(r and r[0]=='Brennerstarts' and len(r)>1 and r[1] is not None and float(r[1])==report['burner']['starts'] for r in vals), 'same burner results as card')
+        check(any('Manueller Versuch' in r for r in vals) and any(r and r[0]=='Zeitraumvergleich · gleich lange Fenster' for r in vals), 'journal and active comparison exported')
         data = ET.fromstring(z.read('xl/worksheets/sheet2.xml'))
         expected = page.evaluate('Array.from(card._oAdvisorHistory.result.history.values()).reduce((a,v)=>a+v.length,0)')
         check(len(data.findall('s:sheetData/s:row',ns)) == expected+1, 'every loaded history row exported')
         check(data.find('s:autoFilter',ns) is not None and data.find('s:sheetViews/s:sheetView/s:pane',ns) is not None, 'filter and frozen headers')
+        check(len([n for n in z.namelist() if n.startswith('xl/charts/chart')])>=5, 'native charts included')
+        check(sheet.find('s:drawing',ns) is not None, 'worksheet references drawing')
         check(not sheet.findall('.//s:f',ns) and not data.findall('.//s:f',ns), 'snapshot has no executable formulas')
     check(page.evaluate('apiCalls.length')==calls_before, 'export requires no additional history calls')
     page.locator('#card [data-advisor-action=sources]').click()
@@ -120,8 +136,22 @@ with sync_playwright() as playwright:
     page.evaluate('failAPI=true')
     page.locator('#card [data-advisor-action=load]').click()
     panel.locator('[role=alert]').wait_for(timeout=15000)
-    check(page.locator('#card .analysis-hist').count()==0, 'failed history does not show partial metrics')
+    check(page.locator('#card .analysis-hist').count()==1 and page.evaluate('card._oAdvisorReport.end')==report['end'], 'failed refresh keeps previous report')
+    page.wait_for_function("card._sAnalysisCacheStatus==='saved'",timeout=15000)
+    page.evaluate('''()=>{card.remove(); const next=document.createElement('ha-heating-topology-card');next.id='card';document.body.append(next);window.card=next;window.root=card.shadowRoot;card.setConfig(fixture.config);card.hass=fixture.hass;}''')
+    calls_before=page.evaluate('apiCalls.length')
+    page.locator('#card .advisor-toggle').click()
+    page.wait_for_function("card._sAnalysisCacheStatus==='saved'&&!!card._oAdvisorReport",timeout=15000)
+    check(page.evaluate('card._oAdvisorReport.end')==report['end'], 'new card instance restores saved analysis')
+    check(page.evaluate('apiCalls.length')==calls_before, 'restore performs no Recorder query')
+    with page.expect_download(timeout=30000) as download:
+        page.locator('#card [data-advisor-action=export-xlsx]').click()
+    with zipfile.ZipFile(download.value.path()) as z:
+        data=ET.fromstring(z.read('xl/worksheets/sheet2.xml'))
+        check(len(data.findall('s:sheetData/s:row',ns))==expected+1, 'restored analysis exports all original rows')
+    check(page.evaluate('apiCalls.length')==calls_before, 'restored export does not query history')
     check(page.evaluate('serviceCalls.length===0'), 'all analysis actions remain read-only')
     check(not errors, 'no browser runtime errors')
     browser.close()
+    if not args.mock_storage: server.shutdown(); server.server_close()
 print(f'{count} analysis browser checks passed')

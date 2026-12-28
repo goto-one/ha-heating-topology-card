@@ -110,10 +110,3 @@ export function compareHistory(result,config,hass,split)
 	return {before:analyzeHistory(result,config,hass,split-duration,split),after:analyzeHistory(result,config,hass,split,split+duration)};
 }
 
-export function analysisCsv(result)
-{
-	const csv=v=>{let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
-	const a=['entity_id,time_utc,state,unit,room_actual,room_target,hvac_action,temperature_unit,synthetic_unknown'];
-	for(const [id,points] of result.history)for(const p of points)a.push([id,new Date(p.time).toISOString(),p.state,p.unit,p.actual,p.target,p.action,p.tempUnit,p.synthetic?1:0].map(csv).join(','));
-	return a.join('\r\n')+'\r\n';
-}

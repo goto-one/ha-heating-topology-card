@@ -93,3 +93,11 @@ Alpha.28: `energyDeltaDigits` und `roundEnergy` runden den absoluten Vergleichsw
 - `src/analysis/journal.js`: manuelle Ereignisse mit Zeitstempel, Bezeichnung, Vorher/Nachher und Notiz; neue lokale Storage-Kennung pro HA-Benutzer und Anlagenkonfiguration. Bestätigte Altversuche können übernommen werden, alte Daten bleiben unverändert. Keine automatische Geräteverstellung.
 - `src/analysis/view.js`: escaped HTML und lokale SVG-Diagramme, neutrale Statistiken, optionale allgemeine Fragestellungen. `card.js` bindet Benutzeraktionen ein; Anlagenschema und bestehende manuelle Plus/Minus-Bedienung bleiben unabhängig.
 - `src/advisor/plan.js`, `trial.js` und die bisherige Empfehlungsanalyse sind entfernt. Die Kompatibilität der bestehenden YAML-Schalter bleibt bewusst erhalten.
+
+
+## Alpha.35 – Excel-Dashboard und lokale Momentaufnahme
+
+- `src/analysis/cache.js` hält einen vollständigen Report und die History-Map in IndexedDB (strukturierte Kopie). Schreibvorgänge für dieselbe Konfiguration werden serialisiert; eine neue Instanz wartet auf den noch laufenden Speichervorgang. Schema, Zeitraum und Konfigurationsschlüssel werden geprüft.
+- `src/analysis/history.js` lässt das letzte erfolgreiche Ergebnis bei Abrufbeginn, Fehler und Abbruch bestehen. `card.js` lädt die Momentaufnahme nur bei geöffnetem Analysepanel und ersetzt sie nach erfolgreicher neuer Analyse. Speicherfehler werden angezeigt.
+- `src/analysis/xlsx.js` schreibt eigenständige OOXML-ZIP-Dateien: Dashboard, Detailtabellen, native Drawing-/Chart-Parts mit Zellreferenzen und gecachten Datenpunkten. Keine Formelberechnung oder externe Abhängigkeit. Das Datenblatt bleibt unverändert. Die separate CSV-Funktion wurde entfernt.
+- `tests/analysis_browser_test.py` nutzt standardmäßig eine lokale HTTP-Origin für echten IndexedDB-Zugriff. `--mock-storage` ist eine explizite Alternative für eingeschränkte Testumgebungen, prüft aber nicht die native Browser-Datenbank.

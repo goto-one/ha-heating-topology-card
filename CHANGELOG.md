@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.0-alpha.35
+
+- Anzeige als Excel-Dashboard mit zwölf Kennzahlen und bis zu acht nativen, editierbaren Diagrammen; Detailtabellen und zwei Arbeitsblätter bleiben erhalten.
+- Vollständige lokale Analyse-Momentaufnahme in IndexedDB pro Kartenkonfiguration und Benutzer. Wiederherstellung beim Öffnen nach einem Dashboardwechsel, ohne neue Recorder-Abfrage.
+- Expliziter Start einer neuen Analyse; bisheriger Bericht bleibt bei fehlgeschlagenem oder abgebrochenem Abruf verfügbar. Export direkt im oberen Bereich.
+- Analysezeitpunkt, gespeicherter Zeitraum und Speicherstatus sichtbar; separate CSV-Funktion entfernt. Keine neue Bewertung oder Gerätesteuerung.
+- 146 Node-Tests, 255 bestehende Chromium-Prüfungen und 32 Analyse-Browserprüfungen mit Storage-Testdouble bestanden. Browserumgebung blockiert echte lokale Origins; nativer IndexedDB-Test im CI und Praxistest in HA/Excel stehen aus. Testexport: acht native Diagramme, Datenblatt mit 118.309 Zustandszeilen bytegenau identisch zum Alpha-34-Export.
+
 ## v0.1.0-alpha.34
 
 - Lokaler XLSX-Export mit genau zwei Arbeitsblättern `Anzeige` und `Daten`.

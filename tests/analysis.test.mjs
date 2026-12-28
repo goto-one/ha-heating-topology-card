@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createAdvisorFixture } from './advisor-fixture.mjs';
 import { normalizeConfig } from '../src/configuration/normalize.js';
 import { ADVISOR_DAY, ADVISOR_LIMIT, advisorInventory, advisorHistoryPath, advisorAppendHistory, advisorAt, AdvisorHistory } from '../src/analysis/history.js';
-import { analyzeHistory, compareHistory, analysisCsv } from '../src/analysis/metrics.js';
+import { analyzeHistory, compareHistory } from '../src/analysis/metrics.js';
 import { analysisXlsx } from '../src/analysis/xlsx.js';
 import { inflateRawSync } from 'node:zlib';
 import { renderAnalysisPanel } from '../src/analysis/view.js';
@@ -71,11 +71,11 @@ test('missing chunk and unavailable state do not inherit numeric data',()=>{
 	advisorAppendHistory(o,[],['sensor.one'],iStart+ADVISOR_DAY,iEnd);
 	assert.equal(advisorAt(o.get('sensor.one'),iStart+ADVISOR_DAY).state,'unknown');
 });
-test('history class batches on demand, caches results, and only calls GET',async()=>{
+test('history class batches on demand, explicit reload fetches again, and only calls GET',async()=>{
 	const {config,hass}=createAdvisorFixture();const oConfig=normalizeConfig(config);const aCalls=[];
 	hass.callApi=async(method,path)=>{aCalls.push([method,path]);const u=new URL('https://example.test/'+path);return u.searchParams.get('filter_entity_id').split(',').map(id=>[{...hass.states[id],entity_id:id,last_updated:decodeURIComponent(u.pathname.split('/').at(-1))}]);};
 	const o=new AdvisorHistory(()=>{},()=>iEnd);assert.equal(aCalls.length,0);await o.load(oConfig,hass,1);assert.equal(o.status,'ready');assert.ok(aCalls.length>=1&&aCalls.every(([m,p])=>m==='GET'&&new URL('https://example.test/'+p).searchParams.get('filter_entity_id').split(',').length<=20));
-	const i=aCalls.length;await o.load(oConfig,hass,1);assert.equal(aCalls.length,i);assert.ok(o.result.history.size>0);
+	const i=aCalls.length;await o.load(oConfig,hass,1);assert.ok(aCalls.length>i);assert.ok(o.result.history.size>0);
 });
 test('failed API returns error, no partial report',async()=>{
 	const {config,hass}=createAdvisorFixture();hass.callApi=async()=>{throw Error('403')};const o=new AdvisorHistory(()=>{},()=>iEnd);await o.load(normalizeConfig(config),hass,1);assert.equal(o.status,'error');assert.equal(o.result,null);
@@ -113,9 +113,6 @@ test('room values and multiple emitter states remain descriptive',()=>{
 test('manual journal saves and restores user entries without a proposal or device writes',()=>{
  const o=makeAdvisorData(),map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};const key=analysisJournalKey(o.config,o.hass);const e=analysisNewEntry(iStart,'Niveau','3 K','2 K','manual');assert.ok(e);assert.equal(analysisNewEntry(iStart,'','',''),null);assert.equal(analysisWriteJournal(storage,key,[e]),true);assert.deepEqual(analysisReadJournal(storage,o.config,o.hass).entries,[e]);const oldKey=key.replace('heating-topology-analysis:v1:','heating-topology-advisor:v1:');map.delete(key);map.set(oldKey,JSON.stringify({log:[{label:'Pumpe',confirmed:iStart,from:60,to:70,unit:'%'}]}));assert.equal(analysisReadJournal(storage,o.config,o.hass).entries[0].after,'70 %');assert.ok(map.has(oldKey));
 });
-test('CSV contains observed and explicit missing markers, no executable formula strings',()=>{
- const o=makeAdvisorData();o.result.history.set('sensor.test',[{time:iStart,state:'=1+1',unit:'',synthetic:true}]);const s=analysisCsv(o.result);assert.match(s,/synthetic_unknown/);assert.match(s,/"'=1\+1"/);
-});
 test('view escapes labels and shows statistics rather than proposal workflow',()=>{
  const o=makeAdvisorData();o.config.circuits[0].rooms[0].name='<img src=x onerror=alert(1)>';const r=o.report();const s=renderAnalysisPanel({status:'ready'},r,7,true,o.result.inventory,true,{journal:{available:true,entries:[]}});assert.match(s,/&lt;img/);assert.match(s,/Brennerstarts/);assert.match(s,/gespeicherter Stand/);assert.doesNotMatch(s,/<img|advisor-proposal|trial-prepare|pump-suggested/);
 });
@@ -131,9 +128,14 @@ test('Excel preserves typed measurements, unknown states and safe literal text w
   const file=await analysisXlsx(o.result,o.report(),{version:'test',compress,journal:[{time:iStart,label:'=evil',before:'a',after:'b',note:'<test>'}]});
   const m=xlsxParts(await file.arrayBuffer());assert.match(m.get('xl/workbook.xml'),/name="Anzeige".*name="Daten"/);
   const raw=m.get('xl/worksheets/sheet2.xml'),summary=m.get('xl/worksheets/sheet1.xml');
-  assert.match(raw,/=1\+1&lt;&amp;/);assert.match(raw,/<v>-2.5<\/v>/);assert.match(raw,/<v>0<\/v>/);assert.match(summary,/=evil/);assert.doesNotMatch(raw+summary,/<f[ >]/);assert.match(raw,/autoFilter/);assert.match(summary,/Brennerstarts/);
+  assert.match(raw,/=1\+1&lt;&amp;/);assert.match(raw,/<v>-2.5<\/v>/);assert.match(raw,/<v>0<\/v>/);assert.match(summary,/=evil/);assert.doesNotMatch(raw+summary,/<f[ >]/);assert.match(raw,/autoFilter/);assert.match(summary,/Brennerstarts/);assert.match(summary,/<drawing r:id="rId1"/);assert.ok(m.has('xl/charts/chart1.xml'));assert.match(m.get('xl/charts/chart1.xml'),/scatterChart/);
  }
 });
 test('Excel rejects mismatched report periods',()=>{
  const o=makeAdvisorData(),r=o.report();assert.throws(()=>analysisXlsx(o.result,{...r,end:r.end+1}),/passende Analyse/);
+});
+
+test('new failed or cancelled load preserves the previous complete snapshot',async()=>{
+ const {config,hass}=createAdvisorFixture();const cfg=normalizeConfig(config);const old=makeAdvisorData().result;const o=new AdvisorHistory(()=>{},()=>iEnd);o.result=old;o.status='ready';hass.callApi=async()=>{throw Error('403')};await o.load(cfg,hass,1);assert.equal(o.result,old);assert.equal(o.status,'error');
+ let release;hass.callApi=()=>new Promise(r=>release=r);const p=o.load(cfg,hass,1);await Promise.resolve();o.cancel();release([]);await p;assert.equal(o.result,old);assert.equal(o.status,'ready');
 });
