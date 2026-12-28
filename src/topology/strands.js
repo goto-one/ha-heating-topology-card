@@ -1,3 +1,4 @@
+import { htTemplate } from '../localization/i18n.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     strandCount
 // Date:         2026-12-23
@@ -19,7 +20,7 @@ export function strandNumber(vStrand, iCount = 3)
 export function strandName(oCircuit, iNumber)
 {
 	const sName = Array.isArray(oCircuit.strand_names) ? oCircuit.strand_names[iNumber - 1] : '';
-	return (typeof sName === 'string' ? sName.trim() : '') || `Strang ${iNumber}`;
+	return (typeof sName === 'string' ? sName.trim() : '') || htTemplate`Strang ${iNumber}`;
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

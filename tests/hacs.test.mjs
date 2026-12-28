@@ -37,10 +37,21 @@ test('migration documentation specifies the HACS resource path and duplicate res
 	const sReadme = fnRead('README.md');
 	assert.ok(sReadme.includes(`/hacsfiles/${CARD_TYPE}/${oHacs.filename}`));
 	assert.ok(sReadme.includes(`/local/${oHacs.filename}?v=...`));
-	assert.ok(sReadme.includes('Nur eine Ressourcenregistrierung'));
-	assert.ok(sReadme.includes('Benutzerdefinierte Repositorys'));
+	assert.ok(sReadme.includes('Keep only one resource registration')); 
+	assert.ok(sReadme.includes('Custom repositories'));
+	assert.ok(fnRead('README.de.md').includes('Nur eine Ressourcenregistrierung'));
+	assert.ok(fnRead('README.de.md').includes('Benutzerdefinierte Repositorys'));
 });
 
 test('numeric beta version tag is accepted by the release workflow',()=>{
- assert.equal(VERSION,'0.4.0');assert.ok(fnRead('.github/workflows/release.yml').includes("'v[0-9]+.[0-9]+.[0-9]+'"));
+ assert.match(VERSION,/^\d+\.\d+\.\d+$/);assert.ok(fnRead('.github/workflows/release.yml').includes("'v[0-9]+.[0-9]+.[0-9]+'"));
+});
+
+
+test('MIT license and official HACS validation workflow are present',()=>{
+ assert.match(fnRead('LICENSE'),/MIT License/);
+ assert.equal(JSON.parse(fnRead('package.json')).license,'MIT');
+ const workflow=fnRead('.github/workflows/hacs.yml');
+ assert.match(workflow,/uses: hacs\/action@main/);
+ assert.match(workflow,/category: plugin/);
 });

@@ -81,3 +81,5 @@ Bei Bedarf das Blatt „Daten“ in einem Tabellenprogramm als CSV speichern. Ei
 **Datenschutz:** Die Excel-Datei kann private Entitätsnamen, Raumwerte und zeitliche Nutzungsprofile enthalten. Vor einer Weitergabe prüfen, welche Daten geteilt werden sollen. Die Dokumentation enthält ausschließlich ausgewählte Bildausschnitte; keine vollständige private Excel-Arbeitsmappe.
 
 [Zur ausführlichen Beschreibung der Kennzahlen und Datenqualität](ANALYSIS.md#kennzahlen-und-grenzen)
+
+Seit v0.5.0 richtet sich die Excel-Sprache nach der Kartensprache. Englisch: Summary, Charts, Data; Deutsch: Anzeige, Diagramme, Daten. Entitäts-IDs, Originalzustände und numerische Daten sind unverändert.

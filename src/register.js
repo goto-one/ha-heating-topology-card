@@ -15,7 +15,7 @@ function registerCard()
 	window.customCards = window.customCards || [];
 	if (!window.customCards.some((oCard) => oCard.type === CARD_TYPE))
 	{
-		window.customCards.push({ type: CARD_TYPE, name: 'Heating Topology Card', description: 'Hydraulisches Anlagenbild mit Live-Zuständen, Heizkreisen und Räumen (Beta).', preview: true });
+		window.customCards.push({ type: CARD_TYPE, name: 'Heating Topology Card', description: 'Hydraulic schematic and operational analysis for combustion heating systems (Beta).', preview: true });
 	}
 	console.info(`%c HEATING TOPOLOGY CARD %c ${VERSION} `, 'background:#344a5c;color:white;font-weight:bold;', 'background:#59656f;color:white;');
 }

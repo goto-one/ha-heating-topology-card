@@ -1,3 +1,4 @@
+import { htText, htTemplate, htWithLanguage, htResolveLanguage } from './localization/i18n.js';
 import { CARD_TYPE, EDITOR_TYPE, VERSION } from './core/constants.js';
 import { escapeHtml, formatValue } from './core/helpers.js';
 import { updateMarkup } from './core/dom-update.js';
@@ -84,7 +85,7 @@ export class HeatingTopologyCard extends HTMLElement
 
 	static getStubConfig()
 	{
-		return createDefaultConfig();
+		return htWithLanguage(htResolveLanguage({}, {language:globalThis.navigator?.language}), () => {const cfg=createDefaultConfig();cfg.boiler_name=htText('Wärmeerzeuger');return cfg;});
 	}
 
 	static getConfigElement()
@@ -97,6 +98,10 @@ export class HeatingTopologyCard extends HTMLElement
 		const oNext = normalizeConfig(oConfig);
 		const sConfig = JSON.stringify(oNext);
 		if (sConfig === this._sConfig) return;
+		if (this._oConfig && JSON.stringify({...oNext,language:undefined}) === JSON.stringify({...this._oConfig,language:undefined}))
+		{
+			this._oConfig = oNext; this._sConfig = sConfig; this._sSnapshot = ''; this._render(); return;
+		}
 		this._oAdvisorHistory.clear();
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
@@ -162,7 +167,7 @@ export class HeatingTopologyCard extends HTMLElement
 				this._oPending.delete(oValue.entity);
 			}
 			oValue.pending = this._oPending.has(oValue.entity);
-			oValue.error = this._oErrors.get(oValue.entity) || '';
+			oValue.error = htText(this._oErrors.get(oValue.entity) || '');
 		}
 	}
 
@@ -242,7 +247,7 @@ export class HeatingTopologyCard extends HTMLElement
 	{
 		if(this._bAnalysisExport||this._oAdvisorHistory.status==='loading'||!this._oAdvisorHistory.result||!this._oAdvisorReport)return;
 		const result=this._oAdvisorHistory.result,report=this._oAdvisorReport;
-		const options={version:VERSION,created:this._iAnalysisCreated,config:this._oConfig,temperatureUnit:this._sAnalysisUnit||'°C',journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
+		const options={language:htResolveLanguage(this._oConfig,this._oHass),version:VERSION,created:this._iAnalysisCreated,config:this._oConfig,temperatureUnit:this._sAnalysisUnit||'°C',journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
 		this._bAnalysisExport=true;this._sAnalysisExport='Excel-Datei wird erstellt …';this._render();
 		try{
 			await new Promise(resolve=>setTimeout(resolve,0));
@@ -374,6 +379,11 @@ export class HeatingTopologyCard extends HTMLElement
 
 	_render()
 	{
+		return htWithLanguage(htResolveLanguage(this._oConfig, this._oHass), () => this._renderLocalized());
+	}
+
+	_renderLocalized()
+	{
 		if (!this._oConfig) return;
 		const oConfig = this._oConfig;
 		this._syncAnalysisCache();
@@ -398,15 +408,15 @@ export class HeatingTopologyCard extends HTMLElement
 		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
 		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
 		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport,cacheStatus:this._sAnalysisCacheStatus,created:this._iAnalysisCreated,tab:this._sAnalysisTab}:null;
-		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.tab,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.phase,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
+		const sSnapshot=JSON.stringify([oData,sTheme,htResolveLanguage(oConfig,this._oHass),bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.tab,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.phase,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
-		const sMarkup = `<style>${CARD_CSS}</style><ha-card style="${escapeHtml(cardAppearance(oConfig, bDark))}"><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || 'Heizungsanlage')}</h2>${bAdvisor ? renderAnalysisButton(this._bAdvisorOpen, oAdvisor.status) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
+		const sMarkup = htTemplate`<style>${CARD_CSS}</style><ha-card style="${escapeHtml(cardAppearance(oConfig, bDark))}"><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
+			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || htText('Heizungsanlage'))}</h2>${bAdvisor ? renderAnalysisButton(this._bAdvisorOpen, oAdvisor.status) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
 			<div class="advisor-container">${bAdvisor && this._bAdvisorOpen ? renderAnalysisPanel(oAdvisor, this._oAdvisorReport, this._iAdvisorDays, this._bAdvisorSources, oAdvisorInventory, bAdvisorStale, oUi) : ''}</div>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema">${renderTopology(oConfig, oData)}</div>
-			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
+			${oConfig.show_legend ? htText('<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>') : ''}
 			</div></ha-card>`;
 		updateMarkup(this.shadowRoot, sMarkup);
 		if (bAdvisor && this._bAdvisorOpen && oAdvisor.status!=='loading' && this._oAdvisorReport)

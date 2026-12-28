@@ -1,3 +1,4 @@
+import { htText, htTemplate, htLocale, htLanguage, htWithLanguage } from '../localization/i18n.js';
 import { escapeHtml, clamp } from '../core/helpers.js';
 import { analysisVisualSeries } from './visual-series.js';
 
@@ -8,10 +9,9 @@ import { analysisVisualSeries } from './visual-series.js';
 const CHART_W = 480, CHART_H = 210, CHART_L = 62, CHART_R = 463, CHART_T = 12, CHART_B = 174;
 const oAnalysisChartHosts = new WeakMap();
 const oAnalysisVisualCache = new WeakMap();
-const oChartNumber = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
-const oChartDate = new Intl.DateTimeFormat('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
-const oChartTick = new Intl.DateTimeFormat('de-DE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-const chartFmt = (v, unit='') => Number.isFinite(v) ? oChartNumber.format(v)+(unit?' '+unit:'') : '—';
+const oChartFormatters = new Map();
+function chartFormatters(){const locale=htLocale();if(!oChartFormatters.has(locale))oChartFormatters.set(locale,{number:new Intl.NumberFormat(locale,{maximumFractionDigits:2}),date:new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}),tick:new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})});return oChartFormatters.get(locale);}
+const chartFmt = (v, unit='') => Number.isFinite(v) ? chartFormatters().number.format(v)+(unit?' '+unit:'') : '—';
 const chartEsc = escapeHtml;
 
 // The closest displayed sample for sampled series; the last known state at
@@ -67,15 +67,19 @@ export function renderAnalysisPlot(group,index)
 {
 	const scale=analysisChartScale(group);if(!scale)return '';
 	const binary=group.axis==='0 / 1';
-	const ticks=scale.ticks.map(v=>{const y=chartY(scale,v).toFixed(2);return `<path d="M${CHART_L} ${y}H${CHART_R}" class="analysis-grid-line"/><text x="${CHART_L-7}" y="${Number(y)+4}" text-anchor="end">${binary?(v?'An':'Aus'):chartEsc(chartFmt(v))}</text>`;}).join('');
+	const ticks=scale.ticks.map(v=>{const y=chartY(scale,v).toFixed(2);return `<path d="M${CHART_L} ${y}H${CHART_R}" class="analysis-grid-line"/><text x="${CHART_L-7}" y="${Number(y)+4}" text-anchor="end">${binary?(v?htText('An'):htText('Aus')):chartEsc(chartFmt(v))}</text>`;}).join('');
 	const from=group.times[0],to=group.times.at(-1);
-	const times=[from,(from+to)/2,to].map((t,i)=>`<text x="${chartX(group,t)}" y="${CHART_B+23}" text-anchor="${['start','middle','end'][i]}">${chartEsc(oChartTick.format(t))}</text>`).join('');
+	const times=[from,(from+to)/2,to].map((t,i)=>`<text x="${chartX(group,t)}" y="${CHART_B+23}" text-anchor="${['start','middle','end'][i]}">${chartEsc(chartFormatters().tick.format(t))}</text>`).join('');
 	const legend=group.series.map(s=>`<span><i style="--analysis-series:${chartColor(s)}"${s.dash?' class="dashed"':''}></i>${chartEsc(s.label)}</span>`).join('');
 	const markers=group.series.map(s=>`<circle data-analysis-marker r="3.5" fill="${chartColor(s)}" stroke="var(--ht-room)" stroke-width="1.2" visibility="hidden"/>`).join('');
-	return `<article class="analysis-chart analysis-plot" data-analysis-plot="${index}"><div class="analysis-plot-title"><strong>${chartEsc(group.title)}</strong><small>${chartEsc(binary?'Zustand':group.axis)}</small></div><div class="analysis-plot-legend">${legend}</div><div class="analysis-plot-frame"><svg data-analysis-plot-svg viewBox="0 0 ${CHART_W} ${CHART_H}" tabindex="0" role="img" aria-label="${chartEsc(group.title)}. Maus oder Pfeiltasten für Messwerte."><g class="analysis-plot-axis">${ticks}${times}</g>${group.series.map(s=>chartPath(group,s,scale)).join('')}<g data-analysis-cursor visibility="hidden" pointer-events="none"><line data-analysis-cursor-line y1="${CHART_T}" y2="${CHART_B}" class="analysis-cursor-line"/>${markers}</g></svg><div class="analysis-cursor-tooltip" data-analysis-tooltip hidden><strong data-analysis-tooltip-time></strong><div data-analysis-tooltip-values></div><small>${group.exact?'Zustand zum Zeitpunkt':'Historische Stichprobe'}</small></div></div></article>`;
+	return htTemplate`<article class="analysis-chart analysis-plot" data-analysis-plot="${index}"><div class="analysis-plot-title"><strong>${chartEsc(group.title)}</strong><small>${chartEsc(binary?htText('Zustand'):group.axis)}</small></div><div class="analysis-plot-legend">${legend}</div><div class="analysis-plot-frame"><svg data-analysis-plot-svg viewBox="0 0 ${CHART_W} ${CHART_H}" tabindex="0" role="img" aria-label="${chartEsc(group.title)}. Maus oder Pfeiltasten für Messwerte."><g class="analysis-plot-axis">${ticks}${times}</g>${group.series.map(s=>chartPath(group,s,scale)).join('')}<g data-analysis-cursor visibility="hidden" pointer-events="none"><line data-analysis-cursor-line y1="${CHART_T}" y2="${CHART_B}" class="analysis-cursor-line"/>${markers}</g></svg><div class="analysis-cursor-tooltip" data-analysis-tooltip hidden><strong data-analysis-tooltip-time></strong><div data-analysis-tooltip-values></div><small>${group.exact?htText('Zustand zum Zeitpunkt'):htText('Historische Stichprobe')}</small></div></div></article>`;
 }
 function chartCursorHide(plot){plot.querySelector('[data-analysis-cursor]')?.setAttribute('visibility','hidden');const tip=plot.querySelector('[data-analysis-tooltip]');if(tip)tip.hidden=true;}
 function chartCursorShow(plot,group,time,index)
+{
+	return htWithLanguage(plot._analysisLanguage||'de',()=>chartCursorShowLocalized(plot,group,time,index));
+}
+function chartCursorShowLocalized(plot,group,time,index)
 {
 	const scale=plot._analysisScale;
 	const i=index??analysisCursorIndex(group.times,time,group.exact);
@@ -89,17 +93,17 @@ function chartCursorShow(plot,group,time,index)
 		const v=group.series[n].values[i],m=markers[n];m.setAttribute('visibility',Number.isFinite(v)?'visible':'hidden');
 		if(Number.isFinite(v)){m.setAttribute('cx',x);m.setAttribute('cy',chartY(scale,v));}
 	}
-	tip.querySelector('[data-analysis-tooltip-time]').textContent=oChartDate.format(displayedTime);
+	tip.querySelector('[data-analysis-tooltip-time]').textContent=chartFormatters().date.format(displayedTime);
 	const vals=tip.querySelector('[data-analysis-tooltip-values]');
 	// Use textContent, including labels supplied by the HA card configuration.
 	if(!vals.children.length)for(const s of group.series){const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');label.textContent=s.label;label.style.setProperty('--analysis-series',chartColor(s));row.append(label,value);vals.append(row);}
-	for(let n=0;n<group.series.length;n++){const v=group.series[n].values[i];vals.children[n].lastElementChild.textContent=group.axis==='0 / 1'?(Number.isFinite(v)?(v?'An':'Aus'):'—'):chartFmt(v,group.axis);}
+	for(let n=0;n<group.series.length;n++){const v=group.series[n].values[i];vals.children[n].lastElementChild.textContent=group.axis==='0 / 1'?(Number.isFinite(v)?(v?htText('An'):htText('Aus')):'—'):chartFmt(v,group.axis);}
 	tip.classList.toggle('analysis-tooltip-right',x<(CHART_L+CHART_R)/2);
 	tip.hidden=false;plot._analysisIndex=i;
 }
 function bindAnalysisPlot(plot,group)
 {
-	const svg=plot.querySelector('[data-analysis-plot-svg]');plot._analysisScale=analysisChartScale(group);plot._analysisIndex=0;
+	const svg=plot.querySelector('[data-analysis-plot-svg]');plot._analysisLanguage=htLanguage();plot._analysisScale=analysisChartScale(group);plot._analysisIndex=0;
 	const update=e=>{
 		const rect=svg.getBoundingClientRect();if(!rect.width)return;
 		const x=(e.clientX-rect.left)*CHART_W/rect.width;
@@ -128,14 +132,16 @@ function bindAnalysisPlot(plot,group)
 // snapshot (or remount) rebuilds charts; a mouse move never re-renders the card.
 export function mountAnalysisCharts(host,result,report,options={})
 {
-	if(!host||!result||!report||oAnalysisChartHosts.get(host)===report)return;
-	let visual=oAnalysisVisualCache.get(report);
-	if(!visual){visual=analysisVisualSeries(result,report,options);oAnalysisVisualCache.set(report,visual);}
+	const language=htLanguage();
+	const previous=host&&oAnalysisChartHosts.get(host);
+	if(!host||!result||!report||(previous?.report===report&&previous.language===language))return;
+	let cache=oAnalysisVisualCache.get(report);if(!cache){cache=new Map();oAnalysisVisualCache.set(report,cache);}
+	let visual=cache.get(language);if(!visual){visual=analysisVisualSeries(result,report,options);cache.set(language,visual);}
 	const tab=host.dataset.analysisVisualHost;
 	// Use aligned single-unit plots in HA; retain dual axes in Excel.
 	const groups=visual.groups.filter(g=>!g.secondaryAxis);
-	const categories=[['heating','Heizbetrieb und Hydraulik'],['storage','Warmwasser'],['energy','Energie und elektrische Leistung'],['rooms','Raumtemperaturen · Ist und Soll']];
-	const sectionFor=g=>g.section==='rooms'?'rooms':g.section==='energy'?'energy':g.title.startsWith('Warmwasser')?'storage':/^(Gas|Strom|Elektrische Leistung)/.test(g.title)?'energy':'heating';
+	const categories=[['heating',htText('Heizbetrieb und Hydraulik')],['storage',htText('Warmwasser')],['energy',htText('Energie und elektrische Leistung')],['rooms',htText('Raumtemperaturen · Ist und Soll')]];
+	const sectionFor=g=>g.section||'heating';
 	const sections=categories.filter(([id])=>tab==='rooms'?id==='rooms':id!=='rooms').map(([id,label])=>{
 		let plots=groups.map((g,i)=>sectionFor(g)===id?renderAnalysisPlot(g,i):'').join('');
 		if(id==='rooms'){
@@ -144,12 +150,12 @@ export function mountAnalysisCharts(host,result,report,options={})
 			plots=(report.rooms||[]).map((r,roomIndex)=>{
 				const title=`${r.circuit} · ${r.name}`,index=remaining.findIndex(({g})=>g.roomIndex===roomIndex);
 				if(index>=0){const {g,i}=remaining.splice(index,1)[0];return renderAnalysisPlot(g,i);}
-				return `<article class="analysis-chart analysis-room-empty"><strong>${chartEsc(title)}</strong><small>Keine historischen Temperaturwerte</small></article>`;
+				return htTemplate`<article class="analysis-chart analysis-room-empty"><strong>${chartEsc(title)}</strong><small>Keine historischen Temperaturwerte</small></article>`;
 			}).join('');
 		}
 		return plots?`<section class="analysis-visual-section"><h4>${label}</h4><div class="analysis-charts">${plots}</div></section>`:'';
 	}).join('');
-	host.innerHTML=sections?`${sections}<details class="advisor-missing analysis-detail analysis-chart-quality"><summary>Diagrammdaten</summary><small>Ortszeit · Zustandswechsel oder Stichproben (ca. ${chartEsc(chartFmt(visual.gridMinutes,'min'))}) · kurze Ereignisse zwischen Stichproben können fehlen.</small></details>`:`<p class="advisor-period">${tab==='rooms'?'Keine Räume konfiguriert.':'Keine auswertbaren historischen Diagrammwerte.'}</p>`;
+	host.innerHTML=sections?htTemplate`${sections}<details class="advisor-missing analysis-detail analysis-chart-quality"><summary>Diagrammdaten</summary><small>Ortszeit · Zustandswechsel oder Stichproben (ca. ${chartEsc(chartFmt(visual.gridMinutes,'min'))}) · kurze Ereignisse zwischen Stichproben können fehlen.</small></details>`:`<p class="advisor-period">${tab==='rooms'?htText('Keine Räume konfiguriert.'):htText('Keine auswertbaren historischen Diagrammwerte.')}</p>`;
 	for(const plot of host.querySelectorAll('[data-analysis-plot]'))bindAnalysisPlot(plot,groups[Number(plot.dataset.analysisPlot)]);
-	oAnalysisChartHosts.set(host,report);
+	oAnalysisChartHosts.set(host,{report,language});
 }

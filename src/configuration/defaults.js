@@ -1,3 +1,4 @@
+import { htText } from '../localization/i18n.js';
 import { CARD_TYPE } from '../core/constants.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -11,7 +12,7 @@ export function createEmitter(sType = 'radiator')
 	return {
 		type: sType === 'floor' ? 'floor' : 'radiator',
 		strand: null, // Optional override of room manifold.
-		name: sType === 'floor' ? 'Fußbodenheizung' : 'Heizkörper',
+		name: sType === 'floor' ? htText('Fußbodenheizung') : htText('Heizkörper'),
 		entity: '',
 		switch_entity: '', // Optional actual output for a floor thermostat.
 		active_value: '',
@@ -25,7 +26,7 @@ export function createEmitter(sType = 'radiator')
 // Return Value: object
 // Comments:     A room can contain multiple independently bound surfaces.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-export function createRoom(sName = 'Neuer Raum', bFloor = false)
+export function createRoom(sName = htText('Neuer Raum'), bFloor = false)
 {
 	return {
 		name: sName,
@@ -42,7 +43,7 @@ export function createRoom(sName = 'Neuer Raum', bFloor = false)
 // Return Value: object
 // Comments:     Optional circuit-local measurements do not imply global flow.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-export function createCircuit(sName = 'Heizkreis 1', aRooms = [createRoom()])
+export function createCircuit(sName = htText('Heizkreis 1'), aRooms = [createRoom()])
 {
 	return {
 		name: sName,
@@ -71,8 +72,9 @@ export function createDefaultConfig()
 {
 	return {
 		type: `custom:${CARD_TYPE}`,
-		title: 'Heizungsanlage',
+		title: htText('Heizungsanlage'),
 		boiler_name: 'Vitodens 300',
+		language: 'auto', // Follow HA language unless explicitly selected.
 		fuel_type: 'gas', // Presentation only; retain legacy gas_today sensor key.
 		theme: 'auto',
 		background_color: '',
@@ -104,7 +106,7 @@ export function createDefaultConfig()
 		advisor_extra_entities: '',
 		allow_controls: false,
 		show_storage: true,
-		storage_name: 'Warmwasserspeicher',
+		storage_name: htText('Warmwasserspeicher'),
 		entities: {
 			burner: '', burner_modulation: '', pump: '', pump_modulation: '',
 			flow: '', supply: '', return: '', pressure: '', outdoor: '',
@@ -115,10 +117,10 @@ export function createDefaultConfig()
 			burner_active: '', burner_inactive: '', pump_active: '', pump_inactive: '',
 			charge_active: '', charge_inactive: '', heating_enabled_active: '', heating_enabled_inactive: '',
 		},
-		circuits: [createCircuit('Heizkreis 1', [
-			createRoom('Wohnzimmer', true), createRoom('Bad-groß', true),
-			createRoom('Raum 3'), createRoom('Raum 4'),
-			createRoom('Raum 5'), createRoom('Raum 6'),
+		circuits: [createCircuit(htText('Heizkreis 1'), [
+			createRoom(htText('Wohnzimmer'), true), createRoom(htText('Bad-groß'), true),
+			createRoom(htText('Raum 3')), createRoom(htText('Raum 4')),
+			createRoom(htText('Raum 5')), createRoom(htText('Raum 6')),
 		])],
 	};
 }

@@ -44,3 +44,4 @@ jobs:
           python tests/energy_browser_test.py
           python tests/compact_layout_browser_test.py
           python tests/analysis_browser_test.py
+          python tests/localization_browser_test.py

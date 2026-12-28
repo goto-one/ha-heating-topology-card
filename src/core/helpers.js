@@ -1,3 +1,4 @@
+import { htLocale } from '../localization/i18n.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     escapeHtml
 // Date:         2026-12-23
@@ -54,7 +55,7 @@ export function formatValue(oValue, iDigits = 1, iMinimumDigits = 0)
 	{
 		return '—';
 	}
-	const sNumber = new Intl.NumberFormat('de-DE',
+	const sNumber = new Intl.NumberFormat(htLocale(),
 	{
 		minimumFractionDigits: Math.min(iDigits, iMinimumDigits),
 		maximumFractionDigits: iDigits,

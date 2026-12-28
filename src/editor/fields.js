@@ -1,3 +1,4 @@
+import { htTemplate } from '../localization/i18n.js';
 import { escapeHtml } from '../core/helpers.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -30,7 +31,7 @@ export function editorNumber(sLabel, sPath, dValue, dMin, dMax, dStep = 1)
 export function editorColor(sLabel, sPath, sValue, sFallback)
 {
 	const sHex = sValue.length === 4 ? '#' + [...sValue.slice(1)].map(sChar => sChar + sChar).join('') : sValue || sFallback;
-	return `<label class="field"><span>${escapeHtml(sLabel)}</span><div class="appearance-color"><input type="color" data-path="${sPath}" aria-label="${escapeHtml(sLabel)} auswählen" value="${escapeHtml(sHex)}"/><input type="text" data-path="${sPath}" aria-label="${escapeHtml(sLabel)} Hex-Wert" value="${escapeHtml(sValue)}" placeholder="Automatisch (#RRGGBB)" maxlength="7"/></div></label>`;
+	return htTemplate`<label class="field"><span>${escapeHtml(sLabel)}</span><div class="appearance-color"><input type="color" data-path="${sPath}" aria-label="${escapeHtml(sLabel)} auswählen" value="${escapeHtml(sHex)}"/><input type="text" data-path="${sPath}" aria-label="${escapeHtml(sLabel)} Hex-Wert" value="${escapeHtml(sValue)}" placeholder="Automatisch (#RRGGBB)" maxlength="7"/></div></label>`;
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

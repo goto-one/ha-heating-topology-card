@@ -1,3 +1,4 @@
+import { htText, htTemplate } from '../localization/i18n.js';
 import { fuelLabels } from '../configuration/fuel.js';
 import { finiteNumber } from '../core/helpers.js';
 import { parseBinary, flowLitresPerHour } from '../process-data/entities.js';
@@ -42,7 +43,7 @@ export function analysisVisualSeries(result,report,options={}){
 	const t=(id,label,color,field='',dash=false)=>source(id,p=>visualTemp(p,field,unit),label,color,dash);
 	const number=(id,label,color,fn,dash=false)=>source(id,fn,label,color,dash);
 	const groups=[];
-	const build=(title,axis,defs,step=false,section='')=>{
+	const build=(title,axis,defs,step=false,section='heating')=>{
 		defs=defs.filter(d=>d.id&&result.history.has(d.id));if(!defs.length)return;
 		let times=grid,evalTimes=grid,exact=false;
 		if(step){const events=new Set([from,to]);for(const d of defs)for(const p of result.history.get(d.id)||[])if(p.time>from&&p.time<to)events.add(p.time);
@@ -54,29 +55,29 @@ export function analysisVisualSeries(result,report,options={}){
 		const series=defs.map(d=>({...d,values:evalTimes.map(v=>d.fn(advisorAt(result.history.get(d.id),v)))})).filter(d=>d.values.some(Number.isFinite));
 		if(series.length)groups.push({title,axis,times,series,exact,section});
 	};
-	const tempDefs=[t(role('supply'),'Vorlauf','D97732'),t(role('return'),'Rücklauf','277BB1'),t(role('outdoor'),'Außen','64748B')];
-	build('Heizbetrieb · Temperaturen','°C',tempDefs);
-	build('Hydraulik · Volumenstrom','l/h',[number(role('flow'),'Durchfluss','278A9C',p=>flowLitresPerHour({value:visualNumber(p),unit:p?.unit}))]);
-	const temperatures=groups.find(g=>g.title==='Heizbetrieb · Temperaturen'),flow=groups.find(g=>g.title==='Hydraulik · Volumenstrom');
-	if(temperatures&&flow){groups.unshift({title:'Heizbetrieb · Temperaturen und Volumenstrom',axis:'°C',secondaryAxis:'l/h',times:grid,series:[...temperatures.series.map(v=>({...v,label:v.label+' (°C)'})),...flow.series.map(v=>({...v,label:v.label+' (l/h)',secondary:true}))],exact:false});}
+	const tempDefs=[t(role('supply'),htText('Vorlauf'),'D97732'),t(role('return'),htText('Rücklauf'),'277BB1'),t(role('outdoor'),htText('Außen'),'64748B')];
+	build(htText('Heizbetrieb · Temperaturen'),'°C',tempDefs);
+	build(htText('Hydraulik · Volumenstrom'),'l/h',[number(role('flow'),htText('Durchfluss'),'278A9C',p=>flowLitresPerHour({value:visualNumber(p),unit:p?.unit}))]);
+	const temperatures=groups.find(g=>g.title===htText('Heizbetrieb · Temperaturen')),flow=groups.find(g=>g.title===htText('Hydraulik · Volumenstrom'));
+	if(temperatures&&flow){groups.unshift({title:htText('Heizbetrieb · Temperaturen und Volumenstrom'),axis:'°C',secondaryAxis:'l/h',times:grid,series:[...temperatures.series.map(v=>({...v,label:v.label+' (°C)'})),...flow.series.map(v=>({...v,label:v.label+' (l/h)',secondary:true}))],exact:false});}
 
-	build('Modulation und Pumpenanzeige','%',[number(role('burner_modulation'),fuel.modulation,'D97732',visualPercent),number(role('pump_modulation'),'Pumpenanzeige','278A9C',visualPercent)]);
+	build(htText('Modulation und Pumpenanzeige'),'%',[number(role('burner_modulation'),fuel.modulation,'D97732',visualPercent),number(role('pump_modulation'),htText('Pumpenanzeige'),'278A9C',visualPercent)]);
 	const burner=role('burner'),mod=role('burner_modulation');
-	build(`${fuel.burner} · Betriebszustand (0/1)`,'0 / 1',[number(burner||mod,fuel.burner,'D97732',burner?p=>visualBinary(p,cfg,'burner'):p=>{const v=visualPercent(p);return v===null?null:Number(v>0);})],true);
-	build('Warmwasser · Temperaturen','°C',[t(role('storage_temperature'),'Speicher','277BB1'),t(role('supply'),'Vorlauf','D97732'),t(role('storage_target'),'Speicher-Soll','64748B',role('storage_target').startsWith('water_heater.')?'target':'',true)]);
-	build('Warmwasser · erfasster Ladezustand (0/1)','0 / 1',[number(role('charge'),'Ladezustand','277BB1',p=>visualBinary(p,cfg,'charge'))],true);
+	build(htTemplate`${fuel.burner} · Betriebszustand (0/1)`,'0 / 1',[number(burner||mod,fuel.burner,'D97732',burner?p=>visualBinary(p,cfg,'burner'):p=>{const v=visualPercent(p);return v===null?null:Number(v>0);})],true);
+	build(htText('Warmwasser · Temperaturen'),'°C',[t(role('storage_temperature'),htText('Speicher'),'277BB1'),t(role('supply'),htText('Vorlauf'),'D97732'),t(role('storage_target'),htText('Speicher-Soll'),'64748B',role('storage_target').startsWith('water_heater.')?'target':'',true)],false,'storage');
+	build(htText('Warmwasser · erfasster Ladezustand (0/1)'),'0 / 1',[number(role('charge'),htText('Ladezustand'),'277BB1',p=>visualBinary(p,cfg,'charge'))],true,'storage');
 	const powerId=role('electricity_power');
-	build('Elektrische Leistung · Sensor','W',[number(powerId,'Leistung','278A9C',visualPower)]);
+	build(htText('Elektrische Leistung · Sensor'),'W',[number(powerId,htText('Leistung'),'278A9C',visualPower)],false,'energy');
 	const gasId=role('gas_today'),electricId=role('electricity_today'),gasUnit=report.gas?.unit,elUnit=report.electricity?.unit;
-	if(gasUnit)build(`${fuel.short} · Tageszähler`,gasUnit,[number(gasId,fuel.counter,'537A5A',p=>visualCounter(p,gasUnit))],false,'energy');
-	if(elUnit)build('Strom · Tageszähler',elUnit,[number(electricId,'Stromzähler','537A5A',p=>visualCounter(p,elUnit))]);
+	if(gasUnit)build(htTemplate`${fuel.short} · Tageszähler`,gasUnit,[number(gasId,fuel.counter,'537A5A',p=>visualCounter(p,gasUnit))],false,'energy');
+	if(elUnit)build(htText('Strom · Tageszähler'),elUnit,[number(electricId,htText('Stromzähler'),'537A5A',p=>visualCounter(p,elUnit))],false,'energy');
 	const avg=visualHourlyPower(result.history.get(electricId)||[],from,to);
-	if(avg.values.some(Number.isFinite))groups.push({title:'Elektrische Leistung · Stundenmittel aus Energiezähler',axis:'W',times:avg.times,series:[{id:electricId,label:'Stundenmittel (berechnet)',color:'537A5A',values:avg.values}],exact:true});
+	if(avg.values.some(Number.isFinite))groups.push({title:htText('Elektrische Leistung · Stundenmittel aus Energiezähler'),axis:'W',times:avg.times,series:[{id:electricId,label:htText('Stundenmittel (berechnet)'),color:'537A5A',values:avg.values}],exact:true,section:'energy'});
 	for(const [roomIndex,room] of (report.rooms||[]).entries()){
 		const previousCount=groups.length;
 		const actualId=room.actualId||'',targetId=room.targetId||'';
-		build(`${room.circuit} · ${room.name}`,'°C',[t(actualId,'Ist','278A9C',actualId.startsWith('climate.')?'actual':''),t(targetId,'Soll','D97732',targetId.startsWith('climate.')?'target':'',true)],true,'rooms');
+		build(`${room.circuit} · ${room.name}`,'°C',[t(actualId,htText('Ist'),'278A9C',actualId.startsWith('climate.')?'actual':''),t(targetId,htText('Soll'),'D97732',targetId.startsWith('climate.')?'target':'',true)],true,'rooms');
 		if(groups.length>previousCount)groups.at(-1).roomIndex=roomIndex;
 	}
-	return {groups,gridMinutes,powerId,hasPower:groups.some(g=>g.title==='Elektrische Leistung · Sensor')};
+	return {groups,gridMinutes,powerId,hasPower:groups.some(g=>g.title===htText('Elektrische Leistung · Sensor'))};
 }

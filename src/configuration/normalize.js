@@ -1,3 +1,4 @@
+import { htNormalizeLanguage } from '../localization/i18n.js';
 import { normalizeFuelType } from './fuel.js';
 import { MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
 import { normalizeAppearance } from './appearance.js';
@@ -20,6 +21,7 @@ export function normalizeConfig(oInput = {})
 		states: { ...oDefaults.states, ...oInput.states },
 	};
 	normalizeAppearance(oConfig);
+	oConfig.language = htNormalizeLanguage(oConfig.language);
 	oConfig.fuel_type = normalizeFuelType(oConfig.fuel_type);
 	oConfig.show_legend = oConfig.show_legend === true;
 	oConfig.show_energy_comparison = oConfig.show_energy_comparison !== false;

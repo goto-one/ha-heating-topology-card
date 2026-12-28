@@ -9,7 +9,7 @@ Die Card befindet sich ab v0.2.0 in der Beta. Es gibt keine Einreichung in den o
 5. Erst nach grünen Prüfungen den passenden Tag setzen, beispielsweise:
 
    ```bash
-   git push origin HEAD:refs/tags/v0.4.0
+   git push origin HEAD:refs/tags/v0.5.0
    ```
 
 6. Der Workflow **Publish HACS release** prüft Engine und Browser nochmals und erzeugt ein reguläres GitHub-Release mit der JS-Datei als Asset. `hacs.json` benennt exakt dieses Asset. Das Release ist absichtlich nicht als GitHub-Pre-Release markiert, damit die Beta über den normalen HACS-Updatekanal angeboten werden kann.
@@ -21,3 +21,5 @@ Der Workflow akzeptiert numerische Versions-Tags (z. B. `v0.2.0`) sowie die bish
 ## Migration from Alpha.32
 
 Use the full Alpha.33 repository contents, preserving your existing `.git` directory. When copying over a checkout, remove retired `src/advisor/`, `tests/advisor.test.mjs`, `tests/advisor_browser_test.py` and `tests/guided_browser_test.py` first. The legacy YAML keys remain supported.
+
+HACS validation runs separately via `.github/workflows/hacs.yml` (`hacs/action@main`, category `plugin`). The GitHub result must be checked before submitting the repository to the default HACS catalogue.

@@ -160,7 +160,7 @@ test('hourly energy-derived watts use whole valid windows and omit resets, gaps 
 });
 test('unmapped context power is not treated as appliance input and old cache key remains usable',()=>{
  const o=makeAdvisorData(),v=analysisVisualSeries(o.result,o.report(),{config:o.config});assert.equal(v.hasPower,false);assert.ok(!v.groups.some(g=>g.series.some(s=>s.id==='sensor.extra_heating_power')));
- const previous=structuredClone(o.config);delete previous.entities.electricity_power;delete previous.fuel_type;assert.equal(analysisCacheKey(o.config,o.hass),JSON.stringify([1,o.hass?.user?.id||'local',previous]));
+ const previous=structuredClone(o.config);delete previous.entities.electricity_power;delete previous.fuel_type;delete previous.language;assert.equal(analysisCacheKey(o.config,o.hass),JSON.stringify([1,o.hass?.user?.id||'local',previous]));
 });
 test('detailed workbook contains native dual-axis and paired room charts with visible data references',async()=>{
  const o=makeAdvisorData(),r=o.report(),m=xlsxParts(await (await analysisXlsx(o.result,r,{config:o.config})).arrayBuffer());
@@ -210,3 +210,41 @@ for(const [type,unit] of [['gas','kWh'],['oil','l'],['pellets','kg'],['wood','kg
   cfg.entities.burner_modulation='';const plain=renderTopology(cfg,deriveProcessData(cfg,o.hass));assert.ok(plain.includes('boiler-modulation" text-anchor="middle">EIN')||plain.includes('boiler-modulation" text-anchor="middle">AUS'));
  });
 }
+
+// v0.5.0: localization is presentation-only; the same snapshot works in both languages.
+import { htWithLanguage, htResolveLanguage, htLanguage } from '../src/localization/i18n.js';
+test('locale is scoped and cache key is unchanged by language selection',()=>{
+ const o=makeAdvisorData();const key=analysisCacheKey(o.config,o.hass);
+ assert.equal(htResolveLanguage({language:'auto'},{locale:{language:'en-US'}}),'en');
+ assert.equal(htResolveLanguage({language:'auto'},{language:'de-DE'}),'de');
+ assert.equal(htResolveLanguage({language:'auto'},{language:'fr'}),'en');
+ assert.equal(htResolveLanguage({language:'de'},{language:'en'}),'de');
+ assert.equal(normalizeConfig({...o.config,language:'bad'}).language,'auto');
+ assert.equal(analysisCacheKey({...o.config,language:'en'},o.hass),key);
+ assert.equal(analysisCacheKey({...o.config,language:'de'},o.hass),key);
+ assert.equal(htWithLanguage('en',()=>fuelLabels('oil').consumption),'Oil consumption');
+ assert.equal(htLanguage(),'de');assert.equal(fuelLabels('oil').consumption,'Ölverbrauch');
+ assert.throws(()=>htWithLanguage('en',()=>{throw Error('test')}));assert.equal(htLanguage(),'de');
+});
+test('English plots and workbook preserve snapshot data, configured names and valid chart references',async()=>{
+ const o=makeAdvisorData();o.config.circuits[0].rooms[0].name='Wohnzimmer';o.config.boiler_name='Vitodens 300';const r=o.report();
+ const de=analysisVisualSeries(o.result,r,{config:o.config});
+ const en=htWithLanguage('en',()=>analysisVisualSeries(o.result,r,{config:o.config}));
+ assert.deepEqual(de.groups.map(g=>g.series.map(s=>s.values)),en.groups.map(g=>g.series.map(s=>s.values)));
+ assert.ok(en.groups.some(g=>g.title==='Hot water · temperatures'&&g.section==='storage'));
+ assert.ok(en.groups.some(g=>g.title.includes('Wohnzimmer')&&g.series.some(s=>s.label==='Actual')&&g.series.some(s=>s.label==='Target')));
+ const a=await Promise.all(['en','de'].map(language=>analysisXlsx(o.result,r,{config:o.config,language,compress:false})));
+ const [m,d]=await Promise.all(a.map(async b=>xlsxParts(await b.arrayBuffer())));
+ assert.match(m.get('xl/workbook.xml'),/name="Summary".*name="Charts".*name="Data"/);
+ assert.match(d.get('xl/workbook.xml'),/name="Anzeige".*name="Diagramme".*name="Daten"/);
+ assert.match(m.get('xl/worksheets/sheet1.xml'),/Vitodens 300/);
+ assert.match(m.get('xl/worksheets/sheet1.xml'),/Burner starts/);
+ assert.match(m.get('xl/worksheets/sheet3.xml'),/Wohnzimmer/);
+ assert.match(m.get('xl/worksheets/sheet2.xml'),/State \(original\)/);
+ const raw=m.get('xl/worksheets/sheet2.xml').split('</row>').slice(1).join('</row>');
+ assert.equal(raw,d.get('xl/worksheets/sheet2.xml').split('</row>').slice(1).join('</row>'));
+ const charts=[...m].filter(([p])=>/^xl\/charts\/chart\d+\.xml$/.test(p)).map(([,v])=>v);
+ assert.ok(charts.some(c=>c.includes('<c:v>Actual</c:v>')&&c.includes('<c:v>Target</c:v>')&&c.includes('Charts')));
+ assert.ok(charts.every(c=>!c.includes('&apos;Anzeige&apos;')&&!c.includes('Diagramme')));
+ assert.ok(charts.some(c=>c.includes('Summary')));
+});

@@ -1,3 +1,4 @@
+import { htText, htTemplate } from '../localization/i18n.js';
 import { formatValue } from '../core/helpers.js';
 import { svgText, infoGroup } from './svg.js';
 
@@ -73,6 +74,6 @@ export function compactReturnMeasurement(dX, dPipeY, oValue)
 {
 	const dBaselineY = dPipeY - 13;
 	const sValue = formatValue(oValue, 1);
-	return infoGroup(oValue?.entity, `Rücklauf: ${sValue}`,
-		`<g class="measurement-point" data-pipe-y="${dPipeY}" data-layout="compact-return">${instrumentSymbol(dX, dPipeY, false, 'temperature')}${svgText(dX + 20, dBaselineY, 'Rücklauf', 'metric-label muted', 'start', 24)}${svgText(dX + 103, dBaselineY, sValue, 'value metric-value cool-text return-value', 'start', 20)}</g>`);
+	return infoGroup(oValue?.entity, htTemplate`Rücklauf: ${sValue}`,
+		`<g class="measurement-point" data-pipe-y="${dPipeY}" data-layout="compact-return">${instrumentSymbol(dX, dPipeY, false, 'temperature')}${svgText(dX + 20, dBaselineY, htText('Rücklauf'), 'metric-label muted', 'start', 24)}${svgText(dX + 103, dBaselineY, sValue, 'value metric-value cool-text return-value', 'start', 20)}</g>`);
 }

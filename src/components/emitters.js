@@ -1,3 +1,4 @@
+import { htTemplate } from '../localization/i18n.js';
 import { escapeHtml } from '../core/helpers.js';
 import { svgText, infoGroup } from './svg.js';
 
@@ -40,5 +41,5 @@ export function emitterSymbol(oEmitter, oPosition)
 		const sFins = Array.from({ length: 8 }, (_, iIndex) => `<rect class="radiator-fin" x="${iX - 33 + iIndex * (60 / 7)}" y="${iY - 15}" width="6" height="30" rx="2"/>`).join('');
 		sSymbol = `<rect class="radiator-body" x="${iX - 40}" y="${iY - 20}" width="80" height="40" rx="5"/><path class="radiator-manifold" d="M${oPorts.inlet.x} ${oPorts.inlet.y} H${iX + 30} M${iX - 30} ${iY + 13} H${oPorts.outlet.x}"/>${sFins}`;
 	}
-	return infoGroup(sKind === 'unmonitored' ? '' : oEmitter.entity || oEmitter.switch_entity, `${oEmitter.name}: ${oEmitter.status} (kein Durchflussnachweis)`, `<g class="${sSurfaceClass}" data-emitter-state="${sKind}" transform="translate(${iX} ${iY}) scale(1.2) translate(${-iX} ${-iY})">${sSymbol}</g>${svgText(iX - (oEmitter.type === 'floor' ? 5 : 0), iY + 45, oEmitter.name, 'emitter-label', 'middle', 17)}${svgText(iX, iY - 33, sStatus, `emitter-status ${sStatusClass}`, 'middle', 20)}<title>${escapeHtml(oEmitter.name)} · ${escapeHtml(oEmitter.status)} · schematisch</title>`);
+	return infoGroup(sKind === 'unmonitored' ? '' : oEmitter.entity || oEmitter.switch_entity, htTemplate`${oEmitter.name}: ${oEmitter.status} (kein Durchflussnachweis)`, htTemplate`<g class="${sSurfaceClass}" data-emitter-state="${sKind}" transform="translate(${iX} ${iY}) scale(1.2) translate(${-iX} ${-iY})">${sSymbol}</g>${svgText(iX - (oEmitter.type === 'floor' ? 5 : 0), iY + 45, oEmitter.name, 'emitter-label', 'middle', 17)}${svgText(iX, iY - 33, sStatus, `emitter-status ${sStatusClass}`, 'middle', 20)}<title>${escapeHtml(oEmitter.name)} · ${escapeHtml(oEmitter.status)} · schematisch</title>`);
 }

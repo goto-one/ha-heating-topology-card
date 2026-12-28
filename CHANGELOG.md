@@ -1,3 +1,12 @@
+# v0.5.0 – HACS Preparation and Localization
+
+- English and German UI, automatic HA-language selection or manual override.
+- Localize topology, visual editor, analysis charts, and Excel report headings.
+- Preserve user-entered names, sensor bindings and stored analysis across language switches.
+- Add MIT license, English README, English quick start, and dedicated HACS validation workflow.
+- Preserve combustion types and existing hydraulic functionality.
+- Official HACS catalogue inclusion is not yet confirmed.
+
 # Changelog
 
 ## v0.4.0 – Configurable Combustion Types

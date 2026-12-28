@@ -1,4 +1,4 @@
-# Konfigurationsreferenz · v0.4.0
+# Konfigurationsreferenz · v0.5.0
 
 [Zur Startseite](../README.md) · [Bebilderte Schritt-für-Schritt-Anleitung](GETTING_STARTED.md) · [Heating Analysis](ANALYSIS.md)
 
@@ -262,3 +262,7 @@ Eine konfigurierte Heizfläche darf eine leere `entity` besitzen (z. B. ein Heiz
 ### Elektrische Leistung (v0.2.0)
 
 Im Karteneditor bei den Hauptentitäten kann **Elektrische Leistung der Anlage (W/kW, optional)** (`entities.electricity_power`) zugeordnet werden. Die Recorder-Historie dieser Entität liefert einen gemessenen Leistungsverlauf im HA-Tab `Heizung` und im Excel-Blatt `Diagramme`; W, kW und mW werden in W vereinheitlicht. Nicht zugeordnete Kontextsensoren werden nicht automatisch als Leistung der Heizung interpretiert. Der Tagesverbrauch `entities.electricity_today` bleibt eine separate Größe. Nach Änderung der Zuordnung ist eine neue Analyse erforderlich.
+
+## Sprache (v0.5.0)
+
+`language: auto` (Standard), `de` oder `en`. Die automatische Auswahl verwendet Deutsch bei deutscher HA-Sprache, andernfalls Englisch. Die Sprache ist nur eine Darstellungseinstellung und ändert weder Namen noch Entitätszuordnung, Messwerte, Zählerlogik oder Analyse-Cache-Identität.

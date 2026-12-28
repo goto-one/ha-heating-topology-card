@@ -1,3 +1,4 @@
+import { htText, htTemplate, htLocale } from '../localization/i18n.js';
 import { finiteNumber, formatValue } from '../core/helpers.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -54,7 +55,7 @@ export function energyHistoryPath(aEntities, oDay)
 
 export function parseEnergyHistory(vHistory, aEntities, oDay)
 {
-	if (!Array.isArray(vHistory) || vHistory.some(vRow => !Array.isArray(vRow))) throw new Error('Ungültiger HA-Verlauf');
+	if (!Array.isArray(vHistory) || vHistory.some(vRow => !Array.isArray(vRow))) throw new Error(htText('Ungültiger HA-Verlauf'));
 	const oHistory = new Map(aEntities.map(sId => [sId, []]));
 	for (const aRows of vHistory)
 	{
@@ -103,12 +104,12 @@ export function compareEnergy(oMeasurement, oState, aHistory, oDay)
 
 export function energyComparisonLabel(oComparison)
 {
-	if (!oComparison) return { text: 'Vortag: —', kind: 'neutral', title: 'Kein gültiger Vergleichswert zur gleichen Uhrzeit am Vortag verfügbar.' };
-	const fnSigned = (dValue, iDigits) => `${dValue > 0 ? '+' : dValue < 0 ? '−' : ''}${new Intl.NumberFormat('de-DE', { maximumFractionDigits: iDigits }).format(Math.abs(dValue))}`;
+	if (!oComparison) return { text: htText('Vortag: —'), kind: 'neutral', title: htText('Kein gültiger Vergleichswert zur gleichen Uhrzeit am Vortag verfügbar.') };
+	const fnSigned = (dValue, iDigits) => `${dValue > 0 ? '+' : dValue < 0 ? '−' : ''}${new Intl.NumberFormat(htLocale(), { maximumFractionDigits: iDigits }).format(Math.abs(dValue))}`;
 	const iDigits = energyDeltaDigits(oComparison.unit);
 	const sDelta = `${fnSigned(oComparison.delta, iDigits)} ${oComparison.unit}`;
 	const sPercent = oComparison.percent === null ? '— %' : `${fnSigned(oComparison.percent, 1)} %`;
-	return { text: `${sDelta} (${sPercent})`, kind: (oComparison.delta || oComparison.percent) > 0 ? 'more' : (oComparison.delta || oComparison.percent) < 0 ? 'less' : 'neutral', title: `Gestern bis ${oComparison.time} Uhr: ${formatValue({ value: oComparison.previous, unit: oComparison.unit }, iDigits)} · Heute minus gestern: ${sDelta} (${sPercent})${oComparison.percent === null ? ' · Prozent bei Referenzwert 0 nicht definiert' : ''}` };
+	return { text: `${sDelta} (${sPercent})`, kind: (oComparison.delta || oComparison.percent) > 0 ? 'more' : (oComparison.delta || oComparison.percent) < 0 ? 'less' : 'neutral', title: htTemplate`Gestern bis ${oComparison.time} Uhr: ${formatValue({ value: oComparison.previous, unit: oComparison.unit }, iDigits)} · Heute minus gestern: ${sDelta} (${sPercent})${oComparison.percent === null ? htText(' · Prozent bei Referenzwert 0 nicht definiert') : ''}` };
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

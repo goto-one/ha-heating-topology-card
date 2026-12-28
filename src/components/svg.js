@@ -1,3 +1,4 @@
+import { htText, htTemplate } from '../localization/i18n.js';
 import { escapeHtml, shortLabel } from '../core/helpers.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -23,7 +24,7 @@ export function infoGroup(sEntity, sLabel, sContent)
 	{
 		return `<g><title>${escapeHtml(sLabel)}</title>${sContent}</g>`;
 	}
-	return `<g class="info-target" tabindex="0" role="button" aria-label="${escapeHtml(sLabel)}: Entitätsdetails" data-entity="${escapeHtml(sEntity)}"><title>${escapeHtml(sLabel)}</title>${sContent}</g>`;
+	return htTemplate`<g class="info-target" tabindex="0" role="button" aria-label="${escapeHtml(sLabel)}: Entitätsdetails" data-entity="${escapeHtml(sEntity)}"><title>${escapeHtml(sLabel)}</title>${sContent}</g>`;
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -45,7 +46,7 @@ export function stateClass(bState)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function stateLabel(bState)
 {
-	return bState === true ? 'EIN' : bState === false ? 'AUS' : 'Unbekannt';
+	return bState === true ? htText('EIN') : bState === false ? htText('AUS') : htText('Unbekannt');
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

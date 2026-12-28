@@ -1,6 +1,6 @@
 # Einrichtung der Heating Topology Card
 
-**Version 0.4.0 · Bebilderte Anleitung**
+**Version 0.5.0 · Bebilderte Anleitung**
 
 Die echten Screenshots zeigen v0.3.3 mit Gasheizung. Seit v0.4.0 steht zusätzlich der Heizungstyp zur Auswahl.
 

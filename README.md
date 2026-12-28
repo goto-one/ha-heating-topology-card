@@ -1,129 +1,143 @@
 # Heating Topology Card
 
-**Home Assistant · v0.4.0 (Beta) · Deutsch · HACS Custom Repository**
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Validation](https://github.com/goto-one/ha-heating-topology-card/actions/workflows/tests.yml/badge.svg)](https://github.com/goto-one/ha-heating-topology-card/actions/workflows/tests.yml)
+[![HACS validation](https://github.com/goto-one/ha-heating-topology-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/goto-one/ha-heating-topology-card/actions/workflows/hacs.yml)
 
-Ein hydraulisches Anlagenbild und eine grafische Betriebsanalyse für wasserführende Verbrennungsheizungen. Wärmeerzeuger, Warmwasserspeicher, Heizkreise, Heizkörper und Fußbodenheizungen werden mit den vorhandenen Home-Assistant-Entitäten verbunden. Die Karte zeigt, was die Anlage macht – sie gibt keine automatischen Einstellempfehlungen.
+**A hydraulic schematic and visual operational analysis for combustion-based heating systems in Home Assistant.**
 
-| Dunkles Theme | Helles Theme |
+Connect your existing entities to a heat generator, hot water cylinder, heating circuits, radiators and underfloor heating. See what your system is doing, explore historical measurements and export a complete Excel report. No external service, additional heating integration or chart library is required.
+
+**Measure. Visualize. Compare. Understand.** The analysis is read-only and does not recommend or automatically change heating settings.
+
+[Deutsch](README.de.md) · [Installation](#installation) · [Configuration](#configuration) · [Heating Analysis](#heating-analysis) · [Excel export](#excel-export) · [Supported systems](#supported-systems)
+
+| Dark theme | Light theme |
 | :---: | :---: |
-| ![Anlagenschema im Dark Mode](docs/screenshots/live-v0.3.3/topology-dark.png) | ![Anlagenschema im Light Mode](docs/screenshots/live-v0.3.3/topology-light.png) |
+| ![Live heating topology in dark mode](docs/screenshots/live-v0.3.3/topology-dark.png) | ![Live heating topology in light mode](docs/screenshots/live-v0.3.3/topology-light.png) |
 
-*Echte Home-Assistant-Ansichten der v0.3.3: ein Heizkreis, zwei Stränge, acht Räume und zehn Heizflächen. Die Konfiguration ist ein Beispiel, keine Voraussetzung für die Nutzung.*
+*Real HA screenshots (v0.3.3): one heating circuit, two branches, eight rooms and ten heating surfaces. This example is not a requirement. The card is in beta; the original installation has been tested with a gas boiler.*
 
-[Installation](#installation) · [Bebilderte Einrichtung](docs/GETTING_STARTED.md) · [Betriebsanalyse](docs/ANALYSIS.md) · [Excel-Auswertung](docs/EXCEL.md) · [Konfigurationsreferenz](docs/CONFIGURATION.md) · [Änderungen](CHANGELOG.md)
+## Features
 
-## Brennstofftypen
-
-Der Gerätename und der Heizungstyp sind unabhängig konfigurierbar. Gas, Öl, Pellets, Holz und sonstige Verbrennungsheizungen verwenden dieselben Messstellen und das gleiche hydraulische Modell.
-
-![Ölheizung mit frei wählbarem Namen und Ein/Aus-Anzeige (simulierte Messwerte)](docs/screenshots/demo-fuel-oil.png)
-
-## Funktionen
-
-- **Brennstofftyp und Gerätename:** Gas, Öl, Pellets, Holz oder sonstige Verbrennungsheizung; frei wählbarer Wärmeerzeugername. Verbrauchsbezeichnungen, Brennertexte und Diagramme passen sich an. Einheiten stammen unverändert von HA.
-- **Live-Anlagenbild:** Brenner, Modulation, Pumpe, Durchfluss, Temperaturen, Druck, Speicher, Räume und Heizflächen. Optionale Animationen, Legende und anpassbare Farben/Rahmen; Hell-/Dunkelmodus.
-- **Flexible Konfiguration:** bis zu acht Heizkreise, je 24 Räume und sechs Heizflächen pro Raum. Automatische Anordnung oder bis zu drei benannte manuelle Stränge je Heizkreis. Heizflächen können unabhängig vom Raum einem Strang zugeordnet werden.
-- **Heizungs- und Warmwasserbetrieb:** schematische Umschaltung anhand der zugeordneten Ladeentität. Anzeige von Brennstoff- und Stromverbrauch heute mit optionalem Vergleich zur gleichen Uhrzeit am Vortag.
-- **Heating Analysis:** 24 Stunden, 7 oder 30 Tage Recorder-Historie; Brennerlaufzeiten, Hydraulik, Temperaturen, Energie und Raum-Ist/Soll. Interaktive Zeitmarke und Messwertanzeige, Details aufklappbar.
-- **Excel-Export:** Kennzahlen, native bearbeitbare Diagramme und vollständige geladene Zustandsdaten in einer XLSX-Datei. Letzte erfolgreiche Analyse lokal im Browser gespeichert.
-- **Optionale manuelle Sollwertbedienung:** Plus/Minus für zugeordnete, beschreibbare Heizkreis- und Speicher-Sollwerte. Standardmäßig deaktiviert. Die Analyse selbst arbeitet ausschließlich lesend.
-
-**Anlagenumfang:** Das hydraulische Modell setzt die dokumentierte Anlagenstruktur voraus. Wärmepumpen, Pufferspeicher-Hydraulik und komplexe Kaskaden werden nicht unterstützt. Gas ist mit einer realen HA-Installation erprobt; die übrigen Brennstofftypen sind lokal mit simulierten Daten geprüft.
-
-Keine externe Diagrammbibliothek, kein externer Dienst, keine zusätzliche Heizungsintegration erforderlich. Die Daten stammen aus bereits vorhandenen HA-Entitäten; die tatsächliche Auswahl hängt von der Anlage ab.
+- **Live schematic:** burner state and optional modulation, pump, flow rate, supply/return temperatures, system pressure, outdoor temperature, hot water cylinder, rooms and heating surfaces.
+- **Combustion types:** gas, oil, pellets, wood and generic fuel. The heat generator's name is independent of the selected type. Sensor units and values are retained as provided by HA. On/off burners are supported without a modulation sensor.
+- **Flexible layouts:** up to eight heating circuits, 24 rooms per circuit and six heating surfaces per room. Automatic arrangement or up to three named manual branches per circuit. Individual surfaces can be assigned separately.
+- **Visual editor:** configure entities, room names, branches, themes, animations, borders and colours without editing YAML.
+- **Energy:** daily fuel and electricity counters with an optional same-time previous-day comparison. Optional instantaneous electrical power sensor.
+- **Heating Analysis:** 24-hour, 7-day or 30-day history, burner statistics, interactive charts, room actual/target temperatures, change journal and equal-length period comparisons. Completed reports are saved locally in the browser, subject to browser storage availability.
+- **Excel export:** native editable charts, detailed metrics and complete loaded state records. Generated locally; no upload of your history is required.
+- **Optional manual setpoints:** explicitly enable plus/minus controls for assigned writable entities. Off by default. Analysis itself remains read-only.
+- **Languages:** English and German; automatic selection from HA, or manual selection per card. Existing user-entered names and entity IDs are never translated.
 
 ## Installation
 
-### Über HACS (empfohlen)
+### HACS (recommended)
 
-Voraussetzungen: Home Assistant mit installiertem HACS, ein erreichbares öffentliches GitHub-Repository und ein veröffentlichtes Release mit JS-Asset. Die Karte ist nicht im offiziellen HACS-Katalog gelistet.
+This repository can be installed as a **custom dashboard repository**. It is not yet listed in the official HACS catalogue.
 
-1. HACS öffnen → Drei-Punkte-Menü → **Benutzerdefinierte Repositorys**.
-2. `https://github.com/goto-one/ha-heating-topology-card` eintragen. Kategorie **Dashboard** wählen (ältere HACS-Versionen: Lovelace/Plugin).
-3. **Heating Topology Card** auswählen und herunterladen.
-4. Dashboard neu laden. HACS registriert die Ressource in der Regel selbst. Falls nicht, unter Einstellungen → Dashboards → Ressourcen als JavaScript-Modul hinzufügen:
+1. Open HACS → three-dot menu → **Custom repositories**.
+2. Add `https://github.com/goto-one/ha-heating-topology-card` and choose **Dashboard** (called Lovelace/Plugin in older HACS releases).
+3. Find **Heating Topology Card**, download it, then reload your dashboard.
+4. If HACS does not register the resource automatically, add it under Settings → Dashboards → Resources as a JavaScript module:
 
    ```text
    /hacsfiles/ha-heating-topology-card/ha-heating-topology-card.js
    ```
 
-5. Dashboard bearbeiten → Karte hinzufügen → **Heating Topology Card** auswählen.
+5. Edit a dashboard, add a card and select **Heating Topology Card**.
 
-Updates über HACS installieren und die Ansicht neu laden.
+Install future updates through HACS and reload the dashboard.
 
-**Migration einer manuellen Installation:**
+**Migrating from manual installation:** remove the old `/local/ha-heating-topology-card.js?v=...` resource (including the unversioned variant). Keep the HACS resource, including an optional `hacstag` query parameter. **Keep only one resource registration** for this card to avoid loading two versions simultaneously.
 
-- Alte Ressourcenregistrierung `/local/ha-heating-topology-card.js?v=...` (auch ohne Versionsparameter) entfernen.
-- HACS-Ressource `/hacsfiles/ha-heating-topology-card/ha-heating-topology-card.js` einschließlich eines eventuell vorhandenen `hacstag`-Parameters beibehalten.
-- **Nur eine Ressourcenregistrierung** der Karte aktiv lassen. Nicht zwei Versionen gleichzeitig laden.
+### Manual installation
 
-### Manuelle Installation
+Download `ha-heating-topology-card.js` from [Releases](https://github.com/goto-one/ha-heating-topology-card/releases), copy it to `/config/www/`, then register it as a JavaScript module:
 
-Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.4.0`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
+```text
+/local/ha-heating-topology-card.js?v=0.5.0
+```
 
-## Einrichtung
+When updating manually, replace the file and version query parameter. Advanced mode may be necessary to manage dashboard resources.
 
-Eine manuelle Karte benötigt zum Einstieg nur:
+## Configuration
+
+Start with the visual card picker or the following minimal YAML:
 
 ```yaml
 type: custom:ha-heating-topology-card
+language: auto
 ```
 
-Die grafische Einrichtung funktioniert ohne YAML. Die Startkonfiguration enthält sechs Beispielräume mit leeren Entitätszuordnungen. Eigene Entitäten wählen, Namen anpassen, Räume und Heizflächen ergänzen oder entfernen.
+Under **General**, select the UI language (`auto`, `en`, `de`), title, heat generator name and heating type. Automatic language selection uses German for German HA locales and English for other HA locales. All data bindings are unchanged when changing languages. User-defined names remain exactly as configured. New installations can rename the example rooms.
 
-| Schritt | Einrichtung |
+| Step | What to configure |
 | --- | --- |
-| 1 | Allgemein: Titel, Theme, Analyse und optionale Bedienung |
-| 2 | Wärmeerzeuger, Hydraulik und Energie: Anlagenentitäten zuordnen |
-| 3 | Warmwasserbereitung: Speicher, Ladezustand, Ist- und Solltemperatur |
-| 4 | Heizkreise und Räume: Kreisparameter, Raumtemperaturen und Heizflächen |
-| 5 | Strangzuordnung: Anordnung, Strangnamen, Reihenfolge |
+| 1 | General: name, fuel type, theme, language, optional controls and analysis |
+| 2 | Heat generator, hydraulics and energy: map existing sensors and binary states |
+| 3 | Domestic hot water: map charging state and cylinder temperatures, or hide the cylinder |
+| 4 | Heating circuits and rooms: add room temperature and setpoint sources, radiators or underfloor heating |
+| 5 | Branch assignment: select manual branch count, names and order, or use automatic layout |
 
-[**Vollständige bebilderte Schritt-für-Schritt-Anleitung öffnen**](docs/GETTING_STARTED.md)
+![English editor and heating type selection](docs/screenshots/demo-editor-en.png)
 
-[Beispiel-YAML (Startkonfiguration)](examples/anlage.yaml) · [Beispiel mit acht Räumen und zwei Strängen](examples/two-strands.yaml) · [Alle Felder und technische Details](docs/CONFIGURATION.md)
+*English editor screenshot from the local demo with simulated HA data.*
+
+Example: a freely named oil boiler can use `fuel_type: oil` and `boiler_name: "My oil boiler"`. For backwards compatibility the fuel counter entity is still stored under `entities.gas_today` for all fuel types; the displayed label changes automatically. The unit is read from the entity and is not converted.
+
+[English quick start](docs/QUICK_START.en.md) · [Illustrated German setup guide](docs/GETTING_STARTED.md) · [Detailed configuration reference (DE)](docs/CONFIGURATION.md) · [Example YAML](examples/anlage.yaml) · [Two-branch example](examples/two-strands.yaml)
 
 ## Heating Analysis
 
-Über das Diagrammsymbol neben dem Kartentitel öffnen. Zeitraum wählen und eine Analyse starten. Die Ansicht umfasst drei Tabs:
+Open the chart icon next to the card title. Select a period and start an analysis. Three tabs keep the dashboard compact:
 
-| Übersicht | Heizung | Räume |
+| Overview | Heating | Rooms |
 | --- | --- | --- |
-| Kennzahlen, Brennerlaufzeitverteilung, Vergleich und Protokoll | Technische Verläufe von Hydraulik, Brenner, Warmwasser und Energie | Eigene Ist-/Soll-Diagramme der konfigurierten Räume |
-| [Vorschau](docs/screenshots/demo-analysis.png) | [Vorschau](docs/screenshots/demo-analysis-heating.png) | [Vorschau](docs/screenshots/demo-analysis-rooms.png) |
+| Headline metrics, burner runtime distribution, comparisons and journal | Heating, hydraulics, modulation, hot water and energy charts | Actual and target temperature charts for configured rooms |
+| ![Overview](docs/screenshots/demo-analysis.png) | ![Heating](docs/screenshots/demo-analysis-heating.png) | ![Room charts](docs/screenshots/demo-analysis-rooms.png) |
 
-![Interaktive Messwertanzeige im Diagramm](docs/screenshots/demo-analysis-hover.png)
+*These analysis images are local demos with simulated data (German UI).*
 
-*Analyse-Vorschaubilder: lokale Demo mit simulierten HA-Daten; die beiden Anlagenbilder oben stammen aus einer realen Installation.*
+![Heating Analysis in English](docs/screenshots/demo-analysis-en.png)
 
-Die gestrichelte Zeitmarke zeigt Datum, Uhrzeit und Werte beim Überfahren per Maus, per Tastatur oder Antippen. Eine neue Analyse blendet die bisherigen Ergebnisse aus und zeigt den Fortschritt. Bei Abbruch oder Fehler bleibt der letzte erfolgreiche Bericht erhalten. Nach Dashboardwechsel lässt sich eine lokal gespeicherte Analyse wieder öffnen und ohne erneute Recorder-Abfrage exportieren, sofern der Browser die Speicherung zulässt.
+*English overview with simulated data.*
 
-Der Excel-Export enthält drei Arbeitsblätter: **Anzeige** (Kennzahlen und Detailstatistik), **Diagramme** (native Zeitverlaufsdiagramme) und **Daten** (geladene Rohdaten). Kein separater CSV-Export.
+The vertical dashed cursor displays a timestamp and the corresponding historical values. Mouse, keyboard and touch interactions are supported. Missing values are gaps, not zeros. The card shows progress during a new analysis; the previous successful snapshot remains available after a failed or cancelled run. Export the saved report without fetching history again. Analysis depends on HA Recorder access and retention.
 
-[Bedienung und Datenqualität](docs/ANALYSIS.md) · [**Bebilderte Excel-Auswertung**](docs/EXCEL.md)
+[Analysis guide and measurement limitations (DE)](docs/ANALYSIS.md)
 
-![Excel-Kennzahlenübersicht aus realen Messdaten](docs/screenshots/excel/overview.png)
+## Excel export
 
-*Gerenderter Ausschnitt aus einem echten Export der v0.3.1; die Darstellung ist ein Gasbeispiel. Seit v0.4.0 passen sich die Beschriftungen an den Brennstofftyp an.*
+The report contains three worksheets in the selected UI language:
 
-## Was die Karte nicht misst
+| English | German | Contents |
+| --- | --- | --- |
+| Summary | Anzeige | Metrics, runtime distribution, detailed statistics, journal and comparison |
+| Charts | Diagramme | Native editable charts and supporting time series |
+| Data | Daten | All loaded states with timestamps, units, attributes and gap markers |
 
-Das Anlagenbild ist ein vereinfachtes Schema einer Heizungsanlage mit Umschaltung zwischen Raumheizung und Speicherladung, kein geprüfter Hydraulikplan. Rot/Blau stehen für Vor-/Rücklauf; die Wendel-Farbverläufe sind symbolisch. Heizflächenfarbe und Ventilsymbole zeigen Heizanforderung bzw. abgeleitete Schaltzustände, keine gemessenen Heizflächentemperaturen, Ventilpositionen oder Teilvolumenströme. Fehlende Messwerte bleiben unbekannt. Die Pumpenanzeige übernimmt die zugeordnete Entität, unabhängig davon, ob diese Soll- oder Istwerte liefert. Die Betriebsanalyse ist keine Wirkungsgradmessung, keine automatische Heizungsregelung und keine Heizungsberatung.
+![Excel overview rendered from a real export](docs/screenshots/excel/overview.png)
 
-## Dokumentation und Entwicklung
+*Rendered excerpt of a real older export, German UI. The English export uses the corresponding English worksheet and chart labels. Raw data and configured names are preserved.*
 
-| Dokument | Inhalt |
-| --- | --- |
-| [Einrichtung mit echten Screenshots](docs/GETTING_STARTED.md) | Installation, Entitäten, Räume, Stränge und Bedienung |
-| [Konfigurationsreferenz](docs/CONFIGURATION.md) | Feldnamen, YAML, Einheiten, Optionen und Grenzen |
-| [Heating Analysis](docs/ANALYSIS.md) | Historie, Diagramme, Excel, lokale Speicherung und Kennzahlen |
-| [Excel-Auswertung](docs/EXCEL.md) | Drei Arbeitsblätter mit echten Messdaten, Diagrammen und Exportanleitung |
-| [Architektur](docs/ARCHITECTURE.md) | Aufbau, Datenflüsse und technische Entwicklung |
-| [Coding Style](docs/CODING_STYLE.md) | Konventionen für Beiträge zum Quellcode |
-| [Build und Release](docs/RELEASING.md) | Reproduzierbarer Build, Tests und HACS-Veröffentlichung |
-| [Changelog](CHANGELOG.md) | Vollständige Versionsentwicklung |
+[Illustrated Excel guide (DE)](docs/EXCEL.md)
 
-Entwicklungsbasis: Node.js 22 oder neuer. Build und Engine-Tests benötigen keine npm-Abhängigkeiten.
+## Supported systems
+
+The schematic currently models a water-based combustion heating system that switches between space heating and cylinder charging. This is a **schematic**, not a verified engineering drawing. Complex buffer tanks, cascades and heat pumps are not currently supported. Different fuel types do not change the underlying hydraulic model. Gas has been tested on a real installation; other combustion types have been tested with simulated data, not independently validated on real appliances.
+
+Red and blue represent supply and return. Coil gradients are symbolic. Emitter colours and valve indicators show demand or functional state, not measured emitter temperature, actual valve position or individual branch flow. The pump reading reflects the assigned entity, whether that is target or actual modulation. Calculated water-side thermal power requires valid supply, return and flow; it does not measure combustion efficiency. Missing measurements remain unknown. The card does not provide heating advice.
+
+## Development and documentation
+
+- [German illustrated setup](docs/GETTING_STARTED.md) · [Configuration reference](docs/CONFIGURATION.md)
+- [Analysis](docs/ANALYSIS.md) · [Excel](docs/EXCEL.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Coding style](docs/CODING_STYLE.md) · [Build and release](docs/RELEASING.md)
+- [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+
+Node.js 22+ is required for development. The generated JavaScript is dependency-free at runtime.
 
 ```bash
 npm run build
@@ -131,4 +145,8 @@ npm run check
 npm test
 ```
 
-Weitere Browserprüfungen siehe [Build und Release](docs/RELEASING.md). Die Browser-Demo `examples/demo.html` verwendet simulierte Daten. Die Karte befindet sich in der Beta. Die tatsächliche Systemkompatibilität hängt von den vorhandenen Entitäten und Recorder-Daten ab. Eine öffentliche Freigabelizenz ist noch nicht festgelegt. Eine Einreichung in den offiziellen HACS-Katalog ist derzeit nicht vorgesehen.
+Browser checks use Playwright/Chromium; see the release guide. The HACS validation workflow runs separately in GitHub Actions. Please report issues with the card version, HA version, relevant configuration and a privacy-reviewed screenshot or error log. Avoid publicly attaching complete private exports.
+
+## License
+
+Released under the [MIT License](LICENSE).

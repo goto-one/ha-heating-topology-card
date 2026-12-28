@@ -4,7 +4,7 @@ export function analysisCacheKey(config,hass)
 {
 	// Preserve Alpha 35 cache keys when the new optional source is unset.
 	const entities={...config.entities};if(!entities.electricity_power)delete entities.electricity_power;
-	const normalized={...config,entities};if(!normalized.fuel_type||normalized.fuel_type==='gas')delete normalized.fuel_type;
+	const normalized={...config,entities};delete normalized.language;if(!normalized.fuel_type||normalized.fuel_type==='gas')delete normalized.fuel_type;
 	return JSON.stringify([1,hass?.user?.id||'local',normalized]);
 }
 const analysisCachePending=new Map();

@@ -1,3 +1,4 @@
+import { htText, htTemplate } from '../localization/i18n.js';
 import { FLOW_THRESHOLD } from '../core/constants.js';
 import { escapeHtml, formatValue } from '../core/helpers.js';
 import { buildLayout } from './layout.js';
@@ -85,9 +86,9 @@ export function renderTopology(oConfig, oData)
 
 	// The instruments are attached to the common lines upstream of the route
 	// change. They remain valid in heating and DHW mode; no values are invented.
-	aContent.push(measurement(iMetricFirst, iCommonSupplyY, 'Vorlauf', oData.supply, 1, 'warm-text'));
-	aContent.push(measurement(dFlowMeterX, iCommonSupplyY, 'Volumenstrom', oData.flow, 3, '', false, 'flow'));
-	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, 'Anlagendruck', oData.pressure, 2, '', false, 'pressure'));
+	aContent.push(measurement(iMetricFirst, iCommonSupplyY, htText('Vorlauf'), oData.supply, 1, 'warm-text'));
+	aContent.push(measurement(dFlowMeterX, iCommonSupplyY, htText('Volumenstrom'), oData.flow, 3, '', false, 'flow'));
+	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, htText('Anlagendruck'), oData.pressure, 2, '', false, 'pressure'));
 	aContent.push(compactReturnMeasurement(iReturnMetricX, iReturnY, oData.return));
 
 	// Each row is a supply/return manifold with parallel emitters. Multiple
@@ -103,8 +104,8 @@ export function renderTopology(oConfig, oData)
 		aContent.push(`<rect class="circuit-body" x="${oCircuitLayout.x}" y="${oCircuitLayout.top}" width="${oCircuitLayout.width}" height="${oCircuitLayout.bottom - oCircuitLayout.top}" rx="9"/>`);
 		aContent.push(svgText(oCircuitLayout.x + 17, oCircuitLayout.top + 29, oCircuit.name, 'heading', 'start', 40));
 		const aCircuitLabels = [];
-		if (oCircuit.pumpEntity) aCircuitLabels.push(`Pumpe ${stateLabel(oCircuit.pump)}`);
-		if (oCircuit.flow.entity) aCircuitLabels.push(`Durchfluss ${formatValue(oCircuit.flow, 3)}`);
+		if (oCircuit.pumpEntity) aCircuitLabels.push(htTemplate`Pumpe ${stateLabel(oCircuit.pump)}`);
+		if (oCircuit.flow.entity) aCircuitLabels.push(htTemplate`Durchfluss ${formatValue(oCircuit.flow, 3)}`);
 		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
 		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
 		aContent.push(svgText(oCircuitLayout.x + oCircuitLayout.width - 17, oCircuitLayout.top + 29, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
@@ -114,7 +115,7 @@ export function renderTopology(oConfig, oData)
 		}
 		if (!oCircuitLayout.rows.length)
 		{
-			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + (oCircuitLayout.parameters && oCircuitLayout.index > 0 ? 250 : 83), 'Noch keine Räume konfiguriert', 'label muted', 'middle'));
+			aContent.push(svgText(iWidth / 2, oCircuitLayout.top + (oCircuitLayout.parameters && oCircuitLayout.index > 0 ? 250 : 83), htText('Noch keine Räume konfiguriert'), 'label muted', 'middle'));
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{
@@ -142,13 +143,13 @@ export function renderTopology(oConfig, oData)
 				const iNameLimit = Math.min(40, Math.floor((oRoomLayout.width - 18) / 13));
 				const sHeading = svgText(iCenter, oRoomLayout.y + (bSplitTemperature ? 24 : 28), oRoom.name, 'room-heading', 'middle', iNameLimit);
 				aContent.push(sHeading.replace('<text ', `<text aria-label="${escapeHtml(oRoom.name)}" `));
-				const sActual = `Ist ${formatValue(oRoom.actual)}`;
-				const sTarget = `Soll ${formatValue(oRoom.target)}`;
+				const sActual = htTemplate`Ist ${formatValue(oRoom.actual)}`;
+				const sTarget = htTemplate`Soll ${formatValue(oRoom.target)}`;
 				const sTemperature = bSplitTemperature ?
 					svgText(iCenter, oRoomLayout.y + 44, sActual, 'room-temperature compact-room-temperature', 'middle', 24) +
 					svgText(iCenter, oRoomLayout.y + 61, sTarget, 'room-temperature compact-room-temperature', 'middle', 24) :
 					svgText(iCenter, oRoomLayout.y + 54, `${sActual}${bTarget ? `  /  ${sTarget}` : ''}`, 'room-temperature', 'middle', 42);
-				aContent.push(infoGroup(oRoom.actual?.entity || (bTarget ? oRoom.target?.entity : ''), bTarget ? 'Raumtemperatur und Sollwert' : 'Raumtemperatur', sTemperature));
+				aContent.push(infoGroup(oRoom.actual?.entity || (bTarget ? oRoom.target?.entity : ''), bTarget ? htText('Raumtemperatur und Sollwert') : htText('Raumtemperatur'), sTemperature));
 				for (const oEmitterLayout of oRoomLayout.emitters)
 				{
 					const oEmitter = oRoom.emitters[oEmitterLayout.index];
@@ -159,7 +160,7 @@ export function renderTopology(oConfig, oData)
 					// coincide. No individual volume flow or valve feedback is claimed.
 					const bRequested = ['request', 'estimate'].includes(oEmitter.kind);
 					const bBranch = bRequested && bCircuitMotion;
-					aContent.push(`<g class="emitter-branch" data-branch-state="${bBranch ? 'modeled' : 'idle'}"><title>Schematischer Teilstrom, nicht gemessen</title>` +
+					aContent.push(htTemplate`<g class="emitter-branch" data-branch-state="${bBranch ? 'modeled' : 'idle'}"><title>Schematischer Teilstrom, nicht gemessen</title>` +
 						pipe(`M${iIn} ${oRow.supplyY} V${oPorts.inlet.y} H${oPorts.inlet.x}`, 'supply', bBranch, null, bAnimate, false, true, true) +
 						pipe(`M${oPorts.outlet.x} ${oPorts.outlet.y} H${iOut} V${oRow.returnY}`, 'return', bBranch, null, bAnimate, false, true, true) +
 						junction(iIn, oRow.supplyY, 'supply', bBranch) + junction(iOut, oRow.returnY, 'return', bBranch) +
@@ -169,6 +170,6 @@ export function renderTopology(oConfig, oData)
 			}
 		}
 	}
-	if (!oLayout.circuits.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 453, 'Noch keine Heizkreise oder Heizflächen konfiguriert', 'label muted', 'middle'));
-	return `<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="--ht-diagram-min-width:${Math.round(iWidth * 0.65)}px">${aContent.join('')}</svg>`;
+	if (!oLayout.circuits.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 453, htText('Noch keine Heizkreise oder Heizflächen konfiguriert'), 'label muted', 'middle'));
+	return htTemplate`<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="--ht-diagram-min-width:${Math.round(iWidth * 0.65)}px">${aContent.join('')}</svg>`;
 }

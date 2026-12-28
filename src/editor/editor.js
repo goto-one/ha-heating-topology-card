@@ -1,3 +1,4 @@
+import { htTemplate, htWithLanguage, htResolveLanguage } from '../localization/i18n.js';
 import { createDefaultConfig, createCircuit, createRoom, createEmitter } from '../configuration/defaults.js';
 import { normalizeConfig } from '../configuration/normalize.js';
 import { MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
@@ -41,7 +42,7 @@ export class HeatingTopologyEditor extends HTMLElement
 	set hass(oHass)
 	{
 		this._oHass = oHass;
-		if (!this._bInitialized && this._oConfig) this._render();
+		if (this._oConfig && (!this._bInitialized || this._sRenderedLanguage !== htResolveLanguage(this._oConfig,oHass))) this._render();
 		for (const oPicker of this.shadowRoot.querySelectorAll('[data-picker]')) oPicker.hass = oHass;
 		const oDatalist = this.shadowRoot.querySelector('datalist');
 		if (oDatalist)
@@ -68,12 +69,18 @@ export class HeatingTopologyEditor extends HTMLElement
 
 	_render()
 	{
+		return htWithLanguage(htResolveLanguage(this._oConfig,this._oHass),()=>this._renderLocalized());
+	}
+
+	_renderLocalized()
+	{
 		this._rememberSections();
 		this._clearDrag();
 		const oConfig = this._oConfig || createDefaultConfig();
 		const aIds = Object.keys(this._oHass?.states ?? {}).sort();
 		this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>${renderEditor(oConfig, this._aOpen, aIds)}`;
 		this._sRenderedConfig = JSON.stringify(oConfig);
+		this._sRenderedLanguage = htResolveLanguage(oConfig,this._oHass);
 		this._sEntityIds = aIds.join('\n');
 		this._bInitialized = true;
 		for (const oPicker of this.shadowRoot.querySelectorAll('[data-picker]'))
@@ -109,14 +116,14 @@ export class HeatingTopologyEditor extends HTMLElement
 		if (bTypeChange)
 		{
 			const oEmitter = getConfigValue(oNext, sPath.slice(0, -5));
-			const oDefault = createEmitter(vValue);
+			const oDefault = htWithLanguage(htResolveLanguage(oNext,this._oHass),()=>createEmitter(vValue));
 			oEmitter.name = oDefault.name;
 			oEmitter.entity = '';
 			oEmitter.switch_entity = '';
 			oEmitter.active_value = '';
 			oEmitter.inactive_value = '';
 		}
-		this._emit(oNext, sPath === 'fuel_type' || bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count') || sPath.includes('.strand_names.') || /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sPath));
+		this._emit(oNext, sPath === 'fuel_type' || sPath === 'language' || bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count') || sPath.includes('.strand_names.') || /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sPath));
 	}
 
 	_change(oEvent)
@@ -197,6 +204,11 @@ export class HeatingTopologyEditor extends HTMLElement
 
 	_action(oEvent)
 	{
+		return htWithLanguage(htResolveLanguage(this._oConfig,this._oHass),()=>this._actionLocalized(oEvent));
+	}
+
+	_actionLocalized(oEvent)
+	{
 		const oOrder = oEvent.target.closest?.('[data-order-room]');
 		if (oOrder && this._oConfig && !oOrder.disabled)
 		{
@@ -227,8 +239,8 @@ export class HeatingTopologyEditor extends HTMLElement
 		{
 			const aList = getConfigValue(oNext, sPath);
 			if (!Array.isArray(aList)) return;
-			if (sAction === 'add-circuit' && aList.length < MAX_CIRCUITS) aList.push(createCircuit(`Heizkreis ${aList.length + 1}`));
-			else if (sAction === 'add-room' && aList.length < MAX_ROOMS) aList.push(createRoom(`Raum ${aList.length + 1}`));
+			if (sAction === 'add-circuit' && aList.length < MAX_CIRCUITS) aList.push(createCircuit(htTemplate`Heizkreis ${aList.length + 1}`));
+			else if (sAction === 'add-room' && aList.length < MAX_ROOMS) aList.push(createRoom(htTemplate`Raum ${aList.length + 1}`));
 			else if (sAction === 'add-radiator' && aList.length < MAX_EMITTERS) aList.push(createEmitter());
 			else if (sAction === 'add-floor' && aList.length < MAX_EMITTERS) aList.push(createEmitter('floor'));
 			else return;

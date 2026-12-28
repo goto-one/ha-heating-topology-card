@@ -131,3 +131,7 @@ Both internal heat exchangers use fixed SVG user-space gradients along their exi
 ## Combustion type (v0.4.0)
 
 `configuration/fuel.js` owns the bounded presentation vocabulary. The normalized `fuel_type` defaults to gas, independently of `boiler_name`. The historical `gas_today` role and `gas` report field retain their schema for compatibility and carry the selected fuel counter without conversion. Analysis reports include fuel type and name. Default gas cache keys remain identical to v0.3.3; other types isolate snapshots.
+
+## Localization (v0.5.0)
+
+`src/localization/` contains the English UI catalogue and synchronous language scope. The card resolves the language from configuration or HA locale on each render. Only static UI fragments are translated; runtime values and user-defined names are not. Chart caches and cursor callbacks use the render locale; analysis cache identity excludes the presentation language. Excel captures the language before asynchronous compression.

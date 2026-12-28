@@ -1,3 +1,4 @@
+import { htText } from '../localization/i18n.js';
 import { fuelLabels } from '../configuration/fuel.js';
 import { FLOW_THRESHOLD } from '../core/constants.js';
 import { getEntity, readMeasurement, readBinary, readHeatingEnabled, flowLitresPerHour } from './entities.js';
@@ -19,14 +20,14 @@ export function deriveEmitter(oEmitter, oHass)
 	// A physical emitter is independent of its optional electronic monitoring.
 	if (!(typeof oEmitter.entity === 'string' && oEmitter.entity.trim()) && !(typeof sSwitch === 'string' && sSwitch.trim()))
 	{
-		return { ...oEmitter, kind: 'unmonitored', status: 'Nicht überwacht' };
+		return { ...oEmitter, kind: 'unmonitored', status: htText('Nicht überwacht') };
 	}
 	const bSwitch = readBinary(oHass, sSwitch, oEmitter.active_value, oEmitter.inactive_value);
-	const oResult = { ...oEmitter, kind: 'unknown', status: 'Unbekannt', ...oThermostat };
+	const oResult = { ...oEmitter, kind: 'unknown', status: htText('Unbekannt'), ...oThermostat };
 	if (bSwitch !== null)
 	{
 		oResult.kind = bSwitch ? 'request' : 'off';
-		oResult.status = bSwitch ? 'Schaltausgang EIN' : 'Schaltausgang AUS';
+		oResult.status = bSwitch ? htText('Schaltausgang EIN') : htText('Schaltausgang AUS');
 	}
 	return oResult;
 }
@@ -55,12 +56,12 @@ export function readPlantAvailability(oConfig, oHass)
 {
 	const oFuel = fuelLabels(oConfig.fuel_type);
 	const oLabels = {
-		heating_enabled: 'Raumheizung', burner: oFuel.burner, burner_modulation: oFuel.modulation,
-		pump: 'Pumpe', pump_modulation: 'Pumpenmodulation', flow: 'Volumenstrom',
-		supply: 'Vorlauf', return: 'Rücklauf', pressure: 'Anlagendruck',
-		outdoor: 'Außentemperatur', gas_today: oFuel.consumption, electricity_today: 'Stromverbrauch',
+		heating_enabled: htText('Raumheizung'), burner: oFuel.burner, burner_modulation: oFuel.modulation,
+		pump: htText('Pumpe'), pump_modulation: htText('Pumpenmodulation'), flow: htText('Volumenstrom'),
+		supply: htText('Vorlauf'), return: htText('Rücklauf'), pressure: htText('Anlagendruck'),
+		outdoor: htText('Außentemperatur'), gas_today: oFuel.consumption, electricity_today: htText('Stromverbrauch'),
 	};
-	if (oConfig.show_storage) Object.assign(oLabels, { charge: 'Speicherladung', storage_temperature: 'Speichertemperatur', storage_target: 'Speicher-Sollwert' });
+	if (oConfig.show_storage) Object.assign(oLabels, { charge: htText('Speicherladung'), storage_temperature: htText('Speichertemperatur'), storage_target: htText('Speicher-Sollwert') });
 	const aConfigured = Object.entries(oLabels).filter(([sKey]) => oConfig.entities[sKey]);
 	const aMissing = aConfigured.filter(([sKey]) => !getEntity(oHass, oConfig.entities[sKey])).map(([, sLabel]) => sLabel);
 	const sState = !aConfigured.length ? 'unconfigured' : !aMissing.length ? 'ok' : aMissing.length === aConfigured.length ? 'unavailable' : 'partial';
@@ -88,13 +89,13 @@ export function deriveProcessData(oConfig, oHass)
 	const dFlow = flowLitresPerHour(oFlow);
 	const bFlow = dFlow === null ? null : dFlow > FLOW_THRESHOLD;
 	const sRoute = bCharge === true ? 'storage' : bCharge === false ? 'heating' : 'unknown';
-	let sStatus = 'Betriebszustand unbekannt';
-	if (bCharge === true) sStatus = bFlow === false ? 'WW-Ladung · kein Durchfluss' : 'Warmwasserladung';
-	else if (bCharge === null && bFlow === true) sStatus = 'Durchfluss · Ziel unbekannt';
-	else if (bFlow === true && bCharge === false) sStatus = 'Heizkreislauf aktiv';
-	else if (bFlow === false) sStatus = 'Kein gemessener Durchfluss';
-	else if (bPump === true) sStatus = 'Pumpe läuft · Durchfluss unbekannt';
-	else if (bPump === false && bBurner === false) sStatus = 'Aggregate aus · Durchfluss unbekannt';
+	let sStatus = htText('Betriebszustand unbekannt');
+	if (bCharge === true) sStatus = bFlow === false ? htText('WW-Ladung · kein Durchfluss') : htText('Warmwasserladung');
+	else if (bCharge === null && bFlow === true) sStatus = htText('Durchfluss · Ziel unbekannt');
+	else if (bFlow === true && bCharge === false) sStatus = htText('Heizkreislauf aktiv');
+	else if (bFlow === false) sStatus = htText('Kein gemessener Durchfluss');
+	else if (bPump === true) sStatus = htText('Pumpe läuft · Durchfluss unbekannt');
+	else if (bPump === false && bBurner === false) sStatus = htText('Aggregate aus · Durchfluss unbekannt');
 	const aCircuits = oConfig.circuits.map((oCircuit) =>
 	{
 		const oCircuitFlow = readMeasurement(oHass, oCircuit.flow_entity, 'l/h');
