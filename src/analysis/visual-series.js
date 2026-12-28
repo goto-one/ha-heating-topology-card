@@ -2,7 +2,7 @@ import { finiteNumber } from '../core/helpers.js';
 import { parseBinary, flowLitresPerHour } from '../process-data/entities.js';
 import { advisorAt, advisorValid } from './history.js';
 
-// Export-only series. Read the stored snapshot, not live HA values. All x
+// Shared dashboard and export series. Read the stored snapshot, not live HA values. All x
 // coordinates are real UTC timestamps. No interpolated or invented sensors.
 const VIS_HOUR=3600000;
 function visualNumber(p){return advisorValid(p)&&!p.synthetic?finiteNumber(p.state):null;}
@@ -41,7 +41,7 @@ export function analysisVisualSeries(result,report,options={}){
 	const t=(id,label,color,field='',dash=false)=>source(id,p=>visualTemp(p,field,unit),label,color,dash);
 	const number=(id,label,color,fn,dash=false)=>source(id,fn,label,color,dash);
 	const groups=[];
-	const build=(title,axis,defs,step=false)=>{
+	const build=(title,axis,defs,step=false,section='')=>{
 		defs=defs.filter(d=>d.id&&result.history.has(d.id));if(!defs.length)return;
 		let times=grid,evalTimes=grid,exact=false;
 		if(step){const events=new Set([from,to]);for(const d of defs)for(const p of result.history.get(d.id)||[])if(p.time>from&&p.time<to)events.add(p.time);
@@ -51,7 +51,7 @@ export function analysisVisualSeries(result,report,options={}){
 			if(ordered.length<=6000){times=[from];evalTimes=[from];for(const v of ordered.slice(1)){times.push(v,v);evalTimes.push(v-0.001,v);}exact=true;}
 		}
 		const series=defs.map(d=>({...d,values:evalTimes.map(v=>d.fn(advisorAt(result.history.get(d.id),v)))})).filter(d=>d.values.some(Number.isFinite));
-		if(series.length)groups.push({title,axis,times,series,exact});
+		if(series.length)groups.push({title,axis,times,series,exact,section});
 	};
 	const tempDefs=[t(role('supply'),'Vorlauf','D97732'),t(role('return'),'Rücklauf','277BB1'),t(role('outdoor'),'Außen','64748B')];
 	build('Heizbetrieb · Temperaturen','°C',tempDefs);
@@ -73,7 +73,7 @@ export function analysisVisualSeries(result,report,options={}){
 	if(avg.values.some(Number.isFinite))groups.push({title:'Elektrische Leistung · Stundenmittel aus Energiezähler',axis:'W',times:avg.times,series:[{id:electricId,label:'Stundenmittel (berechnet)',color:'537A5A',values:avg.values}],exact:true});
 	for(const room of report.rooms||[]){
 		const actualId=room.actualId||'',targetId=room.targetId||'';
-		build(`${room.circuit} · ${room.name}`,'°C',[t(actualId,'Ist','278A9C',actualId.startsWith('climate.')?'actual':''),t(targetId,'Soll','D97732',targetId.startsWith('climate.')?'target':'',true)],true);
+		build(`${room.circuit} · ${room.name}`,'°C',[t(actualId,'Ist','278A9C',actualId.startsWith('climate.')?'actual':''),t(targetId,'Soll','D97732',targetId.startsWith('climate.')?'target':'',true)],true,'rooms');
 	}
 	return {groups,gridMinutes,powerId,hasPower:groups.some(g=>g.title==='Elektrische Leistung · Sensor')};
 }

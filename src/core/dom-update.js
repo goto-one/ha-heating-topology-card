@@ -30,6 +30,8 @@ function updateNode(oCurrent, oNext)
 			oCurrent.setAttributeNS(oAttribute.namespaceURI, oAttribute.name, oAttribute.value);
 		}
 	}
+	// The chart host owns its children and interactive cursor state.
+	if (oCurrent.hasAttribute('data-analysis-visual-host') && oNext.hasAttribute('data-analysis-visual-host')) return;
 	updateChildren(oCurrent, oNext);
 }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.1 – Interactive Analysis Dashboard
+
+- Diagramme direkt in Home Assistant für Heizbetrieb, Hydraulik, Modulation, Brenner-/Ladezustand, Warmwasser, Energie und Raum-Ist/Soll; dieselben gespeicherten Zeitreihen wie im Excel-Export.
+- Senkrechte gestrichelte Zeitmarke, farbige Messpunktmarkierungen und Tooltip mit Datum/Uhrzeit, Reihenname, Wert und Einheit; Sollkurven gestrichelt. Maus, Pfeiltasten und Antippen; keine erfundenen Messwerte.
+- Kennzahlen und Verläufe zuerst, Detailtabellen standardmäßig eingeklappt. Responsive Darstellung, Hell-/Dunkelmodus; stabiler Diagramm-DOM bei HA-Live-Updates.
+- Keine zusätzliche Recorder-Abfrage, keine externe Laufzeitbibliothek. Bisherige lokale Momentaufnahme, Excel-Datei, Vergleich, Protokoll und Anlagenschema unverändert.
+- Lokale Validierung: 155 Node-Tests, 255 bestehende Chromium-Prüfungen und 51 Analyse-/Export-/Interaktionsprüfungen mit Storage-Testdouble bestanden. Native IndexedDB, Live-HA und GitHub CI für diese Version noch nicht praktisch geprüft.
+
 ## v0.2.0 – Erste Beta / Visual Analysis
 
 - Erweitert den Excel-Export um `Diagramme` mit nativen, bearbeitbaren Zeitverlaufsdiagrammen für Raum-Ist/Soll, Heizbetrieb, Hydraulik, Modulation, Warmwasser, Gas- und Strom-Tageszähler sowie elektrische Leistung.

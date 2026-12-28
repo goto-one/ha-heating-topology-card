@@ -65,6 +65,12 @@ with sync_playwright() as playwright:
           const row=(t,v=s.state)=>({...s,entity_id:id,state:String(v),last_updated:new Date(t).toISOString()});
           if(id===fixture.config.entities.gas_today||id===fixture.config.entities.electricity_today)return [row(start,0),row(start+3600000,id===fixture.config.entities.gas_today?1.5:.2),row(start+12*3600000,id===fixture.config.entities.gas_today?4.6:1.1)];
           if(id===fixture.config.entities.burner)return [row(start,'off'),...Array.from({length:12},(_,i)=>[row(start+i*7200000+600000,'on'),row(start+i*7200000+2400000,'off')]).flat().filter(r=>Date.parse(r.last_updated)<end)];
+          // Deliberately changing synthetic series for chart/cursor regression tests.
+          if(id===fixture.config.entities.flow)return [row(start,620),row(start+3600000,750),row(start+7200000,'unavailable'),row(start+10800000,880),row(start+43200000,820)].filter(r=>Date.parse(r.last_updated)<end);
+          if(id===fixture.config.entities.supply)return [row(start,30),...Array.from({length:12},(_,i)=>[row(start+i*7200000+600000,32),row(start+i*7200000+1800000,37),row(start+i*7200000+4200000,28)]).flat().filter(r=>Date.parse(r.last_updated)<end)];
+          if(id===fixture.config.entities.burner_modulation)return [row(start,0),...Array.from({length:12},(_,i)=>[row(start+i*7200000+600000,65),row(start+i*7200000+900000,22),row(start+i*7200000+2400000,0)]).flat().filter(r=>Date.parse(r.last_updated)<end)];
+          if(id===fixture.config.entities.electricity_power)return [row(start,38),row(start+3600000,55),row(start+10800000,68),row(start+43200000,43)].filter(r=>Date.parse(r.last_updated)<end);
+          if(id.startsWith('climate.'))return [row(start),...[2,7,12,16,20].map((h,i)=>({...row(start+h*3600000),attributes:{...s.attributes,current_temperature:s.attributes.current_temperature+[-.6,-1,.2,.4,-.3][i],temperature:s.attributes.temperature+(i===1?-1:0)}})).filter(r=>Date.parse(r.last_updated)<end)];
           return [row(start)];
         });
       };
@@ -83,6 +89,44 @@ with sync_playwright() as playwright:
     check(page.evaluate("apiCalls.every(([m,p])=>m==='GET'&&p.startsWith('history/period/'))&&serviceCalls.length===0"), 'only read-only history operations even when controls enabled')
     check(page.locator('#card .advisor-proposal, #card [data-advisor-action=trial-prepare]').count()==0, 'no proposal or guided workflow')
     check(page.locator('#card .analysis-chart svg').count()>=3, 'historical charts rendered')
+    check(page.locator('#card .analysis-plot').count()>=12, 'chart-first dashboard includes additional historical series')
+    check(page.locator('#card .analysis-detail[open]').count()==0 and not page.locator('#card .analysis-detail table').first.is_visible(), 'technical tables collapsed by default')
+    room=page.locator('#card .analysis-plot').filter(has_text='Wohnzimmer').first
+    check(room.count()==1 and 'Ist' in room.inner_text() and 'Soll' in room.inner_text(), 'room chart displays independent actual and target legends')
+    power=page.locator('#card .analysis-plot').filter(has_text='Elektrische Leistung · Sensor').first
+    check(power.count()==1, 'configured electrical power chart in HA')
+    flow=page.locator('#card .analysis-plot').filter(has_text='Hydraulik · Volumenstrom').first
+    flow_svg=flow.locator('svg')
+    flow_svg.scroll_into_view_if_needed()
+    box=flow_svg.bounding_box()
+    # First day: nearest sample at 1h = 750 l/h; no interpolation.
+    page.mouse.move(box['x']+box['width']*(62+401/168)/480,box['y']+box['height']*.4)
+    tooltip=flow.locator('[data-analysis-tooltip]')
+    check(tooltip.is_visible() and '750 l/h' in tooltip.inner_text(), 'hover shows exact displayed sample and unit')
+    check(flow.locator('[data-analysis-cursor-line]').evaluate("e=>getComputedStyle(e).strokeDasharray!=='none'&&e.getAttribute('x1')===e.getAttribute('x2')"), 'visible dashed vertical crosshair')
+    calls_hover=page.evaluate('apiCalls.length')
+    page.evaluate("window.plotBefore=root.querySelector('[data-analysis-visual-host] .analysis-plot');fixture.hass.states[fixture.config.entities.outdoor].state='5.4';card.hass=fixture.hass")
+    check(tooltip.is_visible() and page.evaluate("plotBefore===root.querySelector('[data-analysis-visual-host] .analysis-plot')"), 'live HA updates preserve chart DOM and hover state')
+    page.mouse.move(box['x']+box['width']*(62+401*2.5/168)/480,box['y']+box['height']*.4)
+    check('—' in tooltip.inner_text() and flow.locator('[data-analysis-marker]').first.get_attribute('visibility')=='hidden', 'unknown sample stays blank, no invented zero')
+    page.mouse.move(2,2)
+    check(not tooltip.is_visible() and flow.locator('[data-analysis-cursor]').get_attribute('visibility')=='hidden', 'pointer leave hides crosshair and tooltip')
+    flow_svg.focus();flow_svg.press('Home');flow_svg.press('ArrowRight')
+    check(tooltip.is_visible() and '620 l/h' in tooltip.inner_text(), 'keyboard navigation works')
+    flow_svg.press('Escape')
+    check(not tooltip.is_visible(), 'Escape dismisses cursor')
+    check(page.evaluate('apiCalls.length')==calls_hover, 'chart interaction makes no history requests')
+    detail=page.locator('#card .analysis-detail').first
+    detail.locator('summary').click()
+    check(detail.locator('table').is_visible(), 'detail table available on demand')
+    page.evaluate("fixture.hass.states[fixture.config.entities.outdoor].state='5.5';card.hass=fixture.hass")
+    check(detail.locator('table').is_visible(), 'expanded details survive live state update')
+    detail.locator('summary').click()
+    if args.screenshots:
+        room.locator('svg').scroll_into_view_if_needed()
+        room.locator('svg').hover(position={'x':170,'y':70})
+        room.screenshot(path=str(ROOT/'docs/screenshots/demo-analysis-hover.png'),animations='disabled')
+        page.mouse.move(2,2)
     page.locator('#card [data-advisor-action=compare]').click()
     check('Vorher:' in panel.inner_text() and 'Nachher:' in panel.inner_text(), 'equal-window comparison shown')
     page.locator('#card [data-advisor-action=journal]').click()

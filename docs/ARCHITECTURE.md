@@ -107,3 +107,9 @@ Alpha.28: `energyDeltaDigits` und `roundEnergy` runden den absoluten Vergleichsw
 - `src/analysis/visual-series.js` derives detailed timestamped series from the already saved snapshot, using actual configured roles and room sources. Separate sampling grids and bounded change-driven step series; explicit optional electrical power and observed hourly counter deltas.
 - `src/analysis/xlsx.js` generates a third visible sheet `Diagramme`, real numeric Excel time axes, multi-series and secondary-axis native charts, editable source tables, and preserves the existing `Anzeige` and `Daten` sheets.
 - An unset optional power mapping keeps the Alpha.35 analysis-cache key unchanged. No new history requests are made on export.
+
+## v0.2.1 – Interactive HA Dashboard
+
+- `src/analysis/charts.js` consumes the existing `analysisVisualSeries` snapshot, renders single-unit SVG plots and handles cursor selection, value tooltip and keyboard/touch interactions locally. Exact step groups use the last valid state at the cursor time; sampled series show the nearest plotted sample.
+- The chart host is mounted once per report/DOM host and its children are preserved by `core/dom-update.js`. Live HA updates do not rebuild chart paths or discard the cursor. No new history API calls, runtime dependencies or cache schema changes.
+- `analysis/view.js` keeps headline metrics, charts and cycle distribution visible; detailed tables use preserved native disclosures. Existing workbook generation is unchanged.

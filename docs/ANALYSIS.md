@@ -15,6 +15,13 @@ Messen, visualisieren, vergleichen, verstehen. Die Analyse arbeitet unabhängig 
 Die letzte erfolgreiche Analyse wird mit Rohdaten und Erstellungszeitpunkt in der browserlokalen IndexedDB gespeichert. Sie gilt für die aktuelle HA-Adresse, den Benutzer und die normalisierte Kartenkonfiguration. Ein Dashboardwechsel oder Browserneustart erfordert keine neue Recorder-Abfrage. Der Vergleich kann nach dem Wiederöffnen erneut gewählt werden; das Änderungsprotokoll bleibt unabhängig lokal gespeichert. Bei gesperrtem Speicher oder Speicherfehler wird ein Hinweis angezeigt; dann ist die Analyse nur für die laufende Instanz verfügbar. Kein Sync zu anderen Browsern, kein Backup auf dem HA-Server; Löschen von Website-Daten entfernt die lokale Momentaufnahme.
 
 
+## Interaktive Diagramme (ab v0.2.1)
+
+- Nach der Analyse werden Verläufe direkt in HA angezeigt: Heizbetrieb/Temperaturen, Durchfluss, Modulation und Pumpenanzeige, Brennerzustand, Warmwasser, Energiezähler, zugeordnete elektrische Leistung und individuelle Raumtemperaturen mit verfügbaren Sollwerten. Nur vorhandene, gültige Daten werden dargestellt. Die Detailtabellen lassen sich bei Bedarf aufklappen.
+- Mit der Maus über das Diagramm fahren: gestrichelte senkrechte Zeitmarke, Werte und Einheiten der Reihen sowie lokaler Zeitstempel erscheinen. Bei Schrittverläufen gilt der zuletzt bekannte Zustand zum gewählten Zeitpunkt; bei Stichproben der nächstgelegene dargestellte Zeitpunkt. Fehlende Werte bleiben leer. Raum- und Binärdaten nutzen nach Möglichkeit aufgezeichnete Wertwechsel; sehr große Serien werden begrenzt. Kurze Ereignisse oder Lücken zwischen Stichproben können fehlen.
+- Tastatur: Diagramm fokussieren, mit Pfeiltasten zwischen Zeitpunkten wechseln, Home/End für Beginn/Ende, Escape blendet den Cursor aus. Auf Touchgeräten kann ein Zeitpunkt angetippt werden.
+- Die Diagramme werden aus der gespeicherten Momentaufnahme aufgebaut und nicht bei jeder Live-Aktualisierung neu erzeugt. Keine zusätzlichen Recorder-Abfragen durch Hover oder Anzeige. Keine externe Bibliothek. Der Excel-Export bleibt unverändert.
+
 ## Kennzahlen und Grenzen
 
 - Zeitgewichtete Minima/Mittelwerte/Maxima aus bekannten Recorder-Zustandsintervallen; Messzeit wird ausgewiesen. Unbekannte Zustände sind nicht null oder aus. Recorder-Zeitstempel beschreiben die verfügbaren Zustandsänderungen, nicht notwendigerweise eine ununterbrochene physische Messung.

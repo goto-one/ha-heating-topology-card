@@ -1,3 +1,12 @@
+# v0.2.1 – Interactive Analysis Dashboard
+
+- Present the stored historical series directly in Home Assistant, organized into heating/hydraulics, hot water, energy and individual room actual/target charts.
+- Add dashed vertical crosshair, series markers and a timestamped value tooltip; support mouse, keyboard and touch interaction.
+- Prioritize charts and concise headline metrics; retain detailed statistics in collapsible sections.
+- Preserve chart interaction during live HA updates. Use the existing analysis snapshot, without additional Recorder requests or external chart libraries.
+- Retain Excel export, local analysis storage, manual change journal, topology and existing YAML compatibility.
+- Local checks: 155 Node tests and 306 Chromium checks (51 analysis checks with a storage test double). Native IndexedDB, live Home Assistant and GitHub CI remain to be verified for this release.
+
 # v0.2.0 – Visual Analysis Beta
 
 - First beta release with a dedicated native Excel chart worksheet, detailed chronological room actual/target charts, and combined heating temperature/flow chart with separate axes.

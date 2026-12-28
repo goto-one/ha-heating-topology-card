@@ -14,6 +14,7 @@ import { analyzeHistory, compareHistory } from './analysis/metrics.js';
 import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysisNewEntry } from './analysis/journal.js';
 import { analysisCacheKey, analysisCacheRead, analysisCacheWrite, analysisCacheValid } from './analysis/cache.js';
 import { analysisXlsx } from './analysis/xlsx.js';
+import { mountAnalysisCharts } from './analysis/charts.js';
 import { renderAnalysisButton, renderAnalysisPanel } from './analysis/view.js';
 import { CARD_CSS } from './styles/generated.js';
 
@@ -390,5 +391,7 @@ export class HeatingTopologyCard extends HTMLElement
 			${oConfig.show_legend ? '<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>' : ''}
 			</div></ha-card>`;
 		updateMarkup(this.shadowRoot, sMarkup);
+		if (bAdvisor && this._bAdvisorOpen && this._oAdvisorReport)
+			mountAnalysisCharts(this.shadowRoot.querySelector('[data-analysis-visual-host]'), oAdvisor.result, this._oAdvisorReport, {config:oConfig,temperatureUnit:this._sAnalysisUnit||'°C'});
 	}
 }
