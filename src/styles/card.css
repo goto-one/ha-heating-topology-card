@@ -9,6 +9,7 @@
 	--ht-pipe-idle: #8c959f;
 	--ht-red: #be4d36;
 	--ht-blue: #2874ad;
+	--ht-thermal-mid: #8969a6;
 	--ht-warm-text: #a63e2a;
 	--ht-cool-text: #23689a;
 	--ht-active: #24784b;
@@ -221,6 +222,7 @@ ha-card { display: block; overflow: hidden; }
 	--ht-rotor: #a4a8ac;
 	--ht-red: #e83b18;
 	--ht-blue: #0789ed;
+	--ht-thermal-mid: #a968cf;
 	--ht-pipe-idle: #676d73;
 	--ht-active: #36da5b;
 	--ht-warm-text: #ff7935;
@@ -288,6 +290,10 @@ ha-card { display: block; overflow: hidden; }
 .topology .heating-permission-warning.state-exception { font-size: 11px; }
 .no-animations .boiler-flow-motion { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .boiler-flow-motion { opacity: 0; } }
+/* Shared user-space gradient across both storage coil segments, without
+ * restarting the colour at their joint. Inactive pipes remain neutral. */
+.storage-coil .pipe.conducting { stroke: url(#ht-storage-coil); }
+.storage-coil .pipe-rim.conducting { stroke: var(--ht-pipe-shadow); }
 .tank-vessel { fill: url(#ht-metal-face); stroke-width: 1.8; }
 .tank-lid,.tank-bottom { fill: url(#ht-lid-face); stroke: var(--ht-line); stroke-width: 1; }
 .tank-seam { stroke: var(--ht-highlight); stroke-opacity: .5; }

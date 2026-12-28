@@ -9,7 +9,7 @@ Die Card befindet sich ab v0.2.0 in der Beta. Es gibt keine Einreichung in den o
 5. Erst nach grünen Prüfungen den passenden Tag setzen, beispielsweise:
 
    ```bash
-   git push origin HEAD:refs/tags/v0.3.1
+   git push origin HEAD:refs/tags/v0.3.2
    ```
 
 6. Der Workflow **Publish HACS release** prüft Engine und Browser nochmals und erzeugt ein reguläres GitHub-Release mit der JS-Datei als Asset. `hacs.json` benennt exakt dieses Asset. Das Release ist absichtlich nicht als GitHub-Pre-Release markiert, damit die Beta über den normalen HACS-Updatekanal angeboten werden kann.

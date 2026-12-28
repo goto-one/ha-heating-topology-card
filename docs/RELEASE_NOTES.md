@@ -1,3 +1,11 @@
+# v0.3.2 – Smooth Heat Exchanger Gradients
+
+- Continuous, theme-aware cold-to-warm colour transition in the boiler heat exchanger.
+- Continuous warm-to-cold colour transition in the storage heat exchanger.
+- Preserve hydraulic geometry, actual flow gating, controls, analysis tabs, cached data and Excel export.
+- Colour gradients are schematic; no inferred temperatures or storage layers.
+- Local validation: 155 JavaScript tests and 336 Chromium checks passed; analysis tests used a storage test double because local origin navigation is blocked. Native IndexedDB, live HA and GitHub CI remain unverified.
+
 # v0.3.1 – Visible Analysis Progress
 
 - Hide previous analysis results immediately while a new report is running.

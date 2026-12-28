@@ -269,6 +269,24 @@ with sync_playwright() as playwright:
     check(page.locator('#card .storage-component text.storage-status').count() == 0 and page.locator('#card .storage-name').count() == 1, 'active charge also uses graphics instead of status text')
     check(page.locator('#card .changeover-valve[data-route=storage] .valve-port.storage.selected').count() == 1, 'storage valve position modeled')
     check(page.locator('#card .storage-coil .flow-motion').count() == 2, 'both primary coil segments animate during measured charge')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, grad=r.querySelector('#ht-storage-coil');
+      const paths=[...r.querySelectorAll('.storage-coil .pipe.conducting')];
+      const stops=[...grad.querySelectorAll('stop')];
+      return paths.length===2 && paths.every(p=>getComputedStyle(p).stroke.includes('ht-storage-coil')) &&
+        grad.getAttribute('gradientUnits')==='userSpaceOnUse' &&
+        +grad.getAttribute('y1')===272 && +grad.getAttribute('y2')===176 &&
+        stops.map(s=>s.getAttribute('offset')).join(',')==='0,.5,1' &&
+        stops[0].getAttribute('stop-color')==='var(--ht-red)' && stops[2].getAttribute('stop-color')==='var(--ht-blue)';
+    }"""), 'storage uses one continuous warm-to-cold gradient across both segments')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot, grad=r.querySelector('#ht-boiler-coil');
+      const stops=[...grad.querySelectorAll('stop')];
+      return +grad.getAttribute('y1')===220 && +grad.getAttribute('y2')===130 &&
+        stops.map(s=>s.getAttribute('offset')).join(',')==='0,.5,1' &&
+        stops[0].getAttribute('stop-color')==='var(--ht-blue)' && stops[2].getAttribute('stop-color')==='var(--ht-red)' &&
+        getComputedStyle(r.querySelector('.boiler-coil-tube')).stroke.includes('ht-boiler-coil');
+    }"""), 'boiler uses full-height cold-to-warm gradient')
     check(page.locator('#card .boiler-heat-exchanger.conducting .boiler-flow-motion').count() == 1, 'boiler exchanger also animates during storage charging')
     check(page.evaluate("""() => {
       const root=card.shadowRoot;
@@ -302,6 +320,10 @@ with sync_playwright() as playwright:
         page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-storage.png'), animations='disabled')
     page.evaluate("fixture.hass.states['sensor.demo_flow'].state='0'; card.hass=fixture.hass")
     check(page.locator('#card .flow-motion').count() == 0, 'zero flow stops pipe animation')
+    check(page.evaluate("""() => {
+      const r=card.shadowRoot;
+      return [...r.querySelectorAll('.storage-coil .pipe, .boiler-coil-tube')].every(p=>!getComputedStyle(p).stroke.includes('url('));
+    }"""), 'both exchanger gradients stay inactive at zero flow')
     check(page.evaluate('sideReturnGeometry() && !commonReturnMotion()'), 'side return stays connected and stationary when flow is zero')
     check(page.locator('#card .storage-coil.charging').count() == 1 and page.locator('#card .storage-coil .flow-motion').count() == 0, 'charge request without flow remains static')
     check(page.locator('#card .pump-rotor.spinning').count() == 1, 'pump bit remains independent')

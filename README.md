@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.3.1 · Beta · Deutsch · Optionale Sollwertbedienung**
+**v0.3.2 · Beta · Deutsch · Optionale Sollwertbedienung**
+
+v0.3.2: **Weiche Farbverläufe in den Wärmetauschern.** Wärmeerzeuger und Speicher zeigen im durchströmten Zustand einen durchgängigen Blau-Violett-Rot-Verlauf in Flussrichtung (Speicher umgekehrt). Keine gemessene Temperaturverteilung; externe Leitungen, ruhende Wärmetauscher, Anschlüsse und Animationen bleiben unverändert.
 
 v0.3.1: **Sichtbarer Analysestatus.** Beim erneuten Start werden alte Ergebnisse ausgeblendet. Ladeanimation, Anzahl gelesener Historienabfragen und Auswertungsstatus bleiben bis zum Abschluss sichtbar. Abbruch oder Fehler stellt den letzten erfolgreichen Bericht wieder her; Excel ist während des Abrufs nicht verfügbar. [Ladeansicht (simuliert)](docs/screenshots/demo-analysis-loading.png).
 
@@ -104,7 +106,7 @@ Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitH
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.3.1`.
+   `/local/ha-heating-topology-card.js?v=0.3.2`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`

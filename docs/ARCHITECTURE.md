@@ -123,3 +123,7 @@ Alpha.28: `energyDeltaDigits` und `roundEnergy` runden den absoluten Vergleichsw
 ## v0.3.1 – Analysis Progress
 
 The active history request owns a loading phase (reading / processing). The view hides the previous report without deleting it or its persistent snapshot. Only successful completed loads replace the previous result. The request counter represents completed history reads, not an estimated percentage; optional skipped requests can leave it below the planned total. The processing phase yields briefly before synchronous sorting and analysis.
+
+## v0.3.2 – Exchanger colour gradients
+
+Both internal heat exchangers use fixed SVG user-space gradients along their existing vertical geometry. The storage inlet and outlet segments share one gradient so the midpoint has no discontinuity. Active/idle styling still follows the measured flow and route. The colours denote supply and return, not measured local temperatures.

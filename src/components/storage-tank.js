@@ -20,8 +20,8 @@ export function storagePorts(iX)
 // Date:         2026-12-23
 // Return Value: string
 // Comments:     Indirect cylinder with a continuous primary-side heat exchanger.
-//               The red/blue change denotes supply/return, not a measured
-//               temperature gradient. No assumed potable-water connections.
+//               The continuous red/blue gradient denotes supply/return, not a
+//               measured temperature distribution. No assumed potable-water connections.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 {
@@ -36,7 +36,7 @@ export function storageTank(oConfig, oData, iX, bFlow, bAnimate)
 		${infoGroup(oData.storageTemperature.entity, 'Speichertemperatur', svgText(iCenter, 94, formatValue(oData.storageTemperature), 'large-value', 'middle'))}
 		${oData.storageTarget.write ? parameterControl(iCenter, 132, 166, 'Warmwasser-Soll', 'storage', oData.storageTarget, true) : infoGroup(oData.storageTarget.entity, 'Speicher-Sollwert', svgText(iCenter, 133, `Soll ${formatValue(oData.storageTarget)}`, 'tiny muted', 'middle'))}
 		<g class="storage-coil ${oData.charge === true ? 'charging' : ''}" data-primary-inlet="lower" data-primary-outlet="upper">
-			<title>Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus</title>
+			<title>Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>
 			<g class="coil-inlet">${pipe(sSupply, 'supply', bFlow, oData.flowLph, bAnimate)}</g>
 			<g class="coil-outlet">${pipe(sReturn, 'return', bFlow, oData.flowLph, bAnimate)}</g>
 		</g>

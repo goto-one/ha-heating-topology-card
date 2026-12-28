@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.2 – Smooth Heat Exchanger Gradients
+
+- Blend the return and supply colours continuously across the boiler heat exchanger.
+- Share a single coordinate-based gradient across both storage coil segments to avoid a hard colour boundary at their joint.
+- Keep inactive pipes neutral, measured flow animation, external supply/return colours and all analysis/export functions unchanged.
+- Gradients are schematic, not reconstructed temperature or storage stratification measurements.
+- Local validation: 155 JavaScript tests and 336 Chromium checks (224 topology/editor, 20 energy, 14 compact layout, 78 analysis with simulated storage). Native IndexedDB, live HA and GitHub CI remain unverified.
+
 ## v0.3.1 – Visible Analysis Progress
 
 - Alte Ergebnisse werden beim Analysestart ausgeblendet; Tabs und Zeitraumwahl sind während des Abrufs gesperrt.

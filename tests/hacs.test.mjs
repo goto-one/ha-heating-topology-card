@@ -42,5 +42,5 @@ test('migration documentation specifies the HACS resource path and duplicate res
 });
 
 test('numeric beta version tag is accepted by the release workflow',()=>{
- assert.equal(VERSION,'0.3.1');assert.ok(fnRead('.github/workflows/release.yml').includes("'v[0-9]+.[0-9]+.[0-9]+'"));
+ assert.equal(VERSION,'0.3.2');assert.ok(fnRead('.github/workflows/release.yml').includes("'v[0-9]+.[0-9]+.[0-9]+'"));
 });
