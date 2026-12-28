@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.0 – Erste Beta / Visual Analysis
+
+- Erweitert den Excel-Export um `Diagramme` mit nativen, bearbeitbaren Zeitverlaufsdiagrammen für Raum-Ist/Soll, Heizbetrieb, Hydraulik, Modulation, Warmwasser, Gas- und Strom-Tageszähler sowie elektrische Leistung.
+- Kombinierter Heizbetriebsverlauf mit getrennten Temperatur- und Durchflussachsen; detailreichere Stichproben und aufgezeichnete Wertwechsel als Stufen bei Raum- und Binärdaten.
+- Optionale explizite Sensorzuordnung für die elektrische Leistungsaufnahme in W/kW. Beobachtete Stundenmittel aus Wh/kWh-Zählerzunahmen werden separat und ohne Überbrückung von Resets oder unbekannten Zuständen dargestellt.
+- Bestehendes Excel-Dashboard, Detailtabellen, vollständiges Datenblatt, lokale Analyse-Momentaufnahme und manuelles Änderungsprotokoll bleiben erhalten. Keine zusätzliche History-Abfrage beim Export, keine Einstellvorschläge oder externen Laufzeitbibliotheken.
+- Numerischer Release-Tag `v0.2.0` und regulärer HACS-Release-Workflow; bestehende Ressourcen-URL bleibt unverändert.
+- 152 JavaScript-Tests, 255 bestehende Chromium-Prüfungen und 37 Analyse-/Export-Prüfungen mit Storage-Testdouble bestanden. Reale Testdaten: 25 native Diagramme, drei Arbeitsblätter und bytegenau erhaltenes Datenblatt mit 118.304 Zustandszeilen. Native IndexedDB, Live-HA, GitHub CI und Darstellung in Microsoft Excel noch nicht praktisch geprüft.
+
 ## v0.1.0-alpha.35
 
 - Anzeige als Excel-Dashboard mit zwölf Kennzahlen und bis zu acht nativen, editierbaren Diagrammen; Detailtabellen und zwei Arbeitsblätter bleiben erhalten.

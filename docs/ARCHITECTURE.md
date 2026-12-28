@@ -101,3 +101,9 @@ Alpha.28: `energyDeltaDigits` und `roundEnergy` runden den absoluten Vergleichsw
 - `src/analysis/history.js` lässt das letzte erfolgreiche Ergebnis bei Abrufbeginn, Fehler und Abbruch bestehen. `card.js` lädt die Momentaufnahme nur bei geöffnetem Analysepanel und ersetzt sie nach erfolgreicher neuer Analyse. Speicherfehler werden angezeigt.
 - `src/analysis/xlsx.js` schreibt eigenständige OOXML-ZIP-Dateien: Dashboard, Detailtabellen, native Drawing-/Chart-Parts mit Zellreferenzen und gecachten Datenpunkten. Keine Formelberechnung oder externe Abhängigkeit. Das Datenblatt bleibt unverändert. Die separate CSV-Funktion wurde entfernt.
 - `tests/analysis_browser_test.py` nutzt standardmäßig eine lokale HTTP-Origin für echten IndexedDB-Zugriff. `--mock-storage` ist eine explizite Alternative für eingeschränkte Testumgebungen, prüft aber nicht die native Browser-Datenbank.
+
+## v0.2.0 – Visual Analysis Beta
+
+- `src/analysis/visual-series.js` derives detailed timestamped series from the already saved snapshot, using actual configured roles and room sources. Separate sampling grids and bounded change-driven step series; explicit optional electrical power and observed hourly counter deltas.
+- `src/analysis/xlsx.js` generates a third visible sheet `Diagramme`, real numeric Excel time axes, multi-series and secondary-axis native charts, editable source tables, and preserves the existing `Anzeige` and `Daten` sheets.
+- An unset optional power mapping keeps the Alpha.35 analysis-cache key unchanged. No new history requests are made on export.

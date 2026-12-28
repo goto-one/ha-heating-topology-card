@@ -29,7 +29,7 @@ export function normalizeConfig(oInput = {})
 	const aCircuits = Array.isArray(oInput.circuits) ? oInput.circuits : oDefaults.circuits;
 	if (aCircuits.length > MAX_CIRCUITS)
 	{
-		throw new Error(`Maximal ${MAX_CIRCUITS} Heizkreise in dieser Alpha-Version.`);
+		throw new Error(`Maximal ${MAX_CIRCUITS} Heizkreise in dieser Beta-Version.`);
 	}
 	oConfig.circuits = aCircuits.map((oCircuit, iCircuit) =>
 	{

@@ -1,6 +1,8 @@
 # Heating Topology Card
 
-**v0.1.0-alpha.35 · Entwicklungs-Alpha · Deutsch · Optionale Sollwertbedienung**
+**v0.2.0 · Erste Beta · Deutsch · Optionale Sollwertbedienung**
+
+v0.2.0: **Visuelle Betriebsanalyse – erste Beta.** Der Excel-Export enthält jetzt `Anzeige`, `Diagramme` und `Daten`. Native Excel-Diagramme zeigen den Heizbetrieb mit getrennten Temperatur- und Durchflussachsen, Brenner- und Ladezustände, Speicher-Ist/Soll, Raum-Ist/Soll, Tageszähler und elektrische Leistung. Eine optionale Entität `entities.electricity_power` (W/kW) wird im Editor zugeordnet; zusätzlich werden beobachtete Stundenmittel aus einem vorhandenen Wh/kWh-Zähler berechnet, ohne Resets oder unbekannte Zustände zu überbrücken. Zeitverläufe stammen aus dem gespeicherten Bericht; bei vorhandenen Sensoren sind keine zusätzlichen Recorder-Abfragen zum Export nötig. Alle Detailstatistiken, vollständige geladene Rohdaten, lokale Speicherung und das lesende Analysekonzept bleiben erhalten.
 
 Alpha.35: **Excel-Dashboard und gespeicherte Analyse.** `Anzeige` startet mit zwölf Kennzahlen und bis zu acht editierbaren Excel-Diagrammen (nur bei vorhandenen Daten). `Daten` bleibt vollständig und unverändert. Die letzte erfolgreich abgeschlossene Analyse inklusive geladener History wird lokal in IndexedDB gespeichert und beim Öffnen der Betriebsanalyse nach einem Dashboardwechsel wiederhergestellt. `Neue Analyse starten` ersetzt sie erst bei Erfolg; ein Abbruch oder Fehler lässt den bisherigen Stand erhalten. Der Excel-Export steht direkt oben bereit, ohne neue History-Abfrage. Kein separater CSV-Export mehr, keine zusätzlichen Laufzeitbibliotheken. Speicherung pro Browser, HA-URL, Benutzer und Kartenkonfiguration; Browserdaten können gelöscht oder vom Browser verworfen werden.
 
@@ -85,16 +87,16 @@ Voraussetzung ist ein installiertes HACS und ein öffentlich erreichbares GitHub
 
 5. Das Dashboard neu laden, bei Bedarf einmalig den Browser-Cache aktualisieren. Nur eine Ressourcenregistrierung für diese Card behalten. Die vorhandenen Karten und ihre Konfiguration bleiben unverändert; die alte Datei unter `/config/www/` kann nach erfolgreicher Migration entfernt werden.
 
-Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitHub-Release samt JS-Asset. Obwohl die Versionsnummer weiterhin `alpha` enthält, wird das Release absichtlich nicht als GitHub-Pre-Release markiert, damit es über den normalen HACS-Updatekanal bereitgestellt werden kann. Wenn HACS die neue Version anbietet, das Update installieren und das Dashboard neu laden. Die Ressourcen-URL wird nicht mehr von Hand versioniert. Die Versionsliste und Aktualisierung sind nach der ersten Installation in der eigenen HA-/HACS-Umgebung zu prüfen.
+Für spätere Versionen erzeugt der Tag-Workflow automatisch ein reguläres GitHub-Release samt JS-Asset. Auch die Beta-Version v0.2.0 wird nicht als GitHub-Pre-Release markiert, damit es über den normalen HACS-Updatekanal bereitgestellt werden kann. Wenn HACS die neue Version anbietet, das Update installieren und das Dashboard neu laden. Die Ressourcen-URL wird nicht mehr von Hand versioniert. Die Versionsliste und Aktualisierung sind nach der ersten Installation in der eigenen HA-/HACS-Umgebung zu prüfen.
 
 ## Alternative: manuelle Installation ohne HACS
 
-1. `ha-heating-topology-card.js` aus dem Repository bzw. dem Alpha-Release in
+1. `ha-heating-topology-card.js` aus dem Repository bzw. dem Release in
    das HA-Verzeichnis `/config/www/` kopieren. Der Ordner wird über `/local/`
    bereitgestellt. Falls er neu angelegt wurde, HA gegebenenfalls neu starten.
 2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen eine
    JavaScript-Modul-Ressource eintragen:
-   `/local/ha-heating-topology-card.js?v=0.1.0-alpha.35`.
+   `/local/ha-heating-topology-card.js?v=0.2.0`.
    Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 3. Dashboard neu laden. Im Karteneditor die **Heating Topology Card** auswählen.
    Alternativ eine manuelle Karte mit `type: custom:ha-heating-topology-card`
@@ -121,7 +123,7 @@ Die Browser-Demo `examples/demo.html` lässt sich auch ohne Home Assistant lokal
 - [Beispiel-YAML](examples/anlage.yaml)
 - [Architektur](docs/ARCHITECTURE.md)
 - [Coding Style](docs/CODING_STYLE.md)
-- [Build und Alpha-Veröffentlichung](docs/RELEASING.md)
+- [Build und Veröffentlichung](docs/RELEASING.md)
 - [Änderungshistorie](CHANGELOG.md)
 
 ## Entwicklung
@@ -145,7 +147,7 @@ python tests/browser_test.py
 Die Browserprüfungen verwenden simulierte HA-Zustände und einen vereinfachten
 Entity-Picker-Adapter. Die Alpha.17-Geometrieprüfung prüft die Speicherhöhe getrennt von den Schriftabständen und berücksichtigt mehrere Plattform- und Theme-Schriften. Alpha.4 wurde bereits in Home Assistant eingesetzt; der Scroll-Fix zeigte sich in der Praxis erfolgreich. Die Alpha.6 wurde in Home Assistant angezeigt. Die Alpha.7 wurde in Home Assistant angezeigt. Die Warmwasserumschaltung wurde mit Alpha.8 in Home Assistant praktisch bestätigt. Alpha.11 wurde im realen Dashboard angezeigt. Das Umsortieren der Stränge in Alpha.12 wurde vom Anwender im realen Dashboard bestätigt. Die Alpha.13 bis Alpha.16 wurden im realen Dashboard angezeigt. Alpha.16 wurde lokal mit 97 JavaScript-Tests und 178 Chromium-Browserprüfungen einschließlich einer mobilen Touch-Ansicht und Tastaturfokus getestet. Die praktische Prüfung von Alpha.16 auf dem Smartphone und der Sollwertdienste am realen HA-System steht noch aus.
 
-## Alpha-Status
+## Entwicklungsstatus (Beta; bisherige Alpha-Historie)
 
 Die Anlagenverschaltung ist ein schematisches Modell, kein geprüftes Hydraulik-
 oder Installationsschema. Eine Speicherladung schaltet in diesem Modell den

@@ -36,6 +36,7 @@ entities:
   storage_target: ''
   gas_today: ''
   electricity_today: ''
+  electricity_power: ''  # Optional: electric input power sensor (W/kW)
 states:
   heating_enabled_active: ''
   heating_enabled_inactive: ''

@@ -2,7 +2,9 @@
 // Maps survive IndexedDB structured cloning; never serialize history into localStorage.
 export function analysisCacheKey(config,hass)
 {
-	return JSON.stringify([1,hass?.user?.id||'local',config]);
+	// Preserve Alpha 35 cache keys when the new optional source is unset.
+	const entities={...config.entities};if(!entities.electricity_power)delete entities.electricity_power;
+	return JSON.stringify([1,hass?.user?.id||'local',{...config,entities}]);
 }
 const analysisCachePending=new Map();
 function analysisCacheOpen()

@@ -108,7 +108,7 @@ export function createDefaultConfig()
 			burner: '', burner_modulation: '', pump: '', pump_modulation: '',
 			flow: '', supply: '', return: '', pressure: '', outdoor: '',
 			charge: '', storage_temperature: '', storage_target: '',
-			gas_today: '', electricity_today: '', heating_enabled: '',
+			gas_today: '', electricity_today: '', heating_enabled: '', electricity_power: '',
 		},
 		states: {
 			burner_active: '', burner_inactive: '', pump_active: '', pump_inactive: '',

@@ -5,6 +5,8 @@ import { normalizeConfig } from '../src/configuration/normalize.js';
 import { ADVISOR_DAY, ADVISOR_LIMIT, advisorInventory, advisorHistoryPath, advisorAppendHistory, advisorAt, AdvisorHistory } from '../src/analysis/history.js';
 import { analyzeHistory, compareHistory } from '../src/analysis/metrics.js';
 import { analysisXlsx } from '../src/analysis/xlsx.js';
+import { analysisVisualSeries, visualHourlyPower } from '../src/analysis/visual-series.js';
+import { analysisCacheKey } from '../src/analysis/cache.js';
 import { inflateRawSync } from 'node:zlib';
 import { renderAnalysisPanel } from '../src/analysis/view.js';
 import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysisNewEntry } from '../src/analysis/journal.js';
@@ -138,4 +140,36 @@ test('Excel rejects mismatched report periods',()=>{
 test('new failed or cancelled load preserves the previous complete snapshot',async()=>{
  const {config,hass}=createAdvisorFixture();const cfg=normalizeConfig(config);const old=makeAdvisorData().result;const o=new AdvisorHistory(()=>{},()=>iEnd);o.result=old;o.status='ready';hass.callApi=async()=>{throw Error('403')};await o.load(cfg,hass,1);assert.equal(o.result,old);assert.equal(o.status,'error');
  let release;hass.callApi=()=>new Promise(r=>release=r);const p=o.load(cfg,hass,1);await Promise.resolve();o.cancel();release([]);await p;assert.equal(o.result,old);assert.equal(o.status,'ready');
+});
+
+test('export traces contain true thermostat changes, binary edges, source-specific units and gaps',()=>{
+ const o=makeAdvisorData();o.result.end=iStart+3600000;
+ const room=o.config.circuits[0].rooms[0],id=room.emitters[0].entity,burner=o.config.entities.burner;
+ o.point(id,'heat',iStart,{actual:19,target:21});o.point(id,'heat',iStart+30000,{actual:19.2,target:22});o.point(id,'unavailable',iStart+60000);o.point(id,'heat',iStart+120000,{actual:20,target:22});
+ o.point(burner,'off');o.point(burner,'on',iStart+1000);o.point(burner,'off',iStart+2000);
+ const power='sensor.explicit_w';o.config.entities.electricity_power=power;o.point(power,.075,iStart,{unit:'kW'});o.point(power,50,iStart+1800000,{unit:'W'});o.point(power,5,iStart+2700000,{unit:'kWh'});
+ const v=analysisVisualSeries(o.result,o.report(),{config:o.config});const r=v.groups.find(g=>g.title.endsWith(' · '+room.name));
+ assert.ok(r.exact);assert.ok(r.times.includes(iStart+30000));assert.ok(r.series.some(s=>s.label==='Soll'&&s.values.includes(22)));assert.ok(r.series.every(s=>s.values.includes(null)));
+ const b=v.groups.find(g=>g.title.startsWith('Brenner ·'));assert.ok(b.times.includes(iStart+1000));assert.ok(b.series[0].values.includes(1));assert.ok(b.series[0].values.includes(0));
+ const p=v.groups.find(g=>g.title==='Elektrische Leistung · Sensor');assert.ok(p.series[0].values.includes(75));assert.ok(p.series[0].values.includes(50));assert.ok(p.series[0].values.includes(null));
+ assert.ok(v.groups.some(g=>g.secondaryAxis==='l/h'&&g.series.some(s=>s.secondary)));
+});
+test('hourly energy-derived watts use whole valid windows and omit resets, gaps and mixed units',()=>{
+ const h=3600000,points=[{time:iStart,state:'1',unit:'kWh'},{time:iStart+h,state:'1.1',unit:'kWh'},{time:iStart+1.5*h,state:'0',unit:'kWh'},{time:iStart+2*h,state:'.2',unit:'kWh'},{time:iStart+2.5*h,state:'unknown',unit:'kWh'},{time:iStart+3*h,state:'.3',unit:'kWh'},{time:iStart+4*h,state:'.38',unit:'kWh'},{time:iStart+4.5*h,state:'400',unit:'Wh'},{time:iStart+5*h,state:'450',unit:'Wh'}];
+ const r=visualHourlyPower(points,iStart,iStart+5.5*h);assert.deepEqual(r.values,[100,100,null,null,null,null,80,80,null,null]);
+});
+test('unmapped context power is not treated as appliance input and old cache key remains usable',()=>{
+ const o=makeAdvisorData(),v=analysisVisualSeries(o.result,o.report(),{config:o.config});assert.equal(v.hasPower,false);assert.ok(!v.groups.some(g=>g.series.some(s=>s.id==='sensor.extra_heating_power')));
+ const previous=structuredClone(o.config);delete previous.entities.electricity_power;assert.equal(analysisCacheKey(o.config,o.hass),JSON.stringify([1,o.hass?.user?.id||'local',previous]));
+});
+test('detailed workbook contains native dual-axis and paired room charts with visible data references',async()=>{
+ const o=makeAdvisorData(),r=o.report(),m=xlsxParts(await (await analysisXlsx(o.result,r,{config:o.config})).arrayBuffer());
+ assert.match(m.get('xl/workbook.xml'),/name="Anzeige".*name="Diagramme".*name="Daten"/);
+ assert.match(m.get('xl/worksheets/sheet3.xml'),/Zeitverläufe/);assert.match(m.get('xl/worksheets/sheet3.xml'),/Keine gültige Momentanleistung/);
+ const charts=[...m].filter(([p])=>/^xl\/charts\/chart\d+\.xml$/.test(p)).map(([,v])=>v);
+ assert.ok(charts.some(c=>(c.match(/<c:scatterChart>/g)||[]).length===2&&c.includes('val="40"')));assert.ok(charts.some(c=>c.includes('<c:v>Ist</c:v>')&&c.includes('<c:v>Soll</c:v>')&&c.includes('Diagramme')));
+});
+
+test('optional power mapping does not fork the existing change journal',()=>{
+ const o=makeAdvisorData();const before=analysisJournalKey(o.config,o.hass);o.config.entities.electricity_power='sensor.heating_power';assert.equal(analysisJournalKey(o.config,o.hass),before);
 });

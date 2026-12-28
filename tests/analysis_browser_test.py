@@ -55,6 +55,7 @@ with sync_playwright() as playwright:
       window.apiCalls=[];window.serviceCalls=[];window.failAPI=false;window.delayAPI=false;window.releaseAPI=null;
       fixture.hass.services={number:{set_value:{}}};fixture.hass.callService=(...args)=>{serviceCalls.push(args);return Promise.resolve()};
       fixture.config.allow_controls=true;
+      fixture.config.entities.electricity_power="sensor.extra_heating_power";
       fixture.hass.callApi=async(method,path)=>{
         apiCalls.push([method,path]);if(failAPI)throw Error('simulated recorder denial');
         if(delayAPI)await new Promise(r=>window.releaseAPI=r);
@@ -103,7 +104,7 @@ with sync_playwright() as playwright:
     with zipfile.ZipFile(download.value.path()) as z:
         check(z.testzip() is None, 'XLSX ZIP CRC valid')
         wb = ET.fromstring(z.read('xl/workbook.xml'))
-        check([s.get('name') for s in wb.findall('s:sheets/s:sheet',ns)] == ['Anzeige','Daten'], 'exact two worksheets')
+        check([s.get('name') for s in wb.findall('s:sheets/s:sheet',ns)] == ['Anzeige','Diagramme','Daten'], 'exact three worksheets')
         sheet = ET.fromstring(z.read('xl/worksheets/sheet1.xml'))
         rows = sheet.findall('s:sheetData/s:row',ns)
         def value(cell):
@@ -118,6 +119,14 @@ with sync_playwright() as playwright:
         check(data.find('s:autoFilter',ns) is not None and data.find('s:sheetViews/s:sheetView/s:pane',ns) is not None, 'filter and frozen headers')
         check(len([n for n in z.namelist() if n.startswith('xl/charts/chart')])>=5, 'native charts included')
         check(sheet.find('s:drawing',ns) is not None, 'worksheet references drawing')
+        plots=ET.fromstring(z.read('xl/worksheets/sheet3.xml'))
+        check(plots.find('s:drawing',ns) is not None, 'detailed diagram worksheet references drawing')
+        cn={'c':'http://schemas.openxmlformats.org/drawingml/2006/chart'}
+        charts=[ET.fromstring(z.read(n)) for n in z.namelist() if n.startswith('xl/charts/chart')]
+        check(any(len(c.findall('.//c:scatterChart',cn))==2 for c in charts), 'combined temperature and flow chart uses separate axes')
+        check(any(any(t.text=='Ist' for t in c.findall('.//c:ser/c:tx/c:v',cn)) and any(t.text=='Soll' for t in c.findall('.//c:ser/c:tx/c:v',cn)) for c in charts), 'room charts have independent actual and target series')
+        check(any('Elektrische Leistung · Sensor' in ''.join(c.itertext()) for c in charts), 'mapped electrical power chart exported')
+        check(not plots.findall('.//s:f',ns), 'detailed plot values contain no executable formulas')
         check(not sheet.findall('.//s:f',ns) and not data.findall('.//s:f',ns), 'snapshot has no executable formulas')
     check(page.evaluate('apiCalls.length')==calls_before, 'export requires no additional history calls')
     page.locator('#card [data-advisor-action=sources]').click()

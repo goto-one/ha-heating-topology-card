@@ -2,7 +2,7 @@
 // or displaying its recommendations. Confirmed old changes can be imported.
 function analysisLegacyKey(config,hass)
 {
-	const ids=[Object.values(config.entities||{}).filter(Boolean).sort(),(config.circuits||[]).map(c=>[c.level_entity,c.slope_entity,c.room_target_entity,c.rooms.map(r=>[r.temperature_entity,r.target_entity,r.emitters.map(e=>[e.entity,e.switch_entity])])])];
+	const ids=[Object.entries(config.entities||{}).filter(([k,v])=>k!=='electricity_power'&&v).map(([,v])=>v).sort(),(config.circuits||[]).map(c=>[c.level_entity,c.slope_entity,c.room_target_entity,c.rooms.map(r=>[r.temperature_entity,r.target_entity,r.emitters.map(e=>[e.entity,e.switch_entity])])])];
 	return 'heating-topology-advisor:v1:'+JSON.stringify([hass?.user?.id||'local',ids]);
 }
 export function analysisJournalKey(config,hass){return analysisLegacyKey(config,hass).replace('heating-topology-advisor:v1:','heating-topology-analysis:v1:');}

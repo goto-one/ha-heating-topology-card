@@ -89,7 +89,7 @@ export function renderEditor(oConfig, aOpen, aEntityIds)
 	const aMain = [
 		['heating_enabled', 'Raumheizung freigegeben (Climate oder Ein/Aus, optional)'], ['burner', 'Brenner Ein/Aus'], ['burner_modulation', 'Brennermodulation'], ['pump', 'Pumpe Ein/Aus'], ['pump_modulation', 'Pumpenmodulation'],
 		['flow', 'Volumenstrom'], ['supply', 'Vorlauftemperatur'], ['return', 'Rücklauftemperatur (optional)'], ['pressure', 'Anlagendruck'], ['outdoor', 'Außentemperatur'],
-		['gas_today', 'Gasverbrauch heute'], ['electricity_today', 'Stromverbrauch heute'],
+		['gas_today', 'Gasverbrauch heute'], ['electricity_today', 'Stromverbrauch heute'], ['electricity_power', 'Elektrische Leistung der Anlage (W/kW, optional)'],
 	].map(([sKey, sLabel]) => fnEntity(sLabel, `entities.${sKey}`, oConfig.entities[sKey]));
 	const aStates = ['burner', 'pump', 'charge', 'heating_enabled'].map((sKey) =>
 	{

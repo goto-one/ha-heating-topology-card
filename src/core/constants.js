@@ -1,4 +1,4 @@
-export const VERSION = '0.1.0-alpha.35';
+export const VERSION = '0.2.0';
 export const CARD_TYPE = 'ha-heating-topology-card';
 export const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 export const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.

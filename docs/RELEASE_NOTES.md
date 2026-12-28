@@ -1,3 +1,12 @@
+# v0.2.0 – Visual Analysis Beta
+
+- First beta release with a dedicated native Excel chart worksheet, detailed chronological room actual/target charts, and combined heating temperature/flow chart with separate axes.
+- Include burner and hot-water state timelines, modulation, storage temperatures, gas/electricity counters and optional mapped electrical input power.
+- Add clearly labeled observed hourly power averages from valid energy counter intervals, without bridging resets or missing states.
+- Preserve the existing analysis dashboard, detailed statistics, full historical data, local saved analysis and journal; no extra Recorder requests during export or automatic device changes.
+- Support numeric release tags for the existing HACS custom repository workflow. The resource path and optional manual topology controls are unchanged.
+- Local validation: 152 Node tests and 292 Chromium checks (37 analysis checks with a storage test double). Real-data example: 25 native charts and 118,304 unchanged data rows. Native IndexedDB, desktop Excel, live Home Assistant and GitHub CI remain to be verified.
+
 # v0.1.0-alpha.35
 
 - Redesign the Excel summary as a dashboard with twelve headline metrics and up to eight native editable charts.

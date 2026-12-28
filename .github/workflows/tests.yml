@@ -1,4 +1,4 @@
-name: Validate Alpha
+name: Validate Beta
 
 on:
   push:

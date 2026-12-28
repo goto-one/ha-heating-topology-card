@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.1.0-alpha.35 | Generated from src/ | Alpha */
+/* Heating Topology Card v0.2.0 | Generated from src/ | Beta */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.1.0-alpha.35';
+const VERSION = '0.2.0';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
@@ -267,7 +267,7 @@ function createDefaultConfig()
 			burner: '', burner_modulation: '', pump: '', pump_modulation: '',
 			flow: '', supply: '', return: '', pressure: '', outdoor: '',
 			charge: '', storage_temperature: '', storage_target: '',
-			gas_today: '', electricity_today: '', heating_enabled: '',
+			gas_today: '', electricity_today: '', heating_enabled: '', electricity_power: '',
 		},
 		states: {
 			burner_active: '', burner_inactive: '', pump_active: '', pump_inactive: '',
@@ -464,7 +464,7 @@ function normalizeConfig(oInput = {})
 	const aCircuits = Array.isArray(oInput.circuits) ? oInput.circuits : oDefaults.circuits;
 	if (aCircuits.length > MAX_CIRCUITS)
 	{
-		throw new Error(`Maximal ${MAX_CIRCUITS} Heizkreise in dieser Alpha-Version.`);
+		throw new Error(`Maximal ${MAX_CIRCUITS} Heizkreise in dieser Beta-Version.`);
 	}
 	oConfig.circuits = aCircuits.map((oCircuit, iCircuit) =>
 	{
@@ -1395,7 +1395,7 @@ function compareHistory(result,config,hass,split)
 // or displaying its recommendations. Confirmed old changes can be imported.
 function analysisLegacyKey(config,hass)
 {
-	const ids=[Object.values(config.entities||{}).filter(Boolean).sort(),(config.circuits||[]).map(c=>[c.level_entity,c.slope_entity,c.room_target_entity,c.rooms.map(r=>[r.temperature_entity,r.target_entity,r.emitters.map(e=>[e.entity,e.switch_entity])])])];
+	const ids=[Object.entries(config.entities||{}).filter(([k,v])=>k!=='electricity_power'&&v).map(([,v])=>v).sort(),(config.circuits||[]).map(c=>[c.level_entity,c.slope_entity,c.room_target_entity,c.rooms.map(r=>[r.temperature_entity,r.target_entity,r.emitters.map(e=>[e.entity,e.switch_entity])])])];
 	return 'heating-topology-advisor:v1:'+JSON.stringify([hass?.user?.id||'local',ids]);
 }
 function analysisJournalKey(config,hass){return analysisLegacyKey(config,hass).replace('heating-topology-advisor:v1:','heating-topology-analysis:v1:');}
@@ -1422,7 +1422,9 @@ function analysisNewEntry(time,label,before,after,note='')
 // Maps survive IndexedDB structured cloning; never serialize history into localStorage.
 function analysisCacheKey(config,hass)
 {
-	return JSON.stringify([1,hass?.user?.id||'local',config]);
+	// Preserve Alpha 35 cache keys when the new optional source is unset.
+	const entities={...config.entities};if(!entities.electricity_power)delete entities.electricity_power;
+	return JSON.stringify([1,hass?.user?.id||'local',{...config,entities}]);
 }
 const analysisCachePending=new Map();
 function analysisCacheOpen()
@@ -1461,6 +1463,83 @@ function analysisCacheValid(snapshot)
 	return snapshot?.schema===1&&[1,7,30].includes(snapshot.days)&&Number.isFinite(snapshot.created)&&r?.history instanceof Map&&Array.isArray(r.inventory?.entries)&&Number.isFinite(r.start)&&r.end>r.start&&p?.start===r.start&&p?.end===r.end&&!!p.burner&&!!p.metrics&&Array.isArray(p.rooms)&&Array.isArray(p.sources)&&!!p.series;
 }
 
+// --- src/analysis/visual-series.js ---
+// Export-only series. Read the stored snapshot, not live HA values. All x
+// coordinates are real UTC timestamps. No interpolated or invented sensors.
+const VIS_HOUR=3600000;
+function visualNumber(p){return advisorValid(p)&&!p.synthetic?finiteNumber(p.state):null;}
+function visualTemp(p,field,unit){
+	if(!advisorValid(p)||p.synthetic)return null;
+	const v=field?finiteNumber(p[field]):visualNumber(p),u=(field?p.tempUnit:p.unit)||unit;
+	return Number.isFinite(v)?(['°C','C'].includes(u)?v:['°F','F'].includes(u)?(v-32)/1.8:null):null;
+}
+function visualPercent(p){const v=visualNumber(p);return p?.unit==='%'&&Number.isFinite(v)&&v>=0&&v<=100?v:null;}
+function visualPower(p){const v=visualNumber(p);return Number.isFinite(v)&&v>=0?(p.unit==='W'?v:p.unit==='kW'?v*1000:p.unit==='mW'?v/1000:null):null;}
+function visualCounter(p,unit){const v=visualNumber(p);return p?.unit===unit&&Number.isFinite(v)&&v>=0?v:null;}
+function visualBinary(p,cfg,key){if(!advisorValid(p)||p.synthetic)return null;const v=parseBinary(p.state,cfg.states?.[key+'_active'],cfg.states?.[key+'_inactive']);return v===null?null:Number(v);}
+// A complete hourly window with a valid opening/closing state, consistent
+// units and no resets or unknown intervals. This is measured energy divided
+// by elapsed time, not an instantaneous power sensor or interpolated power.
+function visualHourlyPower(points,from,to){
+	const times=[],values=[];let index=0;
+	for(let t=from;t+VIS_HOUR<=to;t+=VIS_HOUR){
+		const end=t+VIS_HOUR,first=advisorAt(points,t),last=advisorAt(points,end);
+		let prev=first,ok=!!first&&['Wh','kWh'].includes(first.unit)&&visualCounter(first,first.unit)!==null;
+		while(index<(points?.length||0)&&points[index].time<=t)index++;
+		while(index<(points?.length||0)&&points[index].time<=end){const p=points[index++];if(!prev||visualCounter(p,first?.unit)===null||visualCounter(prev,first?.unit)===null||visualNumber(p)<visualNumber(prev))ok=false;prev=p;}
+		let v=null;if(ok&&visualCounter(last,first.unit)!==null){const d=visualNumber(last)-visualNumber(first);if(d>=0)v=Number((d*(first.unit==='kWh'?1000:1)).toFixed(3));}
+		times.push(t,end);values.push(v,v);
+	}
+	return {times,values};
+}
+function analysisVisualSeries(result,report,options={}){
+	const cfg=options.config||{},unit=options.temperatureUnit||'°C';
+	const role=k=>cfg.entities?.[k]||report.sources?.find(s=>s.roles?.includes(k))?.id||'';
+	const from=result.start,to=result.end;
+	const gridCount=Math.min(4320,Math.max(1,Math.ceil((to-from)/300000)));
+	const grid=Array.from({length:gridCount+1},(_,i)=>from+(to-from)*i/gridCount);
+	const gridMinutes=(to-from)/gridCount/60000;
+	const source=(id,fn,label,color,dash=false)=>({id,fn,label,color,dash});
+	const t=(id,label,color,field='',dash=false)=>source(id,p=>visualTemp(p,field,unit),label,color,dash);
+	const number=(id,label,color,fn,dash=false)=>source(id,fn,label,color,dash);
+	const groups=[];
+	const build=(title,axis,defs,step=false)=>{
+		defs=defs.filter(d=>d.id&&result.history.has(d.id));if(!defs.length)return;
+		let times=grid,evalTimes=grid,exact=false;
+		if(step){const events=new Set([from,to]);for(const d of defs)for(const p of result.history.get(d.id)||[])if(p.time>from&&p.time<to)events.add(p.time);
+			// Exact change-driven plots for binary and thermostat data, bounded
+			// to avoid generating enormous charts from attribute-only updates.
+			const ordered=[...events].sort((a,b)=>a-b).filter((v,i)=>i===0||v===to||defs.some(d=>{const a=result.history.get(d.id);return d.fn(advisorAt(a,v))!==d.fn(advisorAt(a,v-0.001));}));
+			if(ordered.length<=6000){times=[from];evalTimes=[from];for(const v of ordered.slice(1)){times.push(v,v);evalTimes.push(v-0.001,v);}exact=true;}
+		}
+		const series=defs.map(d=>({...d,values:evalTimes.map(v=>d.fn(advisorAt(result.history.get(d.id),v)))})).filter(d=>d.values.some(Number.isFinite));
+		if(series.length)groups.push({title,axis,times,series,exact});
+	};
+	const tempDefs=[t(role('supply'),'Vorlauf','D97732'),t(role('return'),'Rücklauf','277BB1'),t(role('outdoor'),'Außen','64748B')];
+	build('Heizbetrieb · Temperaturen','°C',tempDefs);
+	build('Hydraulik · Volumenstrom','l/h',[number(role('flow'),'Durchfluss','278A9C',p=>flowLitresPerHour({value:visualNumber(p),unit:p?.unit}))]);
+	const temperatures=groups.find(g=>g.title==='Heizbetrieb · Temperaturen'),flow=groups.find(g=>g.title==='Hydraulik · Volumenstrom');
+	if(temperatures&&flow){groups.unshift({title:'Heizbetrieb · Temperaturen und Volumenstrom',axis:'°C',secondaryAxis:'l/h',times:grid,series:[...temperatures.series.map(v=>({...v,label:v.label+' (°C)'})),...flow.series.map(v=>({...v,label:v.label+' (l/h)',secondary:true}))],exact:false});}
+
+	build('Modulation und Pumpenanzeige','%',[number(role('burner_modulation'),'Brennermodulation','D97732',visualPercent),number(role('pump_modulation'),'Pumpenanzeige','278A9C',visualPercent)]);
+	const burner=role('burner'),mod=role('burner_modulation');
+	build('Brenner · Betriebszustand (0/1)','0 / 1',[number(burner||mod,'Brenner','D97732',burner?p=>visualBinary(p,cfg,'burner'):p=>{const v=visualPercent(p);return v===null?null:Number(v>0);})],true);
+	build('Warmwasser · Temperaturen','°C',[t(role('storage_temperature'),'Speicher','277BB1'),t(role('supply'),'Vorlauf','D97732'),t(role('storage_target'),'Speicher-Soll','64748B',role('storage_target').startsWith('water_heater.')?'target':'',true)]);
+	build('Warmwasser · erfasster Ladezustand (0/1)','0 / 1',[number(role('charge'),'Ladezustand','277BB1',p=>visualBinary(p,cfg,'charge'))],true);
+	const powerId=role('electricity_power');
+	build('Elektrische Leistung · Sensor','W',[number(powerId,'Leistung','278A9C',visualPower)]);
+	const gasId=role('gas_today'),electricId=role('electricity_today'),gasUnit=report.gas?.unit,elUnit=report.electricity?.unit;
+	if(gasUnit)build('Gas · Tageszähler',gasUnit,[number(gasId,'Gaszähler','537A5A',p=>visualCounter(p,gasUnit))]);
+	if(elUnit)build('Strom · Tageszähler',elUnit,[number(electricId,'Stromzähler','537A5A',p=>visualCounter(p,elUnit))]);
+	const avg=visualHourlyPower(result.history.get(electricId)||[],from,to);
+	if(avg.values.some(Number.isFinite))groups.push({title:'Elektrische Leistung · Stundenmittel aus Energiezähler',axis:'W',times:avg.times,series:[{id:electricId,label:'Stundenmittel (berechnet)',color:'537A5A',values:avg.values}],exact:true});
+	for(const room of report.rooms||[]){
+		const actualId=room.actualId||'',targetId=room.targetId||'';
+		build(`${room.circuit} · ${room.name}`,'°C',[t(actualId,'Ist','278A9C',actualId.startsWith('climate.')?'actual':''),t(targetId,'Soll','D97732',targetId.startsWith('climate.')?'target':'',true)],true);
+	}
+	return {groups,gridMinutes,powerId,hasPower:groups.some(g=>g.title==='Elektrische Leistung · Sensor')};
+}
+
 // --- src/analysis/xlsx.js ---
 // Minimal local OOXML writer: numeric cells, explicit text, UTC dates,
 // no macros, external links, formulas, libraries or network requests.
@@ -1487,33 +1566,39 @@ const xChartNs='http://schemas.openxmlformats.org/drawingml/2006/chart';
 const xDrawingNs='http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
 const xArtNs='http://schemas.openxmlformats.org/drawingml/2006/main';
 function xChartTitle(title){return `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1250" b="1"/></a:pPr><a:r><a:rPr lang="de-DE"/><a:t>${xXml(title)}</a:t></a:r></a:p></c:rich></c:tx><c:layout/><c:overlay val="0"/></c:title>`;}
-function xChartRef(col,start,end){return `'Anzeige'!$${col}$${start}:$${col}$${end}`;}
+function xChartRef(col,start,end,sheet='Anzeige'){return `'${sheet}'!$${col}$${start}:$${col}$${end}`;}
 function xChartNum(ref,values,fmt='General'){
 	return `<c:numRef><c:f>${xXml(ref)}</c:f><c:numCache><c:formatCode>${xXml(fmt)}</c:formatCode><c:ptCount val="${values.length}"/>${values.map((v,i)=>Number.isFinite(v)?`<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`:'').join('')}</c:numCache></c:numRef>`;
 }
 function xChartStr(ref,values){return `<c:strRef><c:f>${xXml(ref)}</c:f><c:strCache><c:ptCount val="${values.length}"/>${values.map((v,i)=>`<c:pt idx="${i}"><c:v>${xXml(v)}</c:v></c:pt>`).join('')}</c:strCache></c:strRef>`;}
-function xChartAxis(id,cross,pos,fmt,grid,bounds='',cat=false,reverse=false){
-	const tag=cat?'catAx':'valAx';return `<c:${tag}><c:axId val="${id}"/><c:scaling><c:orientation val="${reverse?'maxMin':'minMax'}"/>${bounds}</c:scaling><c:delete val="0"/><c:axPos val="${pos}"/>${grid?'<c:majorGridlines/>':''}${fmt?`<c:numFmt formatCode="${fmt}" sourceLinked="0"/>`:''}<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${cat&&reverse?'low':'nextTo'}"/><c:crossAx val="${cross}"/><c:crosses val="autoZero"/>${cat?'<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/>':'<c:crossBetween val="between"/>'}</c:${tag}>`;
+function xChartAxis(id,cross,pos,fmt,grid,bounds='',cat=false,reverse=false,extra={}){
+	const tag=cat?'catAx':'valAx';return `<c:${tag}><c:axId val="${id}"/><c:scaling><c:orientation val="${reverse?'maxMin':'minMax'}"/>${bounds}</c:scaling><c:delete val="${extra.hidden?1:0}"/><c:axPos val="${pos}"/>${grid?'<c:majorGridlines/>':''}${extra.title?xChartTitle(extra.title):''}${fmt?`<c:numFmt formatCode="${fmt}" sourceLinked="0"/>`:''}<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${cat&&reverse?'low':'nextTo'}"/><c:crossAx val="${cross}"/><c:crosses val="${extra.crosses||'autoZero'}"/>${cat?'<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/>':'<c:crossBetween val="between"/>'}</c:${tag}>`;
 }
 function xChartXml(spec){
-	const {title,color,values,labels,start,end,col,kind}=spec;
-	const series=`<c:idx val="0"/><c:order val="0"/><c:tx><c:v>${xXml(title)}</c:v></c:tx>`;
+	const {title,color,values,labels,start,end,col,kind,sheet='Anzeige'}=spec;
+	const series=(name,i)=>`<c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:v>${xXml(name)}</c:v></c:tx>`;
 	const isLine=kind==='line',horizontal=kind==='horizontal';
-	let plot,axes;
+	let plot,axes,legend='';
 	if(isLine){
-		plot=`<c:scatterChart><c:scatterStyle val="line"/><c:varyColors val="0"/><c:ser>${series}<c:spPr><a:ln w="22000"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:xVal>${xChartNum(xChartRef('A',start,end),labels,'yyyy-mm-dd hh:mm')}</c:xVal><c:yVal>${xChartNum(xChartRef(col,start,end),values)}</c:yVal><c:smooth val="0"/></c:ser><c:axId val="10"/><c:axId val="20"/></c:scatterChart>`;
-		axes=xChartAxis(10,20,'b',labels.at(-1)-labels[0]<=1?'hh:mm':'dd.mm',false,`<c:max val="${labels.at(-1)}"/><c:min val="${labels[0]}"/>`)+xChartAxis(20,10,'l','0.##',true);
+		const traces=spec.series||[{label:title,color,col,values}];
+		const scatter=(subset,x,y)=>`<c:scatterChart><c:scatterStyle val="line"/><c:varyColors val="0"/>${subset.map(v=>`<c:ser>${series(v.label,traces.indexOf(v))}<c:spPr><a:ln w="22000"><a:solidFill><a:srgbClr val="${v.color}"/></a:solidFill>${v.dash?'<a:prstDash val="dash"/>':''}</a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:xVal>${xChartNum(xChartRef('A',start,end,sheet),labels,'yyyy-mm-dd hh:mm')}</c:xVal><c:yVal>${xChartNum(xChartRef(v.col,start,end,sheet),v.values)}</c:yVal><c:smooth val="0"/></c:ser>`).join('')}<c:axId val="${x}"/><c:axId val="${y}"/></c:scatterChart>`;
+		const primary=traces.filter(v=>!v.secondary),secondary=traces.filter(v=>v.secondary);
+		plot=scatter(primary,10,20)+(secondary.length?scatter(secondary,30,40):'');
+		const low=labels[0],high=labels.at(-1),format=high-low<=1?'hh:mm':'dd.mm',bounds=`<c:max val="${high}"/><c:min val="${low}"/>`;
+		axes=xChartAxis(10,20,'b',format,false,bounds,false,false,{crosses:'min'})+xChartAxis(20,10,'l',spec.axis==='0 / 1'?'0':'0.##',true,spec.axis==='0 / 1'?'<c:max val="1"/><c:min val="0"/>':'',false,false,{crosses:'min',title:secondary.length?spec.axis:''});
+		if(secondary.length)axes+=xChartAxis(30,40,'b',format,false,bounds,false,false,{hidden:true,crosses:'min'})+xChartAxis(40,30,'r','0',false,'',false,false,{crosses:'max',title:spec.secondaryAxis});
+		if(traces.length>1)legend='<c:legend><c:legendPos val="b"/><c:layout/><c:overlay val="0"/></c:legend>';
 	}else{
-		plot=`<c:barChart><c:barDir val="${horizontal?'bar':'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/><c:ser>${series}<c:spPr><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/><c:cat>${xChartStr(xChartRef('A',start,end),labels)}</c:cat><c:val>${xChartNum(xChartRef(col,start,end),values)}</c:val></c:ser><c:gapWidth val="55"/><c:axId val="10"/><c:axId val="20"/></c:barChart>`;
+		plot=`<c:barChart><c:barDir val="${horizontal?'bar':'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/><c:ser>${series(title,0)}<c:spPr><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/><c:cat>${xChartStr(xChartRef('A',start,end,sheet),labels)}</c:cat><c:val>${xChartNum(xChartRef(col,start,end,sheet),values)}</c:val></c:ser><c:gapWidth val="55"/><c:axId val="10"/><c:axId val="20"/></c:barChart>`;
 		axes=xChartAxis(10,20,horizontal?'l':'b','',false,'',true,horizontal)+xChartAxis(20,10,horizontal?'b':'l',horizontal?'0.0':'0',true,horizontal?'':'<c:min val="0"/>');
 	}
-	return `${xDecl}<c:chartSpace xmlns:c="${xChartNs}" xmlns:a="${xArtNs}" xmlns:r="${xRel}"><c:lang val="de-DE"/><c:chart>${xChartTitle(title)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}${axes}</c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/><c:showDLblsOverMax val="0"/></c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="D8E4E7"/></a:solidFill></a:ln></c:spPr></c:chartSpace>`;
+	return `${xDecl}<c:chartSpace xmlns:c="${xChartNs}" xmlns:a="${xArtNs}" xmlns:r="${xRel}"><c:lang val="de-DE"/><c:chart>${xChartTitle(title)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}${axes}</c:plotArea>${legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/><c:showDLblsOverMax val="0"/></c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="D8E4E7"/></a:solidFill></a:ln></c:spPr></c:chartSpace>`;
 }
-function xChartEntries(specs,firstRow){
+function xChartEntries(specs,firstRow,sheet=1,offset=0){
 	if(!specs.length)return [];
-	const anchors=specs.map((s,i)=>{const left=i%2===0,from=firstRow-1+Math.floor(i/2)*17;return `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${left?0:3}</xdr:col><xdr:colOff>38000</xdr:colOff><xdr:row>${from}</xdr:row><xdr:rowOff>38000</xdr:rowOff></xdr:from><xdr:to><xdr:col>${left?3:7}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${from+16}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame><xdr:nvGraphicFramePr><xdr:cNvPr id="${i+1}" name="Diagramm ${i+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${xChartNs}"><c:chart xmlns:c="${xChartNs}" xmlns:r="${xRel}" r:id="rId${i+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;}).join('');
+	const anchors=specs.map((s,i)=>{const left=i%2===0,from=firstRow-1+Math.floor(i/2)*17;const p=s.position||{left:left?0:3,right:left?3:7,top:from,height:16};return `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${p.left}</xdr:col><xdr:colOff>38000</xdr:colOff><xdr:row>${p.top}</xdr:row><xdr:rowOff>38000</xdr:rowOff></xdr:from><xdr:to><xdr:col>${p.right}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${p.top+p.height}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame><xdr:nvGraphicFramePr><xdr:cNvPr id="${i+1}" name="Diagramm ${i+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${xChartNs}"><c:chart xmlns:c="${xChartNs}" xmlns:r="${xRel}" r:id="rId${i+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;}).join('');
 	const drawing=`${xDecl}<xdr:wsDr xmlns:xdr="${xDrawingNs}" xmlns:a="${xArtNs}">${anchors}</xdr:wsDr>`;
-	return [['xl/worksheets/_rels/sheet1.xml.rels',[`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`]],['xl/drawings/drawing1.xml',[drawing]],['xl/drawings/_rels/drawing1.xml.rels',[`${xDecl}<Relationships xmlns="${xPkg}">${specs.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${xRel}/chart" Target="../charts/chart${i+1}.xml"/>`).join('')}</Relationships>`]],...specs.map((s,i)=>[`xl/charts/chart${i+1}.xml`,[xChartXml(s)]])];
+	return [[`xl/worksheets/_rels/sheet${sheet}.xml.rels`,[`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/drawing" Target="../drawings/drawing${sheet}.xml"/></Relationships>`]],[`xl/drawings/drawing${sheet}.xml`,[drawing]],[`xl/drawings/_rels/drawing${sheet}.xml.rels`,[`${xDecl}<Relationships xmlns="${xPkg}">${specs.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${xRel}/chart" Target="../charts/chart${offset+i+1}.xml"/>`).join('')}</Relationships>`]],...specs.map((s,i)=>[`xl/charts/chart${offset+i+1}.xml`,[xChartXml(s)]])];
 }
 
 function xSummary(report,result,options){
@@ -1545,7 +1630,7 @@ function xSummary(report,result,options){
 	kpis([['Pause gesamt',b.off,'h'],['Ø vollständige Pause',b.pauses.mean,'min'],['Brenner-Datenabdeckung',b.coverage,'%']]);
 	kpis([['Volumenstrom Ø',r.metrics.flow.mean,'l/h'],['Vorlauf Ø',r.metrics.supply.mean,'°C'],['Außen Ø',r.metrics.outdoor.mean,'°C']]);
 	kpis([['Gas · Zählerzunahme',r.gas?.increase,r.gas?.unit],['Strom · Zählerzunahme',r.electricity?.increase,r.electricity?.unit],['Speicher Ø',r.metrics.storage.mean,'°C']]);
-	note('Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe zeigen dieselben Stichproben wie die Card.');
+	note('Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe hier wie in der Card; mehr Details im Blatt Diagramme.');
 	const chartDefs=[['flow','Volumenstrom (l/h)','278A9C','B'],['supply','Vorlauf (°C)','D97732','C'],['modulation','Brennermodulation (%)','D97732','D'],['pump','Pumpenanzeige (%)','278A9C','G'],['storage','Speichertemperatur (°C)','277BB1','E'],['outdoor','Außentemperatur (°C)','687B92','F']].filter(([key])=>r.series[key]?.some(Number.isFinite));
 	const histAvailable=b.runs.count>0,roomsAvailable=r.rooms.some(v=>Number.isFinite(v.delta.mean));
 	const chartCount=chartDefs.length+Number(histAvailable)+Number(roomsAvailable);
@@ -1593,6 +1678,36 @@ function xSummary(report,result,options){
 	if(roomsAvailable)specs.push({kind:'horizontal',title:'Raumabweichung · Ist − Soll (K)',color:'278A9C',col:'D',labels:r.rooms.map(v=>`${v.circuit} · ${v.name}`),values:r.rooms.map(v=>v.delta.mean),start:roomStart,end:roomStart+r.rooms.length-1});
 	return {specs,chartRow,parts:[xSheetHeader([45,21,21,22,22,22,22],0,`A1:G${n}`),...rows,`</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>${specs.length?'<drawing r:id="rId1"/>':''}</worksheet>`]};
 }
+function xVisualSheet(result,report,options){
+	const visual=analysisVisualSeries(result,report,options),rows=[],merges=[],specs=[];let n=0;
+	const row=(values,style=0,height)=>{rows.push(xRow(values,++n,style,height));return n;};
+	const band=(text,style=2,height=24)=>{const i=row([text,'','','','','',''],style,height);merges.push(`A${i}:G${i}`);};
+	band('Heating Analysis | Zeitverläufe',1,32);
+	band(`Zeitraum (UTC): ${xIso(result.start).slice(0,16).replace('T',' ')} – ${xIso(result.end).slice(0,16).replace('T',' ')}`,4,24);
+	band('Messwertverläufe · gleiche Zeitbasis (UTC) · getrennte Skalen nach Einheit · Ist und Soll je Raum.',4,27);
+	band(`Messreihen: Stichprobenabstand ${visual.gridMinutes.toFixed(1)} min. Zustandswechsel und Raumverläufe als Stufen, sofern Datenmenge es zulässt. Fehlende Werte bleiben leer.`,4,36);
+	band('Stundenmittel (W) = Zählerzunahme in Wh / 1 h. Keine Momentanleistung; Fenster mit Reset, Datenlücke oder Einheitenwechsel bleiben leer.',4,32);
+	if(!visual.hasPower)band('Keine gültige Momentanleistung (W/kW) in dieser Analyse. Optional im Karteneditor „Elektrische Leistung der Anlage“ zuordnen und neu analysieren.',4,32);
+	if(options.sourceNote)band(options.sourceNote,4,36);
+	band('Zeitverläufe · native, bearbeitbare Excel-Diagramme',2,26);
+	const chartRow=n+1,wide=visual.groups[0]?.secondaryAxis?1:0;
+	if(!visual.groups.length)band('Keine auswertbaren Verlaufsdaten vorhanden.',4,24);
+	else for(let i=0;i<wide*22+Math.ceil((visual.groups.length-wide)/2)*17;i++)row([],0,16);
+	row([],0,8);band('Diagrammquellen und Zeitreihen',1,30);
+	for(const [gi,group] of visual.groups.entries()){
+		band(`${group.title} (${group.axis}${group.secondaryAxis?' / '+group.secondaryAxis:''})`,2,24);
+		band(group.series.map(v=>`${v.label}: ${v.id}`).join(' · '),4,36);
+		band(group.exact?'Zustandswechsel / Stundenfenster als Stufen.':'Gleichmäßig verteilte Zustandsstichproben; kurze Ereignisse können fehlen.',4,24);
+		row(['Zeit (UTC)',...group.series.map(s=>`${s.label} (${s.secondary?group.secondaryAxis:group.axis})`)],3,24);
+		const start=n+1,labels=group.times.map(xDate);
+		for(let i=0;i<labels.length;i++)row([labels[i],...group.series.map(s=>s.values[i])],[5,6,6,6,6,6,6]);
+		const j=gi-wide;const position=wide&&gi===0?{left:0,right:7,top:chartRow-1,height:21}:{left:j%2===0?0:3,right:j%2===0?3:7,top:chartRow-1+wide*22+Math.floor(j/2)*17,height:16};
+		specs.push({kind:'line',title:`${group.title} (${group.axis}${group.secondaryAxis?' / '+group.secondaryAxis:''})`,axis:group.axis,secondaryAxis:group.secondaryAxis,sheet:'Diagramme',start,end:n,labels,position,series:group.series.map((s,i)=>({...s,col:xCol(i+1)}))});
+		row([],0,8);
+	}
+	return {specs,chartRow,parts:[xSheetHeader([37,24,24,24,24,24,24],0,`A1:G${n}`),...rows,`</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>${specs.length?'<drawing r:id="rId1"/>':''}</worksheet>`]};
+}
+
 function xData(result){
 	const count=Array.from(result.history.values()).reduce((a,v)=>a+v.length,0);if(count>=1048576)throw Error('Excel-Zeilenlimit überschritten.');
 	const parts=[xSheetHeader([64,26,30,22,18,14,18,18,19,18,20],1,`A1:K${count+1}`),xRow(['Entität','Zeit (UTC)','Zeit ISO UTC','Zustand (Original)','Zustand numerisch','Einheit','Raum Ist','Raum Soll','HVAC-Aktion','Temperatureinheit','Synthetische Lücke'],1,3,26)];
@@ -1615,13 +1730,14 @@ async function xZip(entries,compress){
 }
 function analysisXlsx(result,report,options={}){
 	if(!result||!report||report.start!==result.start||report.end!==result.end)throw Error('Keine passende Analyse geladen.');
-	const summary=xSummary(report,result,options);
-	const chartTypes=summary.specs.length?`<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>${summary.specs.map((_,i)=>`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('')}`:'';
-	const types=`${xDecl}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${[1,2].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${chartTypes}</Types>`;
+	const summary=xSummary(report,result,options),visual=xVisualSheet(result,report,options);
+	const allCharts=[...summary.specs,...visual.specs];
+	const chartTypes=[...(summary.specs.length?[1]:[]),...(visual.specs.length?[3]:[])].map(i=>`<Override PartName="/xl/drawings/drawing${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('')+allCharts.map((_,i)=>`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('');
+	const types=`${xDecl}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${[1,2,3].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${chartTypes}</Types>`;
 	const root=`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-	const workbook=`${xDecl}<workbook xmlns="${xNs}" xmlns:r="${xRel}"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Anzeige" sheetId="1" r:id="rId1"/><sheet name="Daten" sheetId="2" r:id="rId2"/></sheets></workbook>`;
-	const rels=`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${xRel}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${xRel}/styles" Target="styles.xml"/></Relationships>`;
-	return xZip([['[Content_Types].xml',[types]],['_rels/.rels',[root]],['xl/workbook.xml',[workbook]],['xl/_rels/workbook.xml.rels',[rels]],['xl/styles.xml',[xStyles]],['xl/worksheets/sheet1.xml',summary.parts],['xl/worksheets/sheet2.xml',xData(result)],...xChartEntries(summary.specs,summary.chartRow)],options.compress!==false);
+	const workbook=`${xDecl}<workbook xmlns="${xNs}" xmlns:r="${xRel}"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Anzeige" sheetId="1" r:id="rId1"/><sheet name="Diagramme" sheetId="3" r:id="rId3"/><sheet name="Daten" sheetId="2" r:id="rId2"/></sheets></workbook>`;
+	const rels=`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${xRel}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${xRel}/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="${xRel}/styles" Target="styles.xml"/></Relationships>`;
+	return xZip([['[Content_Types].xml',[types]],['_rels/.rels',[root]],['xl/workbook.xml',[workbook]],['xl/_rels/workbook.xml.rels',[rels]],['xl/styles.xml',[xStyles]],['xl/worksheets/sheet1.xml',summary.parts],['xl/worksheets/sheet2.xml',xData(result)],['xl/worksheets/sheet3.xml',visual.parts],...xChartEntries(summary.specs,summary.chartRow),...xChartEntries(visual.specs,visual.chartRow,3,summary.specs.length)],options.compress!==false);
 }
 
 // --- src/analysis/view.js ---
@@ -2653,7 +2769,7 @@ class HeatingTopologyCard extends HTMLElement
 	{
 		if(this._bAnalysisExport||!this._oAdvisorHistory.result||!this._oAdvisorReport)return;
 		const result=this._oAdvisorHistory.result,report=this._oAdvisorReport;
-		const options={version:VERSION,created:this._iAnalysisCreated,journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
+		const options={version:VERSION,created:this._iAnalysisCreated,config:this._oConfig,temperatureUnit:this._sAnalysisUnit||'°C',journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
 		this._bAnalysisExport=true;this._sAnalysisExport='Excel-Datei wird erstellt …';this._render();
 		try{
 			await new Promise(resolve=>setTimeout(resolve,0));
@@ -2977,7 +3093,7 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 	const aMain = [
 		['heating_enabled', 'Raumheizung freigegeben (Climate oder Ein/Aus, optional)'], ['burner', 'Brenner Ein/Aus'], ['burner_modulation', 'Brennermodulation'], ['pump', 'Pumpe Ein/Aus'], ['pump_modulation', 'Pumpenmodulation'],
 		['flow', 'Volumenstrom'], ['supply', 'Vorlauftemperatur'], ['return', 'Rücklauftemperatur (optional)'], ['pressure', 'Anlagendruck'], ['outdoor', 'Außentemperatur'],
-		['gas_today', 'Gasverbrauch heute'], ['electricity_today', 'Stromverbrauch heute'],
+		['gas_today', 'Gasverbrauch heute'], ['electricity_today', 'Stromverbrauch heute'], ['electricity_power', 'Elektrische Leistung der Anlage (W/kW, optional)'],
 	].map(([sKey, sLabel]) => fnEntity(sLabel, `entities.${sKey}`, oConfig.entities[sKey]));
 	const aStates = ['burner', 'pump', 'charge', 'heating_enabled'].map((sKey) =>
 	{
@@ -3253,7 +3369,7 @@ function registerCard()
 	window.customCards = window.customCards || [];
 	if (!window.customCards.some((oCard) => oCard.type === CARD_TYPE))
 	{
-		window.customCards.push({ type: CARD_TYPE, name: 'Heating Topology Card', description: 'Hydraulisches Anlagenbild mit Live-Zuständen, Heizkreisen und Räumen (Alpha).', preview: true });
+		window.customCards.push({ type: CARD_TYPE, name: 'Heating Topology Card', description: 'Hydraulisches Anlagenbild mit Live-Zuständen, Heizkreisen und Räumen (Beta).', preview: true });
 	}
 	console.info(`%c HEATING TOPOLOGY CARD %c ${VERSION} `, 'background:#344a5c;color:white;font-weight:bold;', 'background:#59656f;color:white;');
 }

@@ -16,7 +16,7 @@ Im Abschnitt Allgemein stehen `Heating Analysis anzeigen`, die automatische Erke
 | `advisor_discovery` | `true` | Zusätzliche relevante Entitäten anhand von Namen und Geräteklassen erkennen |
 | `advisor_extra_entities` | leer | Weitere Entitäts-IDs (kommagetrennter Text oder YAML-Liste) |
 
-Die Zusatzentitäten sind Kontextquellen für Inventar und CSV; die Software weist ihnen keine unbekannten Messrollen zu. Die Auswertung nutzt die expliziten Signalzuordnungen. Fehlende Sensoren sind kein Grund, vorhandene Durchfluss- oder Temperaturdaten zu verwerfen. [Heating Analysis](ANALYSIS.md) beschreibt Kennzahlen und Grenzen.
+Die Zusatzentitäten sind Kontextquellen für Inventar und Excel-Export; die Software weist ihnen keine unbekannten Messrollen zu. Die Auswertung nutzt die expliziten Signalzuordnungen. Fehlende Sensoren sind kein Grund, vorhandene Durchfluss- oder Temperaturdaten zu verwerfen. [Heating Analysis](ANALYSIS.md) beschreibt Kennzahlen und Grenzen.
 
 ## Hintergrund und Rahmen
 
@@ -223,8 +223,12 @@ HA-Steuerbefehle. Klicks auf Messwerte öffnen die normalen HA-Entitätsdetails,
 die je nach Entität eigene Bedienelemente enthalten können. Die Verschaltung ist ein vereinfachtes Schema
 für eine Anlage mit Heizkreis-/Speicherumschaltung, keine elektrische oder
 hydraulische Installationsanleitung. Druckwarnschwellen, freie Platzierung,
-Verlaufsanalysen und eine Aufnahme in den offiziellen HACS-Katalog sind nicht Teil dieser Alpha. Die Installation über ein benutzerdefiniertes HACS-Repository ist separat im README beschrieben.
+Die Betriebsanalyse wird lokal ausgeführt. Eine Aufnahme in den offiziellen HACS-Katalog ist nicht vorgesehen. Die Installation über ein benutzerdefiniertes HACS-Repository ist separat im README beschrieben.
 
 ### Heizflächen ohne elektronische Überwachung (Alpha.16)
 
 Eine konfigurierte Heizfläche darf eine leere `entity` besitzen (z. B. ein Heizkörper mit manuellem Ventil). Sie bleibt in der hydraulischen Darstellung neutral sichtbar, einschließlich Vor- und Rücklauf, jedoch ohne elektrischen Antrieb, Fragezeichen, behauptete Ventilstellung oder Entitätsdialog. Eine vorhandene Raumtemperatur bleibt sichtbar; ohne Sollwertzuordnung wird kein Sollwert ergänzt. Erst eine zugeordnete, nicht verfügbare Entität gilt als unbekannter Zustand.
+
+### Elektrische Leistung (v0.2.0)
+
+Im Karteneditor bei den Hauptentitäten kann **Elektrische Leistung der Anlage (W/kW, optional)** (`entities.electricity_power`) zugeordnet werden. Die Recorder-Historie dieser Entität liefert einen gemessenen Leistungsverlauf im Excel-Blatt `Diagramme`; W, kW und mW werden in W vereinheitlicht. Nicht zugeordnete Kontextsensoren werden nicht automatisch als Leistung der Heizung interpretiert. Der Tagesverbrauch `entities.electricity_today` bleibt eine separate Größe. Nach Änderung der Zuordnung ist eine neue Analyse erforderlich.
