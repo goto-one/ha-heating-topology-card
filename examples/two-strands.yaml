@@ -1,0 +1,68 @@
+# Illustrative two-strand layout. No personal entity IDs.
+# Assign actual entities in the visual editor. Optional fields remain empty.
+type: custom:ha-heating-topology-card
+title: Heizungsanlage
+boiler_name: Wärmeerzeuger
+theme: auto
+allow_controls: false
+show_storage: true
+storage_name: Warmwasserspeicher
+entities:
+  heating_enabled: ''
+  burner: ''
+  burner_modulation: ''
+  pump: ''
+  pump_modulation: ''
+  flow: ''
+  supply: ''
+  return: ''
+  pressure: ''
+  outdoor: ''
+  gas_today: ''
+  electricity_today: ''
+  electricity_power: ''
+  charge: ''
+  storage_temperature: ''
+  storage_target: ''
+circuits:
+  - name: Heizkreis 1
+    strand_count: 2
+    strand_names: [EG, OG / DG]
+    room_target_entity: ''
+    level_entity: ''
+    slope_entity: ''
+    rooms:
+      - name: Wohnzimmer
+        strand: 1
+        emitters:
+          - {type: radiator, name: Heizkörper, entity: ''}
+          - {type: floor, name: Fußbodenheizung, entity: ''}
+      - name: Bad-groß
+        strand: 1
+        emitters:
+          - {type: radiator, name: Heizkörper, entity: ''}
+          - {type: floor, name: Fußbodenheizung, entity: ''}
+      - name: Küche
+        strand: 1
+        emitters:
+          - {type: radiator, name: Heizkörper, entity: ''}
+      - name: Keller
+        strand: 1
+        emitters:
+          - {type: radiator, name: Heizkörper, entity: ''}
+      - name: Schlafzimmer
+        strand: 2
+        emitters:
+          - {type: radiator, name: Heizkörper, entity: ''}
+      - name: Training
+        strand: 2
+        emitters:
+          - {type: radiator, name: Heizkörper, entity: ''}
+      - name: Dachgeschoss
+        strand: 2
+        emitters:
+          - {type: radiator, name: Heizkörper, entity: ''}
+      - name: Bad OG
+        strand: 2
+        emitters:
+          - {type: radiator, name: Heizkörper, entity: ''}

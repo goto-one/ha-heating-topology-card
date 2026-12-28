@@ -1,4 +1,8 @@
-# Grafische Konfiguration
+# Konfigurationsreferenz · v0.3.3
+
+[Zur Startseite](../README.md) · [Bebilderte Schritt-für-Schritt-Anleitung](GETTING_STARTED.md) · [Heating Analysis](ANALYSIS.md)
+
+Diese Seite dokumentiert die technischen Felder und Grenzen. Für die Einrichtung anhand echter HA-Screenshots siehe die bebilderte Anleitung.
 
 ## Allgemein
 
@@ -53,7 +57,7 @@ Leere Farben übernehmen die Hell-/Dunkel-Standardwerte. Farbwähler und Hex-Fel
 | Brenner Ein/Aus | Binary Sensor, Switch, Sensor | Flammensymbol und Zustand |
 | Brennermodulation | Sensor (%) | Prozentwert unter dem Brennersymbol |
 | Pumpe Ein/Aus | Binary Sensor, Switch, Sensor | Pumpensymbol und Rotation |
-| Pumpenmodulation | Sensor (%) | Messwert, visuelle Rotationsgeschwindigkeit |
+| Pumpenmodulation | Sensor (%) | Zugeordneter Prozentwert, visuelle Rotationsgeschwindigkeit; keine automatische Soll/Ist-Unterscheidung |
 | Volumenstrom | Sensor | Messwert und Flussanimation |
 | Vorlauftemperatur | Sensor | Temperatur der gemeinsamen Vorlaufleitung |
 | Rücklauftemperatur | Sensor, optional | Temperatur der Rücklaufleitung |
@@ -61,6 +65,7 @@ Leere Farben übernehmen die Hell-/Dunkel-Standardwerte. Farbwähler und Hex-Fel
 | Außentemperatur | Sensor | Kartenkopf |
 | Gasverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
 | Stromverbrauch heute | Sensor | Tageswert mit Einheit im Wärmeerzeuger |
+| Elektrische Leistung der Anlage (optional) | Sensor (W/kW) | Momentane Leistung für die Betriebsanalyse; nicht mit dem Tagesverbrauch verwechseln |
 
 Die vier hydraulischen Messstellen sind an den gemeinsamen Vor- und Rücklauf angeheftet. Vor- und Rücklauftemperatur nutzen Thermometersymbole mit Anschlussstrich, der Druck einen diagonalen Pfeil im Kreis und der Volumenstrom zwei Halbbögen im Kreis direkt auf der Leitung. Die Symbole folgen der gewünschten schematischen Darstellung, nicht einer zertifizierten Normzeichnung. Der Volumenstrom zeigt bis zu drei Nachkommastellen in der originalen Einheit (z. B. 0,66 m³/h). Die Rücklaufmessstelle steht rechts oberhalb der gemeinsamen Rücklaufleitung: Thermometer, Bezeichnung und blauer Messwert in einer Zeile. Eine fehlende Rücklauftemperatur bleibt als Gedankenstrich sichtbar. Brenner- und Pumpenmodulation werden mit genau einer Nachkommastelle angezeigt.
 
@@ -91,11 +96,11 @@ Den Speicher einschalten, Namen festlegen und die Entität für die tatsächlich
 Speicherladung zuordnen (z. B. Einmalige Ladung). Optional Speicher-Ist- und
 Solltemperatur wählen. Bei WW-Ladung wird nur der modellierte Speicherpfad
 hervorgehoben. Die Leitung animiert ausschließlich bei gemessenem Durchfluss.
-Ist das Ladebit unbekannt, wird kein Zielpfad angenommen. Die Wendel stellt nur die Primärseite dar: Heizwasser tritt nach der Vorgabe für diese Anlage unten ein und oben aus. Rot und Blau kennzeichnen Vor- und Rücklauf, nicht die gemessene Temperatur entlang der Wendel. Das Trinkwasser ist hydraulisch davon getrennt; Trinkwasseranschlüsse werden nicht dargestellt. Das Dreiwegeventil zeigt den aus dem Ladebit abgeleiteten Pfad, keine gemessene Ventilstellung.
+Ist das Ladebit unbekannt, wird kein Zielpfad angenommen. Die Wendel stellt nur die Primärseite dar: Heizwasser tritt nach der Vorgabe für diese Anlage unten ein und oben aus. Rot und Blau kennzeichnen Vor- und Rücklauf; die Wendel nutzt seit v0.3.3 einen weichen Blau-Hellblau-Neutral-Orange-Rot-Verlauf in der jeweiligen Flussrichtung. Das ist keine gemessene Temperatur entlang der Wendel und keine Rekonstruktion der Speicherschichtung. Das Trinkwasser ist hydraulisch davon getrennt; Trinkwasseranschlüsse werden nicht dargestellt. Das Dreiwegeventil zeigt den aus dem Ladebit abgeleiteten Pfad, keine gemessene Ventilstellung.
 
 ## Heizkreise und Räume
 
-Ein Heizkreis enthält beliebig konfigurierbare Räume innerhalb der Alpha-Grenzen
+Ein Heizkreis enthält beliebig konfigurierbare Räume innerhalb der Beta-Grenzen
 (8 Kreise, je 24 Räume, je 6 Heizflächen). Über `+ Heizkreis hinzufügen`,
 `+ Raum hinzufügen`, `+ Heizkörper` und `+ Fußbodenheizung` werden Elemente angelegt.
 Entfernen betrifft nur die Kartenkonfiguration, nicht HA-Entitäten. Die Strangzuordnung unterstützt parallele Vor-/Rücklaufverteiler, aber keine frei gezeichneten Rohre, seriellen Verschaltungen, Mischer- oder Pufferspeicherlogik.
@@ -218,11 +223,10 @@ bleiben zugänglich.
 
 ## Grenzen
 
-Die Card speichert keine Historie. Ohne Bedienfreigabe sendet sie keine
-HA-Steuerbefehle. Klicks auf Messwerte öffnen die normalen HA-Entitätsdetails,
+Die Card betreibt keine eigene serverseitige Langzeitaufzeichnung. Die letzte erfolgreich geladene Analyse wird browserlokal gespeichert (siehe [Heating Analysis](ANALYSIS.md)). Ohne Bedienfreigabe sendet sie keine HA-Steuerbefehle. Klicks auf Messwerte öffnen die normalen HA-Entitätsdetails,
 die je nach Entität eigene Bedienelemente enthalten können. Die Verschaltung ist ein vereinfachtes Schema
 für eine Anlage mit Heizkreis-/Speicherumschaltung, keine elektrische oder
-hydraulische Installationsanleitung. Druckwarnschwellen, freie Platzierung,
+hydraulische Installationsanleitung. Druckwarnschwellen und freie Platzierung sind nicht implementiert.
 Die Betriebsanalyse wird lokal ausgeführt. Eine Aufnahme in den offiziellen HACS-Katalog ist nicht vorgesehen. Die Installation über ein benutzerdefiniertes HACS-Repository ist separat im README beschrieben.
 
 ### Heizflächen ohne elektronische Überwachung (Alpha.16)
@@ -231,4 +235,4 @@ Eine konfigurierte Heizfläche darf eine leere `entity` besitzen (z. B. ein Heiz
 
 ### Elektrische Leistung (v0.2.0)
 
-Im Karteneditor bei den Hauptentitäten kann **Elektrische Leistung der Anlage (W/kW, optional)** (`entities.electricity_power`) zugeordnet werden. Die Recorder-Historie dieser Entität liefert einen gemessenen Leistungsverlauf im Excel-Blatt `Diagramme`; W, kW und mW werden in W vereinheitlicht. Nicht zugeordnete Kontextsensoren werden nicht automatisch als Leistung der Heizung interpretiert. Der Tagesverbrauch `entities.electricity_today` bleibt eine separate Größe. Nach Änderung der Zuordnung ist eine neue Analyse erforderlich.
+Im Karteneditor bei den Hauptentitäten kann **Elektrische Leistung der Anlage (W/kW, optional)** (`entities.electricity_power`) zugeordnet werden. Die Recorder-Historie dieser Entität liefert einen gemessenen Leistungsverlauf im HA-Tab `Heizung` und im Excel-Blatt `Diagramme`; W, kW und mW werden in W vereinheitlicht. Nicht zugeordnete Kontextsensoren werden nicht automatisch als Leistung der Heizung interpretiert. Der Tagesverbrauch `entities.electricity_today` bleibt eine separate Größe. Nach Änderung der Zuordnung ist eine neue Analyse erforderlich.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased – Documentation
+
+- Streamline the README around installation, configuration, analysis and support boundaries.
+- Add an illustrated setup guide with eleven real Home Assistant v0.3.3 screenshots.
+- Add a neutral eight-room, two-strand YAML example and update the configuration and analysis references.
+- Add an illustrated Excel guide with eight rendered views of a real export, including heating, hot water, power, room charts and a redacted raw-data excerpt.
+- Documentation only; runtime, version and release asset remain v0.3.3.
+
 ## v0.3.3 – Clear Thermal Colour Gradients
 
 - Replace violet/pink exchanger colours with a blue, light blue, neutral, orange and red gradient in both themes.
