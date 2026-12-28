@@ -15,7 +15,7 @@ import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysis
 import { analysisCacheKey, analysisCacheRead, analysisCacheWrite, analysisCacheValid } from './analysis/cache.js';
 import { analysisXlsx } from './analysis/xlsx.js';
 import { mountAnalysisCharts } from './analysis/charts.js';
-import { renderAnalysisButton, renderAnalysisPanel } from './analysis/view.js';
+import { ANALYSIS_TABS, analysisTab, renderAnalysisButton, renderAnalysisPanel } from './analysis/view.js';
 import { CARD_CSS } from './styles/generated.js';
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -40,6 +40,7 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oAdvisorHistory = new AdvisorHistory(() => this._render());
 		this._bAdvisorOpen = false;
 		this._bAdvisorSources = false;
+		this._sAnalysisTab = 'overview';
 		this._iAdvisorDays = 7;
 		this._oAdvisorAnalyzed = null;
 		this._oAdvisorReport = null;
@@ -62,6 +63,17 @@ export class HeatingTopologyCard extends HTMLElement
 		this.shadowRoot.addEventListener('click', (oEvent) => this._activate(oEvent));
 		this.shadowRoot.addEventListener('keydown', (oEvent) =>
 		{
+			const oTab = oEvent.target.closest?.('[data-analysis-tab]');
+			if (oTab && ['ArrowLeft','ArrowRight','Home','End'].includes(oEvent.key))
+			{
+				oEvent.preventDefault();oEvent.stopPropagation();
+				const i=ANALYSIS_TABS.findIndex(([id])=>id===oTab.dataset.analysisTab);
+				const n=ANALYSIS_TABS.length;
+				const next=ANALYSIS_TABS[oEvent.key==='Home'?0:oEvent.key==='End'?n-1:(i+(oEvent.key==='ArrowRight'?1:-1)+n)%n][0];
+				this._advisorAction('tab',0,next);
+				this.shadowRoot.querySelector(`[data-analysis-tab="${next}"]`)?.focus();
+				return;
+			}
 			if (!oEvent.repeat && ['Enter', ' '].includes(oEvent.key) && oEvent.target.closest?.('[data-entity], [data-parameter]'))
 			{
 				oEvent.preventDefault();
@@ -95,6 +107,7 @@ export class HeatingTopologyCard extends HTMLElement
 		this._oAnalysisCacheToken = null;
 		this._bAdvisorOpen = false;
 		this._bAdvisorSources = false;
+		this._sAnalysisTab = 'overview';
 		this._bAnalysisJournal = false;
 		this._oAnalysisJournal = null;
 		this._sAnalysisJournalKey = '';
@@ -159,7 +172,7 @@ export class HeatingTopologyCard extends HTMLElement
 		if (oAdvisor)
 		{
 			oEvent.stopPropagation();
-			if (!oAdvisor.disabled) this._advisorAction(oAdvisor.dataset.advisorAction, Number(oAdvisor.dataset.days));
+			if (!oAdvisor.disabled) this._advisorAction(oAdvisor.dataset.advisorAction, Number(oAdvisor.dataset.days), oAdvisor.dataset.analysisTab);
 			return;
 		}
 		const oButton = oEvent.target.closest?.('[data-parameter]');
@@ -184,6 +197,7 @@ export class HeatingTopologyCard extends HTMLElement
 		}
 		if(!this._bAdvisorOpen||key===this._sAnalysisCacheKey)return;
 		this._sAnalysisCacheKey=key;this._sAnalysisCacheStatus='restoring';
+		try{this._sAnalysisTab=analysisTab(this._analysisStorage()?.getItem('heating-topology-analysis-tab:v1:'+key));}catch{this._sAnalysisTab='overview';}
 		const token={};this._oAnalysisCacheToken=token;
 		analysisCacheRead(key).then(snapshot=>{
 			if(this._oAnalysisCacheToken!==token)return;
@@ -240,7 +254,7 @@ export class HeatingTopologyCard extends HTMLElement
 		finally{this._bAnalysisExport=false;this._render();}
 	}
 
-	_advisorAction(sAction, iDays)
+	_advisorAction(sAction, iDays, sTab)
 	{
 		if (!this._oConfig?.show_advisor || this._isEditorPreview()) return;
 		const h=this._oAdvisorHistory;
@@ -248,6 +262,10 @@ export class HeatingTopologyCard extends HTMLElement
 			this._bAdvisorOpen=!this._bAdvisorOpen;
 			if(!this._bAdvisorOpen)h.cancel();else this._analysisJournal(true);
 		}else if(this._bAdvisorOpen){
+			if(sAction==='tab'&&this._oAdvisorReport){
+				this._sAnalysisTab=analysisTab(sTab);
+				try{if(this._sAnalysisCacheKey)this._analysisStorage()?.setItem('heating-topology-analysis-tab:v1:'+this._sAnalysisCacheKey,this._sAnalysisTab);}catch{/* Tab selection is usable without local storage. */}
+			}
 			if(sAction==='sources')this._bAdvisorSources=!this._bAdvisorSources;
 			if(sAction==='journal'){this._bAnalysisJournal=!this._bAnalysisJournal;this._sAnalysisMessage='';}
 			if(sAction==='journal-add'){
@@ -379,8 +397,8 @@ export class HeatingTopologyCard extends HTMLElement
 		const bAdvisorStale=!!this._oAdvisorReport&&Date.now()-this._oAdvisorReport.end>=900000;
 		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
 		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
-		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport,cacheStatus:this._sAnalysisCacheStatus,created:this._iAnalysisCreated}:null;
-		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
+		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport,cacheStatus:this._sAnalysisCacheStatus,created:this._iAnalysisCreated,tab:this._sAnalysisTab}:null;
+		const sSnapshot=JSON.stringify([oData,sTheme,bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.tab,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
 		if (sSnapshot === this._sSnapshot) return;
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
@@ -392,6 +410,10 @@ export class HeatingTopologyCard extends HTMLElement
 			</div></ha-card>`;
 		updateMarkup(this.shadowRoot, sMarkup);
 		if (bAdvisor && this._bAdvisorOpen && this._oAdvisorReport)
-			mountAnalysisCharts(this.shadowRoot.querySelector('[data-analysis-visual-host]'), oAdvisor.result, this._oAdvisorReport, {config:oConfig,temperatureUnit:this._sAnalysisUnit||'°C'});
+			{
+				// Build each tab on first visit. Its DOM stays mounted when hidden.
+				const host=this.shadowRoot.querySelector(`[data-analysis-visual-host="${this._sAnalysisTab}"]`);
+				if(host)mountAnalysisCharts(host,oAdvisor.result,this._oAdvisorReport,{config:oConfig,temperatureUnit:this._sAnalysisUnit||'°C'});
+			}
 	}
 }

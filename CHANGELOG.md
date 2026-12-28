@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0 – Tabbed Heating Analysis
+
+- Drei kompakte Analyse-Tabs: Übersicht mit zwölf Kennzahlen, Brennerlaufzeitverteilung, Vergleich und Protokoll; Heizung mit technischen Zeitverläufen; Räume mit Ist-/Soll-Verläufen der konfigurierten Räume.
+- Lokale Speicherung der zuletzt gewählten Ansicht, Tastaturnavigation, bedarfsgerechter Aufbau der Diagramme und keine erneute History-Abfrage beim Tabwechsel.
+- Erläuternde Einführungstexte entfernt; technische Hinweise und Detailtabellen reduziert und aufklappbar. Fehlende Messwerte werden nicht erfunden.
+- Gemeinsame Zeitraumwahl, Analysestart und Excel-Export in allen Tabs. Berechnungen, Rohdaten, gespeicherte Momentaufnahme, XLSX-Aufbau, Konfiguration und Anlagenschema bleiben kompatibel.
+- Lokal bestanden: 155 Node-Tests und 317 Chromium-Prüfungen (221 allgemein, 20 Verbrauch, 14 Layout, 62 Analyse). Analyseprüfungen mit synthetischen HA-Daten und Storage-Testdouble; native IndexedDB, Live-HA, Desktop-Excel und GitHub CI noch nicht praktisch geprüft.
+
 ## v0.2.1 – Interactive Analysis Dashboard
 
 - Diagramme direkt in Home Assistant für Heizbetrieb, Hydraulik, Modulation, Brenner-/Ladezustand, Warmwasser, Energie und Raum-Ist/Soll; dieselben gespeicherten Zeitreihen wie im Excel-Export.

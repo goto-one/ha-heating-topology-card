@@ -113,3 +113,9 @@ Alpha.28: `energyDeltaDigits` und `roundEnergy` runden den absoluten Vergleichsw
 - `src/analysis/charts.js` consumes the existing `analysisVisualSeries` snapshot, renders single-unit SVG plots and handles cursor selection, value tooltip and keyboard/touch interactions locally. Exact step groups use the last valid state at the cursor time; sampled series show the nearest plotted sample.
 - The chart host is mounted once per report/DOM host and its children are preserved by `core/dom-update.js`. Live HA updates do not rebuild chart paths or discard the cursor. No new history API calls, runtime dependencies or cache schema changes.
 - `analysis/view.js` keeps headline metrics, charts and cycle distribution visible; detailed tables use preserved native disclosures. Existing workbook generation is unchanged.
+
+## v0.3.0 – Tabbed Analysis
+
+- `analysis/view.js` organizes the same report into Overview, Heating and Rooms panels. The common toolbar remains independent of the selected tab. Detail tables and concise data-quality notes remain available.
+- `card.js` persists the selected tab separately from the analysis snapshot, scoped to the existing analysis key. Tab changes and keyboard navigation do not read Recorder history.
+- `analysis/charts.js` mounts the selected chart groups on demand and retains mounted charts across tab changes and live updates. All configured rooms retain their order, including rooms without valid historical series. No XLSX format or analysis-cache schema changes.

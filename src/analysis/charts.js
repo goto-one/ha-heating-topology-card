@@ -7,6 +7,7 @@ import { analysisVisualSeries } from './visual-series.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 const CHART_W = 480, CHART_H = 210, CHART_L = 62, CHART_R = 463, CHART_T = 12, CHART_B = 174;
 const oAnalysisChartHosts = new WeakMap();
+const oAnalysisVisualCache = new WeakMap();
 const oChartNumber = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 const oChartDate = new Intl.DateTimeFormat('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
 const oChartTick = new Intl.DateTimeFormat('de-DE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
@@ -128,17 +129,27 @@ function bindAnalysisPlot(plot,group)
 export function mountAnalysisCharts(host,result,report,options={})
 {
 	if(!host||!result||!report||oAnalysisChartHosts.get(host)===report)return;
-	const visual=analysisVisualSeries(result,report,options);
-	// The combined dual-axis chart is available in Excel. HA uses aligned,
-	// single-unit plots to keep axes legible at narrow dashboard widths.
+	let visual=oAnalysisVisualCache.get(report);
+	if(!visual){visual=analysisVisualSeries(result,report,options);oAnalysisVisualCache.set(report,visual);}
+	const tab=host.dataset.analysisVisualHost;
+	// Use aligned single-unit plots in HA; retain dual axes in Excel.
 	const groups=visual.groups.filter(g=>!g.secondaryAxis);
 	const categories=[['heating','Heizbetrieb und Hydraulik'],['storage','Warmwasser'],['energy','Energie und elektrische Leistung'],['rooms','Raumtemperaturen · Ist und Soll']];
 	const sectionFor=g=>g.section==='rooms'?'rooms':g.title.startsWith('Warmwasser')?'storage':/^(Gas|Strom|Elektrische Leistung)/.test(g.title)?'energy':'heating';
-	const sections=categories.map(([id,label])=>{
-		const plots=groups.map((g,i)=>sectionFor(g)===id?renderAnalysisPlot(g,i):'').join('');
+	const sections=categories.filter(([id])=>tab==='rooms'?id==='rooms':id!=='rooms').map(([id,label])=>{
+		let plots=groups.map((g,i)=>sectionFor(g)===id?renderAnalysisPlot(g,i):'').join('');
+		if(id==='rooms'){
+			// A configured room without usable history remains visible, without fabricated curves.
+			const remaining=groups.map((g,i)=>({g,i})).filter(({g})=>g.section==='rooms');
+			plots=(report.rooms||[]).map((r,roomIndex)=>{
+				const title=`${r.circuit} · ${r.name}`,index=remaining.findIndex(({g})=>g.roomIndex===roomIndex);
+				if(index>=0){const {g,i}=remaining.splice(index,1)[0];return renderAnalysisPlot(g,i);}
+				return `<article class="analysis-chart analysis-room-empty"><strong>${chartEsc(title)}</strong><small>Keine historischen Temperaturwerte</small></article>`;
+			}).join('');
+		}
 		return plots?`<section class="analysis-visual-section"><h4>${label}</h4><div class="analysis-charts">${plots}</div></section>`:'';
 	}).join('');
-	host.innerHTML=sections?`<p class="analysis-visual-hint"><small>Maustaste nicht nötig: über die Kurve fahren. Alle Zeitangaben lokal. Zustandsverläufe und Raumkurven nach aufgezeichneten Änderungen, sonst Stichproben im Abstand von ca. ${chartEsc(chartFmt(visual.gridMinutes,'min'))}; bei sehr vielen Änderungen ebenfalls Stichproben. Fehlende Stichproben bleiben leer; kurze Ereignisse oder Lücken zwischen Stichproben können fehlen.</small></p>${sections}`:'<p class="advisor-period">Keine auswertbaren historischen Diagrammwerte.</p>';
+	host.innerHTML=sections?`${sections}<details class="advisor-missing analysis-detail analysis-chart-quality"><summary>Diagrammdaten</summary><small>Ortszeit · Zustandswechsel oder Stichproben (ca. ${chartEsc(chartFmt(visual.gridMinutes,'min'))}) · kurze Ereignisse zwischen Stichproben können fehlen.</small></details>`:`<p class="advisor-period">${tab==='rooms'?'Keine Räume konfiguriert.':'Keine auswertbaren historischen Diagrammwerte.'}</p>`;
 	for(const plot of host.querySelectorAll('[data-analysis-plot]'))bindAnalysisPlot(plot,groups[Number(plot.dataset.analysisPlot)]);
 	oAnalysisChartHosts.set(host,report);
 }

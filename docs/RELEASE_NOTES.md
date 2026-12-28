@@ -1,3 +1,12 @@
+# v0.3.0 – Tabbed Heating Analysis
+
+- Organize Heating Analysis into three focused tabs: Overview, Heating and Rooms.
+- Show twelve headline metrics, burner cycle distribution, technical heating charts and configured room actual/target charts without long introductory text.
+- Keep detailed statistics and data-quality information available on demand.
+- Remember the selected tab locally, support keyboard navigation and preserve the existing analysis snapshot without additional Recorder requests.
+- Keep the analysis controls and Excel export accessible from every tab. Existing workbook structure, configuration, topology and HACS workflow are unchanged.
+- Local checks: 155 Node tests and 317 Chromium checks, including 62 analysis checks with a storage test double. Native IndexedDB, live Home Assistant, desktop Excel and GitHub CI remain unverified for this version.
+
 # v0.2.1 – Interactive Analysis Dashboard
 
 - Present the stored historical series directly in Home Assistant, organized into heating/hydraulics, hot water, energy and individual room actual/target charts.

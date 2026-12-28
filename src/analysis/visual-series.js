@@ -71,9 +71,11 @@ export function analysisVisualSeries(result,report,options={}){
 	if(elUnit)build('Strom · Tageszähler',elUnit,[number(electricId,'Stromzähler','537A5A',p=>visualCounter(p,elUnit))]);
 	const avg=visualHourlyPower(result.history.get(electricId)||[],from,to);
 	if(avg.values.some(Number.isFinite))groups.push({title:'Elektrische Leistung · Stundenmittel aus Energiezähler',axis:'W',times:avg.times,series:[{id:electricId,label:'Stundenmittel (berechnet)',color:'537A5A',values:avg.values}],exact:true});
-	for(const room of report.rooms||[]){
+	for(const [roomIndex,room] of (report.rooms||[]).entries()){
+		const previousCount=groups.length;
 		const actualId=room.actualId||'',targetId=room.targetId||'';
 		build(`${room.circuit} · ${room.name}`,'°C',[t(actualId,'Ist','278A9C',actualId.startsWith('climate.')?'actual':''),t(targetId,'Soll','D97732',targetId.startsWith('climate.')?'target':'',true)],true,'rooms');
+		if(groups.length>previousCount)groups.at(-1).roomIndex=roomIndex;
 	}
 	return {groups,gridMinutes,powerId,hasPower:groups.some(g=>g.title==='Elektrische Leistung · Sensor')};
 }
