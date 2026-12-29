@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**Home Assistant · v0.6.1 (Beta) · 10 Sprachen · MIT · HACS Custom Repository**
+**Home Assistant · v0.7.0 (Beta) · 10 Sprachen · MIT · HACS Custom Repository**
 
 [English README](README.md) · [MIT-Lizenz](LICENSE)
 
@@ -18,7 +18,13 @@ Ein hydraulisches Anlagenbild und eine grafische Betriebsanalyse für wasserfüh
 
 Der Gerätename und der Heizungstyp sind unabhängig konfigurierbar. Gas, Öl, Pellets, Holz und sonstige Verbrennungsheizungen verwenden dieselben Messstellen und das gleiche hydraulische Modell.
 
-![Ölheizung mit frei wählbarem Namen und Ein/Aus-Anzeige (simulierte Messwerte)](docs/screenshots/demo-fuel-oil.png)
+Seit v0.7.0 wählt der vorhandene `fuel_type` automatisch einen kompakten Brennraum unter dem Wärmetauscher: blaue Düsenflammen bei Gas, eine Zerstäuberdüse mit warmem Flammenstrahl bei Öl, eine Brennerschale mit Pellets, Holzscheite oder eine neutrale Feuerung bei `other`. Die äußeren Kesselabmessungen bleiben erhalten. Zusätzliche Konfiguration ist nicht nötig.
+
+![Statische SVG-Vorschau aus dem Kartenquellcode mit simulierten Home-Assistant-Daten: Gas, Öl, Pellets und Holz](docs/screenshots/v0.7.0/combustion-types.png)
+
+*Statische SVG-Vorschau aus dem Kartenquellcode der v0.7.0 mit simulierten Home-Assistant-Daten: Gas, Öl, Pellets und Holz.*
+
+Feuer und Glut erscheinen nur bei ausdrücklich eingeschaltetem Brenner. Bei AUS oder unbekanntem Zustand bleiben Brennerbauteile und symbolisches Brennmaterial ohne Feuer sichtbar. Pumpe, Durchfluss, Heizfreigabe und Modulation lösen die Feuerdarstellung nicht aus. Der Modulationswert stammt weiterhin unverändert vom Sensor und skaliert die Flammengröße nicht. Der Brennraum ist **schematisch**: Flammenfarbe und dargestelltes Material sind keine Messung von Flammenqualität, Temperatur oder Füllstand.
 
 ## Funktionen
 
@@ -61,7 +67,7 @@ Updates über HACS installieren und die Ansicht neu laden.
 
 ### Manuelle Installation
 
-Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.6.1`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
+Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.7.0`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 
 ## Einrichtung
 

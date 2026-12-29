@@ -4,12 +4,12 @@ Die Card befindet sich ab v0.2.0 in der Beta. Die offizielle Einreichung (PR #17
 
 1. Version in `package.json` und `src/core/constants.js` aktualisieren.
 2. Release Notes und CHANGELOG pflegen.
-3. `npm run build`, `npm run check`, `npm test` und alle Browserprüfungen (`python tests/browser_test.py`, `python tests/energy_browser_test.py`, `python tests/compact_layout_browser_test.py`, `python tests/analysis_browser_test.py`, `python tests/localization_browser_test.py`) ausführen.
+3. `npm run build`, `npm run check`, `npm test` und alle Browserprüfungen (`python tests/browser_test.py`, `python tests/combustion_browser_test.py`, `python tests/energy_browser_test.py`, `python tests/compact_layout_browser_test.py`, `python tests/analysis_browser_test.py`, `python tests/localization_browser_test.py`) ausführen.
 4. Commit auf `main`, pushen und Workflow **Validate Beta** kontrollieren.
 5. Erst nach grünen Prüfungen den passenden Tag setzen, beispielsweise:
 
    ```bash
-   git push origin HEAD:refs/tags/v0.6.1
+   git push origin HEAD:refs/tags/v0.7.0
    ```
 
 6. Der Workflow **Publish HACS release** prüft Engine und Browser nochmals und erzeugt ein reguläres GitHub-Release mit der JS-Datei als Asset. `hacs.json` benennt exakt dieses Asset. Das Release ist absichtlich nicht als GitHub-Pre-Release markiert, damit die Beta über den normalen HACS-Updatekanal angeboten werden kann.

@@ -41,6 +41,7 @@ jobs:
       - name: Test card and visual editor
         run: |
           python tests/browser_test.py
+          python tests/combustion_browser_test.py
           python tests/energy_browser_test.py
           python tests/compact_layout_browser_test.py
           python tests/analysis_browser_test.py

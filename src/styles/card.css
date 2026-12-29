@@ -448,6 +448,25 @@ ha-card { box-sizing: border-box; }
 .topology .boiler-state.state-exception { font-size: 13px; }
 .topology .boiler-modulation { font-size: 27px; font-weight: 680; }
 
+/* Fuel-specific combustion stays inside the existing boiler display. The
+ * configured material is schematic; only the burner entity activates fire. */
+.boiler-fuel-badge rect { fill: var(--ht-room-top); stroke: var(--ht-line); stroke-width: 1; stroke-opacity: .75; }
+.topology .boiler-fuel-label { font-size: 16px; font-weight: 600; }
+.boiler-combustion .flame:not(.burning) { visibility: hidden; }
+.boiler-combustion.fuel-gas .flame.burning .flame-outer { fill: url(#ht-flame-gas); }
+.boiler-combustion.fuel-gas .flame.burning .flame-tongue,
+.boiler-combustion.fuel-gas .flame.burning .flame-middle { fill: url(#ht-flame-gas-tongue); }
+.boiler-combustion.fuel-gas .flame.burning .flame-inner { fill: url(#ht-flame-gas-core); }
+.boiler-combustion .combustion-metal { fill: url(#ht-metal-face); stroke: var(--ht-muted); stroke-width: .8; stroke-linejoin: round; }
+.boiler-combustion .combustion-metal-edge { stroke: var(--ht-muted); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.boiler-combustion .combustion-port { fill: var(--ht-pipe-shadow); }
+.boiler-combustion .combustion-fuel { fill: #88552e; stroke: #563a22; stroke-width: .7; stroke-linejoin: round; }
+.boiler-combustion .combustion-fuel-cut { fill: #c99b62; stroke: #73512e; stroke-width: .6; }
+.boiler-combustion .combustion-fuel-grain { stroke: #563a22; stroke-width: .8; stroke-linecap: round; }
+.boiler-combustion.fuel-pellets .combustion-fuel { fill: #b5874e; }
+.boiler-combustion.fuel-pellets .combustion-fuel-cut { fill: #e0b778; }
+.boiler-combustion .combustion-ember { fill: #ee681d; opacity: .85; }
+
 /* Alpha.25: one-line return reading above the common return collector. */
 .topology .metric-value.return-value { font-size: 22px; }
 

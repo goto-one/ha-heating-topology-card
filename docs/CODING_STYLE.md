@@ -45,3 +45,8 @@ Der Vergleich verwendet synthetische Daten, zehn Sprachen und fünf
 Brennstofftypen (14 Kombinationen). Er überprüft Statistik, Vergleichszeiträume,
 Messreihen, Modell, gerenderte Oberfläche und unkomprimierte Excel-Dateien
 bei fixierten Exportparametern. Die angezeigte Editorversion ist ausgenommen.
+
+Der v0.6.0-Differenzvergleich dokumentiert den strukturwahrenden Umbau der
+v0.6.1. Ab v0.7.0 unterscheidet sich die Brennraumdarstellung absichtlich von
+dieser Referenz; ein unverändertes Rendering ist dafür kein Freigabekriterium.
+Die aktuellen Brennraumtests und die Browserprüfung sind dafür maßgeblich.

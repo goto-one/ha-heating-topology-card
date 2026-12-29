@@ -522,6 +522,7 @@ test('primary heat exchanger connects both ports in flow order', () =>
 {
 	const { oConfig, oHass } = fnFixture();
 	const oPorts = boilerPorts();
+	assert.deepEqual(oPorts, { supply: { x: 374, y: 130 }, return: { x: 374, y: 220 } });
 	oConfig.entities.heating_enabled = 'climate.heating';
 	for (const sCharge of ['off', 'on', 'unknown'])
 	{
@@ -533,8 +534,10 @@ test('primary heat exchanger connects both ports in flow order', () =>
 			const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
 			const sPath = sSvg.match(/class="boiler-coil-tube" d="([^"]+)"/)[1];
 			assert.ok(sPath.startsWith(`M${oPorts.return.x} ${oPorts.return.y} `));
+			assert.match(sPath, /^M374 220 H351 V178 /);
 			assert.ok(sPath.endsWith(`H${oPorts.supply.x}`));
 			assert.match(sSvg, /class="boiler-heat-exchanger conducting" data-flow="measured"/);
+			assert.match(sSvg, /data-coil-bottom="178"/);
 			assert.ok(sSvg.includes(`class="flow-motion boiler-flow-motion" d="${sPath}"`));
 			assert.ok(sSvg.includes(`class="heating-status" data-state="${sMode === 'heat' ? 'state-active' : sMode === 'off' ? 'state-off' : 'state-unknown'}"`));
 			assert.doesNotMatch(sSvg, /class="flame burning"/);

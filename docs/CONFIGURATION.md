@@ -1,4 +1,4 @@
-# Konfigurationsreferenz · v0.6.1
+# Konfigurationsreferenz · v0.7.0
 
 [Zur Startseite](../README.md) · [Bebilderte Schritt-für-Schritt-Anleitung](GETTING_STARTED.md) · [Heating Analysis](ANALYSIS.md)
 
@@ -35,6 +35,22 @@ entities:
 ```
 
 Bestehende Konfigurationen ohne `fuel_type` bleiben Gas-Konfigurationen. Gespeicherte Gas-Analysen bleiben mit dem bisherigen Cache-Schlüssel kompatibel. Andere Typen erhalten getrennte Analyse-Snapshots; nach einem Typwechsel eine neue Analyse erstellen. Das vorhandene Umschaltmodell für Heizbetrieb und Warmwasser gilt unverändert. Wärmepumpen und abweichende Pufferspeicher-Hydraulik sind nicht Bestandteil dieser Version.
+
+### Schematischer Brennraum (v0.7.0)
+
+Der vorhandene `fuel_type` bestimmt auch den kompakten Brennraum unter dem Wärmetauscher. Die Kesselabmessungen bleiben gleich; zusätzliche Felder oder Entitäten sind nicht erforderlich.
+
+| `fuel_type` | Darstellung |
+| --- | --- |
+| `gas` | Gasbrenner mit blauen Düsenflammen |
+| `oil` | Zerstäuberdüse mit warmem Flammenstrahl |
+| `pellets` | Brennerschale mit Pellets |
+| `wood` | Holzscheite |
+| `other` | Neutrale Feuerung |
+
+Feuer und Glut werden ausschließlich bei einem als EIN gelesenen Zustand von `entities.burner` angezeigt. Bei AUS, fehlender Zuordnung oder unbekanntem Zustand bleiben die Brennerbauteile und das symbolische Brennmaterial ohne Feuer sichtbar; unbekannt bleibt weiterhin unbekannt. Pumpenbetrieb, Durchfluss, Heizfreigabe und Modulationswert sind keine Ersatzsignale für den Brennerstatus. `entities.burner_modulation` liefert weiterhin den unveränderten Sensorwert und beeinflusst die Flammengröße nicht.
+
+Flammenfarbe, Glut und dargestelltes Material sind schematisch. Sie belegen weder Flammenqualität noch Temperatur oder tatsächlichen Brennstofffüllstand. Die vorhandenen Animationseinstellungen gelten weiterhin; alle zehn Sprachen bleiben verfügbar.
 
 ## Heating Analysis (optional)
 

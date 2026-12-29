@@ -1,21 +1,18 @@
-# v0.6.1 – Structural Source Cleanup
+# v0.7.0 – Fuel-Specific Combustion Display
 
-- Refactor analysis and Excel generation into focused modules.
-- Use descriptive, type-oriented identifiers, English function headers, tabs and a consistent Allman declaration style.
-- Replace obsolete internal advisor terminology while preserving legacy configuration, data and storage keys.
-- Enforce source style in the existing build and release workflows; add 12 regression tests.
-- Keep ten languages, translation coverage, hydraulic logic and runtime dependencies unchanged.
-- Preserve the existing UI and stored analysis format.
+- Place the combustion zone below the primary heat exchanger inside the existing boiler enclosure.
+- Show blue gas flames above a burner rail, an oil-nozzle flame, pellets in a burner bowl, logs for wood firing, and a neutral generic burner.
+- Select the illustration from the existing `fuel_type` setting. No new required entities or configuration migration.
+- Activate fire and ember effects only when the burner entity explicitly reports an active state. Pump afterrun, heating permission and modulation remain independent.
+- Preserve the original modulation reading, outside pipe ports, hydraulic model, analysis and Excel export.
+- Retain the five layered flame animations, animation switch and reduced-motion support. Fuel quantity and flame colour are schematic, not measurements.
+- Keep all ten languages and add focused combustion regression checks to the existing CI workflow.
 
-Local validation: 200 Node tests, 388 Chromium checks (231 card/editor, 20 energy, 14 layout, 78 analysis, 45 localization), and 14 differential scenarios against v0.6.0. All compared statistics, rendered output (excluding the editor version) and uncompressed Excel exports with fixed parameters matched. The style gate covers 243 detected declarations in 43 hand-written modules; generated modules are excluded. Browser analysis uses simulated storage. Live HA, native IndexedDB, desktop Excel and GitHub CI remain unverified.
+## Validation status
 
-# v0.6.0 – Internationalization and Translation Coverage
-
-- Add Dutch, French, Spanish, Italian, Portuguese, Polish, Czech and Turkish alongside German and English.
-- Localize the topology, editor, analysis, chart labels and Excel reports; select the language automatically from HA or manually per card.
-- Replace duplicated translated fragments with a shared message catalogue and generated runtime data.
-- Validate literal source keys, template fragments and all language entries during build and CI; include regression tests for missing keys.
-- Preserve the existing hydraulic model, calculation logic, sensor mappings, user names and saved analysis data.
-- Thanks to Frenck for the translation-coverage feedback on the Heating Curve Monitor Card, which inspired the stricter checks in this project.
-
-This remains a beta for water-based combustion heating systems. Heat pumps and unsupported hydraulic arrangements are not included. Install from HACS, or use the custom repository if the official catalogue entry is not yet available. Translation completeness is tested mechanically; native-speaker review is welcome.
+- Local Node suite: **222 tests passed**, including 22 new combustion checks.
+- Source-style and translation coverage checks passed: 246 documented declarations in 44 hand-written modules; 531 source keys, 491 messages, ten languages.
+- Native SVG previews were rendered from the component source and inspected in both themes.
+- Python and embedded JavaScript syntax for the changed browser tests was checked.
+- **Browser regression runs are still pending.** This workspace has no working Chromium executable, and the official browser download is blocked. The new browser suite is included in `Validate Beta` and the release gate; it has not been bypassed.
+- Live Home Assistant validation of v0.7.0 has not yet been performed. Push the prepared source, wait for the full GitHub validation, and create the release tag only after it succeeds.

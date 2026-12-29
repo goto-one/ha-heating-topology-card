@@ -283,11 +283,11 @@ with sync_playwright() as playwright:
     check(page.evaluate("""() => {
       const r=card.shadowRoot, grad=r.querySelector('#ht-boiler-coil');
       const stops=[...grad.querySelectorAll('stop')];
-      return +grad.getAttribute('y1')===220 && +grad.getAttribute('y2')===130 &&
+      return +grad.getAttribute('y1')===178 && +grad.getAttribute('y2')===130 &&
         stops.map(s=>s.getAttribute('offset')).join(',')==='0,.25,.5,.75,1' &&
         stops[0].getAttribute('stop-color')==='var(--ht-blue)' && stops[4].getAttribute('stop-color')==='var(--ht-red)' &&
         getComputedStyle(r.querySelector('.boiler-coil-tube')).stroke.includes('ht-boiler-coil');
-    }"""), 'boiler uses full-height cold-to-warm gradient')
+    }"""), 'boiler uses a cold-to-warm gradient across the compact coil')
     page.evaluate("""() => {
       window.validThermalPalette=()=>{
         const root=card.shadowRoot;
@@ -714,7 +714,7 @@ with sync_playwright() as playwright:
     check(page.evaluate("""() => {
       const b=card.shadowRoot.querySelector('.boiler-component');
       const body=b.querySelector('.component-body').getBBox();
-      const label=b.querySelector('.flame').parentElement.querySelector('.boiler-label');
+      const label=b.querySelector('.flame').closest('.info-target').querySelector('.boiler-label');
       const permission=b.querySelector('.heating-permission-label');
       const states=[...b.querySelectorAll('.boiler-state')];
       const mod=b.querySelector('.boiler-modulation').getBoundingClientRect();
@@ -723,11 +723,15 @@ with sync_playwright() as playwright:
       const front=b.querySelector('.boiler-front').getBoundingClientRect();
       const energy=b.querySelector('.energy-panel').getBoundingClientRect();
       const coil=b.querySelector('.boiler-coil-tube').getBoundingClientRect();
+      const coilBottom=new DOMPoint(0,+b.querySelector('.boiler-heat-exchanger').dataset.coilBottom).matrixTransform(b.querySelector('.boiler-coil-tube').getScreenCTM()).y;
+      const badge=b.querySelector('.boiler-fuel-badge').getBoundingClientRect();
+      const combustion=b.querySelector('.boiler-combustion').getBoundingClientRect();
       const flame=b.querySelector('.flame').getBoundingClientRect();
       const title=b.querySelector('.boiler-heading').getBoundingClientRect();
       return body.width>=320 && body.height>=230 && states.length===2
         && permission.getBoundingClientRect().bottom<coil.top
-        && flame.right<coil.left && flame.bottom<label.getBoundingClientRect().top
+        && badge.right<coil.left && badge.bottom<label.getBoundingClientRect().top
+        && flame.top>coilBottom && combustion.bottom<display.bottom
         && states.every(s=>s.textContent==='') && label.getBoundingClientRect().bottom<mod.top
         && Math.abs(center(mod)-center(label.getBoundingClientRect()))<1
         && Math.abs(center(title)-center(front))<1 && title.bottom<display.top
@@ -747,7 +751,7 @@ with sync_playwright() as playwright:
             const b=card.shadowRoot.querySelector('.boiler-component'), box=e=>e.getBoundingClientRect();
             const frame=box(b.querySelector('.boiler-display')), mod=box(b.querySelector('.boiler-modulation'));
             const states=[...b.querySelectorAll('.boiler-state')], unknown=box(states[0]);
-            const label=box(b.querySelector('.flame').parentElement.querySelector('.boiler-label'));
+            const label=box(b.querySelector('.flame').closest('.info-target').querySelector('.boiler-label'));
             return states[0].textContent==='Unbekannt' && unknown.top>label.bottom && unknown.bottom<mod.top && mod.bottom<frame.bottom
               && mod.left>frame.left && mod.right<frame.right
               && b.querySelector('.boiler-modulation').closest('.info-target')?.dataset.entity==='sensor.demo_burner_modulation'

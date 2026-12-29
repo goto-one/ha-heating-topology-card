@@ -27,7 +27,7 @@ const aSources = [
 	'process-data/entities.js', 'process-data/energy-history.js', 'process-data/thermostat.js', 'controls/parameters.js', 'process-data/model.js',
 	'analysis/history.js', 'analysis/metrics.js', 'analysis/journal.js', 'analysis/cache.js', 'analysis/visual-series.js', 'analysis/charts.js', 'analysis/xlsx-xml.js', 'analysis/xlsx-charts.js', 'analysis/xlsx-sheets.js', 'analysis/xlsx-zip.js', 'analysis/xlsx.js', 'analysis/view.js',
 	'topology/layout.js', 'components/svg.js', 'components/parameter.js', 'animation/flow.js', 'components/pipe.js',
-	'components/measurement.js', 'components/boiler.js', 'components/pump.js', 'components/storage-tank.js',
+	'components/measurement.js', 'components/combustion.js', 'components/boiler.js', 'components/pump.js', 'components/storage-tank.js',
 	'components/emitters.js', 'components/valve.js', 'topology/render.js', 'styles/generated.js', 'card.js',
 	'editor/fields.js', 'editor/view.js', 'editor/editor.js', 'register.js',
 ];

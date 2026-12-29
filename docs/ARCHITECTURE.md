@@ -151,3 +151,11 @@ circuit settings and sampling. No runtime library was added.
 
 The build verifies source style and translation coverage. See
 [Coding Style](CODING_STYLE.md) for the automated gate and its limits.
+
+## Fuel-specific combustion display (v0.7.0)
+
+`src/components/combustion.js` renders the schematic firebox from the existing normalized `fuel_type` and burner state. `components/boiler.js` places it below a compact heat exchanger with four horizontal passes within the existing boiler dimensions. The return connection at `(374, 220)` rises along the side; the supply connection remains at `(374, 130)`. The internal exchanger passes occupy `y=130..178`.
+
+Flames and embers render only when `oData.burner === true`. Off and unknown states retain the hardware and symbolic fuel base without fire. Pump, flow, heating enablement and modulation remain independent; modulation is displayed from its original sensor and does not scale the flame. Flame colour and fuel material are schematic, not measurements of flame quality, temperature or fuel level.
+
+The SVG and CSS remain in the existing standalone bundle. No new required configuration, translation keys or runtime dependencies are introduced; the existing ten languages and animation preferences are retained.
