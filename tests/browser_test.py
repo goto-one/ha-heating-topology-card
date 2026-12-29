@@ -70,9 +70,14 @@ with sync_playwright() as playwright:
         const meterX=metric.querySelector('.instrument-symbol').transform.baseVal.getItem(0).matrix.e;
         const supply=r.querySelector('.primary-supply .pipe');
         const supplyStart=supply.getPointAtLength(0);
+        const coil=r.querySelector('.boiler-coil-tube');
+        // Inspect beyond the former step 24 units inside the inlet. Every
+        // point must continue the external pipe's horizontal leftward tangent.
+        const straightEntry=Array.from({length:101},(_,index)=>coil.getPointAtLength(index))
+          .every((point,index)=>Math.abs(point.x-(end.x-index))<.01&&Math.abs(point.y-end.y)<.01);
         const underPath=under?.querySelector('.pipe');
-        return body.height===290 && end.x===supplyStart.x && end.y===220 && before.x>end.x && before.y===end.y &&
-          start.y===400 && ret.getAttribute('d')===`M${start.x} 400 H${x} V220 H${b}` &&
+        return body.height===290 && end.x===supplyStart.x && end.y===214 && before.x>end.x && before.y===end.y && straightEntry &&
+          start.y===400 && ret.getAttribute('d')===`M${start.x} 400 H${x} V214 H${b}` &&
           under?.getAttribute('mask')==='url(#ht-heating-supply-crossing)' && underPath &&
           underPath.getAttribute('d').includes(' V356 H') &&
           +hole.getAttribute('x')===x-6.5 && +hole.getAttribute('y')===y-12 && +hole.getAttribute('width')===13 &&
@@ -85,7 +90,7 @@ with sync_playwright() as playwright:
       window.commonReturnMotion = () => {
         const r=card.shadowRoot, body=r.querySelector('.boiler-component .component-body').getBBox();
         const ret=[...r.querySelectorAll('svg.topology > g > path.pipe.return')].find(p=>{
-          const e=p.getPointAtLength(p.getTotalLength());return e.x===body.x+body.width && e.y===220;
+          const e=p.getPointAtLength(p.getTotalLength());return e.x===body.x+body.width && e.y===214;
         });
         return !!ret?.parentElement.querySelector('.flow-motion[d="'+ret.getAttribute('d')+'"]');
       };
@@ -780,7 +785,7 @@ with sync_playwright() as playwright:
       const r=card.shadowRoot, coil=r.querySelector('.boiler-heat-exchanger');
       const tube=coil.querySelector('.boiler-coil-tube'), motion=coil.querySelector('.boiler-flow-motion');
       const returnPipe=[...r.querySelectorAll('svg.topology > g > path.pipe.return')].find(p=>{
-        const e=p.getPointAtLength(p.getTotalLength());return e.x===374 && e.y===220;
+        const e=p.getPointAtLength(p.getTotalLength());return e.x===374 && e.y===214;
       });
       const supply=r.querySelector('.primary-supply .pipe');
       const a=tube.getPointAtLength(0), b=tube.getPointAtLength(tube.getTotalLength());

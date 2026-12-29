@@ -171,3 +171,11 @@ Only the five flame paths animate geometrically. Their independent timings and v
 ### v0.7.1 fitted readouts
 
 Long readout strings use an explicit start anchor at x80 and a 116-unit glyph span. The visible panel extends from x74 to x202, leaving a nominal six-unit inset on each side. Short strings retain their natural width and their centered anchor at x138. The source values and full entity tooltips are preserved. Browser geometry checks retain their original bounds and report individual failed constraints.
+
+## Straight boiler return connection (v0.7.2)
+
+`boilerPorts()` provides the shared supply at `(374, 130)` and return at `(374, 214)`. The external return pipe and the lower exchanger pass meet horizontally at the return port. This removes the old six-unit step from `M374 220 H350 V214 H236`; the exchanger now starts directly with `M374 214 H236`.
+
+All four exchanger pass heights are derived from the supply and return coordinates, giving the existing rows at `y=130, 158, 186, 214`. The inlet metadata uses the same return height. `surfaceDefinitions(oBoilerPorts)` receives these shared coordinates for the boiler gradient, avoiding a separate pair of fixed gradient heights and an import cycle between the SVG and boiler components.
+
+The external return riser remains at `x=408`, and the unconnected heating-supply crossing remains at `y=356`. Only the upper horizontal return segment and its boiler port move upward by six units. The windings and combustion geometry retain their existing positions and flame clearance. Regression checks cover horizontal continuity through the inlet, matching stroke and flow-animation paths, and agreement between gradient endpoints and the ports.

@@ -10,10 +10,28 @@ import { energyComparisonLabel } from '../process-data/energy-history.js';
 // Date:         2026-12-23
 // Return Value: object
 // Comments:     Shared boiler and external pipe connection coordinates.
+//               The return is level with the lowest exchanger pass so the
+//               external pipe enters the winding without an offset or riser.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function boilerPorts()
 {
-	return { supply: { x: 374, y: 130 }, return: { x: 374, y: 220 } };
+	return { supply: { x: 374, y: 130 }, return: { x: 374, y: 214 } };
+}
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     boilerCoilPath
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Derive every pass height from the shared connection points.
+//               Both ends continue horizontally into the external pipes;
+//               only the three rounded winding turns change direction.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function boilerCoilPath(oPorts)
+{
+	const dPitch = (oPorts.return.y - oPorts.supply.y) / 3;
+	const dHalfPitch = dPitch / 2;
+	const dLowerY = oPorts.return.y - dPitch;
+	const dUpperY = oPorts.supply.y + dPitch;
+	return `M${oPorts.return.x} ${oPorts.return.y} H236 Q222 ${oPorts.return.y} 222 ${oPorts.return.y - dHalfPitch} Q222 ${dLowerY} 236 ${dLowerY} H324 Q338 ${dLowerY} 338 ${dLowerY - dHalfPitch} Q338 ${dUpperY} 324 ${dUpperY} H236 Q222 ${dUpperY} 222 ${oPorts.supply.y + dHalfPitch} Q222 ${oPorts.supply.y} 236 ${oPorts.supply.y} H${oPorts.supply.x}`;
 }
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     boilerReadoutText
@@ -69,12 +87,11 @@ export function boiler(oConfig, oData)
 	const oAvailability = oData.plantAvailability;
 	const sAvailability = oAvailability.state === 'unavailable' ? htText('Anlagendaten fehlen') : oAvailability.state === 'partial' ? htText('Anlagendaten unvollständig') : '';
 	const sAvailabilityDetails = oAvailability.missing.length ? htTemplate`Nicht verfügbar: ${oAvailability.missing.join(', ')}` : '';
-	// Taller passes fill the right-hand display above the enlarged combustion.
-	// The right-hand return riser preserves both external ports and a single
-	// continuous water path. Colours and fuel geometry remain schematic.
-	const sCoil = `M${oPorts.return.x} ${oPorts.return.y} H350 V214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H${oPorts.supply.x}`;
+	// The winding and external return share one level without an inlet step.
+	// Colours and fuel geometry remain schematic.
+	const sCoil = boilerCoilPath(oPorts);
 	const sCoilClass = `boiler-heat-exchanger${bFlow ? ' conducting' : ''}`;
-	const sHeatExchanger = htTemplate`<g class="${sCoilClass}" data-flow="${bFlow ? 'measured' : oData.flowing === false ? 'stopped' : 'unknown'}" data-primary-inlet="lower-return" data-primary-outlet="upper-supply" data-coil-bottom="214">
+	const sHeatExchanger = htTemplate`<g class="${sCoilClass}" data-flow="${bFlow ? 'measured' : oData.flowing === false ? 'stopped' : 'unknown'}" data-primary-inlet="lower-return" data-primary-outlet="upper-supply" data-coil-bottom="${oPorts.return.y}">
 		<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>
 		<path class="boiler-coil-edge" d="${sCoil}"/><path class="boiler-coil-tube" d="${sCoil}"/><path class="boiler-coil-light" d="${sCoil}"/>
 		${bFlow && bAnimate && Number.isFinite(oData.flowLph) ? `<path class="flow-motion boiler-flow-motion" d="${sCoil}" style="--flow-duration:${flowDuration(oData.flowLph).toFixed(2)}s"/>` : ''}
@@ -82,7 +99,7 @@ export function boiler(oConfig, oData)
 	</g>`;
 	const sCombustion = boilerCombustion(oConfig, oData);
 	// A wall-mounted appliance: bevelled enclosure, recessed status display,
-	// and stacked left readouts. The physical outline and ports stay fixed.
+	// and stacked left readouts. The enclosure dimensions remain fixed.
 	return htTemplate`<g class="boiler-component">
 		<rect class="component-body" x="46" y="22" width="${oPorts.supply.x - 46}" height="290" rx="9"/>
 		<rect class="boiler-front" x="53" y="29" width="314" height="276" rx="7"/>

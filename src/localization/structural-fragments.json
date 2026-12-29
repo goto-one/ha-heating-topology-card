@@ -37,6 +37,7 @@
   "\" data-order-direction=\"",
   "\" data-order-room=\"",
   "\" data-order-strand=\"",
+  "\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\" data-coil-bottom=\"",
   "\" data-valve-state=\"",
   "\" height=\"290\" rx=\"9\"/>\n\t\t<rect class=\"boiler-front\" x=\"53\" y=\"29\" width=\"314\" height=\"276\" rx=\"7\"/>\n\t\t<path class=\"boiler-case-highlight\" d=\"M59 37 Q59 34 64 34 H356\"/>\n\t\t<path class=\"boiler-case-edge\" d=\"M370 37 V296 Q370 308 358 308 H62\"/>\n\t\t",
   "\" maxlength=\"48\"/></label><small>",

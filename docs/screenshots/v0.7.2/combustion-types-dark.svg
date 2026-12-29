@@ -1,0 +1,562 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1040" viewBox="0 0 1120 1040" font-family="DejaVu Sans, sans-serif"><style>.shell.dark{
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+}
+.shell.light{
+	
+	
+	
+}
+ha-card{ display: block; overflow: hidden; }
+.shell{ background: #111315; color: #f5f5f5; }
+.header{ display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }
+.title{ margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }
+.outdoor{ font-size: 16px; font-weight: 600; white-space: nowrap; text-align: right; }
+.outdoor small{ display: block; font-size: 11px; font-weight: 400; color: #bcbfc3; }
+.diagram-scroll{ overflow-x: auto; overflow-y: hidden; padding: 0 10px; scrollbar-width: thin; }
+.topology{ display: block; width: 100%; min-width: 0px; height: auto; color: #f5f5f5; overflow: visible; }
+.topology text{ fill: #f5f5f5; font-family: inherit; pointer-events: none; }
+.topology .heading{ font-size: 15px; font-weight: 650; }
+.topology .room-heading{ font-size: 14px; font-weight: 650; }
+.topology .label{ font-size: 12.5px; }
+.topology .tiny{ font-size: 11px; }
+.topology .value{ font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.topology .large-value{ font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.topology .muted, .topology .state-off{ fill: #bcbfc3; }
+.topology .warm-text{ fill: #ff7935; }
+.topology .cool-text{ fill: #40a7ff; }
+.topology .state-active{ fill: #36da5b; }
+.topology .state-unknown{ fill: #ffc044; }
+.topology .request-text{ fill: #ff8b23; }
+.component-body, .pump-body, .valve-body{ fill: #292c30; stroke: #494e53; stroke-width: 1.6; }
+.circuit-body{ fill: #202326; fill-opacity: .18; stroke: #494e53; stroke-width: 1; }
+.room-body{ fill: none; stroke: #494e53; stroke-width: .8; stroke-dasharray: 4 4; }
+.instrument-leader{ fill: none; stroke: #bcbfc3; stroke-width: 1.4; }
+.instrument-tap{ fill: #292c30; stroke: #bcbfc3; stroke-width: 1.5; }
+.pipe, .pipe-bridge, .flow-motion{ fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pipe{ stroke: #676d73; stroke-width: 4; }
+.pipe-bridge{ stroke: #111315; stroke-width: 10; }
+.pipe.supply.conducting{ stroke: #e83b18; stroke-width: 5; }
+.pipe.return.conducting{ stroke: #0789ed; stroke-width: 5; }
+.junction{ fill: #676d73; }
+.junction.supply.conducting{ fill: #e83b18; }
+.junction.return.conducting{ fill: #0789ed; }
+.flow-motion{ stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-dasharray: 4 15; animation: ht-flow 1.8s linear infinite; }
+.flow-motion.schematic{ stroke-opacity: .55; }
+.pump-direction{ fill: #676d73; }
+.pump-direction.running{ fill: #36da5b; }
+.pump-motion-ring{ fill: none; stroke: #bcbfc3; stroke-width: 1.8; stroke-dasharray: 5 10 2 10; }
+.pump-rotor.spinning .pump-motion-ring{ stroke: #36da5b; }
+.pump-rotor.spinning{ animation: ht-spin 2s linear infinite; }
+.flame{ fill: #676d73; }
+.flame-tongue{ opacity: 0; }
+.flame-middle{ fill: #292c30; opacity: .38; }
+.flame-inner{ fill: #292c30; }
+.flame.burning{ animation: ht-flame 1.8s linear infinite; }
+.flame.burning .flame-outer{ fill: url(#ht-flame); transform-box: fill-box; transform-origin: 50% 100%; animation: ht-flame-outer 1.37s ease-in-out -.47s infinite; }
+.flame.burning .flame-tongue{ opacity: .92; fill: url(#ht-flame-tongue); }
+.flame.burning .flame-left, .flame.burning .flame-right,
+.flame.burning .flame-middle, .flame.burning .flame-inner{
+	transform-box: fill-box; transform-origin: 50% 100%;
+}
+.flame.burning .flame-left{ animation: ht-flame-left .79s ease-in-out -.31s infinite; }
+.flame.burning .flame-right{ animation: ht-flame-right 1.11s ease-in-out -.68s infinite; }
+.flame.burning .flame-middle{ fill: url(#ht-flame-tongue); animation: ht-flame-middle .91s ease-in-out -.37s infinite; }
+.flame.burning .flame-inner{ fill: url(#ht-flame-core); animation: ht-flame-inner .57s ease-in-out -.19s infinite; }
+.tank-vessel{ fill: #292c30; stroke: #494e53; stroke-width: 1.8; }
+.tank-seam{ fill: none; stroke: #494e53; stroke-width: 1.3; }
+.hydraulic-port{ fill: #292c30; stroke: #bcbfc3; stroke-width: 1.5; }
+.valve-port{ fill: #111315; stroke: #bcbfc3; stroke-width: 1.5; stroke-linejoin: round; }
+.valve-port.selected{ fill: #e83b18; stroke: #ff7935; }
+.valve-actuator, .valve-actuator-stem{ fill: none; stroke: #bcbfc3; stroke-width: 1.2; }
+.emitter-valve.open .valve-actuator{ fill: #36da5b; stroke: #36da5b; }
+.generator-symbol{ fill: none; stroke: #494e53; stroke-width: 1.5; }
+.instrument-bubble{ fill: transparent; stroke: #f5f5f5; stroke-width: 1.5; }
+.instrument-mark{ fill: none; stroke: #f5f5f5; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.instrument-arrowhead, .instrument-mercury{ fill: #f5f5f5; stroke: none; }
+.thermometer-ticks{ stroke-width: 1; }
+.thermometer-column{ stroke-width: 1.6; }
+.radiator-body, .floor-body{ fill: #292c30; stroke: #494e53; stroke-width: 1.4; }
+.radiator-fin, .radiator-manifold{ fill: none; stroke: #676d73; stroke-width: 2.8; stroke-linecap: round; }
+.floor-coil{ stroke: #676d73; stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.surface.requested .radiator-body, .surface.requested .floor-body{ stroke: #ff8b23; }
+.surface.requested .radiator-fin, .surface.requested .radiator-manifold{ stroke: #e83b18; }
+.surface.requested .floor-coil{ stroke: #e83b18; }
+.info-target, .html-info{ cursor: pointer; }
+.info-target:focus-visible{ outline: 2px solid #40a7ff; outline-offset: 3px; }
+.info-target:hover text{ text-decoration: underline; }
+.html-info:focus-visible{ outline: 2px solid #40a7ff; outline-offset: 2px; }
+.legend{ padding: 8px 20px 12px; display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 11px; line-height: 1.5; color: #bcbfc3; }
+.legend span{ display: flex; align-items: center; gap: 6px; }
+.legend i{ width: 14px; height: 4px; display: inline-block; border-radius: 2px; background: #676d73; }
+.legend .supply-key{ background: #e83b18; }
+.legend .return-key{ background: #0789ed; }
+.legend .request-key{ background: #ff8b23; }
+.no-animations .flow-motion, .no-animations .pump-rotor, .no-animations .flame{ animation: none !important; }
+.info-target text{ pointer-events: visiblePainted; }
+.emitter-valve .valve-port{ fill: #111315; }
+.emitter-valve.open .valve-port{ stroke: #36da5b; }
+.emitter-valve.closed .valve-port{ fill: #676d73; }
+.valve-indicator{ fill: none; stroke: #bcbfc3; stroke-width: 2; stroke-linecap: round; }
+.emitter-valve.open .valve-indicator{ stroke: #36da5b; }
+.emitter-valve.unknown .valve-port{ stroke-dasharray: 2 2; }
+.emitter-valve.unknown .valve-indicator{ stroke: #ffc044; }
+.flow-motion.branch-motion{ stroke-opacity: .55; }
+.topology .energy-reading{ font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.parameter-body{ fill: #292c30; stroke: #494e53; stroke-width: 1; }
+.parameter-button{ cursor: pointer; }
+.parameter-button rect{ fill: #45494d; stroke: #494e53; stroke-width: 1; }
+.parameter-button:not(.disabled):hover rect, .parameter-button:focus-visible rect{ stroke: #40a7ff; stroke-width: 2; }
+.parameter-button.disabled{ cursor: default; opacity: .35; }
+.topology .parameter-sign{ font-size: 16px; font-weight: 650; }
+.topology .parameter-value{ font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.topology .parameter-value.tiny{ font-size: 11px; }
+.parameter-control.pending .parameter-body{ stroke: #ffc044; }
+.parameter-control.parameter-error .parameter-body{ stroke: #db7961; stroke-width: 2; }
+.settings-panel{ fill: #202326; stroke: #494e53; stroke-width: 1.2; }
+.settings-row .parameter-value{ font-size: 16px; }
+.topology .storage-value{ font-size: 13px; }
+.plant-data-status text{ pointer-events: visiblePainted; cursor: help; }
+.shell.dark{
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+}
+.shell{ background: linear-gradient(150deg,#111315,#17191c); }
+.header{ align-items: center; padding-bottom: 14px; }
+.title{ font-size: 23px; font-weight: 720; }
+.outdoor{ font-size: 19px; padding: 6px 12px; border: 1px solid #494e53; border-radius: 12px; background: #202326; }
+.outdoor small{ font-size: 13px; }
+.topology .heading{ font-size: 17px; font-weight: 700; }
+.topology .room-heading{ font-size: 18px; font-weight: 720; }
+.topology .label{ font-size: 15px; }
+.topology .tiny{ font-size: 13px; }
+.topology .value{ font-size: 21px; font-weight: 700; }
+.topology .large-value{ font-size: 28px; font-weight: 720; }
+.topology .energy-reading{ font-size: 18px; font-weight: 700; }
+.topology .emitter-status{ font-weight: 700; }
+.topology .parameter-value{ font-size: 17px; }
+.topology .storage-value{ font-size: 15px; }
+.topology .parameter-sign{ font-size: 19px; }
+.component-body,.settings-panel{ fill: url(#ht-panel-face); stroke-width: 1.6; }
+.component-divider{ stroke: #494e53; stroke-width: 1; }
+.energy-panel,.parameter-body{ fill: #151719; stroke: #494e53; stroke-width: 1; }
+.shell.light .energy-panel,.shell.light .parameter-body{ fill: #292c30; }
+.parameter-button rect{ fill: url(#ht-panel-face); }
+.circuit-body{ fill: url(#ht-panel-face); fill-opacity: .55; stroke-width: 1.4; }
+.room-body{ fill: url(#ht-room-face); stroke: #494e53; stroke-width: 1.1; stroke-dasharray: none; }
+.pipe-rim,.pipe-shine{ fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pipe-rim{ stroke: #08090a; stroke-width: 8; }
+.pipe-rim.conducting{ stroke-width: 9; }
+.pipe-rim.supply.conducting{ stroke: #8c210e; }
+.pipe-rim.return.conducting{ stroke: #06467e; }
+.pipe{ stroke-width: 5; }
+.pipe.supply.conducting,.pipe.return.conducting{ stroke-width: 6; }
+.pipe-shine{ stroke: #eeeeee; stroke-width: 1.6; stroke-opacity: .28; }
+.pipe-shine.conducting{ stroke-opacity: .38; }
+.flow-motion{ stroke-width: 2.4; stroke-opacity: .72; stroke-dasharray: 4 15; }
+.junction{ stroke: #08090a; stroke-width: 1.1; }
+.pump-body{ fill: url(#ht-pump-face); stroke-width: 2; }
+.pump-direction.running{ filter: drop-shadow(0 0 2px #36da5b); }
+.boiler-coil-edge, .boiler-coil-tube, .boiler-coil-light{ fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.boiler-coil-edge{ stroke: #08090a; stroke-width: 8; }
+.boiler-coil-tube{ stroke: #676d73; stroke-width: 5; }
+.boiler-coil-light{ stroke: #eeeeee; stroke-width: 1.2; stroke-opacity: .38; }
+.boiler-heat-exchanger.conducting .boiler-coil-tube{ stroke: url(#ht-boiler-coil); stroke-width: 6; }
+.boiler-heat-exchanger.conducting .boiler-coil-light{ stroke-opacity: .48; }
+.boiler-port{ fill: none; stroke: #bcbfc3; stroke-width: 1.4; }
+.heating-permission-dot{ stroke: #bcbfc3; stroke-width: 1; fill: #676d73; }
+.heating-permission-dot.state-active{ fill: #36da5b; stroke: #36da5b; }
+.heating-permission-dot.state-unknown{ fill: #ffc044; stroke: #ffc044; }
+.topology .boiler-label.heating-permission-label{ font-size: 15px; }
+.topology .heating-permission-warning.state-exception{ font-size: 11px; }
+.no-animations .boiler-flow-motion{ opacity: 0; }
+.storage-coil .pipe.conducting{ stroke: url(#ht-storage-coil); }
+.storage-coil .pipe-rim.conducting{ stroke: #08090a; }
+.tank-vessel{ fill: url(#ht-metal-face); stroke-width: 1.8; }
+.tank-lid,.tank-bottom{ fill: url(#ht-lid-face); stroke: #494e53; stroke-width: 1; }
+.tank-seam{ stroke: #eeeeee; stroke-opacity: .5; }
+.hydraulic-port{ fill: url(#ht-pump-face); stroke-width: 1.4; }
+.radiator-body,.floor-body{ fill: url(#ht-metal-face); }
+.emitter-inset{ fill: #17191c; stroke: #494e53; stroke-width: .8; }
+.radiator-fin{ fill: url(#ht-metal-face); stroke: #676d73; stroke-width: .8; }
+.surface.requested .radiator-fin{ fill: url(#ht-hot-fin); stroke: #9f260d; stroke-width: .8; }
+.surface.requested .radiator-manifold{ stroke: #e83b18; stroke-width: 4; }
+.floor-coil{ stroke-width: 4.5; }
+.surface.requested .floor-coil{ stroke: #e83b18; }
+.topology .emitter-state-pill{ fill: #17191c; stroke: #494e53; stroke-width: 1; }
+.topology .emitter-state-pill.state-active{ stroke: #36da5b; }
+.topology .emitter-state-pill.state-unknown{ stroke: #ffc044; }
+.floor-coil-rim,.floor-coil-shine{ fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.floor-coil-rim{ stroke: #151719; stroke-width: 7; }
+.floor-coil-shine{ stroke: #eeeeee; stroke-width: 1.4; stroke-opacity: .38; }
+.surface.requested .floor-coil-rim{ stroke: #9f260d; }
+.surface.requested .floor-coil-shine{ stroke: #ffb04b; stroke-opacity: .65; }
+.header{ flex-wrap: wrap; align-items: center; padding: 14px 20px 10px; }
+.outdoor{ display: inline-flex; align-items: baseline; gap: 10px; margin-left: auto; padding: 6px 12px; border-radius: 9px; }
+.outdoor small{ display: inline; font-size: 13px; }
+.outdoor-value{ font-size: 18px; font-variant-numeric: tabular-nums; }
+.diagram-scroll{ padding-inline: 12px; }
+.topology .boiler-heading{ font-size: 18px; }
+.topology .boiler-label{ font-size: 16px; }
+.topology .boiler-state{ font-size: 19px; }
+.topology .boiler-modulation{ font-size: 24px; }
+.outdoor{ border: 0; border-radius: 0; background: none; padding: 0; }
+ha-card{ box-sizing: border-box; }
+.shell{ background: transparent; }
+.no-animations .flame *, .no-animations .flame{ animation: none !important; }
+.circuit-body{ fill: transparent; fill-opacity: 1; stroke-opacity: .75; }
+.room-body{ fill: transparent; fill-opacity: 1; stroke-opacity: .65; }
+.settings-panel{ fill: transparent; fill-opacity: 1; stroke-opacity: .8; }
+.title{ font-size: 24px; font-weight: 720; }
+.outdoor small{ font-size: 14px; }
+.outdoor-value{ font-size: 20px; }
+.topology .heading{ font-size: 19px; font-weight: 700; }
+.topology .boiler-heading{ font-size: 21px; }
+.topology .boiler-label{ font-size: 18px; font-weight: 550; }
+.topology .room-heading{ font-size: 21px; font-weight: 700; }
+.topology .room-temperature{ font-size: 17px; font-variant-numeric: tabular-nums; }
+.topology .strand-label{ font-size: 17px; font-weight: 650; }
+.topology .label{ font-size: 17px; }
+.topology .tiny{ font-size: 14px; }
+.topology .metric-label{ font-size: 16px; }
+.topology .value{ font-size: 22px; }
+.topology .metric-value{ font-size: 24px; }
+.topology .large-value{ font-size: 30px; }
+.topology .boiler-modulation{ font-size: 27px; }
+.topology .energy-reading{ font-size: 21px; }
+.topology .parameter-value{ font-size: 19px; }
+.topology .settings-row .parameter-value{ font-size: 19px; }
+.topology .parameter-sign{ font-size: 22px; }
+.topology .storage-value{ font-size: 16px; }
+.topology .storage-status{ font-size: 15px; font-weight: 550; }
+.topology .emitter-label{ font-size: 14px; }
+.topology .emitter-status{ font-size: 20px; font-weight: 700; }
+.topology .state-exception{ font-size: 15px; font-weight: 650; }
+.topology .pump-label{ font-size: 16px; }
+.parameter-body{ stroke-width: 1.2; }
+.parameter-button rect{ fill: url(#ht-panel-face); }
+.parameter-button:not(.disabled):hover rect{ stroke: #40a7ff; }
+.header{ align-items: baseline; padding-block: 15px 9px; gap: 8px 14px; }
+.title{ font-size: 19px; font-weight: 500; letter-spacing: 0; line-height: 1.35; }
+.outdoor{ gap: 8px; }
+.outdoor small{ font-size: 13px; }
+.outdoor-value{ font-size: 17px; font-weight: 550; }
+.settings-panel{ stroke-opacity: .38; stroke-width: 1; }
+.topology .settings-heading{ font-size: 17px; font-weight: 600; }
+.topology .settings-label{ font-size: 15px; fill: #f5f5f5; }
+.settings-rule{ fill: none; stroke: #494e53; stroke-opacity: .4; stroke-width: 1; pointer-events: none; }
+.settings-row:last-child .settings-rule{ display: none; }
+.settings-row .parameter-body, .shell.light .settings-row .parameter-body{ fill: transparent; stroke: none; }
+.settings-row .parameter-button rect{ fill: #292c30; fill-opacity: .32; stroke: #494e53; stroke-opacity: .65; }
+.topology .settings-row .parameter-value{ font-size: 18px; font-weight: 600; }
+.topology .settings-row .parameter-sign{ font-size: 20px; font-weight: 500; }
+.settings-row .parameter-control.pending .parameter-body{ stroke: #ffc044; stroke-width: 1.5; }
+.settings-row .parameter-control.parameter-error .parameter-body{ stroke: #db7961; stroke-width: 2; }
+.surface.requested .floor-coil-shine{ stroke-opacity: .48; }
+.topology .info-target text{ pointer-events: auto; }
+.info-target:focus, .html-info:focus, .parameter-button:focus, .diagram-scroll:focus{ outline: none; }
+.info-target:focus-visible, .html-info:focus-visible, .parameter-button:focus-visible, .diagram-scroll:focus-visible{ outline: 2px solid #40a7ff; outline-offset: 2px; }
+.emitter-valve.unmonitored .valve-port{ fill: #292c30; stroke: #bcbfc3; }
+.topology .storage-name{ font-size: 14px; font-weight: 600; }
+.shell.dark{
+	
+	
+	
+	
+	
+	
+}
+.boiler-front{ fill: url(#ht-boiler-front); stroke: #494e53; stroke-width: 1.1; }
+.boiler-case-highlight, .boiler-case-edge, .boiler-display-divider{ fill: none; stroke-linecap: round; pointer-events: none; }
+.boiler-case-highlight{ stroke: #eeeeee; stroke-width: 1.4; stroke-opacity: .35; }
+.boiler-case-edge{ stroke: #08090a; stroke-width: 1.4; stroke-opacity: .8; }
+.boiler-display-rim{ fill: #101214; stroke: #494e53; stroke-width: 1; }
+.boiler-display{ fill: url(#ht-boiler-display); stroke: #eeeeee; stroke-width: .8; stroke-opacity: .16; }
+.boiler-display-divider{ stroke: #494e53; stroke-width: 1; stroke-opacity: .75; }
+.topology .boiler-state.state-exception{ font-size: 13px; }
+.topology .boiler-modulation{ font-size: 27px; font-weight: 680; }
+.boiler-combustion .flame:not(.burning){ visibility: hidden; }
+.boiler-combustion.fuel-gas .flame.burning .flame-outer{ fill: url(#ht-flame-gas); }
+.boiler-combustion.fuel-gas .flame.burning .flame-tongue,
+.boiler-combustion.fuel-gas .flame.burning .flame-middle{ fill: url(#ht-flame-gas-tongue); }
+.boiler-combustion.fuel-gas .flame.burning .flame-inner{ fill: url(#ht-flame-gas-core); }
+.boiler-combustion .combustion-metal{ fill: url(#ht-metal-face); stroke: #bcbfc3; stroke-width: .8; stroke-linejoin: round; }
+.boiler-combustion .combustion-metal-edge{ stroke: #bcbfc3; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.boiler-combustion .combustion-port{ fill: #08090a; }
+.boiler-combustion .combustion-fuel{ fill: #88552e; stroke: #563a22; stroke-width: .7; stroke-linejoin: round; }
+.boiler-combustion .combustion-fuel-cut{ fill: #c99b62; stroke: #73512e; stroke-width: .6; }
+.boiler-combustion .combustion-fuel-grain{ stroke: #563a22; stroke-width: .8; stroke-linecap: round; }
+.boiler-combustion.fuel-pellets .combustion-fuel{ fill: #b5874e; }
+.boiler-combustion.fuel-pellets .combustion-fuel-cut{ fill: #e0b778; }
+.boiler-combustion .combustion-ember{ fill: #ee681d; opacity: .85; }
+.topology .metric-value.return-value{ font-size: 22px; }
+.topology .boiler-energy .energy-caption{ font-size: 12px; }
+.topology .energy-with-comparison .energy-reading{ font-size: 18px; }
+.topology .energy-comparison{ font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.shell.light .energy-more{ fill: #a52a21; }
+.shell.light .energy-less{ fill: #236d3c; }
+.shell.light .energy-neutral{ fill: #545d65; }
+.shell.dark .energy-more{ fill: #ff9a90; }
+.shell.dark .energy-less{ fill: #80e6a3; }
+.shell.dark .energy-neutral{ fill: #c4cbd0; }
+.topology .compact-room-temperature{ font-size: 15px; }
+.advisor-title-group{ display:flex; align-items:center; gap:8px; min-width:0; }
+.advisor-toggle{ display:inline-flex; align-items:center; justify-content:center; width:26px; height:20px; padding:0; flex:none; background:none; border:1px solid transparent; border-radius:6px; color:#bcbfc3; cursor:pointer; }
+.advisor-toggle:hover,.advisor-toggle[aria-expanded=true]{ border-color:#494e53; color:#f5f5f5; }
+.advisor-toggle:focus-visible,.advisor-panel button:focus-visible{ outline:2px solid #44a7cf; outline-offset:2px; }
+.advisor-panel{ container-type:inline-size; margin:0 16px 8px; padding:14px; border:1px solid #494e53; border-radius:10px; background:#202326; color:#f5f5f5; font-size:13px; line-height:1.45; }
+.advisor-heading,.advisor-toolbar,.advisor-circuit-title{ display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.advisor-heading h3,.advisor-section h4{ margin:0; font-size:15px; font-weight:650; }
+.advisor-panel small{ color:#bcbfc3; font-size:11px; }
+.advisor-toolbar{ margin:10px 0; }
+.advisor-ranges{ display:flex; flex-wrap:wrap; gap:4px; }
+.advisor-panel button{ font:inherit; font-weight:600; color:inherit; border:1px solid #494e53; border-radius:6px; padding:5px 9px; background:transparent; cursor:pointer; }
+.advisor-panel button[aria-pressed=true],.advisor-panel .advisor-primary{ border-color:#459cb8; background:rgba(69,156,184,.14); }
+.advisor-panel button:disabled{ opacity:.5; cursor:default; }
+.advisor-panel p{ margin:7px 0; overflow-wrap:anywhere; }
+.advisor-section{ border-top:1px solid #494e53; margin-top:12px; padding-top:10px; }
+.advisor-metrics{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:8px 0; }
+.advisor-metric{ display:flex; flex-direction:column; gap:2px; min-width:0; padding:7px; border:1px solid #494e53; border-radius:6px; }
+.advisor-metric strong{ font-size:17px; font-variant-numeric:tabular-nums; }
+.advisor-circuit{ border:1px solid #494e53; border-radius:7px; margin:9px 0; padding:9px; }
+.advisor-alert,.advisor-warn{ border-left:3px solid #d6a64a; padding-left:8px; }
+.advisor-period,.advisor-manual{ color:#bcbfc3; font-size:12px; }
+.advisor-table-scroll{ overflow-x:auto; margin:6px 0; }
+.advisor-panel table{ width:100%; border-collapse:collapse; text-align:left; font-size:12px; font-variant-numeric:tabular-nums; }
+.advisor-panel th,.advisor-panel td{ padding:5px 6px; border-bottom:1px solid #494e53; vertical-align:top; overflow-wrap:anywhere; }
+.advisor-panel th{ font-weight:550; color:#bcbfc3; }
+.advisor-panel td:not(:first-child){ white-space:nowrap; }
+.advisor-panel td:first-child{ min-width:60px; }
+.advisor-panel .advisor-source-toggle{ width:100%; text-align:left; }
+.advisor-hydraulic-metrics{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+.advisor-actions{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.advisor-inputs{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0; }
+.advisor-inputs label{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.advisor-inputs input{ box-sizing:border-box; width:100%; min-width:0; background:#202326; color:#f5f5f5; border:1px solid #494e53; border-radius:6px; padding:7px; font:inherit; }
+.advisor-missing{ margin-top:9px; }
+.advisor-missing summary{ cursor:pointer; font-weight:600; }
+.advisor-missing ul{ margin:6px 0; padding-left:22px; }
+.advisor-journal-note{ display:block; margin-top:8px; }
+.advisor-panel td:nth-child(4){ white-space:normal; }
+.analysis-charts{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:9px 0; }
+.analysis-chart{ border:1px solid #494e53; border-radius:7px; padding:8px; min-width:0; margin-top:6px; }
+.analysis-chart svg{ display:block; width:100%; height:auto; color:#459cb8; }
+.analysis-hist{ display:grid; gap:5px; margin-top:8px; }
+.analysis-hist-row{ display:grid; grid-template-columns:80px minmax(0,1fr) 28px; gap:7px; align-items:center; font-variant-numeric:tabular-nums; }
+.analysis-track{ height:10px; background:rgba(127,127,127,.15); border-radius:4px; overflow:hidden; }
+.analysis-track i{ display:block; height:100%; background:#459cb8; }
+.analysis-entry{ display:flex; flex-direction:column; gap:4px; border-top:1px solid #494e53; margin-top:9px; padding-top:9px; overflow-wrap:anywhere; }
+.analysis-note{ grid-column:1/-1; }
+.analysis-visual-section{ border-top:1px solid #494e53; margin-top:14px; padding-top:12px; }
+.analysis-visual-section h4{ font-size:15px; margin:0 0 4px; font-weight:650; }
+.analysis-visual-hint{ color:#bcbfc3; }
+.analysis-visual-section .analysis-charts{ margin:5px 0 0; gap:9px; }
+.analysis-plot{ background:#1b222a; padding:10px 8px 6px; margin:0; overflow:hidden; }
+.analysis-plot-title{ display:flex; align-items:baseline; justify-content:space-between; gap:5px; }
+.analysis-plot-title strong{ font-size:13px; overflow-wrap:anywhere; }
+.analysis-plot-title small{ white-space:nowrap; }
+.analysis-plot-legend{ display:flex; flex-wrap:wrap; gap:3px 12px; min-height:17px; margin:5px 0 2px; color:#bcbfc3; font-size:11px; }
+.analysis-plot-legend span{ display:inline-flex; gap:5px; align-items:center; }
+.analysis-plot-legend i{ width:16px; height:0; border-top:2px solid 0; flex:none; }
+.analysis-plot-legend i.dashed{ border-top-style:dashed; }
+.analysis-plot-frame{ position:relative; }
+.analysis-plot svg{ width:100%; height:auto; color:#f5f5f5; cursor:crosshair; touch-action:pan-y; }
+.analysis-plot svg:focus-visible{ outline:2px solid #459cb8; outline-offset:0; border-radius:4px; }
+.analysis-plot-axis text{ font-family:inherit; font-size:12px; fill:#bcbfc3; font-variant-numeric:tabular-nums; pointer-events:none; }
+.analysis-grid-line{ stroke:#494e53; stroke-opacity:.52; stroke-width:1; fill:none; vector-effect:non-scaling-stroke; }
+.analysis-cursor-line{ stroke:#f5f5f5; stroke-opacity:.85; stroke-dasharray:4 4; stroke-width:1; vector-effect:non-scaling-stroke; }
+.analysis-cursor-tooltip{ position:absolute; pointer-events:none; top:5px; left:3px; z-index:1; min-width:105px; max-width:calc(100% - 6px); box-sizing:border-box; border:1px solid #494e53; padding:7px 9px; border-radius:6px; color:#f5f5f5; background:#1b222a; box-shadow:0 3px 12px rgba(0,0,0,.2); font-size:11px; line-height:1.55; font-variant-numeric:tabular-nums; }
+.analysis-cursor-tooltip[hidden]{ display:none; }
+.analysis-cursor-tooltip.analysis-tooltip-right{ left:auto; right:3px; }
+.analysis-cursor-tooltip strong{ display:block; font-size:11px; }
+.analysis-cursor-tooltip [data-analysis-tooltip-values] > div{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.analysis-cursor-tooltip [data-analysis-tooltip-values] span{ display:flex; align-items:center; gap:5px; }
+.analysis-cursor-tooltip [data-analysis-tooltip-values] span::before{ content:''; flex:none; width:7px; height:7px; border-radius:50%; background:0; }
+.analysis-cursor-tooltip b{ white-space:nowrap; font-weight:650; }
+.analysis-detail{ margin-top:0; }
+.analysis-detail summary{ padding:4px 0; }
+.analysis-detail summary:focus-visible{ outline:2px solid #459cb8; outline-offset:2px; }
+.analysis-plot [data-analysis-cursor][visibility="hidden"]{ display:none; }
+.analysis-toolbar-actions{ display:flex; flex-wrap:wrap; gap:5px; }
+.advisor-panel .advisor-export{ color:#f5f5f5; border-color:#458477; background:rgba(69,132,119,.10); }
+.analysis-tabs{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:3px; margin:9px 0 2px; border:1px solid #494e53; border-radius:8px; background:#1b222a; }
+.advisor-panel .analysis-tabs button{ border:1px solid transparent; border-radius:5px; padding:7px 4px; min-width:0; color:#bcbfc3; }
+.advisor-panel .analysis-tabs button[aria-selected=true]{ border-color:#459cb8; color:#f5f5f5; background:rgba(69,156,184,.16); }
+.analysis-tab-panel[hidden]{ display:none !important; }
+.analysis-tab-panel > .advisor-section:first-child{ border-top:0; padding-top:0; margin-top:9px; }
+.analysis-tab-panel .analysis-visual-section:first-child{ border-top:0; padding-top:0; margin-top:11px; }
+.analysis-room-empty{ display:flex; flex-direction:column; gap:6px; background:#1b222a; min-height:64px; }
+.analysis-chart-quality{ margin-top:8px; color:#bcbfc3; font-size:11px; }
+.analysis-status:empty{ display:none; }
+.analysis-range-label{ align-self:center; padding-right:2px; }
+.analysis-loading{ display:flex; flex-direction:column; gap:10px; padding:24px 12px; min-height:104px; justify-content:center; align-items:center; }
+.analysis-loading-heading{ display:flex; align-items:center; gap:9px; font-size:15px; }
+.analysis-spinner{ width:16px; height:16px; box-sizing:border-box; border:2px solid #494e53; border-top-color:#459cb8; border-radius:50%; animation:analysis-spin .8s linear infinite; }
+.analysis-loading-track{ width:min(340px,100%); height:5px; background:#494e53; border-radius:4px; overflow:hidden; }
+.analysis-loading-track i{ display:block; height:100%; width:32%; background:#459cb8; border-radius:4px; animation:analysis-loading-slide 1.5s ease-in-out infinite alternate; }
+.analysis-loading small{ font-variant-numeric:tabular-nums; text-align:center; }</style><rect width="1120" height="1040" fill="#101215"/><defs>
+		<linearGradient id="ht-panel-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24272b"/><stop offset="1" stop-color="#17191c"/></linearGradient>
+		<linearGradient id="ht-boiler-front" x1="0" y1="0" x2="1" y2=".8"><stop offset="0" stop-color="#55595d"/><stop offset=".17" stop-color="#303337"/><stop offset=".84" stop-color="#303337"/><stop offset="1" stop-color="#1c1e20"/></linearGradient>
+		<linearGradient id="ht-boiler-coil" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="130"><stop offset="0" stop-color="#0789ed"/><stop offset=".25" stop-color="#48b8ed"/><stop offset=".5" stop-color="#c6c6c6"/><stop offset=".75" stop-color="#ff9a36"/><stop offset="1" stop-color="#e83b18"/></linearGradient>
+		<linearGradient id="ht-storage-coil" gradientUnits="userSpaceOnUse" x1="0" y1="272" x2="0" y2="176"><stop offset="0" stop-color="#e83b18"/><stop offset=".25" stop-color="#ff9a36"/><stop offset=".5" stop-color="#c6c6c6"/><stop offset=".75" stop-color="#48b8ed"/><stop offset="1" stop-color="#0789ed"/></linearGradient>
+		<linearGradient id="ht-boiler-display" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#222629"/><stop offset="1" stop-color="#111416"/></linearGradient>
+		<linearGradient id="ht-metal-face" x1="0" y1="0" x2="1" y2=".16"><stop offset="0" stop-color="#151719"/><stop offset=".12" stop-color="#5d6166"/><stop offset=".32" stop-color="#282b2f"/><stop offset=".77" stop-color="#282b2f"/><stop offset=".93" stop-color="#5d6166"/><stop offset="1" stop-color="#151719"/></linearGradient>
+		<linearGradient id="ht-lid-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6166"/><stop offset="1" stop-color="#151719"/></linearGradient>
+		<linearGradient id="ht-room-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#202326"/><stop offset="1" stop-color="#17191c"/></linearGradient>
+		<linearGradient id="ht-hot-fin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9f260d"/><stop offset=".5" stop-color="#ff741f"/><stop offset="1" stop-color="#9f260d"/></linearGradient>
+		<linearGradient id="ht-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9520"/><stop offset=".42" stop-color="#f55a0c"/><stop offset="1" stop-color="#c62c06"/></linearGradient>
+		<linearGradient id="ht-flame-tongue" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb325"/><stop offset=".55" stop-color="#ff790a"/><stop offset="1" stop-color="#ed4508"/></linearGradient>
+		<linearGradient id="ht-flame-core" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff5bc"/><stop offset=".55" stop-color="#ffe05a"/><stop offset="1" stop-color="#ffab0c"/></linearGradient>
+		<linearGradient id="ht-flame-gas" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0755b5"/><stop offset=".55" stop-color="#167bd4"/><stop offset="1" stop-color="#5cd7ff"/></linearGradient>
+		<linearGradient id="ht-flame-gas-tongue" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0c8fe0"/><stop offset=".55" stop-color="#4ed5ff"/><stop offset="1" stop-color="#c5f9ff"/></linearGradient>
+		<linearGradient id="ht-flame-gas-core" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#82edff"/><stop offset=".55" stop-color="#dcfbff"/><stop offset="1" stop-color="#f4fcff"/></linearGradient>
+		<radialGradient id="ht-pump-face"><stop offset="0" stop-color="#151719"/><stop offset=".74" stop-color="#282b2f"/><stop offset=".88" stop-color="#5d6166"/><stop offset="1" stop-color="#151719"/></radialGradient>
+	</defs><text x="36" y="46" fill="#f5f5f5" font-size="29" font-weight="700">Gerader Rücklaufanschluss · v0.7.2</text><text x="36" y="78" fill="#f5f5f5" font-size="16">Statische SVG-Vorschau aus dem Kartenquellcode · simulierte Home-Assistant-Daten</text><g class="topology shell dark no-animations"><g transform="translate(-30.700000000000003 78.1) scale(1.45)"><g class="boiler-component">
+		<rect class="component-body" x="46" y="22" width="328" height="290" rx="9"/>
+		<rect class="boiler-front" x="53" y="29" width="314" height="276" rx="7"/>
+		<path class="boiler-case-highlight" d="M59 37 Q59 34 64 34 H356"/>
+		<path class="boiler-case-edge" d="M370 37 V296 Q370 308 358 308 H62"/>
+		<text x="210" y="57" class="heading boiler-heading" text-anchor="middle">Gasheizung</text>
+		<g class="plant-data-status" data-plant-status="ok"><title></title><text x="210" y="75" class="tiny state-unknown" text-anchor="middle"></text></g>
+		<rect class="boiler-display-rim" x="62" y="81" width="296" height="222" rx="9"/>
+		<rect class="boiler-display" x="66" y="85" width="288" height="214" rx="6"/>
+		<path class="boiler-display-divider" d="M210 95 V289"/>
+		<g class="info-target" tabindex="0" role="button" aria-label="Brenner: EIN: Entitätsdetails" data-entity="binary_sensor.demo_burner"><title>Brenner: EIN</title><g class="boiler-combustion fuel-gas" data-fuel="gas" data-burner-state="active" transform="translate(221 231) scale(1.2 1.3)"><g class="flame burning" transform="translate(0 0)" visibility="visible"><path class="flame-outer" d="M24 35 C13 33 14 25 19 19 C22 15 24 11 23 7 C31 15 34 22 30 27 C36 25 36 21 35 18 C43 28 36 35 28 35Z M50 35 C38 35 37 25 43 17 C47 11 50 7 49 2 C59 12 61 20 56 27 C62 24 63 20 62 16 C71 28 61 35 54 35Z M78 35 C66 34 65 26 71 20 C74 16 76 12 75 8 C83 15 86 23 82 28 C88 25 88 22 87 19 C95 29 87 35 81 35Z"/><path class="flame-tongue flame-left" d="M25 35 C18 34 18 28 22 23 C25 19 26 16 25 13 C32 21 33 28 29 31 C33 29 35 28 36 26 C36 33 31 35 25 35Z"/><path class="flame-tongue flame-right" d="M78 35 C71 34 69 29 73 24 C76 20 78 17 77 13 C84 21 85 28 81 31 C85 29 88 27 89 25 C89 32 84 35 78 35Z"/><path class="flame-middle" d="M51 35 C43 35 42 29 46 23 C50 17 52 13 51 9 C58 18 58 26 55 30 C59 28 61 25 61 22 C66 30 59 35 51 35Z"/><path class="flame-inner" d="M25 35 C21 34 22 30 26 26 C26 29 30 31 29 34Z M50 35 C46 33 48 28 52 23 C51 28 56 31 55 34Z M77 35 C73 33 76 29 79 26 C79 30 83 32 81 35Z"/></g><g class="combustion-gas-burner">
+			<path class="combustion-metal" d="M14 36 H88 Q91 36 91 39 V43 Q91 46 88 46 H14 Q11 46 11 43 V39 Q11 36 14 36Z"/>
+			<path class="combustion-metal-edge" fill="none" d="M14 39 H88 M19 46 V48 M83 46 V48"/>
+			<path class="combustion-port" d="M22 35 H29 V38 H22Z M48 35 H55 V38 H48Z M75 35 H82 V38 H75Z"/>
+		</g></g><text x="138" y="111" class="label boiler-label" text-anchor="middle">Brenner</text><text x="138" y="167" class="value boiler-state state-exception state-unknown" text-anchor="middle"></text></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Brennermodulation: Entitätsdetails" data-entity="sensor.demo_burner_modulation"><title>Brennermodulation</title><text x="138" y="147" class="large-value boiler-modulation" text-anchor="middle">21,1 %</text></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Raumheizung: EIN (Freigabe, nicht Heizanforderung): Entitätsdetails" data-entity="binary_sensor.demo_heating_enabled"><title>Raumheizung: EIN (Freigabe, nicht Heizanforderung)</title><g class="heating-status" data-state="state-active"><circle class="heating-permission-dot state-active" cx="224" cy="100" r="4"/><text x="288" y="105" class="label boiler-label heating-permission-label" text-anchor="middle">Raumheizung</text><text x="288" y="118" class="value boiler-state state-exception state-unknown heating-permission-warning" text-anchor="middle"></text></g></g>
+		<g class="boiler-heat-exchanger conducting" data-flow="measured" data-primary-inlet="lower-return" data-primary-outlet="upper-supply" data-coil-bottom="214">
+		<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>
+		<path class="boiler-coil-edge" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/><path class="boiler-coil-tube" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/><path class="boiler-coil-light" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/>
+		
+		<circle class="boiler-port" cx="374" cy="214" r="5"/><circle class="boiler-port" cx="374" cy="130" r="5"/>
+	</g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Gas heute · Gestern bis 17:33 Uhr: 3,1 m³ · Heute minus gestern: −0,2 m³ (−6,5 %): Entitätsdetails" data-entity="sensor.demo_gas_today"><title>Gas heute · Gestern bis 17:33 Uhr: 3,1 m³ · Heute minus gestern: −0,2 m³ (−6,5 %)</title><g class="boiler-energy energy-with-comparison"><title>Gestern bis 17:33 Uhr: 3,1 m³ · Heute minus gestern: −0,2 m³ (−6,5 %)</title><rect class="energy-panel" x="74" y="176" width="128" height="58" rx="5"/><text x="138" y="191" class="energy-caption muted" text-anchor="middle">Gas heute</text><text x="138" y="212" class="energy-reading warm-text" text-anchor="middle">2,9 m³</text><g transform="translate(80 228) scale(0.9062500 1)"><text x="0" y="0" class="energy-comparison energy-less" text-anchor="start">−0,2 m³ (−6,5 %)</text></g></g></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Strom heute · Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %): Entitätsdetails" data-entity="sensor.demo_electricity_today"><title>Strom heute · Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %)</title><g class="boiler-energy energy-with-comparison"><title>Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %)</title><rect class="energy-panel" x="74" y="238" width="128" height="58" rx="5"/><text x="138" y="253" class="energy-caption muted" text-anchor="middle">Strom heute</text><text x="138" y="274" class="energy-reading cool-text" text-anchor="middle">0,79 kWh</text><g transform="translate(80 290) scale(0.6946108 1)"><text x="0" y="0" class="energy-comparison energy-less" text-anchor="start">−0,194 kWh (−19,7 %)</text></g></g></g>
+		<title>Gasheizung · Wärmeerzeuger</title></g></g><g transform="translate(541.3 78.1) scale(1.45)"><g class="boiler-component">
+		<rect class="component-body" x="46" y="22" width="328" height="290" rx="9"/>
+		<rect class="boiler-front" x="53" y="29" width="314" height="276" rx="7"/>
+		<path class="boiler-case-highlight" d="M59 37 Q59 34 64 34 H356"/>
+		<path class="boiler-case-edge" d="M370 37 V296 Q370 308 358 308 H62"/>
+		<text x="210" y="57" class="heading boiler-heading" text-anchor="middle">Ölheizung</text>
+		<g class="plant-data-status" data-plant-status="ok"><title></title><text x="210" y="75" class="tiny state-unknown" text-anchor="middle"></text></g>
+		<rect class="boiler-display-rim" x="62" y="81" width="296" height="222" rx="9"/>
+		<rect class="boiler-display" x="66" y="85" width="288" height="214" rx="6"/>
+		<path class="boiler-display-divider" d="M210 95 V289"/>
+		<g class="info-target" tabindex="0" role="button" aria-label="Ölbrenner: EIN: Entitätsdetails" data-entity="binary_sensor.demo_burner"><title>Ölbrenner: EIN</title><g class="boiler-combustion fuel-oil" data-fuel="oil" data-burner-state="active" transform="translate(221 231) scale(1.2 1.3)"><g class="flame burning" transform="translate(0 0)" visibility="visible"><path class="flame-outer" d="M27 35 C34 30 36 24 45 19 C50 16 52 12 51 8 C61 12 65 21 73 22 C79 23 84 20 88 17 C87 25 81 29 76 31 C84 33 89 31 94 28 C88 39 68 41 53 38 C41 36 33 38 27 35Z"/><path class="flame-tongue flame-left" d="M29 35 C37 30 43 26 46 21 C48 18 48 15 47 13 C57 20 56 29 49 33 C45 37 36 38 29 35Z"/><path class="flame-tongue flame-right" d="M45 36 C54 29 66 29 73 24 C76 22 77 20 77 18 C84 25 76 33 68 34 C74 35 81 33 84 31 C77 38 60 40 45 36Z"/><path class="flame-middle" d="M29 35 C39 33 43 26 50 23 C55 21 57 17 56 15 C65 23 62 30 54 33 C61 32 66 28 68 25 C70 34 56 38 44 37Z"/><path class="flame-inner" d="M28 35 C35 31 42 32 48 27 C49 31 46 34 42 35 C48 34 52 32 55 31 C52 37 38 38 28 35Z"/></g><g class="combustion-oil-nozzle">
+			<path class="combustion-metal" d="M8 29 H21 V42 H8 Q6 42 6 40 V31 Q6 29 8 29Z M21 31 H27 L33 35 L27 39 H21Z"/>
+			<path class="combustion-metal-edge" fill="none" d="M10 32 H17 M10 36 H17 M10 39 H17 M21 31 V39 M8 44 H26"/>
+			<path class="combustion-port" d="M29 33 L33 35 L29 37Z"/>
+		</g></g><text x="138" y="111" class="label boiler-label" text-anchor="middle">Ölbrenner</text><text x="138" y="167" class="value boiler-state state-exception state-unknown" text-anchor="middle"></text></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Ölbrennermodulation: Entitätsdetails" data-entity="sensor.demo_burner_modulation"><title>Ölbrennermodulation</title><text x="138" y="147" class="large-value boiler-modulation" text-anchor="middle">21,1 %</text></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Raumheizung: EIN (Freigabe, nicht Heizanforderung): Entitätsdetails" data-entity="binary_sensor.demo_heating_enabled"><title>Raumheizung: EIN (Freigabe, nicht Heizanforderung)</title><g class="heating-status" data-state="state-active"><circle class="heating-permission-dot state-active" cx="224" cy="100" r="4"/><text x="288" y="105" class="label boiler-label heating-permission-label" text-anchor="middle">Raumheizung</text><text x="288" y="118" class="value boiler-state state-exception state-unknown heating-permission-warning" text-anchor="middle"></text></g></g>
+		<g class="boiler-heat-exchanger conducting" data-flow="measured" data-primary-inlet="lower-return" data-primary-outlet="upper-supply" data-coil-bottom="214">
+		<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>
+		<path class="boiler-coil-edge" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/><path class="boiler-coil-tube" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/><path class="boiler-coil-light" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/>
+		
+		<circle class="boiler-port" cx="374" cy="214" r="5"/><circle class="boiler-port" cx="374" cy="130" r="5"/>
+	</g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Öl heute · Gestern bis 17:33 Uhr: 4,1 l · Heute minus gestern: −0,3 l (−7,3 %): Entitätsdetails" data-entity="sensor.demo_gas_today"><title>Öl heute · Gestern bis 17:33 Uhr: 4,1 l · Heute minus gestern: −0,3 l (−7,3 %)</title><g class="boiler-energy energy-with-comparison"><title>Gestern bis 17:33 Uhr: 4,1 l · Heute minus gestern: −0,3 l (−7,3 %)</title><rect class="energy-panel" x="74" y="176" width="128" height="58" rx="5"/><text x="138" y="191" class="energy-caption muted" text-anchor="middle">Öl heute</text><text x="138" y="212" class="energy-reading warm-text" text-anchor="middle">3,8 l</text><g transform="translate(80 228) scale(1.0357143 1)"><text x="0" y="0" class="energy-comparison energy-less" text-anchor="start">−0,3 l (−7,3 %)</text></g></g></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Strom heute · Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %): Entitätsdetails" data-entity="sensor.demo_electricity_today"><title>Strom heute · Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %)</title><g class="boiler-energy energy-with-comparison"><title>Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %)</title><rect class="energy-panel" x="74" y="238" width="128" height="58" rx="5"/><text x="138" y="253" class="energy-caption muted" text-anchor="middle">Strom heute</text><text x="138" y="274" class="energy-reading cool-text" text-anchor="middle">0,79 kWh</text><g transform="translate(80 290) scale(0.6946108 1)"><text x="0" y="0" class="energy-comparison energy-less" text-anchor="start">−0,194 kWh (−19,7 %)</text></g></g></g>
+		<title>Ölheizung · Wärmeerzeuger</title></g></g><g transform="translate(-30.700000000000003 553.1) scale(1.45)"><g class="boiler-component">
+		<rect class="component-body" x="46" y="22" width="328" height="290" rx="9"/>
+		<rect class="boiler-front" x="53" y="29" width="314" height="276" rx="7"/>
+		<path class="boiler-case-highlight" d="M59 37 Q59 34 64 34 H356"/>
+		<path class="boiler-case-edge" d="M370 37 V296 Q370 308 358 308 H62"/>
+		<text x="210" y="57" class="heading boiler-heading" text-anchor="middle">Pelletheizung</text>
+		<g class="plant-data-status" data-plant-status="ok"><title></title><text x="210" y="75" class="tiny state-unknown" text-anchor="middle"></text></g>
+		<rect class="boiler-display-rim" x="62" y="81" width="296" height="222" rx="9"/>
+		<rect class="boiler-display" x="66" y="85" width="288" height="214" rx="6"/>
+		<path class="boiler-display-divider" d="M210 95 V289"/>
+		<g class="info-target" tabindex="0" role="button" aria-label="Pelletbrenner: EIN: Entitätsdetails" data-entity="binary_sensor.demo_burner"><title>Pelletbrenner: EIN</title><g class="boiler-combustion fuel-pellets" data-fuel="pellets" data-burner-state="active" transform="translate(221 231) scale(1.2 1.3)"><g class="flame burning" transform="translate(0 0)" visibility="visible"><path class="flame-outer" d="M48 37 C32 37 25 31 29 22 C31 17 36 14 35 9 C42 13 45 19 43 24 C49 20 51 11 49 3 C60 11 62 20 58 25 C65 21 69 17 68 12 C79 21 82 30 73 35 C66 39 55 38 48 37Z"/><path class="flame-tongue flame-left" d="M44 37 C32 35 32 29 36 23 C39 19 39 17 38 14 C46 20 49 28 45 32 C49 30 51 27 51 23 C58 31 52 37 44 37Z"/><path class="flame-tongue flame-right" d="M58 37 C52 33 57 27 62 23 C66 19 67 17 66 15 C75 21 78 29 71 33 C75 32 77 29 78 26 C81 34 68 39 58 37Z"/><path class="flame-middle" d="M51 37 C42 35 44 29 49 24 C54 19 56 14 54 9 C63 18 61 27 57 30 C61 29 65 26 65 23 C72 32 61 39 51 37Z"/><path class="flame-inner" d="M51 37 C46 34 48 30 52 27 C55 24 55 22 55 20 C60 27 56 30 61 32 C62 36 57 38 51 37Z"/></g><g class="combustion-pellet-bed">
+			<path class="combustion-metal" d="M13 35 H89 L84 47 H18Z"/>
+			<path class="combustion-ember" visibility="visible" d="M21 36 Q49 30 81 36 L78 41 H24Z"/>
+			<path class="combustion-fuel" d="M24 32 L36 35 Q39 36 38 39 Q37 41 34 40 L22 37 Q19 36 20 33 Q21 31 24 32Z M43 32 L56 30 Q59 30 59 33 Q60 36 57 36 L44 38 Q41 38 40 35 Q40 33 43 32Z M66 33 L79 36 Q82 37 81 40 Q80 42 77 41 L64 38 Q61 37 62 34 Q63 32 66 33Z M33 37 L46 39 Q49 40 48 43 Q47 45 44 44 L31 42 Q28 41 29 38 Q30 36 33 37Z M55 38 L69 37 Q72 37 72 40 Q72 43 69 43 L55 44 Q52 44 52 41 Q52 38 55 38Z"/>
+			<path class="combustion-fuel-cut" d="M22 32 Q25 32 25 35 Q24 38 22 37 Q19 36 20 33Z M43 32 Q46 32 46 35 Q46 38 44 38 Q40 38 40 35 Q40 33 43 32Z M65 33 Q68 33 67 36 Q66 39 64 38 Q61 37 62 34Z M32 37 Q35 38 34 40 Q34 43 31 42 Q28 41 29 38Z M55 38 Q58 38 58 41 Q58 44 55 44 Q52 44 52 41 Q52 38 55 38Z"/>
+			<path class="combustion-metal-edge" fill="none" d="M14 36 L19 46 H83 L88 36 M24 46 V48 M78 46 V48"/>
+		</g></g><g transform="translate(80 111) scale(0.8345324 1)"><text x="0" y="0" class="label boiler-label" text-anchor="start">Pelletbrenner</text></g><text x="138" y="167" class="value boiler-state state-exception state-unknown" text-anchor="middle"></text></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Pelletbrennermodulation: Entitätsdetails" data-entity="sensor.demo_burner_modulation"><title>Pelletbrennermodulation</title><text x="138" y="147" class="large-value boiler-modulation" text-anchor="middle">21,1 %</text></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Raumheizung: EIN (Freigabe, nicht Heizanforderung): Entitätsdetails" data-entity="binary_sensor.demo_heating_enabled"><title>Raumheizung: EIN (Freigabe, nicht Heizanforderung)</title><g class="heating-status" data-state="state-active"><circle class="heating-permission-dot state-active" cx="224" cy="100" r="4"/><text x="288" y="105" class="label boiler-label heating-permission-label" text-anchor="middle">Raumheizung</text><text x="288" y="118" class="value boiler-state state-exception state-unknown heating-permission-warning" text-anchor="middle"></text></g></g>
+		<g class="boiler-heat-exchanger conducting" data-flow="measured" data-primary-inlet="lower-return" data-primary-outlet="upper-supply" data-coil-bottom="214">
+		<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>
+		<path class="boiler-coil-edge" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/><path class="boiler-coil-tube" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/><path class="boiler-coil-light" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/>
+		
+		<circle class="boiler-port" cx="374" cy="214" r="5"/><circle class="boiler-port" cx="374" cy="130" r="5"/>
+	</g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Pellets heute · Gestern bis 17:33 Uhr: 13,4 kg · Heute minus gestern: −0,9 kg (−6,7 %): Entitätsdetails" data-entity="sensor.demo_gas_today"><title>Pellets heute · Gestern bis 17:33 Uhr: 13,4 kg · Heute minus gestern: −0,9 kg (−6,7 %)</title><g class="boiler-energy energy-with-comparison"><title>Gestern bis 17:33 Uhr: 13,4 kg · Heute minus gestern: −0,9 kg (−6,7 %)</title><rect class="energy-panel" x="74" y="176" width="128" height="58" rx="5"/><text x="138" y="191" class="energy-caption muted" text-anchor="middle">Pellets heute</text><text x="138" y="212" class="energy-reading warm-text" text-anchor="middle">12,5 kg</text><g transform="translate(80 228) scale(0.9206349 1)"><text x="0" y="0" class="energy-comparison energy-less" text-anchor="start">−0,9 kg (−6,7 %)</text></g></g></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Strom heute · Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %): Entitätsdetails" data-entity="sensor.demo_electricity_today"><title>Strom heute · Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %)</title><g class="boiler-energy energy-with-comparison"><title>Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %)</title><rect class="energy-panel" x="74" y="238" width="128" height="58" rx="5"/><text x="138" y="253" class="energy-caption muted" text-anchor="middle">Strom heute</text><text x="138" y="274" class="energy-reading cool-text" text-anchor="middle">0,79 kWh</text><g transform="translate(80 290) scale(0.6946108 1)"><text x="0" y="0" class="energy-comparison energy-less" text-anchor="start">−0,194 kWh (−19,7 %)</text></g></g></g>
+		<title>Pelletheizung · Wärmeerzeuger</title></g></g><g transform="translate(541.3 553.1) scale(1.45)"><g class="boiler-component">
+		<rect class="component-body" x="46" y="22" width="328" height="290" rx="9"/>
+		<rect class="boiler-front" x="53" y="29" width="314" height="276" rx="7"/>
+		<path class="boiler-case-highlight" d="M59 37 Q59 34 64 34 H356"/>
+		<path class="boiler-case-edge" d="M370 37 V296 Q370 308 358 308 H62"/>
+		<text x="210" y="57" class="heading boiler-heading" text-anchor="middle">Holzheizung</text>
+		<g class="plant-data-status" data-plant-status="ok"><title></title><text x="210" y="75" class="tiny state-unknown" text-anchor="middle"></text></g>
+		<rect class="boiler-display-rim" x="62" y="81" width="296" height="222" rx="9"/>
+		<rect class="boiler-display" x="66" y="85" width="288" height="214" rx="6"/>
+		<path class="boiler-display-divider" d="M210 95 V289"/>
+		<g class="info-target" tabindex="0" role="button" aria-label="Feuerung: EIN: Entitätsdetails" data-entity="binary_sensor.demo_burner"><title>Feuerung: EIN</title><g class="boiler-combustion fuel-wood" data-fuel="wood" data-burner-state="active" transform="translate(221 231) scale(1.2 1.3)"><g class="flame burning" transform="translate(0 0)" visibility="visible"><path class="flame-outer" d="M47 38 C32 39 21 32 26 23 C28 18 32 16 31 11 C39 15 42 20 40 26 C47 22 53 13 50 2 C61 11 65 20 60 26 C69 23 74 17 73 11 C84 21 85 31 76 36 C68 40 54 39 47 38Z"/><path class="flame-tongue flame-left" d="M42 37 C30 35 28 29 33 23 C36 20 36 18 35 16 C44 22 48 28 43 32 C48 30 50 26 50 22 C58 32 51 38 42 37Z"/><path class="flame-tongue flame-right" d="M61 38 C54 34 58 27 65 23 C69 20 71 17 70 14 C81 23 79 30 72 33 C78 31 80 28 81 25 C84 34 73 40 61 38Z"/><path class="flame-middle" d="M52 38 C43 35 45 29 50 23 C55 17 57 13 55 8 C65 18 63 26 58 30 C64 28 67 24 66 20 C75 31 65 40 52 38Z"/><path class="flame-inner" d="M52 38 C47 35 49 31 53 27 C56 24 57 21 56 19 C63 26 59 30 62 33 C63 37 57 40 52 38Z"/></g><g class="combustion-log-bed">
+			<path class="combustion-metal" d="M13 44 H89 V47 H13Z"/>
+			<path class="combustion-ember" visibility="visible" d="M20 40 Q48 35 82 40 L79 44 H23Z"/>
+			<path class="combustion-fuel" d="M27 35 L74 29 Q80 29 81 34 Q82 39 76 40 L30 46 Q24 47 23 42 Q22 37 27 35Z M26 31 L74 39 Q80 40 79 44 Q78 48 72 47 L24 40 Q19 39 20 35 Q21 30 26 31Z"/>
+			<path class="combustion-fuel-cut" d="M76 30 C82 30 83 38 77 39 C71 40 70 31 76 30Z M25 32 C31 32 32 39 26 40 C19 40 18 32 25 32Z"/>
+			<path class="combustion-fuel-grain" fill="none" d="M33 36 L60 32 M36 40 L61 36 M34 35 L67 41 M39 39 L62 43 M25 34 C28 34 28 38 25 38 C22 38 22 34 25 34Z M76 32 C79 32 80 36 77 37 C74 38 73 33 76 32Z"/>
+			<path class="combustion-metal-edge" fill="none" d="M14 47 H88 M21 47 V49 M81 47 V49"/>
+		</g></g><text x="138" y="111" class="label boiler-label" text-anchor="middle">Feuerung</text><text x="138" y="167" class="value boiler-state state-exception state-unknown" text-anchor="middle"></text></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Feuerungsmodulation: Entitätsdetails" data-entity="sensor.demo_burner_modulation"><title>Feuerungsmodulation</title><text x="138" y="147" class="large-value boiler-modulation" text-anchor="middle">21,1 %</text></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Raumheizung: EIN (Freigabe, nicht Heizanforderung): Entitätsdetails" data-entity="binary_sensor.demo_heating_enabled"><title>Raumheizung: EIN (Freigabe, nicht Heizanforderung)</title><g class="heating-status" data-state="state-active"><circle class="heating-permission-dot state-active" cx="224" cy="100" r="4"/><text x="288" y="105" class="label boiler-label heating-permission-label" text-anchor="middle">Raumheizung</text><text x="288" y="118" class="value boiler-state state-exception state-unknown heating-permission-warning" text-anchor="middle"></text></g></g>
+		<g class="boiler-heat-exchanger conducting" data-flow="measured" data-primary-inlet="lower-return" data-primary-outlet="upper-supply" data-coil-bottom="214">
+		<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>
+		<path class="boiler-coil-edge" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/><path class="boiler-coil-tube" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/><path class="boiler-coil-light" d="M374 214 H236 Q222 214 222 200 Q222 186 236 186 H324 Q338 186 338 172 Q338 158 324 158 H236 Q222 158 222 144 Q222 130 236 130 H374"/>
+		
+		<circle class="boiler-port" cx="374" cy="214" r="5"/><circle class="boiler-port" cx="374" cy="130" r="5"/>
+	</g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Holz heute · Gestern bis 17:33 Uhr: 17,5 kg · Heute minus gestern: −1,3 kg (−7,4 %): Entitätsdetails" data-entity="sensor.demo_gas_today"><title>Holz heute · Gestern bis 17:33 Uhr: 17,5 kg · Heute minus gestern: −1,3 kg (−7,4 %)</title><g class="boiler-energy energy-with-comparison"><title>Gestern bis 17:33 Uhr: 17,5 kg · Heute minus gestern: −1,3 kg (−7,4 %)</title><rect class="energy-panel" x="74" y="176" width="128" height="58" rx="5"/><text x="138" y="191" class="energy-caption muted" text-anchor="middle">Holz heute</text><text x="138" y="212" class="energy-reading warm-text" text-anchor="middle">16,2 kg</text><g transform="translate(80 228) scale(0.9206349 1)"><text x="0" y="0" class="energy-comparison energy-less" text-anchor="start">−1,3 kg (−7,4 %)</text></g></g></g>
+		<g class="info-target" tabindex="0" role="button" aria-label="Strom heute · Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %): Entitätsdetails" data-entity="sensor.demo_electricity_today"><title>Strom heute · Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %)</title><g class="boiler-energy energy-with-comparison"><title>Gestern bis 17:33 Uhr: 0,984 kWh · Heute minus gestern: −0,194 kWh (−19,7 %)</title><rect class="energy-panel" x="74" y="238" width="128" height="58" rx="5"/><text x="138" y="253" class="energy-caption muted" text-anchor="middle">Strom heute</text><text x="138" y="274" class="energy-reading cool-text" text-anchor="middle">0,79 kWh</text><g transform="translate(80 290) scale(0.6946108 1)"><text x="0" y="0" class="energy-comparison energy-less" text-anchor="start">−0,194 kWh (−19,7 %)</text></g></g></g>
+		<title>Holzheizung · Wärmeerzeuger</title></g></g></g></svg>

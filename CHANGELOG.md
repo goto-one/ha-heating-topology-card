@@ -1,3 +1,19 @@
+# v0.7.2 – Straight Boiler Return Connection
+
+- Remove the six-unit step where the blue return enters the boiler by aligning the shared return port with the lower heat exchanger pass.
+- Derive the exchanger pass heights, inlet metadata and colour gradient from the same supply and return coordinates used by the external pipes.
+- Preserve the existing exchanger windings, flame clearance and animation, boiler enclosure, readouts, configuration, analysis and Excel export.
+- Add regression coverage for a straight, continuous inlet and matching pipe, highlight, flow-animation and gradient geometry.
+
+## Validation status
+
+- Local Node suite: **225 tests passed**. Existing geometry regressions now verify the straight inlet and shared drawing layers.
+- Reproducible build, bundle syntax, source-style and translation coverage passed: 248 documented declarations in 44 hand-written modules; 531 source keys, 491 messages, ten languages.
+- Both changed browser-test Python files and their 271 embedded JavaScript snippets passed syntax checks. This is not a browser execution result.
+- Static SVG previews were rendered from the current source and inspected in both themes. They confirm the straight boiler inlet; flame geometry and its existing clearance remain unchanged.
+- The complete v0.7.2 browser regression and HACS checks must run on GitHub. This workspace has no working Chromium executable; all existing validation and release gates remain enabled.
+- Live Home Assistant validation of v0.7.2 remains outstanding.
+
 # v0.7.1 – Larger Firebox and Livelier Flames
 
 - Remove the decorative fuel badge and stack the burner reading, daily fuel counter and daily electricity counter in the left column.
@@ -20,7 +36,7 @@
 - Correct the exact failure reported by Validate Beta #49: the French monospace caption `Électricité aujourd’hui` began at y239.511688, above the old electricity panel at y240. The new panel begins at y238, leaving 1.511688 units of top clearance for those recorded glyph bounds.
 - Add a focused regression using the actual rendered caption and the glyph extents captured in that CI run. Stored metrics do not replace a fresh browser measurement.
 - Run French/monospace first in the existing localization matrix. Retain all five fuels, ten languages, three fonts, both comparison modes and every strict layout assertion.
-- Keep version 0.7.1 while validation is pending; Fix2 identifies the corrected source package, not an additional release tag.
+- Kept version 0.7.1 during validation; Fix2 identifies the corrected source package, not an additional release tag.
 
 ## Validation status
 
@@ -29,8 +45,8 @@
 - Native SVG previews were rendered and inspected during the v0.7.1 layout work. Flame motion bounds were checked analytically for every fuel. Fix2 changes only the daily panel top edges and does not regenerate those still images.
 - The changed combustion browser-test Python file and its 36 embedded JavaScript snippets passed syntax checks. Browser execution is not implied by those checks.
 - The supplied Fix1 CI log confirms 231 general browser checks and the completed English, German and Dutch localized readout combinations passed before the French caption failure.
-- The complete browser regression run for Fix2 is pending because this workspace has no working Chromium executable. All existing browser suites and layout assertions remain part of the GitHub validation and release gate.
-- Live Home Assistant validation of v0.7.1 remains outstanding.
+- The user subsequently confirmed that both HACS Validation and Validate Beta passed for Fix2 on 2026-12-29. Browser tests ran in GitHub CI; this workspace still has no working Chromium executable.
+- A subsequent Home Assistant screenshot showed the revised layout and a remaining step at the blue return inlet, addressed in v0.7.2.
 
 # v0.7.0 – Fuel-Specific Combustion Display
 

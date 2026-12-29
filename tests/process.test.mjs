@@ -518,11 +518,11 @@ test('wall appliance display retains the independently bound burner modulation',
 });
 
 // Alpha.24: measured primary flow, permission and burner are separate signals.
-test('primary heat exchanger connects both ports in flow order', () =>
+test('primary heat exchanger joins the return without a step and connects both ports in flow order', () =>
 {
 	const { oConfig, oHass } = fnFixture();
 	const oPorts = boilerPorts();
-	assert.deepEqual(oPorts, { supply: { x: 374, y: 130 }, return: { x: 374, y: 220 } });
+	assert.deepEqual(oPorts, { supply: { x: 374, y: 130 }, return: { x: 374, y: 214 } });
 	oConfig.entities.heating_enabled = 'climate.heating';
 	for (const sCharge of ['off', 'on', 'unknown'])
 	{
@@ -533,12 +533,27 @@ test('primary heat exchanger connects both ports in flow order', () =>
 			oHass.states['binary_sensor.burner'].state = 'off';
 			const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
 			const sPath = sSvg.match(/class="boiler-coil-tube" d="([^"]+)"/)[1];
-			assert.ok(sPath.startsWith(`M${oPorts.return.x} ${oPorts.return.y} `));
-			assert.match(sPath, /^M374 220 H350 V214 /);
+			// One horizontal entry must reach the first rounded winding bend.
+			// A matching endpoint alone allowed the former H350 V214 step.
+			const aEntry = sPath.match(/^M([\d.]+) ([\d.]+) H([\d.]+) Q([\d.]+) ([\d.]+) /);
+			assert.ok(aEntry, 'the inlet has no extra segment before its first rounded bend');
+			assert.equal(Number(aEntry[1]), oPorts.return.x);
+			assert.equal(Number(aEntry[2]), oPorts.return.y);
+			assert.equal(Number(aEntry[5]), oPorts.return.y, 'the bend starts with the same horizontal tangent');
+			assert.ok(Number(aEntry[4]) < Number(aEntry[3]) && Number(aEntry[3]) < oPorts.return.x);
+			const aExternalReturns = [...sSvg.matchAll(/class="pipe return(?: conducting)?" d="([^"]+)"/g)];
+			assert.ok(aExternalReturns.some(oMatch => oMatch[1].endsWith(`H${oPorts.return.x + 34} V${oPorts.return.y} H${oPorts.return.x}`)), 'the external return approaches that same port horizontally from the right');
 			assert.ok(sPath.endsWith(`H${oPorts.supply.x}`));
 			assert.match(sSvg, /class="boiler-heat-exchanger conducting" data-flow="measured"/);
-			assert.match(sSvg, /data-coil-bottom="214"/);
-			assert.ok(sSvg.includes(`class="flow-motion boiler-flow-motion" d="${sPath}"`));
+			assert.ok(sSvg.includes(`data-coil-bottom="${oPorts.return.y}"`));
+			const aGradient = sSvg.match(/<linearGradient id="ht-boiler-coil" gradientUnits="userSpaceOnUse" x1="0" y1="([^"]+)" x2="0" y2="([^"]+)"/);
+			assert.ok(aGradient);
+			assert.equal(Number(aGradient[1]), oPorts.return.y);
+			assert.equal(Number(aGradient[2]), oPorts.supply.y);
+			for (const sClass of ['boiler-coil-edge', 'boiler-coil-tube', 'boiler-coil-light', 'flow-motion boiler-flow-motion'])
+			{
+				assert.ok(sSvg.includes(`class="${sClass}" d="${sPath}"`), `${sClass} follows the same uninterrupted water path`);
+			}
 			assert.ok(sSvg.includes(`class="heating-status" data-state="${sMode === 'heat' ? 'state-active' : sMode === 'off' ? 'state-off' : 'state-unknown'}"`));
 			assert.doesNotMatch(sSvg, /class="flame burning"/);
 		}

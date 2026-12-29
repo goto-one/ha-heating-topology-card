@@ -48,7 +48,7 @@ export function renderTopology(oConfig, oData)
 	const iMetricFirst = 510;
 	const dMetricGap = (iValveX - 55 - iMetricFirst) / 2;
 	const dFlowMeterX = iMetricFirst + dMetricGap;
-	const aContent = [surfaceDefinitions(), inlineMeterMask(dFlowMeterX, iCommonSupplyY, iWidth, oLayout.height), pipeCrossingMask(iBoilerReturnRiserX, iSupplyY, iWidth, oLayout.height)];
+	const aContent = [surfaceDefinitions(oBoilerPorts), inlineMeterMask(dFlowMeterX, iCommonSupplyY, iWidth, oLayout.height), pipeCrossingMask(iBoilerReturnRiserX, iSupplyY, iWidth, oLayout.height)];
 	// Shared supply and return are drawn once, regardless of operating mode.
 	// The heating supply crosses the boiler return with a visible bridge.
 	if (aRows.length)

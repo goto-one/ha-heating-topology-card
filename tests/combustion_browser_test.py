@@ -142,6 +142,15 @@ with sync_playwright() as playwright:
         const rimWidth=parseFloat(getComputedStyle(root.querySelector('.boiler-coil-edge')).strokeWidth);
         const winding=points.filter(point=>point.x<343);
         const ports=[...root.querySelectorAll('.boiler-port')].map(port=>[+port.getAttribute('cx'),+port.getAttribute('cy')]);
+        const inlet=tube.getPointAtLength(0), outlet=tube.getPointAtLength(length);
+        const returnPipe=[...root.querySelectorAll('svg.topology > g > path.pipe.return')].find(path=>{
+          const end=path.getPointAtLength(path.getTotalLength());return end.x===inlet.x&&end.y===inlet.y;
+        });
+        const approach=returnPipe?.getPointAtLength(returnPipe.getTotalLength()-20);
+        const gradient=root.querySelector('#ht-boiler-coil');
+        const coilLayers=[...root.querySelectorAll('.boiler-coil-edge, .boiler-coil-tube, .boiler-coil-light, .boiler-flow-motion')];
+        const straightEntry=Array.from({length:101},(_,index)=>tube.getPointAtLength(index))
+          .every((point,index)=>Math.abs(point.x-(inlet.x-index))<.01&&Math.abs(point.y-inlet.y)<.01);
         const label=group.closest('.info-target').querySelector('.boiler-label').getBoundingClientRect();
         const screen=group.getBoundingClientRect();
         const readings=[root.querySelector('.boiler-modulation'),...root.querySelectorAll('.boiler-energy')].map(element=>element.getBoundingClientRect());
@@ -152,7 +161,10 @@ with sync_playwright() as playwright:
           noPipeIntersection:points.every(point=>point.y<zone.top-rimWidth/2||point.x>zone.right+rimWidth/2||point.x<zone.left-rimWidth/2||point.y>zone.bottom+rimWidth/2),
           withinDisplay:zone.left>display.x&&zone.right<display.x+display.width&&zone.top>display.y&&zone.bottom<display.y+display.height,
           separateReadings:label.right<screen.left&&readings.every(reading=>reading.right<screen.left)&&!root.querySelector('.boiler-fuel-badge'),
-          ports:JSON.stringify(ports)===JSON.stringify([[374,220],[374,130]]),
+          ports:JSON.stringify(ports)===JSON.stringify([[374,214],[374,130]]),
+          straightReturn:!!approach&&approach.x>inlet.x&&approach.y===inlet.y&&straightEntry&&
+            +gradient.getAttribute('y1')===inlet.y&&+gradient.getAttribute('y2')===outlet.y&&coilBottom===inlet.y&&
+            coilLayers.length>=3&&coilLayers.every(path=>path.getAttribute('d')===tube.getAttribute('d')),
           noScroll:scroll.scrollWidth<=scroll.clientWidth+1,
           position:group.getAttribute('transform'),
           coilPath:tube.getAttribute('d'),
@@ -208,7 +220,7 @@ with sync_playwright() as playwright:
                 check(all(snapshot[key] for key in ('state', 'layers', 'flame', 'hardware', 'embers', 'accessibility', 'unknown', 'independent', 'stationary')),
                       f'{fuel}/{display_state}/{theme}: physical fuel, strict burner state, accessibility and reduced motion')
                 geometry = snapshot['geometry']
-                check(all(geometry[key] for key in ('localFits', 'belowWinding', 'noPipeIntersection', 'withinDisplay', 'separateReadings', 'ports', 'noScroll')) and page.evaluate('boilerReadingsFit()'),
+                check(all(geometry[key] for key in ('localFits', 'belowWinding', 'noPipeIntersection', 'withinDisplay', 'separateReadings', 'ports', 'straightReturn', 'noScroll')) and page.evaluate('boilerReadingsFit()'),
                       f'{fuel}/{display_state}/{theme}: combustion fits below the winding with no pipe, text or housing overlap')
                 check(page.evaluate('''geometry=>geometry.position==='translate(221 231) scale(1.2 1.3)'&&geometry.coilPath===originalGeometry.coilPath&&geometry.viewBox===originalGeometry.viewBox&&JSON.stringify(geometry.dimensions)===JSON.stringify(originalGeometry.dimensions)''', geometry),
                       f'{fuel}/{display_state}/{theme}: fixed card dimensions and unchanged hydraulic connections')

@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**Home Assistant · v0.7.1 (Beta) · 10 Sprachen · MIT · HACS Custom Repository**
+**Home Assistant · v0.7.2 (Beta) · 10 Sprachen · MIT · HACS Custom Repository**
 
 [English README](README.md) · [MIT-Lizenz](LICENSE)
 
@@ -22,9 +22,11 @@ Der vorhandene `fuel_type` wählt automatisch einen passenden Brennraum unter de
 
 In v0.7.1 stehen Brenneranzeige sowie die Tageswerte für Brennstoff und Strom untereinander links. Das dekorative Brennstoffschild entfällt. Dadurch haben Wärmetauscher und Brennraum rechts mehr Platz. Unabhängig bewegte Flammenebenen sorgen für eine lebendigere Darstellung; Brennermaterial und Gehäuse bleiben ruhig. Der Animationsschalter und die Systemeinstellung für reduzierte Bewegung werden weiterhin berücksichtigt.
 
-![Statische SVG-Vorschau aus dem Kartenquellcode mit simulierten Home-Assistant-Daten: Gas, Öl, Pellets und Holz](docs/screenshots/v0.7.1/combustion-types.png)
+v0.7.2 führt den blauen Rücklauf auf derselben Höhe direkt in die unterste Wärmetauscherbahn. Die kleine Stufe am Geräteeingang entfällt.
 
-*Statische SVG-Vorschau aus dem Kartenquellcode der v0.7.1 mit simulierten Home-Assistant-Daten: Gas, Öl, Pellets und Holz.*
+![Statische SVG-Vorschau aus dem Kartenquellcode mit simulierten Home-Assistant-Daten: Gas, Öl, Pellets und Holz](docs/screenshots/v0.7.2/combustion-types.png)
+
+*Statische SVG-Vorschau aus dem Kartenquellcode der v0.7.2 mit simulierten Home-Assistant-Daten: Gas, Öl, Pellets und Holz.*
 
 Feuer und Glut erscheinen nur bei ausdrücklich eingeschaltetem Brenner. Bei AUS oder unbekanntem Zustand bleiben Brennerbauteile und symbolisches Brennmaterial ohne Feuer sichtbar. Pumpe, Durchfluss, Heizfreigabe und Modulation lösen die Feuerdarstellung nicht aus. Der Modulationswert stammt weiterhin unverändert vom Sensor und skaliert die Flammengröße nicht. Der Brennraum ist **schematisch**: Flammenfarbe und dargestelltes Material sind keine Messung von Flammenqualität, Temperatur oder Füllstand.
 
@@ -69,7 +71,7 @@ Updates über HACS installieren und die Ansicht neu laden.
 
 ### Manuelle Installation
 
-Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.7.1`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
+Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.7.2`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 
 ## Einrichtung
 

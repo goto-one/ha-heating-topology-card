@@ -155,11 +155,11 @@ test('fuel switching preserves bound process values, water path and external con
 		assert.equal(JSON.stringify(oConfig.entities), sBindings);
 		const sSvg = renderTopology(oConfig, oData);
 		aPaths.push(sSvg.match(/class="boiler-coil-tube" d="([^"]+)"/)[1]);
-		assert.match(sSvg, /class="boiler-port" cx="374" cy="220"/);
+		assert.match(sSvg, /class="boiler-port" cx="374" cy="214"/);
 		assert.match(sSvg, /class="boiler-port" cx="374" cy="130"/);
 	}
 	assert.equal(new Set(aPaths).size, 1);
-	assert.deepEqual(boilerPorts(), { supply: { x: 374, y: 130 }, return: { x: 374, y: 220 } });
+	assert.deepEqual(boilerPorts(), { supply: { x: 374, y: 130 }, return: { x: 374, y: 214 } });
 });
 
 test('combustion uses local native SVG without entity commands or external assets', () =>

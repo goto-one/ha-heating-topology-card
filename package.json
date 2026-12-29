@@ -1,6 +1,6 @@
 {
   "name": "ha-heating-topology-card",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "type": "module",
   "description": "Hydraulic visualization and operational analysis for combustion heating systems in Home Assistant",
