@@ -167,3 +167,7 @@ The display now extends to `y=299` within the same enclosure. Burner state and m
 The right column uses four exchanger passes at `y=130, 158, 186, 214`. Its gradient follows the enlarged vertical range, and the original external ports remain at `(374, 130)` and `(374, 220)`. The combustion group uses `translate(221 231) scale(1.2 1.3)`, fitting the larger flame and static burner hardware below the exchanger without enlarging the card.
 
 Only the five flame paths animate geometrically. Their independent timings and varied keyframes create movement around a fixed base; the enclosing flame group changes opacity without a CSS transform. Hardware and depicted fuel material remain stationary. The existing animation switch, reduced-motion preference and explicit burner-state rules still apply. Animation does not encode a measured flame temperature, fuel quantity or modulation-derived heat output.
+
+### v0.7.1 fitted readouts
+
+Long readout strings use an explicit start anchor at x80 and a 116-unit glyph span. The visible panel extends from x74 to x202, leaving a nominal six-unit inset on each side. Short strings retain their natural width and their centered anchor at x138. The source values and full entity tooltips are preserved. Browser geometry checks retain their original bounds and report individual failed constraints.

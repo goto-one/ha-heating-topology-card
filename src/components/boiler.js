@@ -20,12 +20,15 @@ export function boilerPorts()
 // Date:         2026-12-29
 // Return Value: string
 // Comments:     Keep full localized labels and readings inside the left column.
-//               Short strings retain their natural width and text remains SVG.
+//               Fitted text uses an explicit left edge and six-unit panel inset
+//               to leave room for font-specific glyph bounds. Short text keeps
+//               its natural width and centered anchor.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function boilerReadoutText(iY, sText, sClass, iFitAfter)
 {
-	const sMarkup = svgText(138, iY, sText, sClass, 'middle', 36);
-	return Array.from(sText).length > iFitAfter ? sMarkup.replace('<text ', '<text textLength="120" lengthAdjust="spacingAndGlyphs" ') : sMarkup;
+	const bFit = Array.from(sText).length > iFitAfter;
+	const sMarkup = svgText(bFit ? 80 : 138, iY, sText, sClass, bFit ? 'start' : 'middle', 36);
+	return bFit ? sMarkup.replace('<text ', '<text textLength="116" lengthAdjust="spacingAndGlyphs" ') : sMarkup;
 }
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     boilerEnergy

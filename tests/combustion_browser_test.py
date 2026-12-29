@@ -21,6 +21,12 @@ count = 0
 
 def check(condition, label):
     global count
+    if not condition and 'page' in globals():
+        # A failed fit must disclose the exact localized text, font, SVG
+        # bounds and available space, rather than only the scenario label.
+        report = page.evaluate('window.lastBoilerReadingsReport || null')
+        if report and report.get('failures'):
+            print('BOILER LAYOUT FAILURE', json.dumps(report, ensure_ascii=False, indent=2), flush=True)
     assert condition, label
     count += 1
     print('PASS', label, flush=True)
@@ -62,24 +68,63 @@ with sync_playwright() as playwright:
         refresh();
       };
       window.boilerReadingsFit=()=>{
-        const root=card.shadowRoot, box=element=>element.getBBox();
+        const root=card.shadowRoot;
+        const box=element=>{
+          const rect=element.getBBox();
+          return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,right:rect.x+rect.width,bottom:rect.y+rect.height};
+        };
+        const describe=element=>{
+          const style=getComputedStyle(element), text=element.localName==='text';
+          return {
+            element:element.localName,classes:element.getAttribute('class'),
+            text:text?element.textContent:null,bounds:box(element),
+            font:{family:style.fontFamily,size:style.fontSize,weight:style.fontWeight,letterSpacing:style.letterSpacing},
+            anchor:element.getAttribute('text-anchor'),textLength:element.getAttribute('textLength'),
+            lengthAdjust:element.getAttribute('lengthAdjust'),
+            computedTextLength:text?element.getComputedTextLength():null,
+          };
+        };
+        const failures=[];
+        const requireFit=(condition,reason,elements=[],details={})=>{
+          if(!condition)failures.push({reason,...details,elements:elements.map(describe)});
+        };
         const frame=box(root.querySelector('.boiler-display')), divider=box(root.querySelector('.boiler-display-divider'));
         const group=root.querySelector('.boiler-combustion').closest('.info-target');
-        const label=box(group.querySelector('.boiler-label')), modulation=box(root.querySelector('.boiler-modulation'));
+        const labelElement=group.querySelector('.boiler-label'), modulationElement=root.querySelector('.boiler-modulation');
+        const label=box(labelElement), modulation=box(modulationElement);
         const state=group.querySelector('.boiler-state'), unknown=box(state);
         const rows=[...root.querySelectorAll('.boiler-energy')], panels=rows.map(row=>box(row.querySelector('.energy-panel')));
         const inLeft=rect=>rect.x>frame.x&&rect.x+rect.width<divider.x&&rect.y>=frame.y&&rect.y+rect.height<frame.y+frame.height;
-        return rows.length===2&&!root.querySelector('.boiler-fuel-badge')&&
-          inLeft(label)&&inLeft(modulation)&&label.y+label.height<modulation.y&&
-          (!state.textContent||(inLeft(unknown)&&unknown.y>modulation.y+modulation.height&&unknown.y+unknown.height<panels[0].y))&&
-          panels.every(inLeft)&&panels[0].y+panels[0].height<panels[1].y&&
-          rows.every((row,index)=>{
-            const panel=panels[index], texts=[...row.querySelectorAll('text')].map(box);
-            const entity=index?fixture.config.entities.electricity_today:fixture.config.entities.gas_today;
-            return row.closest('.info-target').dataset.entity===entity&&texts.length===(fixture.config.show_energy_comparison?3:2)&&
-              texts.every(text=>text.x>=panel.x+3&&text.x+text.width<=panel.x+panel.width-3&&text.y>=panel.y&&text.y+text.height<=panel.y+panel.height)&&
-              texts.slice(1).every((text,textIndex)=>texts[textIndex].y+texts[textIndex].height<=text.y+.5);
+        requireFit(rows.length===2,'two independent energy readouts',[],{actualCount:rows.length});
+        requireFit(!root.querySelector('.boiler-fuel-badge'),'decorative fuel badge is absent');
+        requireFit(inLeft(label),'burner label stays inside the left column',[labelElement],{frame,divider});
+        requireFit(inLeft(modulation),'modulation stays inside the left column',[modulationElement],{frame,divider});
+        requireFit(label.y+label.height<modulation.y,'burner label stays above modulation',[labelElement,modulationElement]);
+        if(state.textContent){
+          requireFit(inLeft(unknown),'unknown-state label stays inside the left column',[state],{frame,divider});
+          requireFit(unknown.y>modulation.y+modulation.height,'unknown-state label stays below modulation',[modulationElement,state]);
+          requireFit(panels.length>0&&unknown.y+unknown.height<panels[0].y,'unknown-state label stays above the first readout',[state],{firstPanel:panels[0]});
+        }
+        rows.forEach((row,index)=>{
+          const panelElement=row.querySelector('.energy-panel'), panel=panels[index];
+          const textElements=[...row.querySelectorAll('text')], texts=textElements.map(box);
+          const entity=index?fixture.config.entities.electricity_today:fixture.config.entities.gas_today;
+          requireFit(inLeft(panel),'energy panel stays inside the left column',[panelElement],{row:index,frame,divider});
+          requireFit(row.closest('.info-target').dataset.entity===entity,'energy readout targets its configured entity',[],{row:index,expectedEntity:entity,actualEntity:row.closest('.info-target').dataset.entity});
+          requireFit(texts.length===(fixture.config.show_energy_comparison?3:2),'energy readout has the configured number of lines',textElements,{row:index,expectedLines:fixture.config.show_energy_comparison?3:2});
+          texts.forEach((text,textIndex)=>{
+            requireFit(text.x>=panel.x+3&&text.x+text.width<=panel.x+panel.width-3,'energy text fits horizontal panel padding',[textElements[textIndex]],{row:index,line:textIndex,panel,allowed:{left:panel.x+3,right:panel.x+panel.width-3}});
+            requireFit(text.y>=panel.y&&text.y+text.height<=panel.y+panel.height,'energy text fits vertical panel bounds',[textElements[textIndex]],{row:index,line:textIndex,panel});
+            if(textIndex>0)requireFit(texts[textIndex-1].y+texts[textIndex-1].height<=text.y+.5,'energy text lines do not overlap',[textElements[textIndex-1],textElements[textIndex]],{row:index,line:textIndex});
           });
+        });
+        requireFit(panels.length===2&&panels[0].y+panels[0].height<panels[1].y,'energy panels stay vertically separated',[],{panels});
+        window.lastBoilerReadingsReport={
+          language:fixture.config.language,fuel:fixture.config.fuel_type,comparison:fixture.config.show_energy_comparison,
+          burnerState:fixture.hass.states[fixture.config.entities.burner]?.state,
+          font:getComputedStyle(labelElement).fontFamily,frame,divider,failures,
+        };
+        return failures.length===0;
       };
       window.combustionGeometry=()=>{
         const root=card.shadowRoot, group=root.querySelector('.boiler-combustion');
@@ -190,9 +235,10 @@ with sync_playwright() as playwright:
 
     # Every fuel's localized burner label and both stacked daily readouts must
     # fit, including long French captions and Spanish/Italian burner names.
-    for language in ('de', 'en', 'nl', 'fr', 'es', 'it', 'pt', 'pl', 'cs', 'tr'):
+    # Start with the English/monospace combination reported by the CI failure.
+    for language in ('en', 'de', 'nl', 'fr', 'es', 'it', 'pt', 'pl', 'cs', 'tr'):
         for fuel, _ in FUELS:
-            for font in ('Arial, sans-serif', 'DejaVu Sans, sans-serif', 'monospace'):
+            for font in ('monospace', 'Arial, sans-serif', 'DejaVu Sans, sans-serif'):
                 check(page.evaluate('''async ([language,fuel,font])=>{
                   fixture.config.language=language;
                   fixture.config.fuel_type=fuel;
