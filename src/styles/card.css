@@ -94,41 +94,67 @@ ha-card { display: block; overflow: hidden; }
 .flame-tongue { opacity: 0; }
 .flame-middle { fill: var(--ht-component); opacity: .38; }
 .flame-inner { fill: var(--ht-component); }
-.flame.burning { animation: ht-flame 1.8s ease-in-out infinite; }
-.flame.burning .flame-outer { fill: url(#ht-flame); transform-box: fill-box; transform-origin: 50% 100%; animation: ht-flame-outer 2.45s ease-in-out -.6s infinite; }
+/* Uneven phases make the tongues rise and settle independently. Their fixed
+   lower origins keep the fire attached to the static burner or fuel bed. */
+.flame.burning { animation: ht-flame 1.8s linear infinite; }
+.flame.burning .flame-outer { fill: url(#ht-flame); transform-box: fill-box; transform-origin: 50% 100%; animation: ht-flame-outer 1.37s ease-in-out -.47s infinite; }
 .flame.burning .flame-tongue { opacity: .92; fill: url(#ht-flame-tongue); }
 .flame.burning .flame-left, .flame.burning .flame-right,
 .flame.burning .flame-middle, .flame.burning .flame-inner {
 	transform-box: fill-box; transform-origin: 50% 100%;
 }
-.flame.burning .flame-left { animation: ht-flame-left 1.55s ease-in-out -.42s infinite; }
-.flame.burning .flame-right { animation: ht-flame-right 2.05s ease-in-out -.83s infinite; }
-.flame.burning .flame-middle { fill: url(#ht-flame-tongue); animation: ht-flame-middle 1.35s ease-in-out -.27s infinite; }
-.flame.burning .flame-inner { fill: url(#ht-flame-core); animation: ht-flame-inner .95s ease-in-out -.18s infinite; }
-@keyframes ht-flame { 0%, 100% { opacity: 1; } 32% { opacity: .94; } 65% { opacity: .99; } }
+.flame.burning .flame-left { animation: ht-flame-left .79s ease-in-out -.31s infinite; }
+.flame.burning .flame-right { animation: ht-flame-right 1.11s ease-in-out -.68s infinite; }
+.flame.burning .flame-middle { fill: url(#ht-flame-tongue); animation: ht-flame-middle .91s ease-in-out -.37s infinite; }
+.flame.burning .flame-inner { fill: url(#ht-flame-core); animation: ht-flame-inner .57s ease-in-out -.19s infinite; }
+@keyframes ht-flame {
+	0%, 100% { opacity: 1; }
+	13% { opacity: .95; }
+	29% { opacity: .99; }
+	46% { opacity: .96; }
+	61% { opacity: 1; }
+	79% { opacity: .94; }
+	91% { opacity: .98; }
+}
 @keyframes ht-flame-outer {
 	0%, 100% { transform: skewX(-2deg) scale(1,.96); }
-	40% { transform: skewX(4deg) scale(.98,1.04); }
-	72% { transform: skewX(-3deg) scale(1.02,1); }
+	17% { transform: skewX(3deg) scale(.98,1.12); }
+	34% { transform: skewX(-4deg) scale(1.02,.91); }
+	52% { transform: skewX(2deg) scale(.99,1.18); }
+	71% { transform: skewX(-3deg) scale(1.01,1.02); }
+	87% { transform: skewX(4deg) scale(.98,1.09); }
 }
 @keyframes ht-flame-left {
-	0%, 100% { transform: skewX(-5deg) scale(1,.92); opacity: .88; }
-	38% { transform: skewX(8deg) scale(.91,1.12); opacity: 1; }
-	72% { transform: skewX(-3deg) scale(1.05,.99); opacity: .82; }
+	0%, 100% { transform: skewX(-5deg) scale(1,.94); opacity: .9; }
+	19% { transform: skewX(11deg) scale(.91,1.28); opacity: 1; }
+	36% { transform: skewX(-7deg) scale(1.04,.82); opacity: .76; }
+	58% { transform: skewX(6deg) scale(.95,1.13); opacity: .97; }
+	77% { transform: skewX(-9deg) scale(1.02,.92); opacity: .84; }
+	91% { transform: skewX(4deg) scale(.96,1.19); opacity: 1; }
 }
 @keyframes ht-flame-right {
 	0%, 100% { transform: skewX(4deg) scale(.98,1.02); opacity: .92; }
-	34% { transform: skewX(-9deg) scale(1.02,.86); opacity: .78; }
-	71% { transform: skewX(7deg) scale(.93,1.12); opacity: 1; }
+	14% { transform: skewX(-8deg) scale(.94,1.19); opacity: 1; }
+	33% { transform: skewX(9deg) scale(1.03,.83); opacity: .77; }
+	54% { transform: skewX(-10deg) scale(.92,1.26); opacity: 1; }
+	73% { transform: skewX(5deg) scale(1.01,.95); opacity: .86; }
+	88% { transform: skewX(-4deg) scale(.97,1.11); opacity: .96; }
 }
 @keyframes ht-flame-middle {
-	0%, 100% { transform: skewX(4deg) scale(1,.93); opacity: .94; }
-	42% { transform: skewX(-8deg) scale(.94,1.13); opacity: 1; }
-	75% { transform: skewX(3deg) scale(1.02,.98); opacity: .86; }
+	0%, 100% { transform: skewX(3deg) scale(1,.97); opacity: .94; }
+	22% { transform: skewX(-8deg) scale(.93,1.26); opacity: 1; }
+	39% { transform: skewX(7deg) scale(1.03,.84); opacity: .83; }
+	57% { transform: skewX(-4deg) scale(.97,1.16); opacity: 1; }
+	76% { transform: skewX(8deg) scale(.94,1.05); opacity: .9; }
+	89% { transform: skewX(-6deg) scale(1.01,.91); opacity: .96; }
 }
 @keyframes ht-flame-inner {
 	0%, 100% { transform: skewX(-4deg) scale(1,.96); opacity: .96; }
-	50% { transform: skewX(7deg) scale(.93,1.16); opacity: 1; }
+	16% { transform: skewX(10deg) scale(.91,1.33); opacity: 1; }
+	35% { transform: skewX(-8deg) scale(1.03,.8); opacity: .85; }
+	53% { transform: skewX(6deg) scale(.95,1.18); opacity: 1; }
+	74% { transform: skewX(-5deg) scale(1.01,.91); opacity: .91; }
+	90% { transform: skewX(7deg) scale(.94,1.25); opacity: 1; }
 }
 /* Functional hydraulic symbols (not a certified standard drawing). */
 .tank-vessel { fill: var(--ht-component); stroke: var(--ht-line); stroke-width: 1.8; }
@@ -448,10 +474,8 @@ ha-card { box-sizing: border-box; }
 .topology .boiler-state.state-exception { font-size: 13px; }
 .topology .boiler-modulation { font-size: 27px; font-weight: 680; }
 
-/* Fuel-specific combustion stays inside the existing boiler display. The
+/* Fuel-specific combustion stays inside the enlarged boiler display. The
  * configured material is schematic; only the burner entity activates fire. */
-.boiler-fuel-badge rect { fill: var(--ht-room-top); stroke: var(--ht-line); stroke-width: 1; stroke-opacity: .75; }
-.topology .boiler-fuel-label { font-size: 16px; font-weight: 600; }
 .boiler-combustion .flame:not(.burning) { visibility: hidden; }
 .boiler-combustion.fuel-gas .flame.burning .flame-outer { fill: url(#ht-flame-gas); }
 .boiler-combustion.fuel-gas .flame.burning .flame-tongue,
@@ -471,7 +495,7 @@ ha-card { box-sizing: border-box; }
 .topology .metric-value.return-value { font-size: 22px; }
 
 /* Compact daily comparisons: no change to the appliance or hydraulic geometry. */
-.topology .energy-with-comparison .energy-caption { font-size: 12px; }
+.topology .boiler-energy .energy-caption { font-size: 12px; }
 .topology .energy-with-comparison .energy-reading { font-size: 18px; }
 .topology .energy-comparison { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .shell.light .energy-more { fill: #a52a21; }

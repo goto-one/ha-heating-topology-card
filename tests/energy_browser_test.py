@@ -36,6 +36,8 @@ with sync_playwright() as playwright:
     energy_page.evaluate("""fixture => {
       window.card=document.querySelector('#card'); window.energyFixture=fixture;
       window.energyCalls=[]; window.energyMode='valid';
+      window.energyMoreInfo=[];
+      card.addEventListener('hass-more-info',event=>energyMoreInfo.push(event.detail.entityId));
       card._oEnergyHistory._fnNow=()=>Date.parse('2026-12-24T11:37:00+01:00');
       fixture.hass.config.time_zone='Europe/Berlin';
       const gas=fixture.config.entities.gas_today, electricity=fixture.config.entities.electricity_today;
@@ -66,13 +68,22 @@ with sync_playwright() as playwright:
     for font in ('Arial, sans-serif', 'DejaVu Sans, sans-serif', 'monospace'):
         check(energy_page.evaluate("""async font => {
           card.style.setProperty('--paper-font-body1_-_font-family',font); await document.fonts.ready;
-          const box=e=>e.getBBox(), panel=box(card.shadowRoot.querySelector('.energy-panel'));
-          return Array.from(card.shadowRoot.querySelectorAll('.energy-with-comparison')).every((group,i)=>{
-            const a=Array.from(group.querySelectorAll('text')).map(box), left=i?210:panel.x,right=i?panel.x+panel.width:210;
-            return a.length===3&&a.every(b=>b.x>=left&&b.x+b.width<=right&&b.y>=panel.y&&b.y+b.height<=panel.y+panel.height)&&a[0].y+a[0].height<=a[1].y+.5&&a[1].y+a[1].height<=a[2].y+.5;
+          const box=e=>e.getBBox(), root=card.shadowRoot, divider=box(root.querySelector('.boiler-display-divider'));
+          const groups=Array.from(root.querySelectorAll('.energy-with-comparison')), panels=groups.map(group=>box(group.querySelector('.energy-panel')));
+          return groups.length===2&&panels[0].y+panels[0].height<panels[1].y&&groups.every((group,i)=>{
+            const a=Array.from(group.querySelectorAll('text')).map(box), panel=panels[i];
+            return panel.x+panel.width<divider.x&&a.length===3&&a.every(b=>b.x>=panel.x+3&&b.x+b.width<=panel.x+panel.width-3&&b.y>=panel.y&&b.y+b.height<=panel.y+panel.height)&&a[0].y+a[0].height<=a[1].y+.5&&a[1].y+a[1].height<=a[2].y+.5;
           });
-        }""",font), f'energy text fits existing panel without overlaps ({font})')
+        }""",font), f'energy text fits the two left-hand panels without overlaps ({font})')
     energy_page.evaluate("card.style.removeProperty('--paper-font-body1_-_font-family')")
+    for index, key in enumerate(('gas_today', 'electricity_today')):
+        target = energy_page.locator('#card .info-target:has(.boiler-energy)').nth(index)
+        target.locator('.energy-reading').click()
+        target.focus()
+        target.press('Enter')
+        target.press('Space')
+        check(energy_page.evaluate('''([index,key])=>energyMoreInfo.length===(index+1)*3&&energyMoreInfo.slice(-3).every(entity=>entity===energyFixture.config.entities[key])''', [index, key]),
+              f'{key}: relocated reading opens its own entity by click, Enter and Space')
     if args.screenshots:
         energy_page.locator('#card').screenshot(path=str(ROOT / 'docs/screenshots/demo-energy-comparison.png'), animations='disabled')
     energy_page.evaluate("energyFixture.hass.themes.darkMode=false; card.hass=energyFixture.hass;document.body.style.background='#edf1f3'")
@@ -85,10 +96,9 @@ with sync_playwright() as playwright:
     for font in ('Arial, sans-serif', 'DejaVu Sans, sans-serif', 'monospace'):
         check(energy_page.evaluate("""async font => {
           card.style.setProperty('--paper-font-body1_-_font-family',font); await document.fonts.ready;
-          const panel=card.shadowRoot.querySelector('.energy-panel').getBBox();
-          return Array.from(card.shadowRoot.querySelectorAll('.energy-comparison')).every((el,i)=>{
-            const b=el.getBBox(),left=i?210:panel.x,right=i?panel.x+panel.width:210;
-            return b.x>=left&&b.x+b.width<=right&&b.y>=panel.y&&b.y+b.height<=panel.y+panel.height;
+          return Array.from(card.shadowRoot.querySelectorAll('.energy-comparison')).every(el=>{
+            const b=el.getBBox(),panel=el.closest('.boiler-energy').querySelector('.energy-panel').getBBox();
+            return b.x>=panel.x+3&&b.x+b.width<=panel.x+panel.width-3&&b.y>=panel.y&&b.y+b.height<=panel.y+panel.height;
           });
         }""",font), f'precise energy labels fit panel ({font})')
     energy_page.evaluate("card.style.removeProperty('--paper-font-body1_-_font-family'); energyFixture.hass.states[energyFixture.config.entities.gas_today].state='4.2';energyFixture.hass.states[energyFixture.config.entities.electricity_today].state='0.85';card.hass=energyFixture.hass")

@@ -283,11 +283,11 @@ with sync_playwright() as playwright:
     check(page.evaluate("""() => {
       const r=card.shadowRoot, grad=r.querySelector('#ht-boiler-coil');
       const stops=[...grad.querySelectorAll('stop')];
-      return +grad.getAttribute('y1')===178 && +grad.getAttribute('y2')===130 &&
+      return +grad.getAttribute('y1')===214 && +grad.getAttribute('y2')===130 &&
         stops.map(s=>s.getAttribute('offset')).join(',')==='0,.25,.5,.75,1' &&
         stops[0].getAttribute('stop-color')==='var(--ht-blue)' && stops[4].getAttribute('stop-color')==='var(--ht-red)' &&
         getComputedStyle(r.querySelector('.boiler-coil-tube')).stroke.includes('ht-boiler-coil');
-    }"""), 'boiler uses a cold-to-warm gradient across the compact coil')
+    }"""), 'boiler uses a cold-to-warm gradient across the enlarged coil')
     page.evaluate("""() => {
       window.validThermalPalette=()=>{
         const root=card.shadowRoot;
@@ -721,24 +721,25 @@ with sync_playwright() as playwright:
       const display=b.querySelector('.boiler-display').getBoundingClientRect();
       const center=e=>e.x+e.width/2;
       const front=b.querySelector('.boiler-front').getBoundingClientRect();
-      const energy=b.querySelector('.energy-panel').getBoundingClientRect();
+      const energy=[...b.querySelectorAll('.energy-panel')].map(e=>e.getBoundingClientRect());
       const coil=b.querySelector('.boiler-coil-tube').getBoundingClientRect();
       const coilBottom=new DOMPoint(0,+b.querySelector('.boiler-heat-exchanger').dataset.coilBottom).matrixTransform(b.querySelector('.boiler-coil-tube').getScreenCTM()).y;
-      const badge=b.querySelector('.boiler-fuel-badge').getBoundingClientRect();
       const combustion=b.querySelector('.boiler-combustion').getBoundingClientRect();
       const flame=b.querySelector('.flame').getBoundingClientRect();
       const title=b.querySelector('.boiler-heading').getBoundingClientRect();
-      return body.width>=320 && body.height>=230 && states.length===2
+      return body.width===328 && body.height===290 && states.length===2
         && permission.getBoundingClientRect().bottom<coil.top
-        && badge.right<coil.left && badge.bottom<label.getBoundingClientRect().top
+        && !b.querySelector('.boiler-fuel-badge') && energy.length===2
+        && energy.every(e=>e.right<coil.left && e.left>display.left && e.bottom<display.bottom)
+        && energy[0].bottom<energy[1].top && Math.abs(center(energy[0])-center(energy[1]))<1
         && flame.top>coilBottom && combustion.bottom<display.bottom
         && states.every(s=>s.textContent==='') && label.getBoundingClientRect().bottom<mod.top
         && Math.abs(center(mod)-center(label.getBoundingClientRect()))<1
         && Math.abs(center(title)-center(front))<1 && title.bottom<display.top
-        && mod.bottom<display.bottom && coil.bottom<display.bottom && display.bottom<energy.top
+        && mod.bottom<energy[0].top && coil.bottom<display.bottom
         && display.left>front.left && display.right<front.right
         && !b.querySelector('.meter-track,.meter-burner,.modulation-label');
-    }"""), 'boiler display, centered modulation and energy fields are separated')
+    }"""), 'same boiler outline contains left stacked readouts and a larger exchanger and combustion zone')
     # Device display and the unknown-state row must fit with common runner and HA fonts.
     for font in ('DejaVu Sans, sans-serif', 'Arial, sans-serif', 'monospace'):
         check(page.evaluate("""async font => {
@@ -752,7 +753,8 @@ with sync_playwright() as playwright:
             const frame=box(b.querySelector('.boiler-display')), mod=box(b.querySelector('.boiler-modulation'));
             const states=[...b.querySelectorAll('.boiler-state')], unknown=box(states[0]);
             const label=box(b.querySelector('.flame').closest('.info-target').querySelector('.boiler-label'));
-            return states[0].textContent==='Unbekannt' && unknown.top>label.bottom && unknown.bottom<mod.top && mod.bottom<frame.bottom
+            const energy=box(b.querySelector('.energy-panel'));
+            return states[0].textContent==='Unbekannt' && mod.top>label.bottom && unknown.top>mod.bottom && unknown.bottom<energy.top
               && mod.left>frame.left && mod.right<frame.right
               && b.querySelector('.boiler-modulation').closest('.info-target')?.dataset.entity==='sensor.demo_burner_modulation'
               && getComputedStyle(b.querySelector('.boiler-display')).fill.includes('ht-boiler-display');
@@ -978,7 +980,7 @@ with sync_playwright() as playwright:
         && tongues.filter((e,i)=>getComputedStyle(e).transform!==flameMotionSample.transforms[i]).length>=4
         && f.getAttribute('transform')===flameMotionSample.position;
     }"""), 'flame tongues move independently at different rates with a stable group position')
-    page.evaluate("window.flameBefore=flameCard.shadowRoot.querySelector('.flame-inner'); window.flameAnim=flameBefore.getAnimations()[0]; controlHass.states['sensor.demo_supply'].state='39.2'; flameCard.hass=controlHass")
+    page.evaluate("window.flameBefore=flameCard.shadowRoot.querySelector('.flame-inner'); window.flameAnim=flameBefore.getAnimations()[0]; controlHass.states['sensor.demo_supply'].state=(Number(controlHass.states['sensor.demo_supply'].state)+0.1).toFixed(1); flameCard.hass=controlHass")
     check(page.evaluate("!!flameAnim && flameBefore===flameCard.shadowRoot.querySelector('.flame-inner') && flameAnim===flameBefore.getAnimations()[0]"), 'flame remains smooth across unrelated sensor updates')
     page.emulate_media(reduced_motion='reduce')
     check(page.evaluate("flameCard.shadowRoot.querySelector('.flame').getAnimations({subtree:true}).length===0"), 'reduced-motion preference disables all flame layers')

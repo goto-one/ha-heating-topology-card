@@ -159,3 +159,11 @@ The build verifies source style and translation coverage. See
 Flames and embers render only when `oData.burner === true`. Off and unknown states retain the hardware and symbolic fuel base without fire. Pump, flow, heating enablement and modulation remain independent; modulation is displayed from its original sensor and does not scale the flame. Flame colour and fuel material are schematic, not measurements of flame quality, temperature or fuel level.
 
 The SVG and CSS remain in the existing standalone bundle. No new required configuration, translation keys or runtime dependencies are introduced; the existing ten languages and animation preferences are retained.
+
+## Boiler display layout and flame motion (v0.7.1)
+
+The display now extends to `y=299` within the same enclosure. Burner state and modulation occupy the upper left column; daily fuel and electricity readings use separate panels at `(74, 178)` and `(74, 240)`, each `128 × 56` SVG units. Their entity bindings, optional previous-day comparisons and more-info interactions are retained. The decorative fuel badge is removed.
+
+The right column uses four exchanger passes at `y=130, 158, 186, 214`. Its gradient follows the enlarged vertical range, and the original external ports remain at `(374, 130)` and `(374, 220)`. The combustion group uses `translate(221 231) scale(1.2 1.3)`, fitting the larger flame and static burner hardware below the exchanger without enlarging the card.
+
+Only the five flame paths animate geometrically. Their independent timings and varied keyframes create movement around a fixed base; the enclosing flame group changes opacity without a CSS transform. Hardware and depicted fuel material remain stationary. The existing animation switch, reduced-motion preference and explicit burner-state rules still apply. Animation does not encode a measured flame temperature, fuel quantity or modulation-derived heat output.

@@ -61,27 +61,52 @@ with sync_playwright() as playwright:
         fixture.hass.states[fixture.config.entities.burner].state=state;
         refresh();
       };
+      window.boilerReadingsFit=()=>{
+        const root=card.shadowRoot, box=element=>element.getBBox();
+        const frame=box(root.querySelector('.boiler-display')), divider=box(root.querySelector('.boiler-display-divider'));
+        const group=root.querySelector('.boiler-combustion').closest('.info-target');
+        const label=box(group.querySelector('.boiler-label')), modulation=box(root.querySelector('.boiler-modulation'));
+        const state=group.querySelector('.boiler-state'), unknown=box(state);
+        const rows=[...root.querySelectorAll('.boiler-energy')], panels=rows.map(row=>box(row.querySelector('.energy-panel')));
+        const inLeft=rect=>rect.x>frame.x&&rect.x+rect.width<divider.x&&rect.y>=frame.y&&rect.y+rect.height<frame.y+frame.height;
+        return rows.length===2&&!root.querySelector('.boiler-fuel-badge')&&
+          inLeft(label)&&inLeft(modulation)&&label.y+label.height<modulation.y&&
+          (!state.textContent||(inLeft(unknown)&&unknown.y>modulation.y+modulation.height&&unknown.y+unknown.height<panels[0].y))&&
+          panels.every(inLeft)&&panels[0].y+panels[0].height<panels[1].y&&
+          rows.every((row,index)=>{
+            const panel=panels[index], texts=[...row.querySelectorAll('text')].map(box);
+            const entity=index?fixture.config.entities.electricity_today:fixture.config.entities.gas_today;
+            return row.closest('.info-target').dataset.entity===entity&&texts.length===(fixture.config.show_energy_comparison?3:2)&&
+              texts.every(text=>text.x>=panel.x+3&&text.x+text.width<=panel.x+panel.width-3&&text.y>=panel.y&&text.y+text.height<=panel.y+panel.height)&&
+              texts.slice(1).every((text,textIndex)=>texts[textIndex].y+texts[textIndex].height<=text.y+.5);
+          });
+      };
       window.combustionGeometry=()=>{
         const root=card.shadowRoot, group=root.querySelector('.boiler-combustion');
         const local=group.getBBox(), display=root.querySelector('.boiler-display').getBBox();
-        const matrix=group.transform.baseVal.getItem(0).matrix;
-        const zone={left:matrix.e+local.x,top:matrix.f+local.y,right:matrix.e+local.x+local.width,bottom:matrix.f+local.y+local.height};
+        // Multiply a copy: consolidate() mutates SVGTransformList and would
+        // hide a renderer regression when the live node is patched later.
+        const matrix=new DOMMatrix();
+        for(let index=0;index<group.transform.baseVal.numberOfItems;index++)matrix.multiplySelf(group.transform.baseVal.getItem(index).matrix);
+        const corners=[[local.x,local.y],[local.x+local.width,local.y],[local.x,local.y+local.height],[local.x+local.width,local.y+local.height]]
+          .map(([x,y])=>new DOMPoint(x,y).matrixTransform(matrix));
+        const zone={left:Math.min(...corners.map(p=>p.x)),top:Math.min(...corners.map(p=>p.y)),right:Math.max(...corners.map(p=>p.x)),bottom:Math.max(...corners.map(p=>p.y))};
         const tube=root.querySelector('.boiler-coil-tube'), length=tube.getTotalLength();
         const points=Array.from({length:501},(_,index)=>tube.getPointAtLength(length*index/500));
         const coilBottom=+root.querySelector('.boiler-heat-exchanger').dataset.coilBottom;
         const rimWidth=parseFloat(getComputedStyle(root.querySelector('.boiler-coil-edge')).strokeWidth);
         const winding=points.filter(point=>point.x<343);
         const ports=[...root.querySelectorAll('.boiler-port')].map(port=>[+port.getAttribute('cx'),+port.getAttribute('cy')]);
-        const badge=root.querySelector('.boiler-fuel-badge').getBoundingClientRect();
         const label=group.closest('.info-target').querySelector('.boiler-label').getBoundingClientRect();
         const screen=group.getBoundingClientRect();
+        const readings=[root.querySelector('.boiler-modulation'),...root.querySelectorAll('.boiler-energy')].map(element=>element.getBoundingClientRect());
         const scroll=root.querySelector('.diagram-scroll');
         return {
           localFits:local.x>=0&&local.y>=0&&local.x+local.width<=102.01&&local.y+local.height<=49.01,
           belowWinding:winding.length>100&&Math.max(...winding.map(point=>point.y))<=coilBottom+.01&&zone.top>coilBottom+rimWidth/2,
           noPipeIntersection:points.every(point=>point.y<zone.top-rimWidth/2||point.x>zone.right+rimWidth/2||point.x<zone.left-rimWidth/2||point.y>zone.bottom+rimWidth/2),
           withinDisplay:zone.left>display.x&&zone.right<display.x+display.width&&zone.top>display.y&&zone.bottom<display.y+display.height,
-          separateReadings:label.right<screen.left&&badge.bottom<label.top,
+          separateReadings:label.right<screen.left&&readings.every(reading=>reading.right<screen.left)&&!root.querySelector('.boiler-fuel-badge'),
           ports:JSON.stringify(ports)===JSON.stringify([[374,220],[374,130]]),
           noScroll:scroll.scrollWidth<=scroll.clientWidth+1,
           position:group.getAttribute('transform'),
@@ -138,9 +163,9 @@ with sync_playwright() as playwright:
                 check(all(snapshot[key] for key in ('state', 'layers', 'flame', 'hardware', 'embers', 'accessibility', 'unknown', 'independent', 'stationary')),
                       f'{fuel}/{display_state}/{theme}: physical fuel, strict burner state, accessibility and reduced motion')
                 geometry = snapshot['geometry']
-                check(all(geometry[key] for key in ('localFits', 'belowWinding', 'noPipeIntersection', 'withinDisplay', 'separateReadings', 'ports', 'noScroll')),
+                check(all(geometry[key] for key in ('localFits', 'belowWinding', 'noPipeIntersection', 'withinDisplay', 'separateReadings', 'ports', 'noScroll')) and page.evaluate('boilerReadingsFit()'),
                       f'{fuel}/{display_state}/{theme}: combustion fits below the winding with no pipe, text or housing overlap')
-                check(page.evaluate('''geometry=>geometry.position==='translate(232 187)'&&geometry.coilPath===originalGeometry.coilPath&&geometry.viewBox===originalGeometry.viewBox&&JSON.stringify(geometry.dimensions)===JSON.stringify(originalGeometry.dimensions)''', geometry),
+                check(page.evaluate('''geometry=>geometry.position==='translate(221 231) scale(1.2 1.3)'&&geometry.coilPath===originalGeometry.coilPath&&geometry.viewBox===originalGeometry.viewBox&&JSON.stringify(geometry.dimensions)===JSON.stringify(originalGeometry.dimensions)''', geometry),
                       f'{fuel}/{display_state}/{theme}: fixed card dimensions and unchanged hydraulic connections')
                 palettes[(fuel, theme)] = snapshot['metalPalette']
 
@@ -158,26 +183,62 @@ with sync_playwright() as playwright:
               const target=group.closest('.info-target'), label=box(target.querySelector('.boiler-label'));
               const state=box(target.querySelector('.boiler-state')), modulation=box(root.querySelector('.boiler-modulation'));
               const display=box(root.querySelector('.boiler-display')), zone=box(group);
-              return label.left>display.left&&label.right<zone.left&&label.bottom<state.top&&state.bottom<modulation.top&&modulation.bottom<display.bottom;
+              const fuel=box(root.querySelector('.boiler-energy'));
+              return label.left>display.left&&label.right<zone.left&&label.bottom<modulation.top&&modulation.bottom<state.top&&state.bottom<fuel.top&&fuel.bottom<display.bottom;
             }''', font), f'{fuel}: label, unknown state and modulation fit with {font}')
     page.evaluate("card.style.removeProperty('--paper-font-body1_-_font-family')")
 
-    # Long neutral-fuel translations retain padding in the compact badge.
+    # Every fuel's localized burner label and both stacked daily readouts must
+    # fit, including long French captions and Spanish/Italian burner names.
+    for language in ('de', 'en', 'nl', 'fr', 'es', 'it', 'pt', 'pl', 'cs', 'tr'):
+        for fuel, _ in FUELS:
+            for font in ('Arial, sans-serif', 'DejaVu Sans, sans-serif', 'monospace'):
+                check(page.evaluate('''async ([language,fuel,font])=>{
+                  fixture.config.language=language;
+                  fixture.config.fuel_type=fuel;
+                  card.style.setProperty('--paper-font-body1_-_font-family',font);
+                  for(const comparison of [false,true]){
+                    fixture.config.show_energy_comparison=comparison;
+                    refresh();
+                    await document.fonts.ready;
+                    if(!boilerReadingsFit())return false;
+                  }
+                  return true;
+                }''', [language, fuel, font]), f'{fuel}/{language}: burner state and stacked readouts fit with {font}, with and without comparison')
+    page.evaluate("fixture.config.language='de';fixture.config.show_energy_comparison=false;card.style.removeProperty('--paper-font-body1_-_font-family');refresh()")
+
+    # Without a modulation sensor, the same large field contains a localized
+    # state (for example Spanish APAGADO), which can be wider than a percentage.
+    page.evaluate("window.savedModulation=fixture.config.entities.burner_modulation;fixture.config.entities.burner_modulation=''")
     for language in ('de', 'en', 'nl', 'fr', 'es', 'it', 'pt', 'pl', 'cs', 'tr'):
         for font in ('Arial, sans-serif', 'DejaVu Sans, sans-serif', 'monospace'):
             check(page.evaluate('''async ([language,font])=>{
               fixture.config.language=language;
-              fixture.config.fuel_type='other';
               card.style.setProperty('--paper-font-body1_-_font-family',font);
-              refresh();
-              await document.fonts.ready;
-              const badge=card.shadowRoot.querySelector('.boiler-fuel-badge');
-              const label=badge.querySelector('.boiler-fuel-label');
-              const frame=badge.querySelector('rect').getBBox(), text=label.getBBox();
-              return label.textContent.trim().length>0&&text.x>=frame.x+4&&text.x+text.width<=frame.x+frame.width-4&&
-                text.y>=frame.y+2&&text.y+text.height<=frame.y+frame.height-2;
-            }''', [language, font]), f'other/{language}: fuel badge text retains padding with {font}')
-    page.evaluate("fixture.config.language='de';card.style.removeProperty('--paper-font-body1_-_font-family');refresh()")
+              for(const state of ['on','off','unavailable']){
+                selectCombustion('gas',state);
+                await document.fonts.ready;
+                if(!boilerReadingsFit())return false;
+              }
+              return true;
+            }''', [language, font]), f'{language}: large fallback burner states fit without a modulation sensor ({font})')
+    page.evaluate("fixture.config.entities.burner_modulation=savedModulation;fixture.config.language='de';card.style.removeProperty('--paper-font-body1_-_font-family');refresh()")
+
+    # Longer readings retain their real value and unit while fitting the new
+    # narrow panel, whether or not a comparison row is configured.
+    page.evaluate("window.savedElectricity=fixture.hass.states[fixture.config.entities.electricity_today].state;fixture.hass.states[fixture.config.entities.electricity_today].state='123.45'")
+    for font in ('Arial, sans-serif', 'DejaVu Sans, sans-serif', 'monospace'):
+        check(page.evaluate('''async font=>{
+          card.style.setProperty('--paper-font-body1_-_font-family',font);
+          for(const comparison of [false,true]){
+            fixture.config.show_energy_comparison=comparison;
+            refresh();
+            await document.fonts.ready;
+            if(!boilerReadingsFit()||card.shadowRoot.querySelector('[data-entity="sensor.demo_electricity_today"] .energy-reading').textContent!=='123,45 kWh')return false;
+          }
+          return true;
+        }''', font), f'long electricity reading keeps its complete value and unit inside the panel ({font})')
+    page.evaluate("fixture.hass.states[fixture.config.entities.electricity_today].state=savedElectricity;fixture.config.show_energy_comparison=false;card.style.removeProperty('--paper-font-body1_-_font-family');refresh()")
 
     # Real pointer and keyboard events must reach the configured burner entity.
     for fuel, _ in FUELS:
@@ -238,6 +299,41 @@ with sync_playwright() as playwright:
             [flame,...paths].every(element=>element.getAnimations().length===1)&&
             new Set(paths.map(element=>element.getAnimations()[0].effect.getTiming().duration)).size===5;
         }'''), f'{fuel}: five independent flame layers and their animation objects survive unrelated updates')
+        # Inspect every authored peak, not just whichever frame a screenshot
+        # happens to capture. Only fire may move; hardware stays fixed.
+        check(page.evaluate('''()=>{
+          const root=card.shadowRoot, group=root.querySelector('.boiler-combustion');
+          const paths=[...group.querySelectorAll('.flame path')];
+          const animations=paths.map(path=>path.getAnimations()[0]);
+          const saved=animations.map(animation=>({time:animation.currentTime,state:animation.playState}));
+          const frame=root.querySelector('.boiler-display').getBoundingClientRect();
+          const tube=root.querySelector('.boiler-coil-tube'), length=tube.getTotalLength(), matrix=tube.getScreenCTM();
+          const radius=parseFloat(getComputedStyle(root.querySelector('.boiler-coil-edge')).strokeWidth)/2*Math.hypot(matrix.a,matrix.b);
+          const points=Array.from({length:501},(_,index)=>tube.getPointAtLength(length*index/500).matrixTransform(matrix));
+          const coilBottom=new DOMPoint(0,+root.querySelector('.boiler-heat-exchanger').dataset.coilBottom).matrixTransform(matrix).y;
+          const metal=group.querySelector('.combustion-metal'), metalBefore=JSON.stringify(metal.getBoundingClientRect().toJSON());
+          const fits=()=>paths.every(path=>{
+            const box=path.getBoundingClientRect();
+            return box.left>frame.left&&box.right<frame.right&&box.bottom<frame.bottom&&box.top>coilBottom+radius&&
+              points.every(point=>point.y<box.top-radius||point.x>box.right+radius||point.x<box.left-radius||point.y>box.bottom+radius);
+          })&&JSON.stringify(metal.getBoundingClientRect().toJSON())===metalBefore;
+          try{
+            animations.forEach(animation=>animation.pause());
+            for(const animation of animations){
+              const timing=animation.effect.getTiming();
+              for(const keyframe of animation.effect.getKeyframes()){
+                animation.currentTime=timing.delay+timing.duration*(1+keyframe.computedOffset);
+                if(!fits())return false;
+              }
+            }
+            return true;
+          }finally{
+            animations.forEach((animation,index)=>{
+              animation.currentTime=saved[index].time;
+              if(saved[index].state==='running')animation.play();
+            });
+          }
+        }'''), f'{fuel}: every flame keyframe stays below the winding and inside the housing while fuel hardware remains fixed')
         for entity_state, display_state in [('off', 'off'), ('unavailable', 'unknown'), ('on', 'active')]:
             page.evaluate('''state=>{
               fixture.hass.states[fixture.config.entities.burner].state=state;

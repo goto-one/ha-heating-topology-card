@@ -839,8 +839,8 @@
     },
     ": "
   ],
-  "\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\" data-coil-bottom=\"178\">\n\t\t<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>\n\t\t<path class=\"boiler-coil-edge\" d=\"": [
-    "\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\" data-coil-bottom=\"178\">\n\t\t<title>",
+  "\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\" data-coil-bottom=\"214\">\n\t\t<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>\n\t\t<path class=\"boiler-coil-edge\" d=\"": [
+    "\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\" data-coil-bottom=\"214\">\n\t\t<title>",
     {
       "message": "Heat exchanger: return at bottom, supply at top. Schematic colour gradient; not a measured temperature distribution."
     },

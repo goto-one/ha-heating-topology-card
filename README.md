@@ -33,11 +33,13 @@ Connect your existing entities to a heat generator, hot water cylinder, heating 
 
 ## Fuel-specific combustion display
 
-In v0.7.0, the existing `fuel_type` selects a compact firebox below the heat exchanger: blue nozzle flames for gas, an atomizing nozzle with a warm flame jet for oil, a burner bowl with pellets, logs for wood, or a neutral burner for `other`. The boiler keeps its existing outer dimensions. No additional configuration is needed.
+The existing `fuel_type` selects a firebox below the heat exchanger: blue nozzle flames for gas, an atomizing nozzle with a warm flame jet for oil, a burner bowl with pellets, logs for wood, or a neutral burner for `other`. The boiler keeps its existing outer dimensions. No additional configuration is needed.
 
-![Static SVG preview from the card source code with simulated Home Assistant data: gas, oil, pellets and wood](docs/screenshots/v0.7.0/combustion-types.png)
+In v0.7.1, the burner reading and daily fuel and electricity counters are stacked on the left. The decorative fuel badge is removed, giving the heat exchanger and firebox more space on the right. Independently animated flame layers create livelier motion while the fuel bed and burner hardware stay still. The animation switch and reduced-motion preference remain supported.
 
-*Static SVG preview from the v0.7.0 card source code with simulated Home Assistant data: gas, oil, pellets and wood.*
+![Static SVG preview from the card source code with simulated Home Assistant data: gas, oil, pellets and wood](docs/screenshots/v0.7.1/combustion-types.png)
+
+*Static SVG preview from the v0.7.1 card source code with simulated Home Assistant data: gas, oil, pellets and wood.*
 
 Flames and embers appear only when the configured burner state is explicitly on. Off or unknown states leave the hardware and symbolic fuel material visible without fire. Pump state, flow, heating enablement and modulation do not activate the fire. Modulation continues to show the sensor value and does not scale flame size. The firebox is **schematic**: flame colour and depicted material do not measure flame quality, temperature or fuel level.
 
@@ -67,7 +69,7 @@ Install future updates through HACS and reload the dashboard.
 Download `ha-heating-topology-card.js` from [Releases](https://github.com/goto-one/ha-heating-topology-card/releases), copy it to `/config/www/`, then register it as a JavaScript module:
 
 ```text
-/local/ha-heating-topology-card.js?v=0.7.0
+/local/ha-heating-topology-card.js?v=0.7.1
 ```
 
 When updating manually, replace the file and version query parameter. Advanced mode may be necessary to manage dashboard resources.

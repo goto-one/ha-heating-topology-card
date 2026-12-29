@@ -39,7 +39,7 @@ for (const [sFuel, sHardware] of FUEL_FIXTURES)
 			const sSvg = renderTopology(oConfig, oData);
 			assert.equal(oData.burner, bBurner);
 			assert.match(sCombustion, new RegExp(`^<g class="boiler-combustion fuel-${sFuel}"[^>]*data-fuel="${sFuel}"[^>]*data-burner-state="${sDisplayState}"`));
-			assert.match(sCombustion, /transform="translate\(232 187\)"/);
+			assert.match(sCombustion, /transform="translate\(221 231\) scale\(1.2 1.3\)"/);
 			assert.match(sCombustion, new RegExp(`class="[^"]*\\b${sHardware}\\b`));
 			assert.equal((sCombustion.match(/class="flame /g) || []).length, 1);
 			assert.equal(sCombustion.includes('class="flame burning"'), bBurner === true);
@@ -167,5 +167,42 @@ test('combustion uses local native SVG without entity commands or external asset
 	{
 		const sMarkup = boilerCombustion({ fuel_type: sFuel }, { burner: true });
 		assert.doesNotMatch(sMarkup, /<(?:script|image|foreignObject|iframe)\b|(?:https?:|data:)\/\/|\bon\w+=|callService|hass-more-info/);
+	}
+});
+
+test('stacked daily readings retain independent entities and leave the right combustion column clear', () =>
+{
+	for (const bCompare of [false, true])
+	{
+		const { config: oConfig, hass: oHass } = createDemo();
+		oConfig.show_energy_comparison = bCompare;
+		const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
+		assert.doesNotMatch(sSvg, /boiler-fuel-badge/);
+		const aRows = [...sSvg.matchAll(/<g class="boiler-energy(?: energy-with-comparison)?">([\s\S]*?)<\/g>/g)];
+		assert.equal(aRows.length, 2);
+		for (const [iIndex, oRow] of aRows.entries())
+		{
+			const iY = iIndex ? 240 : 178;
+			assert.match(oRow[1], new RegExp(`<rect class="energy-panel" x="74" y="${iY}" width="128" height="56"`));
+			const aTexts = [...oRow[1].matchAll(/<text\b[^>]*\bx="([^\"]+)"[^>]*\by="([^\"]+)"[^>]*>/g)];
+			assert.equal(aTexts.length, bCompare ? 3 : 2);
+			assert.ok(aTexts.every(oText => Number(oText[1]) === 138 && Number(oText[2]) > iY && Number(oText[2]) < iY + 56));
+			const sEntity = iIndex ? oConfig.entities.electricity_today : oConfig.entities.gas_today;
+			assert.ok(sSvg.includes(`data-entity="${sEntity}"><title>`));
+		}
+	}
+});
+
+test('missing daily sensor bindings remove only their own readout without changing the boiler or flame placement', () =>
+{
+	for (const sMissing of ['gas_today', 'electricity_today'])
+	{
+		const { config: oConfig, hass: oHass } = createDemo();
+		oConfig.entities[sMissing] = '';
+		const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
+		assert.equal((sSvg.match(/class="boiler-energy/g) || []).length, 1);
+		assert.match(sSvg, /class="component-body" x="46" y="22" width="328" height="290"/);
+		assert.match(sSvg, /class="boiler-combustion[^>]*transform="translate\(221 231\) scale\(1\.2 1\.3\)"/);
+		assert.match(sSvg, /data-coil-bottom="214"/);
 	}
 });

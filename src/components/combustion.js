@@ -103,7 +103,7 @@ function combustionHardware(sFuelType, bActive)
 // Function:     boilerCombustion
 // Date:         2026-12-29
 // Return Value: string
-// Comments:     Fit fuel-specific combustion below the primary exchanger.
+// Comments:     Enlarge fuel-specific combustion below the primary exchanger.
 //               Burner activity is independent of permission, flow and power.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function boilerCombustion(oConfig, oData)
@@ -111,5 +111,5 @@ export function boilerCombustion(oConfig, oData)
 	const sFuelType = normalizeFuelType(oConfig.fuel_type);
 	const bActive = oData.burner === true;
 	const sState = bActive ? 'active' : oData.burner === false ? 'off' : 'unknown';
-	return `<g class="boiler-combustion fuel-${sFuelType}" data-fuel="${sFuelType}" data-burner-state="${sState}" transform="translate(232 187)">${combustionFlame(sFuelType, bActive)}${combustionHardware(sFuelType, bActive)}</g>`;
+	return `<g class="boiler-combustion fuel-${sFuelType}" data-fuel="${sFuelType}" data-burner-state="${sState}" transform="translate(221 231) scale(1.2 1.3)">${combustionFlame(sFuelType, bActive)}${combustionHardware(sFuelType, bActive)}</g>`;
 }

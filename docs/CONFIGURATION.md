@@ -1,4 +1,4 @@
-# Konfigurationsreferenz · v0.7.0
+# Konfigurationsreferenz · v0.7.1
 
 [Zur Startseite](../README.md) · [Bebilderte Schritt-für-Schritt-Anleitung](GETTING_STARTED.md) · [Heating Analysis](ANALYSIS.md)
 
@@ -38,7 +38,7 @@ Bestehende Konfigurationen ohne `fuel_type` bleiben Gas-Konfigurationen. Gespeic
 
 ### Schematischer Brennraum (v0.7.0)
 
-Der vorhandene `fuel_type` bestimmt auch den kompakten Brennraum unter dem Wärmetauscher. Die Kesselabmessungen bleiben gleich; zusätzliche Felder oder Entitäten sind nicht erforderlich.
+Der vorhandene `fuel_type` bestimmt auch den Brennraum unter dem Wärmetauscher. Seit v0.7.1 stehen Brenneranzeige, Brennstoff- und Stromtageswerte links untereinander. Der vergrößerte Wärmetauscher und Brennraum liegen rechts. Die Kesselabmessungen bleiben gleich; zusätzliche Felder oder Entitäten sind nicht erforderlich.
 
 | `fuel_type` | Darstellung |
 | --- | --- |

@@ -511,7 +511,7 @@ test('wall appliance display retains the independently bound burner modulation',
 		oHass.states['binary_sensor.burner'].state = sState;
 		const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
 		assert.ok(sSvg.includes('class="boiler-display"'));
-		assert.match(sSvg, /data-entity="sensor.modulation"[^>]*><title>Brennermodulation<\/title><text x="138" y="231" class="large-value boiler-modulation" text-anchor="middle">21,4 %<\/text>/);
+		assert.match(sSvg, /data-entity="sensor.modulation"[^>]*><title>Brennermodulation<\/title><text x="138" y="147" class="large-value boiler-modulation" text-anchor="middle">21,4 %<\/text>/);
 		assert.doesNotMatch(sSvg, /class="(?:meter-track|meter-burner|modulation-label)/);
 		assert.equal(sSvg.includes('class="flame burning"'), sState === 'on');
 	}
@@ -534,10 +534,10 @@ test('primary heat exchanger connects both ports in flow order', () =>
 			const sSvg = renderTopology(oConfig, deriveProcessData(oConfig, oHass));
 			const sPath = sSvg.match(/class="boiler-coil-tube" d="([^"]+)"/)[1];
 			assert.ok(sPath.startsWith(`M${oPorts.return.x} ${oPorts.return.y} `));
-			assert.match(sPath, /^M374 220 H351 V178 /);
+			assert.match(sPath, /^M374 220 H350 V214 /);
 			assert.ok(sPath.endsWith(`H${oPorts.supply.x}`));
 			assert.match(sSvg, /class="boiler-heat-exchanger conducting" data-flow="measured"/);
-			assert.match(sSvg, /data-coil-bottom="178"/);
+			assert.match(sSvg, /data-coil-bottom="214"/);
 			assert.ok(sSvg.includes(`class="flow-motion boiler-flow-motion" d="${sPath}"`));
 			assert.ok(sSvg.includes(`class="heating-status" data-state="${sMode === 'heat' ? 'state-active' : sMode === 'off' ? 'state-off' : 'state-unknown'}"`));
 			assert.doesNotMatch(sSvg, /class="flame burning"/);
