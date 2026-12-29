@@ -6,6 +6,7 @@ import { boilerCombustion } from '../src/components/combustion.js';
 import { boilerPorts } from '../src/components/boiler.js';
 import { deriveProcessData } from '../src/process-data/model.js';
 import { renderTopology } from '../src/topology/render.js';
+import { htWithLanguage } from '../src/localization/i18n.js';
 import { createDemo } from './demo-fixture.mjs';
 
 const FUEL_FIXTURES = [
@@ -182,15 +183,38 @@ test('stacked daily readings retain independent entities and leave the right com
 		assert.equal(aRows.length, 2);
 		for (const [iIndex, oRow] of aRows.entries())
 		{
-			const iY = iIndex ? 240 : 178;
-			assert.match(oRow[1], new RegExp(`<rect class="energy-panel" x="74" y="${iY}" width="128" height="56"`));
+			const iY = iIndex ? 238 : 176;
+			assert.match(oRow[1], new RegExp(`<rect class="energy-panel" x="74" y="${iY}" width="128" height="58"`));
 			const aTexts = [...oRow[1].matchAll(/<text\b[^>]*\bx="([^\"]+)"[^>]*\by="([^\"]+)"[^>]*>/g)];
 			assert.equal(aTexts.length, bCompare ? 3 : 2);
-			assert.ok(aTexts.every(oText => Number(oText[1]) === 138 && Number(oText[2]) > iY && Number(oText[2]) < iY + 56));
+			assert.ok(aTexts.every(oText => Number(oText[1]) === 138 && Number(oText[2]) > iY && Number(oText[2]) < iY + 58));
 			const sEntity = iIndex ? oConfig.entities.electricity_today : oConfig.entities.gas_today;
 			assert.ok(sSvg.includes(`data-entity="${sEntity}"><title>`));
 		}
 	}
+});
+
+test('French electricity caption contains the accent bounds captured by the CI browser', () =>
+{
+	const { config: oConfig, hass: oHass } = createDemo();
+	oConfig.show_energy_comparison = true;
+	const sSvg = htWithLanguage('fr', () => renderTopology(oConfig, deriveProcessData(oConfig, oHass)));
+	const aRows = [...sSvg.matchAll(/<g class="boiler-energy energy-with-comparison">([\s\S]*?)<\/g>/g)];
+	const sRow = aRows.find(oRow => oRow[1].includes('Électricité aujourd’hui'))?.[1];
+	assert.ok(sRow, 'the actual French electricity caption is rendered');
+	const aPanel = sRow.match(/<rect class="energy-panel" x="[^"]+" y="([^"]+)" width="[^"]+" height="([^"]+)"/);
+	const aCaption = sRow.match(/<text\b[^>]*\by="([^"]+)"[^>]*class="energy-caption muted"[^>]*>Électricité aujourd’hui<\/text>/);
+	assert.ok(aPanel && aCaption, 'the caption and its own panel remain measurable');
+	// Validate Beta #49 measured this 12px monospace caption at baseline 253:
+	// top 239.51168823242188 and bottom 255.99739265441895. Preserve these real
+	// glyph extents relative to the rendered baseline; this is not a browser run.
+	const dBaseline = Number(aCaption[1]);
+	const dGlyphTop = dBaseline - 13.488311767578125;
+	const dGlyphBottom = dBaseline + 2.9973926544189453;
+	const dPanelTop = Number(aPanel[1]);
+	const dPanelBottom = dPanelTop + Number(aPanel[2]);
+	assert.ok(dGlyphTop >= dPanelTop, `accent top ${dGlyphTop} must stay below panel top ${dPanelTop}`);
+	assert.ok(dGlyphBottom <= dPanelBottom, `caption bottom ${dGlyphBottom} must stay above panel bottom ${dPanelBottom}`);
 });
 
 test('missing daily sensor bindings remove only their own readout without changing the boiler or flame placement', () =>

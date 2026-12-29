@@ -4866,6 +4866,8 @@ function boilerReadoutText(iY, sText, sClass, iFitAfter)
 // Return Value: string
 // Comments:     Stack fuel and electricity in independently clickable readouts.
 //               Optional comparisons retain a separate line and full tooltip.
+//               Extend the panel upward for accented capitals without moving
+//               text baselines or reducing the gaps between the three lines.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function boilerEnergy(oValue, iY, sLabel, sColor, bCompare)
 {
@@ -4873,7 +4875,7 @@ function boilerEnergy(oValue, iY, sLabel, sColor, bCompare)
 	{
 		return '';
 	}
-	const sPanel = `<rect class="energy-panel" x="74" y="${iY}" width="128" height="56" rx="5"/>`;
+	const sPanel = `<rect class="energy-panel" x="74" y="${iY - 2}" width="128" height="58" rx="5"/>`;
 	if (!bCompare)
 	{
 		return infoGroup(oValue.entity, sLabel, `<g class="boiler-energy">${sPanel}${boilerReadoutText(iY + 18, sLabel, 'energy-caption muted', 16)}${boilerReadoutText(iY + 42, formatValue(oValue, 2), `energy-reading ${sColor}`, 8)}</g>`);

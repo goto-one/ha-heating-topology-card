@@ -235,8 +235,8 @@ with sync_playwright() as playwright:
 
     # Every fuel's localized burner label and both stacked daily readouts must
     # fit, including long French captions and Spanish/Italian burner names.
-    # Start with the English/monospace combination reported by the CI failure.
-    for language in ('en', 'de', 'nl', 'fr', 'es', 'it', 'pt', 'pl', 'cs', 'tr'):
+    # Start with the French/monospace accented caption reported by CI #49.
+    for language in ('fr', 'en', 'de', 'nl', 'es', 'it', 'pt', 'pl', 'cs', 'tr'):
         for fuel, _ in FUELS:
             for font in ('monospace', 'Arial, sans-serif', 'DejaVu Sans, sans-serif'):
                 check(page.evaluate('''async ([language,fuel,font])=>{

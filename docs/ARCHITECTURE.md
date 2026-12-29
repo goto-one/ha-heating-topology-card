@@ -162,7 +162,7 @@ The SVG and CSS remain in the existing standalone bundle. No new required config
 
 ## Boiler display layout and flame motion (v0.7.1)
 
-The display now extends to `y=299` within the same enclosure. Burner state and modulation occupy the upper left column; daily fuel and electricity readings use separate panels at `(74, 178)` and `(74, 240)`, each `128 × 56` SVG units. Their entity bindings, optional previous-day comparisons and more-info interactions are retained. The decorative fuel badge is removed.
+The display now extends to `y=299` within the same enclosure. Burner state and modulation occupy the upper left column; daily fuel and electricity readings use separate panels at `(74, 176)` and `(74, 238)`, each `128 × 58` SVG units. Fix2 extends their top edges upward by two units to contain accented capitals. All text baselines and both lower edges remain unchanged, and the panels retain a four-unit gap. Their entity bindings, optional previous-day comparisons and more-info interactions are retained. The decorative fuel badge is removed.
 
 The right column uses four exchanger passes at `y=130, 158, 186, 214`. Its gradient follows the enlarged vertical range, and the original external ports remain at `(374, 130)` and `(374, 220)`. The combustion group uses `translate(221 231) scale(1.2 1.3)`, fitting the larger flame and static burner hardware below the exchanger without enlarging the card.
 
