@@ -1,4 +1,4 @@
-# Konfigurationsreferenz · v0.5.0
+# Konfigurationsreferenz · v0.6.1
 
 [Zur Startseite](../README.md) · [Bebilderte Schritt-für-Schritt-Anleitung](GETTING_STARTED.md) · [Heating Analysis](ANALYSIS.md)
 
@@ -253,7 +253,7 @@ Die Card betreibt keine eigene serverseitige Langzeitaufzeichnung. Die letzte er
 die je nach Entität eigene Bedienelemente enthalten können. Die Verschaltung ist ein vereinfachtes Schema
 für eine Anlage mit Heizkreis-/Speicherumschaltung, keine elektrische oder
 hydraulische Installationsanleitung. Druckwarnschwellen und freie Platzierung sind nicht implementiert.
-Die Betriebsanalyse wird lokal ausgeführt. Eine Aufnahme in den offiziellen HACS-Katalog ist nicht vorgesehen. Die Installation über ein benutzerdefiniertes HACS-Repository ist separat im README beschrieben.
+Die Betriebsanalyse wird lokal ausgeführt. Die Einreichung in den offiziellen HACS-Katalog ist erfolgt (PR #17501); die Freigabe ist hier noch nicht bestätigt. Die Installation über ein benutzerdefiniertes HACS-Repository ist separat im README beschrieben.
 
 ### Heizflächen ohne elektronische Überwachung (Alpha.16)
 
@@ -263,6 +263,6 @@ Eine konfigurierte Heizfläche darf eine leere `entity` besitzen (z. B. ein Heiz
 
 Im Karteneditor bei den Hauptentitäten kann **Elektrische Leistung der Anlage (W/kW, optional)** (`entities.electricity_power`) zugeordnet werden. Die Recorder-Historie dieser Entität liefert einen gemessenen Leistungsverlauf im HA-Tab `Heizung` und im Excel-Blatt `Diagramme`; W, kW und mW werden in W vereinheitlicht. Nicht zugeordnete Kontextsensoren werden nicht automatisch als Leistung der Heizung interpretiert. Der Tagesverbrauch `entities.electricity_today` bleibt eine separate Größe. Nach Änderung der Zuordnung ist eine neue Analyse erforderlich.
 
-## Sprache (v0.5.0)
+## Sprache (v0.6.0)
 
-`language: auto` (Standard), `de` oder `en`. Die automatische Auswahl verwendet Deutsch bei deutscher HA-Sprache, andernfalls Englisch. Die Sprache ist nur eine Darstellungseinstellung und ändert weder Namen noch Entitätszuordnung, Messwerte, Zählerlogik oder Analyse-Cache-Identität.
+`language: auto` (Standard), `de`, `en`, `nl`, `fr`, `es`, `it`, `pt`, `pl`, `cs` oder `tr`. Die automatische Auswahl verwendet die unterstützte HA-Basissprache, bei anderen Englisch, ohne HA-Sprachangabe Deutsch. Die Sprache ist nur eine Darstellungseinstellung und ändert weder Namen noch Entitätszuordnung, Messwerte, Zählerlogik oder Analyse-Cache-Identität.

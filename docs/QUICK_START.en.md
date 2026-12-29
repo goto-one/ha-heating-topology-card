@@ -8,7 +8,7 @@ Follow the [installation instructions](../README.md#installation). Add the card 
 
 ## 2. General
 
-Select **Language**, **Heat generator name**, **Heating type**, theme and optional display features. Language only changes built-in labels and report headings; it does not change entity IDs or custom names. Enable Heating Analysis if you want historical reports. Optional manual setpoint controls are disabled by default.
+Select **Language** (automatic or one of ten supported languages: Deutsch, English, Nederlands, Français, Español, Italiano, Português, Polski, Čeština, Türkçe), **Heat generator name**, **Heating type**, theme and optional display features. Language only changes built-in labels and report headings; it does not change entity IDs or custom names. Enable Heating Analysis if you want historical reports. Optional manual setpoint controls are disabled by default.
 
 ![English editor](screenshots/demo-editor-en.png)
 
@@ -26,6 +26,6 @@ Choose automatic arrangement or 1–3 manual branches per circuit. Move rooms or
 
 ## 5. Analyse and export
 
-Open Heating Analysis from the chart icon, select 24 hours, 7 days or 30 days and start a report. The overview, heating and rooms tabs use the same loaded snapshot. The saved report can be restored after dashboard navigation where browser storage permits. Start a new analysis explicitly to refresh the data. Use the Excel export for a Summary, Charts and Data workbook with complete loaded state records. Compare equal-length windows, keeping weather, data gaps and actual usage in mind. The tool does not evaluate causality or recommend settings.
+Open Heating Analysis from the chart icon, select 24 hours, 7 days or 30 days and start a report. The overview, heating and rooms tabs use the same loaded snapshot. The saved report can be restored after dashboard navigation where browser storage permits. Start a new analysis explicitly to refresh the data. Use the Excel export for a workbook with localized Summary, Charts and Data worksheets with complete loaded state records. Compare equal-length windows, keeping weather, data gaps and actual usage in mind. The tool does not evaluate causality or recommend settings.
 
 See the [technical configuration reference (DE)](CONFIGURATION.md), [analysis guide (DE)](ANALYSIS.md) and [Excel guide (DE)](EXCEL.md) for detailed limitations.

@@ -2,7 +2,6 @@ import { htText, htTemplate } from '../localization/i18n.js';
 import { formatValue } from '../core/helpers.js';
 import { pumpDuration } from '../animation/flow.js';
 import { svgText, infoGroup, stateClass, stateLabel } from './svg.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     pump
 // Date:         2026-12-23

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAdvisorFixture } from './advisor-fixture.mjs';
 import { normalizeConfig } from '../src/configuration/normalize.js';
-import { ADVISOR_DAY, ADVISOR_LIMIT, advisorInventory, advisorHistoryPath, advisorAppendHistory, advisorAt, AdvisorHistory } from '../src/analysis/history.js';
+import { ANALYSIS_DAY_MS, ANALYSIS_SOURCE_LIMIT, analysisInventory, analysisHistoryPath, analysisAppendHistory, analysisPointAt, AnalysisHistory } from '../src/analysis/history.js';
 import { analyzeHistory, compareHistory } from '../src/analysis/metrics.js';
 import { analysisXlsx } from '../src/analysis/xlsx.js';
 import { analysisVisualSeries, visualHourlyPower } from '../src/analysis/visual-series.js';
@@ -11,17 +11,17 @@ import { inflateRawSync } from 'node:zlib';
 import { renderAnalysisPanel } from '../src/analysis/view.js';
 import { analysisJournalKey, analysisReadJournal, analysisWriteJournal, analysisNewEntry } from '../src/analysis/journal.js';
 const iEnd = Date.parse('2026-12-25T10:00:00Z');
-const iStart = iEnd - 7 * ADVISOR_DAY;
+const iStart = iEnd - 7 * ANALYSIS_DAY_MS;
 function makeAdvisorData()
 {
 	const { config: oInput, hass } = createAdvisorFixture();
 	const config = normalizeConfig(oInput);
-	const inventory = advisorInventory(config, hass);
+	const inventory = analysisInventory(config, hass);
 	const history = new Map(inventory.entries.map(o => [o.id, []]));
 	for (const o of inventory.entries)
 	{
 		const oState = hass.states[o.id];
-		if (oState) advisorAppendHistory(history, [[{ ...oState, entity_id: o.id, last_updated: new Date(iStart).toISOString() }]], [o.id], iStart, iEnd);
+		if (oState) analysisAppendHistory(history, [[{ ...oState, entity_id: o.id, last_updated: new Date(iStart).toISOString() }]], [o.id], iStart, iEnd);
 	}
 	for (const [id,a] of history) history.set(id,a.filter((p,i)=>a[i+1]?.time!==p.time));
 	const result = { start: iStart, end: iEnd, inventory, history, rows: inventory.entries.length };
@@ -39,13 +39,13 @@ test('advisor default visible but discovery can be disabled; normalize manual ID
 	const { config, hass } = createAdvisorFixture();
 	const o = normalizeConfig({ ...config, advisor_discovery:false, show_advisor:false, advisor_extra_entities:['sensor.unrelated_download_speed','sensor.unrelated_download_speed','invalid'] });
 	assert.equal(o.show_advisor,false); assert.equal(o.advisor_extra_entities,'sensor.unrelated_download_speed');
-	const a = advisorInventory(o,hass).entries;
+	const a = analysisInventory(o,hass).entries;
 	assert.ok(a.some(o => o.id==='sensor.unrelated_download_speed' && o.configured));
 	assert.ok(!a.some(o => o.id==='binary_sensor.demo_window'));
 });
 test('inventory discovers relevant extra entities without mapping unrelated sensors', () => {
 	const { config, hass } = createAdvisorFixture();
-	const a = advisorInventory(normalizeConfig(config),hass).entries;
+	const a = analysisInventory(normalizeConfig(config),hass).entries;
 	assert.ok(a.some(o=>o.id==='binary_sensor.demo_window'&&o.roles.includes('window')));
 	assert.ok(a.some(o=>o.id==='sensor.demo_solar'&&o.roles.includes('solar')));
 	assert.ok(a.some(o=>o.id==='sensor.extra_heating_power'&&!o.configured));
@@ -54,41 +54,41 @@ test('inventory discovers relevant extra entities without mapping unrelated sens
 });
 test('inventory limit prioritizes explicit assignments and reports omitted IDs', () => {
 	const { config,hass }=createAdvisorFixture();
-	for(let i=0;i<ADVISOR_LIMIT+10;i++) hass.states[`sensor.temperature_${i}`]={state:'20',attributes:{device_class:'temperature'}};
-	const o=advisorInventory(normalizeConfig(config),hass);
-	assert.equal(o.entries.length,ADVISOR_LIMIT);assert.ok(o.omitted>0);assert.ok(o.entries.some(o=>o.id===config.entities.burner&&o.configured));
+	for(let i=0;i<ANALYSIS_SOURCE_LIMIT+10;i++) hass.states[`sensor.temperature_${i}`]={state:'20',attributes:{device_class:'temperature'}};
+	const o=analysisInventory(normalizeConfig(config),hass);
+	assert.equal(o.entries.length,ANALYSIS_SOURCE_LIMIT);assert.ok(o.omitted>0);assert.ok(o.entries.some(o=>o.id===config.entities.burner&&o.configured));
 });
 test('history path uses bounded filtered full state payload', () => {
-	const s=advisorHistoryPath(['climate.one','sensor.two'],iStart,iStart+ADVISOR_DAY);
+	const s=analysisHistoryPath(['climate.one','sensor.two'],iStart,iStart+ANALYSIS_DAY_MS);
 	assert.match(s,/^history\/period\//);assert.match(s,/filter_entity_id=climate.one%2Csensor.two/);assert.match(s,/end_time=/);assert.doesNotMatch(s,/minimal_response|no_attributes/);
 });
 test('history parser retains historical climate attributes and rejects unrequested rows', () => {
 	const o=new Map([['climate.one',[]]]);
-	assert.equal(advisorAppendHistory(o,[[{entity_id:'climate.one',state:'heat',last_updated:new Date(iStart).toISOString(),attributes:{current_temperature:20,temperature:21,hvac_action:'heating'}},{entity_id:'sensor.other',state:'1',last_updated:new Date(iStart).toISOString()}]],['climate.one'],iStart,iEnd),1);
-	const p=advisorAt(o.get('climate.one'),iStart);assert.equal(p.actual,20);assert.equal(p.target,21);assert.equal(p.action,'heating');assert.equal(o.size,1);
+	assert.equal(analysisAppendHistory(o,[[{entity_id:'climate.one',state:'heat',last_updated:new Date(iStart).toISOString(),attributes:{current_temperature:20,temperature:21,hvac_action:'heating'}},{entity_id:'sensor.other',state:'1',last_updated:new Date(iStart).toISOString()}]],['climate.one'],iStart,iEnd),1);
+	const p=analysisPointAt(o.get('climate.one'),iStart);assert.equal(p.actual,20);assert.equal(p.target,21);assert.equal(p.action,'heating');assert.equal(o.size,1);
 });
 test('missing chunk and unavailable state do not inherit numeric data',()=>{
 	const o=new Map([['sensor.one',[]]]);
-	advisorAppendHistory(o,[[{entity_id:'sensor.one',state:'7',last_updated:new Date(iStart).toISOString()}]],['sensor.one'],iStart,iStart+ADVISOR_DAY);
-	advisorAppendHistory(o,[],['sensor.one'],iStart+ADVISOR_DAY,iEnd);
-	assert.equal(advisorAt(o.get('sensor.one'),iStart+ADVISOR_DAY).state,'unknown');
+	analysisAppendHistory(o,[[{entity_id:'sensor.one',state:'7',last_updated:new Date(iStart).toISOString()}]],['sensor.one'],iStart,iStart+ANALYSIS_DAY_MS);
+	analysisAppendHistory(o,[],['sensor.one'],iStart+ANALYSIS_DAY_MS,iEnd);
+	assert.equal(analysisPointAt(o.get('sensor.one'),iStart+ANALYSIS_DAY_MS).state,'unknown');
 });
 test('history class batches on demand, explicit reload fetches again, and only calls GET',async()=>{
 	const {config,hass}=createAdvisorFixture();const oConfig=normalizeConfig(config);const aCalls=[];
 	hass.callApi=async(method,path)=>{aCalls.push([method,path]);const u=new URL('https://example.test/'+path);return u.searchParams.get('filter_entity_id').split(',').map(id=>[{...hass.states[id],entity_id:id,last_updated:decodeURIComponent(u.pathname.split('/').at(-1))}]);};
-	const o=new AdvisorHistory(()=>{},()=>iEnd);assert.equal(aCalls.length,0);await o.load(oConfig,hass,1);assert.equal(o.status,'ready');assert.ok(aCalls.length>=1&&aCalls.every(([m,p])=>m==='GET'&&new URL('https://example.test/'+p).searchParams.get('filter_entity_id').split(',').length<=20));
+	const o=new AnalysisHistory(()=>{},()=>iEnd);assert.equal(aCalls.length,0);await o.load(oConfig,hass,1);assert.equal(o.status,'ready');assert.ok(aCalls.length>=1&&aCalls.every(([m,p])=>m==='GET'&&new URL('https://example.test/'+p).searchParams.get('filter_entity_id').split(',').length<=20));
 	const i=aCalls.length;await o.load(oConfig,hass,1);assert.ok(aCalls.length>i);assert.ok(o.result.history.size>0);
 });
 test('failed API returns error, no partial report',async()=>{
-	const {config,hass}=createAdvisorFixture();hass.callApi=async()=>{throw Error('403')};const o=new AdvisorHistory(()=>{},()=>iEnd);await o.load(normalizeConfig(config),hass,1);assert.equal(o.status,'error');assert.equal(o.result,null);
+	const {config,hass}=createAdvisorFixture();hass.callApi=async()=>{throw Error('403')};const o=new AnalysisHistory(()=>{},()=>iEnd);await o.load(normalizeConfig(config),hass,1);assert.equal(o.status,'error');assert.equal(o.result,null);
 });
 test('cancelled analysis ignores in-flight response and stops subsequent batches',async()=>{
-	const {config,hass}=createAdvisorFixture();let fnResolve;let i=0;hass.callApi=()=>{i++;return new Promise(r=>fnResolve=r)};const o=new AdvisorHistory(()=>{},()=>iEnd);const p=o.load(normalizeConfig(config),hass,7);await Promise.resolve();o.cancel();fnResolve([]);await p;assert.equal(i,1);assert.equal(o.result,null);assert.equal(o.status,'idle');
+	const {config,hass}=createAdvisorFixture();let fnResolve;let i=0;hass.callApi=()=>{i++;return new Promise(r=>fnResolve=r)};const o=new AnalysisHistory(()=>{},()=>iEnd);const p=o.load(normalizeConfig(config),hass,7);await Promise.resolve();o.cancel();fnResolve([]);await p;assert.equal(i,1);assert.equal(o.result,null);assert.equal(o.status,'idle');
 });
 test('optional context failure retains complete essential history without pretending to read it',async()=>{
 	const {config,hass}=createAdvisorFixture();const cfg=normalizeConfig(config);const aCalls=[];
 	hass.callApi=async(method,path)=>{const u=new URL('https://example.test/'+path),ids=u.searchParams.get('filter_entity_id').split(',');aCalls.push(ids);if(ids.includes('sensor.extra_heating_power'))throw Error('optional timeout');return ids.map(id=>[{...hass.states[id],entity_id:id,last_updated:decodeURIComponent(u.pathname.split('/').at(-1))}]);};
-	const o=new AdvisorHistory(()=>{},()=>iEnd);await o.load(cfg,hass,1);assert.equal(o.status,'ready');assert.ok(o.result.inventory.omitted>0);assert.equal(o.result.inventory.criticalOmitted,0);assert.ok(o.result.history.has(cfg.entities.burner));assert.ok(!o.result.history.has('sensor.extra_heating_power'));assert.ok(aCalls.at(-1).includes('sensor.extra_heating_power'));
+	const o=new AnalysisHistory(()=>{},()=>iEnd);await o.load(cfg,hass,1);assert.equal(o.status,'ready');assert.ok(o.result.inventory.omitted>0);assert.equal(o.result.inventory.criticalOmitted,0);assert.ok(o.result.history.has(cfg.entities.burner));assert.ok(!o.result.history.has('sensor.extra_heating_power'));assert.ok(aCalls.at(-1).includes('sensor.extra_heating_power'));
 });
 
 test('flow works with no pump or return sensor; no fabricated thermal result',()=>{
@@ -138,7 +138,7 @@ test('Excel rejects mismatched report periods',()=>{
 });
 
 test('new failed or cancelled load preserves the previous complete snapshot',async()=>{
- const {config,hass}=createAdvisorFixture();const cfg=normalizeConfig(config);const old=makeAdvisorData().result;const o=new AdvisorHistory(()=>{},()=>iEnd);o.result=old;o.status='ready';hass.callApi=async()=>{throw Error('403')};await o.load(cfg,hass,1);assert.equal(o.result,old);assert.equal(o.status,'error');
+ const {config,hass}=createAdvisorFixture();const cfg=normalizeConfig(config);const old=makeAdvisorData().result;const o=new AnalysisHistory(()=>{},()=>iEnd);o.result=old;o.status='ready';hass.callApi=async()=>{throw Error('403')};await o.load(cfg,hass,1);assert.equal(o.result,old);assert.equal(o.status,'error');
  let release;hass.callApi=()=>new Promise(r=>release=r);const p=o.load(cfg,hass,1);await Promise.resolve();o.cancel();release([]);await p;assert.equal(o.result,old);assert.equal(o.status,'ready');
 });
 
@@ -212,12 +212,12 @@ for(const [type,unit] of [['gas','kWh'],['oil','l'],['pellets','kg'],['wood','kg
 }
 
 // v0.5.0: localization is presentation-only; the same snapshot works in both languages.
-import { htWithLanguage, htResolveLanguage, htLanguage } from '../src/localization/i18n.js';
+import { htWithLanguage, htResolveLanguage, htLanguage, HT_LANGUAGES, htText } from '../src/localization/i18n.js';
 test('locale is scoped and cache key is unchanged by language selection',()=>{
  const o=makeAdvisorData();const key=analysisCacheKey(o.config,o.hass);
  assert.equal(htResolveLanguage({language:'auto'},{locale:{language:'en-US'}}),'en');
  assert.equal(htResolveLanguage({language:'auto'},{language:'de-DE'}),'de');
- assert.equal(htResolveLanguage({language:'auto'},{language:'fr'}),'en');
+ assert.equal(htResolveLanguage({language:'auto'},{language:'fr'}),'fr');
  assert.equal(htResolveLanguage({language:'de'},{language:'en'}),'de');
  assert.equal(normalizeConfig({...o.config,language:'bad'}).language,'auto');
  assert.equal(analysisCacheKey({...o.config,language:'en'},o.hass),key);
@@ -248,3 +248,25 @@ test('English plots and workbook preserve snapshot data, configured names and va
  assert.ok(charts.every(c=>!c.includes('&apos;Anzeige&apos;')&&!c.includes('Diagramme')));
  assert.ok(charts.some(c=>c.includes('Summary')));
 });
+
+for (const [language, , locale] of HT_LANGUAGES)
+{
+ test(`Localized workbook and cached raw data: ${language}`, async()=>{
+  const o=makeAdvisorData();o.config.boiler_name='Vitodens 300';const r=o.report();
+  assert.equal(htResolveLanguage({language:'auto'},{language:locale}),language);
+  assert.equal(analysisCacheKey({...o.config,language},o.hass),analysisCacheKey(o.config,o.hass));
+  const a=await analysisXlsx(o.result,r,{config:o.config,language,compress:false});
+  const b=await analysisXlsx(o.result,r,{config:o.config,language:'de',compress:false});
+  const m=xlsxParts(await a.arrayBuffer()),d=xlsxParts(await b.arrayBuffer());
+  const names=[...m.get('xl/workbook.xml').matchAll(/<sheet name="([^"]+)"/g)].map(x=>x[1]);
+  assert.equal(names.length,3);assert.equal(new Set(names).size,3);
+  assert.deepEqual(names.slice(0,2),htWithLanguage(language,()=>[htText('Anzeige'),htText('Diagramme')]));
+  assert.ok(names.every(s=>s.length<=31&&!/[\\/\[\]:*?]/.test(s)));
+  assert.match(m.get('xl/worksheets/sheet1.xml'),/Vitodens 300/);
+  assert.equal(m.get('xl/worksheets/sheet2.xml').split('</row>').slice(1).join('</row>'),d.get('xl/worksheets/sheet2.xml').split('</row>').slice(1).join('</row>'));
+  const charts=[...m].filter(([p])=>/^xl\/charts\/chart\d+\.xml$/.test(p)).map(([,v])=>v);
+  assert.ok(charts.length>0);
+  for(const c of charts) for(const f of c.matchAll(/<c:f>(.*?)<\/c:f>/g)) assert.ok(names.slice(0,2).some(s=>f[1].startsWith(`'${s}'!`)),f[1]);
+  assert.deepEqual(htWithLanguage(language,()=>analysisVisualSeries(o.result,r,{config:o.config})).groups.map(g=>g.series.map(s=>s.values)),analysisVisualSeries(o.result,r,{config:o.config}).groups.map(g=>g.series.map(s=>s.values)));
+ });
+}

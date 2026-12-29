@@ -3,7 +3,6 @@ import { formatValue } from '../core/helpers.js';
 import { svgText, infoGroup, stateClass } from './svg.js';
 import { pipe } from './pipe.js';
 import { parameterControl } from './parameter.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     storagePorts
 // Date:         2026-12-23
@@ -15,7 +14,6 @@ export function storagePorts(iX)
 {
 	return { inlet: { x: iX, y: 272 }, outlet: { x: iX + 190, y: 176 } };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     storageTank
 // Date:         2026-12-23

@@ -1,30 +1,48 @@
 import { groupStrands, strandCount } from './strands.js';
-
 // A single heating surface needs less space than a double room. Reserve
 // 132 units per surface so its symbol, inlet, outlet and valve never collide.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     minimumRoomWidth
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Determine the minimum room width from its heating-surface layout.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function minimumRoomWidth(oRoom)
 {
 	return Math.max(200, 132 * oRoom.emitters.length + 20);
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     minimumRowWidth
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Sum minimum room widths and gaps for a strand row.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function minimumRowWidth(aRooms, iGap)
 {
 	return aRooms.reduce((iTotal, oRoom) => iTotal + minimumRoomWidth(oRoom), 0) + Math.max(0, aRooms.length - 1) * iGap;
 }
-
 // Preserve the familiar three-room geometry. Only pack rows that need
 // extra space, sharing any remaining width without shrinking the symbols.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     roomWidths
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Allocate room widths within the available diagram area.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function roomWidths(aRooms, iAvailable, iGap, iLegacyWidth)
 {
 	const aMinimum = aRooms.map(minimumRoomWidth);
-	if (aRooms.length <= 3 && aMinimum.every((iWidth) => iWidth <= iLegacyWidth)) return aMinimum.map(() => iLegacyWidth);
+	if (aRooms.length <= 3 && aMinimum.every((iWidth) => iWidth <= iLegacyWidth))
+	{
+		return aMinimum.map(() => iLegacyWidth);
+	}
 	const iGaps = Math.max(0, aRooms.length - 1) * iGap;
 	const iMinimum = aMinimum.reduce((iTotal, iWidth) => iTotal + iWidth, 0);
 	const iTarget = aRooms.length > 3 ? iAvailable - iGaps : Math.min(iAvailable - iGaps, Math.max(iMinimum, aRooms.length * iLegacyWidth));
 	const iExtra = Math.max(0, iTarget - iMinimum) / Math.max(1, aRooms.length);
 	return aMinimum.map((iWidth) => iWidth + iExtra);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     buildLayout
 // Date:         2026-12-23
@@ -62,9 +80,15 @@ export function buildLayout(aCircuits)
 		for (const oStrand of aGroups[iCircuit])
 		{
 			const aRooms = oStrand.rooms;
-			if (!aRooms.length) continue;
+			if (!aRooms.length)
+			{
+				continue;
+			}
 			const bManual = strandCount(oCircuit.strand_count) !== null;
-			if (bManual) iY += 27;
+			if (bManual)
+			{
+				iY += 27;
+			}
 			const iRowTop = iY;
 			const iSupplyY = iRowTop + 73;
 			const iReturnY = iRowTop + 223;
@@ -83,15 +107,26 @@ export function buildLayout(aCircuits)
 					const iEmitterCenter = iCenter + (iEmitter - (iCount - 1) / 2) * iEmitterWidth;
 					return { index: iEmitterIndex, x: iEmitterCenter, y: iRowTop + 143, width: iEmitterWidth };
 				});
-				return { index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 208, emitters: aEmitters };
+				return {
+					index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 208, emitters: aEmitters
+				};
 			});
-			aRows.push({ number: oStrand.number, name: oStrand.name, labelY: bManual ? iRowTop - 9 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
+			aRows.push({
+				number: oStrand.number, name: oStrand.name, labelY: bManual ? iRowTop - 9 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts
+			});
 			iY = iReturnY + 25;
 		}
-		if (aRows.length === 0) iY += 52;
-		const oLayout = { index: iCircuit, x: iCircuitInset, width: iCircuitWidth, top: iCircuitTop, bottom: iY - 5, parameters: bParameters, rows: aRows };
+		if (aRows.length === 0)
+		{
+			iY += 52;
+		}
+		const oLayout = {
+			index: iCircuit, x: iCircuitInset, width: iCircuitWidth, top: iCircuitTop, bottom: iY - 5, parameters: bParameters, rows: aRows
+		};
 		iY += 18;
 		return oLayout;
 	});
-	return { width: iWidth, height: Math.max(480, iY), mainReturnY: iMainReturnY, supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
+	return {
+		width: iWidth, height: Math.max(480, iY), mainReturnY: iMainReturnY, supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout
+	};
 }

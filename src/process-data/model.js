@@ -4,7 +4,6 @@ import { FLOW_THRESHOLD } from '../core/constants.js';
 import { getEntity, readMeasurement, readBinary, readHeatingEnabled, flowLitresPerHour } from './entities.js';
 import { readThermostat } from './thermostat.js';
 import { readParameter } from '../controls/parameters.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     deriveEmitter
 // Date:         2026-12-23
@@ -31,7 +30,6 @@ export function deriveEmitter(oEmitter, oHass)
 	}
 	return oResult;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     selectRoomMeasurement
 // Date:         2026-12-23
@@ -43,7 +41,6 @@ export function selectRoomMeasurement(aEmitters, sKey)
 	const fnValid = (oEmitter) => Number.isFinite(oEmitter[sKey]?.value);
 	return (aEmitters.find((oEmitter) => oEmitter.type === 'radiator' && fnValid(oEmitter)) || aEmitters.find(fnValid))?.[sKey];
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readPlantAvailability
 // Date:         2026-12-23
@@ -61,13 +58,15 @@ export function readPlantAvailability(oConfig, oHass)
 		supply: htText('Vorlauf'), return: htText('Rücklauf'), pressure: htText('Anlagendruck'),
 		outdoor: htText('Außentemperatur'), gas_today: oFuel.consumption, electricity_today: htText('Stromverbrauch'),
 	};
-	if (oConfig.show_storage) Object.assign(oLabels, { charge: htText('Speicherladung'), storage_temperature: htText('Speichertemperatur'), storage_target: htText('Speicher-Sollwert') });
+	if (oConfig.show_storage)
+	{
+		Object.assign(oLabels, { charge: htText('Speicherladung'), storage_temperature: htText('Speichertemperatur'), storage_target: htText('Speicher-Sollwert') });
+	}
 	const aConfigured = Object.entries(oLabels).filter(([sKey]) => oConfig.entities[sKey]);
 	const aMissing = aConfigured.filter(([sKey]) => !getEntity(oHass, oConfig.entities[sKey])).map(([, sLabel]) => sLabel);
 	const sState = !aConfigured.length ? 'unconfigured' : !aMissing.length ? 'ok' : aMissing.length === aConfigured.length ? 'unavailable' : 'partial';
 	return { state: sState, missing: aMissing };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     deriveProcessData
 // Date:         2026-12-23
@@ -90,12 +89,30 @@ export function deriveProcessData(oConfig, oHass)
 	const bFlow = dFlow === null ? null : dFlow > FLOW_THRESHOLD;
 	const sRoute = bCharge === true ? 'storage' : bCharge === false ? 'heating' : 'unknown';
 	let sStatus = htText('Betriebszustand unbekannt');
-	if (bCharge === true) sStatus = bFlow === false ? htText('WW-Ladung · kein Durchfluss') : htText('Warmwasserladung');
-	else if (bCharge === null && bFlow === true) sStatus = htText('Durchfluss · Ziel unbekannt');
-	else if (bFlow === true && bCharge === false) sStatus = htText('Heizkreislauf aktiv');
-	else if (bFlow === false) sStatus = htText('Kein gemessener Durchfluss');
-	else if (bPump === true) sStatus = htText('Pumpe läuft · Durchfluss unbekannt');
-	else if (bPump === false && bBurner === false) sStatus = htText('Aggregate aus · Durchfluss unbekannt');
+	if (bCharge === true)
+	{
+		sStatus = bFlow === false ? htText('WW-Ladung · kein Durchfluss') : htText('Warmwasserladung');
+	}
+	else if (bCharge === null && bFlow === true)
+	{
+		sStatus = htText('Durchfluss · Ziel unbekannt');
+	}
+	else if (bFlow === true && bCharge === false)
+	{
+		sStatus = htText('Heizkreislauf aktiv');
+	}
+	else if (bFlow === false)
+	{
+		sStatus = htText('Kein gemessener Durchfluss');
+	}
+	else if (bPump === true)
+	{
+		sStatus = htText('Pumpe läuft · Durchfluss unbekannt');
+	}
+	else if (bPump === false && bBurner === false)
+	{
+		sStatus = htText('Aggregate aus · Durchfluss unbekannt');
+	}
 	const aCircuits = oConfig.circuits.map((oCircuit) =>
 	{
 		const oCircuitFlow = readMeasurement(oHass, oCircuit.flow_entity, 'l/h');

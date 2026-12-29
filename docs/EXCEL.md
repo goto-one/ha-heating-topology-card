@@ -82,4 +82,4 @@ Bei Bedarf das Blatt „Daten“ in einem Tabellenprogramm als CSV speichern. Ei
 
 [Zur ausführlichen Beschreibung der Kennzahlen und Datenqualität](ANALYSIS.md#kennzahlen-und-grenzen)
 
-Seit v0.5.0 richtet sich die Excel-Sprache nach der Kartensprache. Englisch: Summary, Charts, Data; Deutsch: Anzeige, Diagramme, Daten. Entitäts-IDs, Originalzustände und numerische Daten sind unverändert.
+Seit v0.5.0 richtet sich die Excel-Sprache nach der Kartensprache; v0.6.0 erweitert die Auswahl auf zehn Sprachen. Englisch: Summary, Charts, Data; Deutsch: Anzeige, Diagramme, Daten; Niederländisch: Samenvatting, Diagrammen, Gegevens. Entitäts-IDs, Originalzustände und numerische Daten sind unverändert.

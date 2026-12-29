@@ -1,45 +1,165 @@
 // Persist complete analysis snapshots, scoped to the logged-in user and card configuration.
 // Maps survive IndexedDB structured cloning; never serialize history into localStorage.
-export function analysisCacheKey(config,hass)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheKey
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build the user/configuration snapshot identity without presentation language.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function analysisCacheKey(oConfig, oHass)
 {
 	// Preserve Alpha 35 cache keys when the new optional source is unset.
-	const entities={...config.entities};if(!entities.electricity_power)delete entities.electricity_power;
-	const normalized={...config,entities};delete normalized.language;if(!normalized.fuel_type||normalized.fuel_type==='gas')delete normalized.fuel_type;
-	return JSON.stringify([1,hass?.user?.id||'local',normalized]);
+	const oEntities = { ...oConfig.entities };
+	if (!oEntities.electricity_power)
+	{
+		delete oEntities.electricity_power;
+	}
+	const oNormalized = { ...oConfig, entities: oEntities };
+	delete oNormalized.language;
+	if (!oNormalized.fuel_type || oNormalized.fuel_type === 'gas')
+	{
+		delete oNormalized.fuel_type;
+	}
+	return JSON.stringify([1, oHass?.user?.id || 'local', oNormalized]);
 }
-const analysisCachePending=new Map();
+const oAnalysisCachePending = new Map();
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheOpen
+// Date:         2026-12-29
+// Return Value: Promise<IDBDatabase>
+// Comments:     Open the versioned snapshot store, creating it only on upgrade.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function analysisCacheOpen()
 {
-	return new Promise((resolve,reject)=>{
-		let req;try{req=indexedDB.open('heating-topology-analysis',1);}catch(e){reject(e);return;}
-		req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('snapshots'))req.result.createObjectStore('snapshots');};
-		req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Lokaler Speicher blockiert'));
+	return new Promise((fnResolve, fnReject) =>
+	{
+		let oRequest;
+		try
+		{
+			oRequest = indexedDB.open('heating-topology-analysis', 1);
+		}
+		catch (oError)
+		{
+			fnReject(oError);
+			return;
+		}
+		oRequest.onupgradeneeded = () =>
+		{
+			if (!oRequest.result.objectStoreNames.contains('snapshots'))
+			{
+				oRequest.result.createObjectStore('snapshots');
+			}
+		};
+		oRequest.onsuccess = () => fnResolve(oRequest.result);
+		oRequest.onerror = () => fnReject(oRequest.error);
+		oRequest.onblocked = () => fnReject(Error('Lokaler Speicher blockiert'));
 	});
 }
-export async function analysisCacheRead(key)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheRead
+// Date:         2026-12-29
+// Return Value: Promise<object
+// Comments:     null>|Wait for pending writes and read the last committed analysis snapshot.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export async function analysisCacheRead(sKey)
 {
-	const pending=analysisCachePending.get(key);if(pending)try{await pending;}catch{/* A previous committed report may still exist. */}
-	const db=await analysisCacheOpen();
-	try{return await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readonly'),req=tx.objectStore('snapshots').get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+	const oPending = oAnalysisCachePending.get(sKey);
+	if (oPending)
+	{
+		try
+		{
+			await oPending;
+		}
+		catch
+		{ /* A previous committed report may still exist. */
+		}
+	}
+	const oDatabase = await analysisCacheOpen();
+	try
+	{
+		return await new Promise((fnResolve, fnReject) =>
+		{
+			const oTransaction = oDatabase.transaction('snapshots', 'readonly'), oRequest = oTransaction.objectStore('snapshots').get(sKey);
+			oRequest.onsuccess = () => fnResolve(oRequest.result || null);
+			oRequest.onerror = () => fnReject(oRequest.error);
+			oTransaction.onabort = () => fnReject(oTransaction.error);
+		});
+	}
+	finally
+	{
+		oDatabase.close();
+	}
 }
-async function analysisCacheWriteTransaction(key,snapshot)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheWriteTransaction
+// Date:         2026-12-29
+// Return Value: Promise<void>
+// Comments:     Commit a snapshot only if it is not older than the stored report.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+async function analysisCacheWriteTransaction(sKey, oSnapshot)
 {
-	const db=await analysisCacheOpen();
-	try{await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);const store=tx.objectStore('snapshots');const req=store.get(key);req.onsuccess=()=>{if(!req.result||req.result.result?.end<=snapshot.result.end)store.put(snapshot,key);};});}finally{db.close();}
+	const oDatabase = await analysisCacheOpen();
+	try
+	{
+		await new Promise((fnResolve, fnReject) =>
+		{
+			const oTransaction = oDatabase.transaction('snapshots', 'readwrite');
+			oTransaction.oncomplete = fnResolve;
+			oTransaction.onerror = () => fnReject(oTransaction.error);
+			oTransaction.onabort = () => fnReject(oTransaction.error);
+			const oStore = oTransaction.objectStore('snapshots');
+			const oRequest = oStore.get(sKey);
+			oRequest.onsuccess = () =>
+			{
+				if (!oRequest.result || oRequest.result.result?.end <= oSnapshot.result.end)
+				{
+					oStore.put(oSnapshot, sKey);
+				}
+			};
+		});
+	}
+	finally
+	{
+		oDatabase.close();
+	}
 }
-export function analysisCacheWrite(key,snapshot)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheWrite
+// Date:         2026-12-29
+// Return Value: Promise<void>
+// Comments:     Serialize writes per snapshot key and clear completed pending entries.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function analysisCacheWrite(sKey, oSnapshot)
 {
 	// Serialize writes per configuration; a remounted card waits for the save
 	// already in flight rather than racing an older snapshot from IndexedDB.
-	const previous=analysisCachePending.get(key);
-	const pending=(previous?previous.catch(()=>{}):Promise.resolve()).then(()=>analysisCacheWriteTransaction(key,snapshot));
-	analysisCachePending.set(key,pending);
-	const clear=()=>{if(analysisCachePending.get(key)===pending)analysisCachePending.delete(key);};
-	pending.then(clear,clear);
-	return pending;
+	const oPrevious = oAnalysisCachePending.get(sKey);
+	const oPending = (oPrevious ? oPrevious.catch(() =>
+	{
+	}) : Promise.resolve()).then(() => analysisCacheWriteTransaction(sKey, oSnapshot));
+	oAnalysisCachePending.set(sKey, oPending);
+	const fnClear = () =>
+	{
+		if (oAnalysisCachePending.get(sKey) === oPending)
+		{
+			oAnalysisCachePending.delete(sKey);
+		}
+	};
+	oPending.then(fnClear, fnClear);
+	return oPending;
 }
-export function analysisCacheValid(snapshot)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheValid
+// Date:         2026-12-29
+// Return Value: boolean
+// Comments:     Validate schema, timestamps, history map and required report fields before restore.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function analysisCacheValid(oSnapshot)
 {
-	const r=snapshot?.result,p=snapshot?.report;
-	return snapshot?.schema===1&&[1,7,30].includes(snapshot.days)&&Number.isFinite(snapshot.created)&&r?.history instanceof Map&&Array.isArray(r.inventory?.entries)&&Number.isFinite(r.start)&&r.end>r.start&&p?.start===r.start&&p?.end===r.end&&!!p.burner&&!!p.metrics&&Array.isArray(p.rooms)&&Array.isArray(p.sources)&&!!p.series;
+	const oResult = oSnapshot?.result, oReport = oSnapshot?.report;
+	return oSnapshot?.schema === 1 && [1, 7, 30].includes(oSnapshot.days) && Number.isFinite(oSnapshot.created) && oResult?.history instanceof Map && Array.isArray(oResult.inventory?.entries) && Number.isFinite(oResult.start) && oResult.end > oResult.start && oReport?.start === oResult.start && oReport?.end === oResult.end && !!oReport.burner && !!oReport.metrics && Array.isArray(oReport.rooms) && Array.isArray(oReport.sources) && !!oReport.series;
 }

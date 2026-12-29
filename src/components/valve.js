@@ -1,6 +1,5 @@
 import { htText, htTemplate } from '../localization/i18n.js';
 import { infoGroup } from './svg.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     changeoverValve
 // Date:         2026-12-23
@@ -21,7 +20,6 @@ export function changeoverValve(sEntity, sRoute, iX, iY)
 		</g>
 	</g>`);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     emitterValve
 // Date:         2026-12-23

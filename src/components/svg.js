@@ -1,6 +1,5 @@
 import { htText, htTemplate } from '../localization/i18n.js';
 import { escapeHtml, shortLabel } from '../core/helpers.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     svgText
 // Date:         2026-12-23
@@ -11,7 +10,6 @@ export function svgText(dX, dY, sText, sClass = 'label', sAnchor = 'start', iLim
 {
 	return `<text x="${dX}" y="${dY}" class="${sClass}" text-anchor="${sAnchor}">${escapeHtml(shortLabel(sText, iLimit))}</text>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     infoGroup
 // Date:         2026-12-23
@@ -26,7 +24,6 @@ export function infoGroup(sEntity, sLabel, sContent)
 	}
 	return htTemplate`<g class="info-target" tabindex="0" role="button" aria-label="${escapeHtml(sLabel)}: Entitätsdetails" data-entity="${escapeHtml(sEntity)}"><title>${escapeHtml(sLabel)}</title>${sContent}</g>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     stateClass
 // Date:         2026-12-23
@@ -37,7 +34,6 @@ export function stateClass(bState)
 {
 	return bState === true ? 'state-active' : bState === false ? 'state-off' : 'state-unknown';
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     stateLabel
 // Date:         2026-12-23
@@ -48,7 +44,6 @@ export function stateLabel(bState)
 {
 	return bState === true ? htText('EIN') : bState === false ? htText('AUS') : htText('Unbekannt');
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     surfaceDefinitions
 // Date:         2026-12-23

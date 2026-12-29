@@ -1,5 +1,4 @@
 import { clamp } from '../core/helpers.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     flowDuration
 // Date:         2026-12-23
@@ -10,7 +9,6 @@ export function flowDuration(dFlowLph)
 {
 	return clamp(2.7 - (Number.isFinite(dFlowLph) ? dFlowLph : 0) / 750, 0.45, 2.7);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     pumpDuration
 // Date:         2026-12-23

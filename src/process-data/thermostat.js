@@ -2,7 +2,6 @@ import { htText } from '../localization/i18n.js';
 import { REQUEST_DEADBAND } from '../core/constants.js';
 import { finiteNumber } from '../core/helpers.js';
 import { getEntity } from './entities.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readThermostat
 // Date:         2026-12-23
@@ -37,5 +36,7 @@ export function readThermostat(oHass, sEntity)
 		sStatus = bDemand ? htText('Bedarf (geschätzt)') : htText('Kein Bedarf (geschätzt)');
 		sKind = bDemand ? 'estimate' : 'off';
 	}
-	return { actual: { value: dActual, unit: sUnit, entity: sEntity }, target: { value: dTarget, unit: sUnit, entity: sEntity }, status: sStatus, kind: sKind, entity: sEntity };
+	return {
+		actual: { value: dActual, unit: sUnit, entity: sEntity }, target: { value: dTarget, unit: sUnit, entity: sEntity }, status: sStatus, kind: sKind, entity: sEntity
+	};
 }

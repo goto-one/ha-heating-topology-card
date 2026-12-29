@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**Home Assistant · v0.5.0 (Beta) · Deutsch / English · MIT · HACS Custom Repository**
+**Home Assistant · v0.6.1 (Beta) · 10 Sprachen · MIT · HACS Custom Repository**
 
 [English README](README.md) · [MIT-Lizenz](LICENSE)
 
@@ -38,7 +38,7 @@ Keine externe Diagrammbibliothek, kein externer Dienst, keine zusätzliche Heizu
 
 ### Über HACS (empfohlen)
 
-Voraussetzungen: Home Assistant mit installiertem HACS, ein erreichbares öffentliches GitHub-Repository und ein veröffentlichtes Release mit JS-Asset. Die Karte ist nicht im offiziellen HACS-Katalog gelistet.
+Voraussetzungen: Home Assistant mit installiertem HACS, ein erreichbares öffentliches GitHub-Repository und ein veröffentlichtes Release mit JS-Asset. Zuerst in HACS nach **Heating Topology Card** suchen. Falls die Karte noch nicht gelistet ist, wie nachfolgend als Custom Repository installieren. Die offizielle Einreichung [#17501](https://github.com/hacs/default/pull/17501) ist erfolgt; die Freigabe ist hier noch nicht bestätigt.
 
 1. HACS öffnen → Drei-Punkte-Menü → **Benutzerdefinierte Repositorys**.
 2. `https://github.com/goto-one/ha-heating-topology-card` eintragen. Kategorie **Dashboard** wählen (ältere HACS-Versionen: Lovelace/Plugin).
@@ -61,11 +61,11 @@ Updates über HACS installieren und die Ansicht neu laden.
 
 ### Manuelle Installation
 
-Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.5.0`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
+Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.6.1`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 
 ## Einrichtung
 
-Unter **Allgemein → Sprache** stehen Automatisch (Home Assistant), Deutsch und English zur Auswahl. Die Sprache beeinflusst die Bedienoberfläche und die Excel-Beschriftungen; eigene Namen, Entitäten und Messwerte bleiben unverändert. Automatisch verwendet Deutsch bei deutscher HA-Sprache und Englisch bei anderen HA-Sprachen.
+Unter **Allgemein → Sprache** stehen Automatisch (Home Assistant) und zehn Sprachen zur Auswahl: Deutsch, English, Nederlands, Français, Español, Italiano, Português, Polski, Čeština, Türkçe. Die Sprache beeinflusst die Bedienoberfläche und die Excel-Beschriftungen; eigene Namen, Entitäten und Messwerte bleiben unverändert. Automatisch nutzt die unterstützte HA-Basissprache (z. B. `nl-NL` → `nl`), andernfalls Englisch; ohne HA-Sprachangabe Deutsch.
 
 Eine manuelle Karte benötigt zum Einstieg nur:
 
@@ -135,4 +135,4 @@ npm run check
 npm test
 ```
 
-Weitere Browserprüfungen siehe [Build und Release](docs/RELEASING.md). Die Browser-Demo `examples/demo.html` verwendet simulierte Daten. Die Karte befindet sich in der Beta. Die tatsächliche Systemkompatibilität hängt von den vorhandenen Entitäten und Recorder-Daten ab. Die Karte steht unter der [MIT-Lizenz](LICENSE). Die Einreichung in den offiziellen HACS-Katalog ist geplant. Bis zur Aufnahme ist die Installation als benutzerdefiniertes HACS-Repository möglich.
+Weitere Browserprüfungen siehe [Build und Release](docs/RELEASING.md). Die Browser-Demo `examples/demo.html` verwendet simulierte Daten. Die Karte befindet sich in der Beta. Die tatsächliche Systemkompatibilität hängt von den vorhandenen Entitäten und Recorder-Daten ab. Die Karte steht unter der [MIT-Lizenz](LICENSE). Die Einreichung in den offiziellen HACS-Katalog ist erfolgt ([PR #17501](https://github.com/hacs/default/pull/17501)); die Freigabe ist hier noch nicht bestätigt. Bis zur Aufnahme ist die Installation als benutzerdefiniertes HACS-Repository möglich.

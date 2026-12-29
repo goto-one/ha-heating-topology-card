@@ -1,77 +1,197 @@
-import { htText, htTemplate, htLocale, htSettingName } from '../localization/i18n.js';
+import { htText, htTemplate, htLocale, htSettingName, htMessage, htStatusText } from '../localization/i18n.js';
 import { fuelLabels } from '../configuration/fuel.js';
 import { escapeHtml } from '../core/helpers.js';
+const analysisEscapeHtml = escapeHtml;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisFormatValue
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Format finite measurements using the active locale and optional unit.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisFormatValue = (vValue, sUnit = '', iDigits = 2) => Number.isFinite(vValue) ? new Intl.NumberFormat(htLocale(), { maximumFractionDigits: iDigits }).format(vValue) + (sUnit ? ' ' + sUnit : '') : '—';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisFormatDate
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Format a report timestamp in local time or display a missing value.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisFormatDate = iTime => Number.isFinite(iTime) ? new Date(iTime).toLocaleString(htLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisActionButton
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render a button using the existing analysis action hook and escaped label.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisActionButton = (sAction, sLabel, sExtra = '') => `<button type="button" data-advisor-action="${sAction}" ${sExtra}>${analysisEscapeHtml(sLabel)}</button>`;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisMetricTile
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render an escaped label and measurement as an overview tile.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisMetricTile = (sName, vDisplayValue) => `<div class="advisor-metric"><small>${analysisEscapeHtml(sName)}</small><strong>${analysisEscapeHtml(vDisplayValue)}</strong></div>`;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisTable
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render escaped headers and cell values in a scrollable HTML table.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisTable = (aHeaders, aRows) => `<div class="advisor-table-scroll"><table><thead><tr>${aHeaders.map(vValue => `<th scope="col">${analysisEscapeHtml(vValue)}</th>`).join('')}</tr></thead><tbody>${aRows.map(oReport => `<tr>${oReport.map(vValue => `<td>${analysisEscapeHtml(vValue)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisStatRow
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Format extrema, mean and coverage hours for one statistics row.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisStatRow = (sName, oStats, sUnit) => [sName, analysisFormatValue(oStats.min, sUnit), analysisFormatValue(oStats.mean, sUnit), analysisFormatValue(oStats.max, sUnit), analysisFormatValue(oStats.hours, 'h')];
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisEnergyValue
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Format the observed counter increase with its original unit.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisEnergyValue = oComparison => oComparison ? analysisFormatValue(oComparison.increase, oComparison.unit, 3) : '—';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisHist
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render complete-cycle histogram bars relative to the largest bucket.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisHist(oStats)
+{
+	const dMaximum = Math.max(1, ...oStats.histogram.map(oBurner => oBurner.count));
+	return `<div class="analysis-hist">${oStats.histogram.map(oBurner => `<div class="analysis-hist-row"><span>${analysisEscapeHtml(oBurner.label)} min</span><div class="analysis-track"><i style="width:${100 * oBurner.count / dMaximum}%"></i></div><span>${oBurner.count}</span></div>`).join('')}</div>`;
+}
 
-const aEsc=escapeHtml;
-const aFmt=(v,u='',digits=2)=>Number.isFinite(v)?new Intl.NumberFormat(htLocale(),{maximumFractionDigits:digits}).format(v)+(u?' '+u:''):'—';
-const aDate=t=>Number.isFinite(t)?new Date(t).toLocaleString(htLocale(),{dateStyle:'short',timeStyle:'short'}):'—';
-const aButton=(action,label,extra='')=>`<button type="button" data-advisor-action="${action}" ${extra}>${aEsc(label)}</button>`;
-const aMetric=(name,value)=>`<div class="advisor-metric"><small>${aEsc(name)}</small><strong>${aEsc(value)}</strong></div>`;
-const aTable=(headers,rows)=>`<div class="advisor-table-scroll"><table><thead><tr>${headers.map(v=>`<th scope="col">${aEsc(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${aEsc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-const aStat=(name,s,u)=>[name,aFmt(s.min,u),aFmt(s.mean,u),aFmt(s.max,u),aFmt(s.hours,'h')];
-const aEnergy=c=>c?aFmt(c.increase,c.unit,3):'—';
-function analysisHist(s)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCompareView
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render equal-duration before/after statistics with the data-quality caveat.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisCompareView(oComparison)
 {
-	const max=Math.max(1,...s.histogram.map(b=>b.count));
-	return `<div class="analysis-hist">${s.histogram.map(b=>`<div class="analysis-hist-row"><span>${aEsc(b.label)} min</span><div class="analysis-track"><i style="width:${100*b.count/max}%"></i></div><span>${b.count}</span></div>`).join('')}</div>`;
+	if (!oComparison)
+	{
+		return htText('<p class="advisor-period">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>');
+	}
+	const oBefore = oComparison.before, oAfter = oComparison.after, oFuel = fuelLabels(oBefore.fuelType);
+	const aRows = [[htText('Zeitraum'), analysisFormatValue(oBefore.hours, 'h'), analysisFormatValue(oAfter.hours, 'h')], [htText('Außen Ø'), analysisFormatValue(oBefore.metrics.outdoor.mean, '°C'), analysisFormatValue(oAfter.metrics.outdoor.mean, '°C')], [htText('Vorlauf Ø'), analysisFormatValue(oBefore.metrics.supply.mean, '°C'), analysisFormatValue(oAfter.metrics.supply.mean, '°C')], [htText('Volumenstrom Ø'), analysisFormatValue(oBefore.metrics.flow.mean, 'l/h'), analysisFormatValue(oAfter.metrics.flow.mean, 'l/h')], [htText('Pumpenanzeige Ø'), analysisFormatValue(oBefore.metrics.pump.mean, '%'), analysisFormatValue(oAfter.metrics.pump.mean, '%')], [oFuel.starts, analysisFormatValue(oBefore.burner.starts), analysisFormatValue(oAfter.burner.starts)], [oFuel.runtime, analysisFormatValue(oBefore.burner.runtime, 'h'), analysisFormatValue(oAfter.burner.runtime, 'h')], [htText('Vollständige Zyklen Ø'), analysisFormatValue(oBefore.burner.runs.mean, 'min'), analysisFormatValue(oAfter.burner.runs.mean, 'min')], [oFuel.coverage, analysisFormatValue(oBefore.burner.coverage, '%'), analysisFormatValue(oAfter.burner.coverage, '%')], [htTemplate`${oFuel.short} (erfasste Zunahme)`, analysisEnergyValue(oBefore.gas), analysisEnergyValue(oAfter.gas)], [htText('Strom (erfasste Zunahme)'), analysisEnergyValue(oBefore.electricity), analysisEnergyValue(oAfter.electricity)], ...oBefore.rooms.map((oReport, iIndex) => [htTemplate`${oReport.circuit} · ${oReport.name}: Ist Ø`, analysisFormatValue(oReport.actual.mean, '°C'), analysisFormatValue(oAfter.rooms[iIndex]?.actual.mean, '°C')])];
+	return htTemplate`<p class="advisor-period">Vorher: ${analysisEscapeHtml(analysisFormatDate(oBefore.start))} – ${analysisEscapeHtml(analysisFormatDate(oBefore.end))}<br>Nachher: ${analysisEscapeHtml(analysisFormatDate(oAfter.start))} – ${analysisEscapeHtml(analysisFormatDate(oAfter.end))}</p>${analysisTable([htText('Kennzahl'), htText('Vorher'), htText('Nachher')], aRows)}<small>Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.</small>`;
 }
-function analysisCompareView(c)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderAnalysisButton
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render the analysis toggle and indicate whether history is loading.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function renderAnalysisButton(bOpen, sStatus)
 {
-	if(!c)return htText('<p class="advisor-period">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>');
-	const a=c.before,b=c.after,fuel=fuelLabels(a.fuelType);
-	const rows=[[htText('Zeitraum'),aFmt(a.hours,'h'),aFmt(b.hours,'h')],[htText('Außen Ø'),aFmt(a.metrics.outdoor.mean,'°C'),aFmt(b.metrics.outdoor.mean,'°C')],[htText('Vorlauf Ø'),aFmt(a.metrics.supply.mean,'°C'),aFmt(b.metrics.supply.mean,'°C')],[htText('Volumenstrom Ø'),aFmt(a.metrics.flow.mean,'l/h'),aFmt(b.metrics.flow.mean,'l/h')],[htText('Pumpenanzeige Ø'),aFmt(a.metrics.pump.mean,'%'),aFmt(b.metrics.pump.mean,'%')],[fuel.starts,aFmt(a.burner.starts),aFmt(b.burner.starts)],[fuel.runtime,aFmt(a.burner.runtime,'h'),aFmt(b.burner.runtime,'h')],[htText('Vollständige Zyklen Ø'),aFmt(a.burner.runs.mean,'min'),aFmt(b.burner.runs.mean,'min')],[fuel.coverage,aFmt(a.burner.coverage,'%'),aFmt(b.burner.coverage,'%')],[htTemplate`${fuel.short} (erfasste Zunahme)`,aEnergy(a.gas),aEnergy(b.gas)],[htText('Strom (erfasste Zunahme)'),aEnergy(a.electricity),aEnergy(b.electricity)],...a.rooms.map((r,i)=>[htTemplate`${r.circuit} · ${r.name}: Ist Ø`,aFmt(r.actual.mean,'°C'),aFmt(b.rooms[i]?.actual.mean,'°C')])];
-	return htTemplate`<p class="advisor-period">Vorher: ${aEsc(aDate(a.start))} – ${aEsc(aDate(a.end))}<br>Nachher: ${aEsc(aDate(b.start))} – ${aEsc(aDate(b.end))}</p>${aTable([htText('Kennzahl'),htText('Vorher'),htText('Nachher')],rows)}<small>Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.</small>`;
+	return htTemplate`<button type="button" class="advisor-toggle" data-advisor-action="toggle" aria-expanded="${bOpen}" aria-label="Heating Analysis – Betriebsanalyse" title="Heating Analysis – Betriebsanalyse"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-5 4 3 6-7"/>${sStatus === 'loading' ? '<circle cx="20" cy="4" r="2" fill="currentColor"/>' : ''}</svg></button>`;
 }
-export function renderAnalysisButton(open,status)
+export const ANALYSIS_TABS = [['overview', htMessage('Übersicht')], ['heating', htMessage('Heizung')], ['rooms', htMessage('Räume')]];
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisTab
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Accept only known analysis tabs, falling back to the overview.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function analysisTab(vDisplayValue)
 {
-	return htTemplate`<button type="button" class="advisor-toggle" data-advisor-action="toggle" aria-expanded="${open}" aria-label="Heating Analysis – Betriebsanalyse" title="Heating Analysis – Betriebsanalyse"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-5 4 3 6-7"/>${status==='loading'?'<circle cx="20" cy="4" r="2" fill="currentColor"/>':''}</svg></button>`;
+	return ANALYSIS_TABS.some(([sId]) => sId === vDisplayValue) ? vDisplayValue : 'overview';
 }
-export const ANALYSIS_TABS = [['overview','Übersicht'],['heating','Heizung'],['rooms','Räume']];
-export function analysisTab(value){return ANALYSIS_TABS.some(([id])=>id===value)?value:'overview';}
-function analysisTabPanel(id,active,content)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisTabPanel
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render a tab panel using stable IDs and hidden state.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisTabPanel(sId, sActiveTab, aContent)
 {
-	return `<div class="analysis-tab-panel" id="analysis-panel-${id}" data-analysis-tabpanel="${id}" role="tabpanel" aria-labelledby="analysis-tab-${id}"${active===id?'':' hidden'}>${content.join('')}</div>`;
+	return `<div class="analysis-tab-panel" id="analysis-panel-${sId}" data-analysis-tabpanel="${sId}" role="tabpanel" aria-labelledby="analysis-tab-${sId}"${sActiveTab === sId ? '' : ' hidden'}>${aContent.join('')}</div>`;
 }
-export function renderAnalysisPanel(history,report,days,showSources,inventory,stale,ui)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderAnalysisPanel
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build the analysis toolbar, loading state, report tabs and detail sections.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+export function renderAnalysisPanel(oHistory, oCurrentReport, iDays, bShowSources, oInventory, bStale, oUi)
 {
-	const busy=history.status==='loading';
-	const restoring=ui.cacheStatus==='restoring';
-	const journal=ui.journal;
-	const sections=[],overview=[],heating=[],roomSections=[];
-	const active=analysisTab(ui.tab);
-	sections.push(htTemplate`<div class="advisor-heading"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><div class="advisor-toolbar"><div class="advisor-ranges" role="group" aria-label="Zeitraum für die nächste Analyse"><small class="analysis-range-label">Nächste Analyse</small>${[1,7,30].map(d=>aButton('range',d===1?'24 h':htTemplate`${d} Tage`,`data-days="${d}" aria-pressed="${days===d}" ${busy||restoring?'disabled':''}`)).join('')}</div><div class="analysis-toolbar-actions">${busy?aButton('cancel',htText('Abbrechen')):aButton('load',report?htText('Neue Analyse starten'):htText('Analyse starten'),`class="advisor-primary" ${restoring||ui.exportBusy?'disabled':''}`)}${report&&!busy?aButton('export-xlsx',ui.exportBusy?htText('Excel wird erstellt …'):htText('Excel exportieren'),ui.exportBusy?'disabled':'class="advisor-export"'):''}</div></div>`);
+	const bBusy = oHistory.status === 'loading';
+	const bRestoring = oUi.cacheStatus === 'restoring';
+	const oJournal = oUi.journal;
+	const aSections = [], aOverview = [], aHeating = [], aRoomSections = [];
+	const sActiveTab = analysisTab(oUi.tab);
+	aSections.push(htTemplate`<div class="advisor-heading"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><div class="advisor-toolbar"><div class="advisor-ranges" role="group" aria-label="Zeitraum für die nächste Analyse"><small class="analysis-range-label">Nächste Analyse</small>${[1, 7, 30].map(iDays2 => analysisActionButton('range', iDays2 === 1 ? '24 h' : htTemplate`${iDays2} Tage`, `data-days="${iDays2}" aria-pressed="${iDays === iDays2}" ${bBusy || bRestoring ? 'disabled' : ''}`)).join('')}</div><div class="analysis-toolbar-actions">${bBusy ? analysisActionButton('cancel', htText('Abbrechen')) : analysisActionButton('load', oCurrentReport ? htText('Neue Analyse starten') : htText('Analyse starten'), `class="advisor-primary" ${bRestoring || oUi.exportBusy ? 'disabled' : ''}`)}${oCurrentReport && !bBusy ? analysisActionButton('export-xlsx', oUi.exportBusy ? htText('Excel wird erstellt …') : htText('Excel exportieren'), oUi.exportBusy ? 'disabled' : 'class="advisor-export"') : ''}</div></div>`);
 	// Keep the successful snapshot in memory, but never mix it with an active run.
-	if(busy){
-		sections.push(htTemplate`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([id,label])=>aButton('tab',htText(label),`id="analysis-tab-${id}" data-analysis-tab="${id}" role="tab" aria-selected="${id===active}" disabled`)).join('')}</div>`);
-		sections.push(htTemplate`<div class="analysis-loading" role="status" aria-live="polite" aria-atomic="true"><div class="analysis-loading-heading"><span class="analysis-spinner" aria-hidden="true"></span><strong>Analyse läuft …</strong></div><div class="analysis-loading-track" aria-hidden="true"><i></i></div><small>${history.phase==='processing'?htText('Messwerte werden ausgewertet …'):htTemplate`Historie wird geladen · ${aEsc(history.progress)} Abfragen`}</small></div>`);
-		return `<div class="advisor-panel">${sections.join('')}</div>`;
+	if (bBusy)
+	{
+		aSections.push(htTemplate`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([sId, sLabel]) => analysisActionButton('tab', htStatusText(sLabel), `id="analysis-tab-${sId}" data-analysis-tab="${sId}" role="tab" aria-selected="${sId === sActiveTab}" disabled`)).join('')}</div>`);
+		aSections.push(htTemplate`<div class="analysis-loading" role="status" aria-live="polite" aria-atomic="true"><div class="analysis-loading-heading"><span class="analysis-spinner" aria-hidden="true"></span><strong>Analyse läuft …</strong></div><div class="analysis-loading-track" aria-hidden="true"><i></i></div><small>${oHistory.phase === 'processing' ? htText('Messwerte werden ausgewertet …') : htTemplate`Historie wird geladen · ${analysisEscapeHtml(oHistory.progress)} Abfragen`}</small></div>`);
+		return `<div class="advisor-panel">${aSections.join('')}</div>`;
 	}
 	// Stable status slots avoid moving existing chart hosts on live updates.
-	sections.push(`<div class="analysis-status">${restoring?htText('<p role="status">Analyse wird geladen …</p>'):''}${ui.cacheStatus==='unavailable'?htText('<p role="status">Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>'):''}${history.error?`<p role="alert">${aEsc(htText(history.error))}${report?htText(' · Letzte erfolgreiche Analyse angezeigt.'):''}</p>`:''}${!report&&!busy&&!restoring?htTemplate`<p class="advisor-period">${inventory.entries.length} Datenquellen${inventory.omitted?htTemplate` · ${inventory.omitted} nicht enthalten`:''}</p>`:''}${ui.exportMessage?`<p role="status">${aEsc(ui.exportMessage.startsWith('Excel-Export fehlgeschlagen: ')?htText('Excel-Export fehlgeschlagen: ')+ui.exportMessage.slice('Excel-Export fehlgeschlagen: '.length):htText(ui.exportMessage))}</p>`:''}</div>`);
-	if(report){
-		const r=report,b=r.burner,fuel=fuelLabels(r.fuelType);
-		sections.push(`<p class="advisor-period">${aEsc(aDate(r.start))} – ${aEsc(aDate(r.end))}${stale?htText(' · gespeicherter Stand'):''}${ui.created?htTemplate` · erstellt ${aEsc(aDate(ui.created))}`:''}${ui.cacheStatus==='saved'?htText(' · lokal gespeichert'):ui.cacheStatus==='saving'?htText(' · wird gespeichert'):''}</p>`);
-		sections.push(htTemplate`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([id,label])=>aButton('tab',htText(label),`id="analysis-tab-${id}" data-analysis-tab="${id}" role="tab" aria-controls="analysis-panel-${id}" aria-selected="${id===active}" tabindex="${id===active?0:-1}"`)).join('')}</div>`);
-		overview.push(htTemplate`<section class="advisor-section"><div class="advisor-metrics">${aMetric(fuel.starts,aFmt(b.starts))}${aMetric(htText('Laufzeit gesamt'),aFmt(b.runtime,'h'))}${aMetric(htText('Pause gesamt'),aFmt(b.off,'h'))}${aMetric(htText('Ø vollständige Laufzeit'),aFmt(b.runs.mean,'min'))}${aMetric(htText('Ø vollständige Pause'),aFmt(b.pauses.mean,'min'))}${aMetric(htText('Datenabdeckung'),aFmt(b.coverage,'%'))}${aMetric(htText('Ø Volumenstrom'),aFmt(r.metrics.flow.mean,'l/h'))}${aMetric(htText('Ø Vorlauf'),aFmt(r.metrics.supply.mean,'°C'))}${aMetric(htText('Ø Außen'),aFmt(r.metrics.outdoor.mean,'°C'))}${aMetric(htTemplate`${fuel.short} · Zählerzunahme`,aEnergy(r.gas))}${aMetric(htText('Strom · Zählerzunahme'),aEnergy(r.electricity))}${aMetric(htText('Ø Speicher'),aFmt(r.metrics.storage.mean,'°C'))}</div></section><section class="advisor-section"><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(b.runs)}</div><details class="advisor-missing analysis-detail"><summary>Details zum ${aEsc(fuel.operation)}</summary>${aTable([htText('Vollständige Phasen'),htText('Anzahl'),'Min.','Median','Max.'],[[htTemplate`${fuel.burner} an`,aFmt(b.runs.count),aFmt(b.runs.min,'min'),aFmt(b.runs.median,'min'),aFmt(b.runs.max,'min')],[htTemplate`${fuel.burner} aus`,aFmt(b.pauses.count),aFmt(b.pauses.min,'min'),aFmt(b.pauses.median,'min'),aFmt(b.pauses.max,'min')]])}<small>Vollständige Phasen inkl. Warmwasser. Quelle: ${aEsc(b.source||htText('nicht zugeordnet'))}</small></details></section>`);
-		heating.push('<div data-analysis-visual-host="heating"></div>');
-		roomSections.push('<div data-analysis-visual-host="rooms"></div>');
-		heating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>${aTable([htText('Messgröße'),'Min.','Ø','Max.',htText('Messzeit')],[aStat(htText('Volumenstrom'),r.metrics.flow,'l/h'),aStat(htText('Pumpenanzeige'),r.metrics.pump,'%'),aStat(htText('Vorlauf'),r.metrics.supply,'°C'),aStat(htText('Rücklauf'),r.metrics.return,'°C'),aStat(htText('Spreizung'),r.spread,'K'),aStat(htText('Außen'),r.metrics.outdoor,'°C'),aStat(htTemplate`${fuel.modulation} (an)`,r.activeMod,'%'),aStat(htText('Speicher'),r.metrics.storage,'°C'),aStat(htText('Wasser-Wärmeleistung (berechnet)'),r.thermal,'kW')])}<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>${aTable([htText('Ladezustand'),htText('Dauer'),htTemplate`${fuel.burner} an`,htText('Ø Durchfluss'),htText('Ø Vorlauf')],[[htText('Keine Speicherladung'),...analysisModeRow(r.modes.heating)],[htText('Speicherladung'),...analysisModeRow(r.modes.storage)],[htText('Unbekannt'),...analysisModeRow(r.modes.unknown)]])}</details></section>`);
-		if(r.settings.length)heating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Heizkreisparameter · Historie</summary>${aTable(['Parameter','Min.','Ø','Max.',htText('Messzeit')],r.settings.map(v=>aStat(htSettingName(v.name),v.stats,v.unit)))}</details></section>`);
-		roomSections.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Räumen und Heizflächen</summary>${aTable([htText('Raum'),htText('Ist Ø'),htText('Soll Ø'),'Δ Ø',htText('Unter Soll'),htText('Paar-Messzeit')],r.rooms.map(v=>[`${v.circuit} · ${v.name}`,aFmt(v.actual.mean,'°C'),aFmt(v.target.mean,'°C'),aFmt(v.delta.mean,'K'),v.delta.hours?aFmt(v.belowHours,'h'):'—',aFmt(v.delta.hours,'h')]))}<small>Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.</small><details class="advisor-missing"><summary>Heizflächen und Quellen</summary>${aTable([htText('Raum / Heizfläche'),htText('Aktiv'),htText('Bekannt')],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name} (${e.id||htText('nicht zugeordnet')})`,aFmt(e.activeHours,'h'),aFmt(e.knownHours,'h')])))}</details></details></section>`);
-		heating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · ${aEsc(fuel.short)}: ${r.gas?r.gas.resets+' Reset(s)'+(r.gas.gap?htText(' · Lücken erkannt'):''):htText('keine auswertbaren Paare')}; Strom: ${r.electricity?r.electricity.resets+' Reset(s)'+(r.electricity.gap?htText(' · Lücken erkannt'):''):htText('keine auswertbaren Paare')}.</small></details></section>`);
+	aSections.push(`<div class="analysis-status">${bRestoring ? htText('<p role="status">Analyse wird geladen …</p>') : ''}${oUi.cacheStatus === 'unavailable' ? htText('<p role="status">Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>') : ''}${oHistory.error ? `<p role="alert">${analysisEscapeHtml(htStatusText(oHistory.error))}${oCurrentReport ? htText(' · Letzte erfolgreiche Analyse angezeigt.') : ''}</p>` : ''}${!oCurrentReport && !bBusy && !bRestoring ? htTemplate`<p class="advisor-period">${oInventory.entries.length} Datenquellen${oInventory.omitted ? htTemplate` · ${oInventory.omitted} nicht enthalten` : ''}</p>` : ''}${oUi.exportMessage ? `<p role="status">${analysisEscapeHtml(oUi.exportMessage.startsWith('Excel-Export fehlgeschlagen: ') ? htText('Excel-Export fehlgeschlagen: ') + htStatusText(oUi.exportMessage.slice('Excel-Export fehlgeschlagen: '.length)) : htStatusText(oUi.exportMessage))}</p>` : ''}</div>`);
+	if (oCurrentReport)
+	{
+		const oReport = oCurrentReport, oBurner = oReport.burner, oFuel = fuelLabels(oReport.fuelType);
+		aSections.push(`<p class="advisor-period">${analysisEscapeHtml(analysisFormatDate(oReport.start))} – ${analysisEscapeHtml(analysisFormatDate(oReport.end))}${bStale ? htText(' · gespeicherter Stand') : ''}${oUi.created ? htTemplate` · erstellt ${analysisEscapeHtml(analysisFormatDate(oUi.created))}` : ''}${oUi.cacheStatus === 'saved' ? htText(' · lokal gespeichert') : oUi.cacheStatus === 'saving' ? htText(' · wird gespeichert') : ''}</p>`);
+		aSections.push(htTemplate`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([sId, sLabel]) => analysisActionButton('tab', htStatusText(sLabel), `id="analysis-tab-${sId}" data-analysis-tab="${sId}" role="tab" aria-controls="analysis-panel-${sId}" aria-selected="${sId === sActiveTab}" tabindex="${sId === sActiveTab ? 0 : -1}"`)).join('')}</div>`);
+		aOverview.push(htTemplate`<section class="advisor-section"><div class="advisor-metrics">${analysisMetricTile(oFuel.starts, analysisFormatValue(oBurner.starts))}${analysisMetricTile(htText('Laufzeit gesamt'), analysisFormatValue(oBurner.runtime, 'h'))}${analysisMetricTile(htText('Pause gesamt'), analysisFormatValue(oBurner.off, 'h'))}${analysisMetricTile(htText('Ø vollständige Laufzeit'), analysisFormatValue(oBurner.runs.mean, 'min'))}${analysisMetricTile(htText('Ø vollständige Pause'), analysisFormatValue(oBurner.pauses.mean, 'min'))}${analysisMetricTile(htText('Datenabdeckung'), analysisFormatValue(oBurner.coverage, '%'))}${analysisMetricTile(htText('Ø Volumenstrom'), analysisFormatValue(oReport.metrics.flow.mean, 'l/h'))}${analysisMetricTile(htText('Ø Vorlauf'), analysisFormatValue(oReport.metrics.supply.mean, '°C'))}${analysisMetricTile(htText('Ø Außen'), analysisFormatValue(oReport.metrics.outdoor.mean, '°C'))}${analysisMetricTile(htTemplate`${oFuel.short} · Zählerzunahme`, analysisEnergyValue(oReport.gas))}${analysisMetricTile(htText('Strom · Zählerzunahme'), analysisEnergyValue(oReport.electricity))}${analysisMetricTile(htText('Ø Speicher'), analysisFormatValue(oReport.metrics.storage.mean, '°C'))}</div></section><section class="advisor-section"><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(oBurner.runs)}</div><details class="advisor-missing analysis-detail"><summary>Details zum ${analysisEscapeHtml(oFuel.operation)}</summary>${analysisTable([htText('Vollständige Phasen'), htText('Anzahl'), 'Min.', htText('Median'), 'Max.'], [[htTemplate`${oFuel.burner} an`, analysisFormatValue(oBurner.runs.count), analysisFormatValue(oBurner.runs.min, 'min'), analysisFormatValue(oBurner.runs.median, 'min'), analysisFormatValue(oBurner.runs.max, 'min')], [htTemplate`${oFuel.burner} aus`, analysisFormatValue(oBurner.pauses.count), analysisFormatValue(oBurner.pauses.min, 'min'), analysisFormatValue(oBurner.pauses.median, 'min'), analysisFormatValue(oBurner.pauses.max, 'min')]])}<small>Vollständige Phasen inkl. Warmwasser. Quelle: ${analysisEscapeHtml(oBurner.source || htText('nicht zugeordnet'))}</small></details></section>`);
+		aHeating.push('<div data-analysis-visual-host="heating"></div>');
+		aRoomSections.push('<div data-analysis-visual-host="rooms"></div>');
+		aHeating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>${analysisTable([htText('Messgröße'), 'Min.', 'Ø', 'Max.', htText('Messzeit')], [analysisStatRow(htText('Volumenstrom'), oReport.metrics.flow, 'l/h'), analysisStatRow(htText('Pumpenanzeige'), oReport.metrics.pump, '%'), analysisStatRow(htText('Vorlauf'), oReport.metrics.supply, '°C'), analysisStatRow(htText('Rücklauf'), oReport.metrics.return, '°C'), analysisStatRow(htText('Spreizung'), oReport.spread, 'K'), analysisStatRow(htText('Außen'), oReport.metrics.outdoor, '°C'), analysisStatRow(htTemplate`${oFuel.modulation} (an)`, oReport.activeMod, '%'), analysisStatRow(htText('Speicher'), oReport.metrics.storage, '°C'), analysisStatRow(htText('Wasser-Wärmeleistung (berechnet)'), oReport.thermal, 'kW')])}<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>${analysisTable([htText('Ladezustand'), htText('Dauer'), htTemplate`${oFuel.burner} an`, htText('Ø Durchfluss'), htText('Ø Vorlauf')], [[htText('Keine Speicherladung'), ...analysisModeRow(oReport.modes.heating)], [htText('Speicherladung'), ...analysisModeRow(oReport.modes.storage)], [htText('Unbekannt'), ...analysisModeRow(oReport.modes.unknown)]])}</details></section>`);
+		if (oReport.settings.length)
+		{
+			aHeating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Heizkreisparameter · Historie</summary>${analysisTable([htText('Parameter'), 'Min.', 'Ø', 'Max.', htText('Messzeit')], oReport.settings.map(vValue => analysisStatRow(htSettingName(vValue.name), vValue.stats, vValue.unit)))}</details></section>`);
+		}
+		aRoomSections.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Räumen und Heizflächen</summary>${analysisTable([htText('Raum'), htText('Ist Ø'), htText('Soll Ø'), 'Δ Ø', htText('Unter Soll'), htText('Paar-Messzeit')], oReport.rooms.map(vValue => [`${vValue.circuit} · ${vValue.name}`, analysisFormatValue(vValue.actual.mean, '°C'), analysisFormatValue(vValue.target.mean, '°C'), analysisFormatValue(vValue.delta.mean, 'K'), vValue.delta.hours ? analysisFormatValue(vValue.belowHours, 'h') : '—', analysisFormatValue(vValue.delta.hours, 'h')]))}<small>Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.</small><details class="advisor-missing"><summary>Heizflächen und Quellen</summary>${analysisTable([htText('Raum / Heizfläche'), htText('Aktiv'), htText('Bekannt')], oReport.rooms.flatMap(vValue => vValue.emitters.map(oEntry => [`${vValue.name} · ${oEntry.name} (${oEntry.id || htText('nicht zugeordnet')})`, analysisFormatValue(oEntry.activeHours, 'h'), analysisFormatValue(oEntry.knownHours, 'h')])))}</details></details></section>`);
+		aHeating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · ${analysisEscapeHtml(oFuel.short)}: ${oReport.gas ? oReport.gas.resets + ' ' + htText('Reset(s)') + (oReport.gas.gap ? htText(' · Lücken erkannt') : '') : htText('keine auswertbaren Paare')}; Strom: ${oReport.electricity ? oReport.electricity.resets + ' ' + htText('Reset(s)') + (oReport.electricity.gap ? htText(' · Lücken erkannt') : '') : htText('keine auswertbaren Paare')}.</small></details></section>`);
 	}
-	overview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Änderungsprotokoll</h4>${aButton('journal',ui.showJournal?htText('Schließen'):htText('Öffnen'))}</div>${ui.showJournal?analysisJournalView(journal,ui):''}</section>`);
-	if(report)overview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Zeitraumvergleich</h4>${aButton('compare',ui.compare?htText('Schließen'):htText('Öffnen'))}</div>${ui.compare?htTemplate`<p>Trennzeitpunkt: ${aEsc(aDate(ui.split))}</p><div class="advisor-actions">${aButton('compare-mid',htText('Mitte des Zeitraums'))}</div>${analysisCompareView(ui.comparison)}`:''}</section>`);
-	const sources=report?.sources||inventory.entries;
-	overview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Datenquellen (${sources.length})</h4>${aButton('sources',showSources?htText('Ausblenden'):htText('Anzeigen'))}</div>${(report?.omitted||inventory.omitted)?htTemplate`<p>${report?.omitted||inventory.omitted} Quellen nicht enthalten (Limit oder Abruffehler).</p>`:''}${showSources?aTable([htText('Entität'),htText('Zuordnung'),htText('Messzeit'),htText('Letzter Zustand')],sources.map(s=>[s.id,s.roles.join(', '),aFmt(s.hours,'h'),s.last&&!s.last.synthetic?`${s.last.state} ${s.last.unit||''}`:'—'])):''}</section>`);
-	if(report){
-		sections.push(analysisTabPanel('overview',active,overview),analysisTabPanel('heating',active,heating),analysisTabPanel('rooms',active,roomSections));
-	}else sections.push(...overview);
-	return `<div class="advisor-panel">${sections.join('')}</div>`;
+	aOverview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Änderungsprotokoll</h4>${analysisActionButton('journal', oUi.showJournal ? htText('Schließen') : htText('Öffnen'))}</div>${oUi.showJournal ? analysisJournalView(oJournal, oUi) : ''}</section>`);
+	if (oCurrentReport)
+	{
+		aOverview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Zeitraumvergleich</h4>${analysisActionButton('compare', oUi.compare ? htText('Schließen') : htText('Öffnen'))}</div>${oUi.compare ? htTemplate`<p>Trennzeitpunkt: ${analysisEscapeHtml(analysisFormatDate(oUi.split))}</p><div class="advisor-actions">${analysisActionButton('compare-mid', htText('Mitte des Zeitraums'))}</div>${analysisCompareView(oUi.comparison)}` : ''}</section>`);
+	}
+	const aSources = oCurrentReport?.sources || oInventory.entries;
+	aOverview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Datenquellen (${aSources.length})</h4>${analysisActionButton('sources', bShowSources ? htText('Ausblenden') : htText('Anzeigen'))}</div>${(oCurrentReport?.omitted || oInventory.omitted) ? htTemplate`<p>${oCurrentReport?.omitted || oInventory.omitted} Quellen nicht enthalten (Limit oder Abruffehler).</p>` : ''}${bShowSources ? analysisTable([htText('Entität'), htText('Zuordnung'), htText('Messzeit'), htText('Letzter Zustand')], aSources.map(oStats => [oStats.id, oStats.roles.join(', '), analysisFormatValue(oStats.hours, 'h'), oStats.last && !oStats.last.synthetic ? `${oStats.last.state} ${oStats.last.unit || ''}` : '—'])) : ''}</section>`);
+	if (oCurrentReport)
+	{
+		aSections.push(analysisTabPanel('overview', sActiveTab, aOverview), analysisTabPanel('heating', sActiveTab, aHeating), analysisTabPanel('rooms', sActiveTab, aRoomSections));
+	}
+	else
+	{
+		aSections.push(...aOverview);
+	}
+	return `<div class="advisor-panel">${aSections.join('')}</div>`;
 }
-function analysisModeRow(m){return [aFmt(m.hours,'h'),aFmt(m.burner,'h'),aFmt(m.flow.mean,'l/h'),aFmt(m.supply.mean,'°C')];}
-function analysisJournalView(journal,ui)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisModeRow
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Format the duration, burner runtime, flow and supply temperature of one route.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisModeRow(oMode)
 {
-	if(!journal?.available)return htText('<p>Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.</p>');
-	return htTemplate`<div class="advisor-inputs"><label>Änderungszeit (leer = jetzt)<input type="datetime-local" data-analysis-input="time"></label><label>Parameter / Ereignis<input maxlength="120" data-analysis-input="label" placeholder="z. B. Heizkurvenniveau"></label><label>Vorher<input maxlength="120" data-analysis-input="before"></label><label>Nachher<input maxlength="120" data-analysis-input="after"></label><label class="analysis-note">Notiz (optional)<input maxlength="500" data-analysis-input="note"></label></div>${aButton('journal-add',htText('Eintrag speichern'))}<p role="status">${aEsc(htText(ui.message||''))}</p>${journal.entries.map((e,i)=>`<div class="analysis-entry"><small>${aEsc(aDate(e.time))}</small><strong>${aEsc(e.label)}</strong><span>${aEsc(e.before)} → ${aEsc(e.after)}</span>${e.note?`<small>${aEsc(e.note)}</small>`:''}<div class="advisor-actions">${aButton('compare-entry',htText('Vorher / Nachher'),`data-days="${i}" ${ui.hasReport?'':'disabled'}`)}</div></div>`).join('')||htText('<small>Noch keine Änderungen dokumentiert.</small>')}`;
+	return [analysisFormatValue(oMode.hours, 'h'), analysisFormatValue(oMode.burner, 'h'), analysisFormatValue(oMode.flow.mean, 'l/h'), analysisFormatValue(oMode.supply.mean, '°C')];
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisJournalView
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render journal entry controls and escaped recorded change details.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisJournalView(oJournal, oUi)
+{
+	if (!oJournal?.available)
+	{
+		return htText('<p>Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.</p>');
+	}
+	return htTemplate`<div class="advisor-inputs"><label>Änderungszeit (leer = jetzt)<input type="datetime-local" data-analysis-input="time"></label><label>Parameter / Ereignis<input maxlength="120" data-analysis-input="label" placeholder="z. B. Heizkurvenniveau"></label><label>Vorher<input maxlength="120" data-analysis-input="before"></label><label>Nachher<input maxlength="120" data-analysis-input="after"></label><label class="analysis-note">Notiz (optional)<input maxlength="500" data-analysis-input="note"></label></div>${analysisActionButton('journal-add', htText('Eintrag speichern'))}<p role="status">${analysisEscapeHtml(htStatusText(oUi.message || ''))}</p>${oJournal.entries.map((oEntry, iIndex) => `<div class="analysis-entry"><small>${analysisEscapeHtml(analysisFormatDate(oEntry.time))}</small><strong>${analysisEscapeHtml(oEntry.label)}</strong><span>${analysisEscapeHtml(oEntry.before)} → ${analysisEscapeHtml(oEntry.after)}</span>${oEntry.note ? `<small>${analysisEscapeHtml(oEntry.note)}</small>` : ''}<div class="advisor-actions">${analysisActionButton('compare-entry', htText('Vorher / Nachher'), `data-days="${iIndex}" ${oUi.hasReport ? '' : 'disabled'}`)}</div></div>`).join('') || htText('<small>Noch keine Änderungen dokumentiert.</small>')}`;
 }

@@ -1,4 +1,4 @@
-# Heating Analysis · v0.5.0
+# Heating Analysis · v0.6.1
 
 [Zur Startseite](../README.md) · [Bebilderte Einrichtung](GETTING_STARTED.md) · [Konfigurationsreferenz](CONFIGURATION.md) · [Excel-Auswertung](EXCEL.md)
 

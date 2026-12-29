@@ -1,5 +1,4 @@
 import { finiteNumber } from '../core/helpers.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     getEntity
 // Date:         2026-12-23
@@ -15,7 +14,6 @@ export function getEntity(oHass, sEntity)
 	const oEntity = oHass?.states?.[sEntity];
 	return oEntity && !['unknown', 'unavailable'].includes(String(oEntity.state).toLowerCase()) ? oEntity : null;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readMeasurement
 // Date:         2026-12-23
@@ -31,7 +29,6 @@ export function readMeasurement(oHass, sEntity, sUnit = '')
 		entity: sEntity || '',
 	};
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     parseBinary
 // Date:         2026-12-23
@@ -51,13 +48,24 @@ export function parseBinary(vState, sActive = '', sInactive = '')
 	{
 		return null;
 	}
-	if (sOn && sState === sOn) return true;
-	if (sOff && sState === sOff) return false;
-	if (!sOn && ['on', 'true', '1', 'ein', 'an', 'aktiv', 'in betrieb', 'running', 'active', 'heating'].includes(sState)) return true;
-	if (!sOff && ['off', 'false', '0', 'aus', 'inaktiv', 'nicht in betrieb', 'außer betrieb', 'inactive', 'stopped', 'idle'].includes(sState)) return false;
+	if (sOn && sState === sOn)
+	{
+		return true;
+	}
+	if (sOff && sState === sOff)
+	{
+		return false;
+	}
+	if (!sOn && ['on', 'true', '1', 'ein', 'an', 'aktiv', 'in betrieb', 'running', 'active', 'heating'].includes(sState))
+	{
+		return true;
+	}
+	if (!sOff && ['off', 'false', '0', 'aus', 'inaktiv', 'nicht in betrieb', 'außer betrieb', 'inactive', 'stopped', 'idle'].includes(sState))
+	{
+		return false;
+	}
 	return null;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readBinary
 // Date:         2026-12-23
@@ -68,7 +76,6 @@ export function readBinary(oHass, sEntity, sActive = '', sInactive = '')
 {
 	return parseBinary(getEntity(oHass, sEntity)?.state, sActive, sInactive);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readHeatingEnabled
 // Date:         2026-12-23
@@ -81,23 +88,40 @@ export function readHeatingEnabled(oHass, sEntity, sActive = '', sInactive = '')
 	const oEntity = getEntity(oHass, sEntity);
 	const sState = String(oEntity?.state ?? '').trim().toLowerCase();
 	const bBinary = parseBinary(sState, sActive, sInactive);
-	if (bBinary !== null || !String(sEntity).startsWith('climate.')) return bBinary;
+	if (bBinary !== null || !String(sEntity).startsWith('climate.'))
+	{
+		return bBinary;
+	}
 	const sOn = String(sActive ?? '').trim().toLowerCase();
 	const sOff = String(sInactive ?? '').trim().toLowerCase();
-	if (sOn && sOff && sOn === sOff) return null;
+	if (sOn && sOff && sOn === sOff)
+	{
+		return null;
+	}
 	// ViCare exposes auto/off as HVAC modes and the heating permission as
 	// active_vicare_mode. Never use a stale attribute on an unavailable entity.
 	if (!sOn && !sOff && ['auto', 'heat', 'heat_cool'].includes(sState))
 	{
 		const sViCareMode = String(oEntity?.attributes?.active_vicare_mode ?? '').trim().toLowerCase();
-		if (sViCareMode === 'heating') return true;
-		if (sViCareMode === 'standby') return false;
+		if (sViCareMode === 'heating')
+		{
+			return true;
+		}
+		if (sViCareMode === 'standby')
+		{
+			return false;
+		}
 	}
-	if (!sOn && ['heat', 'heat_cool'].includes(sState)) return true;
-	if (!sOff && ['cool', 'dry', 'fan_only'].includes(sState)) return false;
+	if (!sOn && ['heat', 'heat_cool'].includes(sState))
+	{
+		return true;
+	}
+	if (!sOff && ['cool', 'dry', 'fan_only'].includes(sState))
+	{
+		return false;
+	}
 	return null;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     flowLitresPerHour
 // Date:         2026-12-23
@@ -111,6 +135,8 @@ export function flowLitresPerHour(oMeasurement)
 		return null;
 	}
 	const sUnit = String(oMeasurement.unit).toLowerCase().replace(/\s/g, '').replace(/³/g, '3').replace(/ℓ/g, 'l');
-	const oFactors = { 'l/h': 1, 'l/min': 60, 'l/s': 3600, 'm3/h': 1000, 'm3/min': 60000, 'm3/s': 3600000, 'ml/s': 3.6 };
+	const oFactors = {
+		'l/h': 1, 'l/min': 60, 'l/s': 3600, 'm3/h': 1000, 'm3/min': 60000, 'm3/s': 3600000, 'ml/s': 3.6
+	};
 	return Object.hasOwn(oFactors, sUnit) ? oMeasurement.value * oFactors[sUnit] : null;
 }

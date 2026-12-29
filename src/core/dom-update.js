@@ -14,14 +14,23 @@ function updateNode(oCurrent, oNext)
 	}
 	if (oCurrent.nodeType !== 1)
 	{
-		if (oCurrent.nodeValue !== oNext.nodeValue) oCurrent.nodeValue = oNext.nodeValue;
+		if (oCurrent.nodeValue !== oNext.nodeValue)
+		{
+			oCurrent.nodeValue = oNext.nodeValue;
+		}
 		return;
 	}
 	for (const oAttribute of [...oCurrent.attributes])
 	{
 		// Preserve user-opened Advisor disclosures across live HA state updates.
-		if (oAttribute.localName === 'open' && oCurrent.localName === 'details' && oCurrent.classList.contains('advisor-missing') && oNext.classList.contains('advisor-missing')) continue;
-		if (!oNext.hasAttributeNS(oAttribute.namespaceURI, oAttribute.localName)) oCurrent.removeAttributeNS(oAttribute.namespaceURI, oAttribute.localName);
+		if (oAttribute.localName === 'open' && oCurrent.localName === 'details' && oCurrent.classList.contains('advisor-missing') && oNext.classList.contains('advisor-missing'))
+		{
+			continue;
+		}
+		if (!oNext.hasAttributeNS(oAttribute.namespaceURI, oAttribute.localName))
+		{
+			oCurrent.removeAttributeNS(oAttribute.namespaceURI, oAttribute.localName);
+		}
 	}
 	for (const oAttribute of oNext.attributes)
 	{
@@ -31,10 +40,12 @@ function updateNode(oCurrent, oNext)
 		}
 	}
 	// The chart host owns its children and interactive cursor state.
-	if (oCurrent.hasAttribute('data-analysis-visual-host') && oNext.hasAttribute('data-analysis-visual-host')) return;
+	if (oCurrent.hasAttribute('data-analysis-visual-host') && oNext.hasAttribute('data-analysis-visual-host'))
+	{
+		return;
+	}
 	updateChildren(oCurrent, oNext);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     updateChildren
 // Date:         2026-12-23
@@ -48,12 +59,20 @@ function updateChildren(oCurrent, oNext)
 	const aNext = [...oNext.childNodes];
 	for (let iIndex = 0; iIndex < aNext.length; iIndex++)
 	{
-		if (aCurrent[iIndex]) updateNode(aCurrent[iIndex], aNext[iIndex]);
-		else oCurrent.appendChild(aNext[iIndex].cloneNode(true));
+		if (aCurrent[iIndex])
+		{
+			updateNode(aCurrent[iIndex], aNext[iIndex]);
+		}
+		else
+		{
+			oCurrent.appendChild(aNext[iIndex].cloneNode(true));
+		}
 	}
-	for (let iIndex = aNext.length; iIndex < aCurrent.length; iIndex++) aCurrent[iIndex].remove();
+	for (let iIndex = aNext.length; iIndex < aCurrent.length; iIndex++)
+	{
+		aCurrent[iIndex].remove();
+	}
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     updateMarkup
 // Date:         2026-12-23

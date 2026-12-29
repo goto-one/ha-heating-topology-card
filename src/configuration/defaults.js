@@ -1,6 +1,5 @@
 import { htText } from '../localization/i18n.js';
 import { CARD_TYPE } from '../core/constants.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     createEmitter
 // Date:         2026-12-23
@@ -19,7 +18,6 @@ export function createEmitter(sType = 'radiator')
 		inactive_value: '',
 	};
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     createRoom
 // Date:         2026-12-23
@@ -36,7 +34,6 @@ export function createRoom(sName = htText('Neuer Raum'), bFloor = false)
 		emitters: bFloor ? [createEmitter(), createEmitter('floor')] : [createEmitter()],
 	};
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     createCircuit
 // Date:         2026-12-23
@@ -61,7 +58,6 @@ export function createCircuit(sName = htText('Heizkreis 1'), aRooms = [createRoo
 		rooms: aRooms,
 	};
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     createDefaultConfig
 // Date:         2026-12-23

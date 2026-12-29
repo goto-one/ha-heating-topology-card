@@ -1,7 +1,6 @@
 import { htTemplate } from '../localization/i18n.js';
 import { escapeHtml } from '../core/helpers.js';
 import { svgText, infoGroup } from './svg.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     emitterPorts
 // Date:         2026-12-23
@@ -12,7 +11,6 @@ export function emitterPorts(oPosition)
 {
 	return { inlet: { x: oPosition.x - 48, y: oPosition.y - 15.6 }, outlet: { x: oPosition.x + 48, y: oPosition.y + 15.6 } };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     emitterSymbol
 // Date:         2026-12-23

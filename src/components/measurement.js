@@ -1,9 +1,7 @@
 import { htText, htTemplate } from '../localization/i18n.js';
 import { formatValue } from '../core/helpers.js';
 import { svgText, infoGroup } from './svg.js';
-
 const FLOW_METER_RADIUS = 13;
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     inlineMeterMask
 // Date:         2026-12-23
@@ -15,7 +13,6 @@ export function inlineMeterMask(dX, dY, iWidth, iHeight)
 {
 	return `<defs><mask id="ht-inline-meter-cutout" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="${iWidth}" height="${iHeight}" style="mask-type:luminance"><rect width="${iWidth}" height="${iHeight}" fill="white"/><circle class="inline-meter-cutout" cx="${dX}" cy="${dY}" r="${FLOW_METER_RADIUS}" fill="black"/></mask></defs>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     instrumentSymbol
 // Date:         2026-12-23
@@ -46,7 +43,6 @@ function instrumentSymbol(dX, dPipeY, bBelow, sKind)
 	}
 	return `${sLeader}<g class="instrument-symbol" data-instrument="${sKind}" transform="translate(${dX} ${dCenterY})"><circle class="instrument-bubble" cx="0" cy="0" r="${dRadius}"/>${sMark}</g>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     measurement
 // Date:         2026-12-23
@@ -58,10 +54,8 @@ export function measurement(dX, dPipeY, sLabel, oValue, iDigits = 1, sColor = ''
 {
 	const dLabelY = bBelow ? dPipeY + 53 : dPipeY - 72;
 	const dValueY = dLabelY + (bBelow ? 34 : 32);
-	return infoGroup(oValue?.entity, `${sLabel}: ${formatValue(oValue, iDigits)}`,
-		`<g class="measurement-point" data-pipe-y="${dPipeY}">${instrumentSymbol(dX, dPipeY, bBelow, sKind)}${svgText(dX, dLabelY, sLabel, 'metric-label muted', 'middle', 24)}${svgText(dX, dValueY, formatValue(oValue, iDigits), `value metric-value ${sColor}`, 'middle', 20)}</g>`);
+	return infoGroup(oValue?.entity, `${sLabel}: ${formatValue(oValue, iDigits)}`, `<g class="measurement-point" data-pipe-y="${dPipeY}">${instrumentSymbol(dX, dPipeY, bBelow, sKind)}${svgText(dX, dLabelY, sLabel, 'metric-label muted', 'middle', 24)}${svgText(dX, dValueY, formatValue(oValue, iDigits), `value metric-value ${sColor}`, 'middle', 20)}</g>`);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     compactReturnMeasurement
 // Date:         2026-12-23
@@ -74,6 +68,5 @@ export function compactReturnMeasurement(dX, dPipeY, oValue)
 {
 	const dBaselineY = dPipeY - 13;
 	const sValue = formatValue(oValue, 1);
-	return infoGroup(oValue?.entity, htTemplate`Rücklauf: ${sValue}`,
-		`<g class="measurement-point" data-pipe-y="${dPipeY}" data-layout="compact-return">${instrumentSymbol(dX, dPipeY, false, 'temperature')}${svgText(dX + 20, dBaselineY, htText('Rücklauf'), 'metric-label muted', 'start', 24)}${svgText(dX + 103, dBaselineY, sValue, 'value metric-value cool-text return-value', 'start', 20)}</g>`);
+	return infoGroup(oValue?.entity, htTemplate`Rücklauf: ${sValue}`, `<g class="measurement-point" data-pipe-y="${dPipeY}" data-layout="compact-return">${instrumentSymbol(dX, dPipeY, false, 'temperature')}${svgText(dX + 20, dBaselineY, htText('Rücklauf'), 'metric-label muted', 'start', 24)}${svgText(dX + 103, dBaselineY, sValue, 'value metric-value cool-text return-value', 'start', 20)}</g>`);
 }

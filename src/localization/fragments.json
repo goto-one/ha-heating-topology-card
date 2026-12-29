@@ -1,0 +1,2963 @@
+{
+  "Sprache": [
+    {
+      "message": "Language"
+    }
+  ],
+  "Automatisch (Home Assistant)": [
+    {
+      "message": "Automatic (Home Assistant)"
+    }
+  ],
+  "Anzahl Stränge": [
+    {
+      "message": "Number of branches"
+    }
+  ],
+  "Automatisch (3 Räume pro Zeile)": [
+    {
+      "message": "Automatic (3 rooms per row)"
+    }
+  ],
+  "1 Strang": [
+    {
+      "message": "1 branch"
+    }
+  ],
+  "2 Stränge": [
+    {
+      "message": "2 branches"
+    }
+  ],
+  "3 Stränge": [
+    {
+      "message": "3 branches"
+    }
+  ],
+  "<p class=\"sub-label\">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "Select 1–3 branches for manual assignment. The existing order is retained as a starting point."
+    },
+    "</p>"
+  ],
+  " in Strang verschieben\"><option value=\"\" selected>": [
+    " ",
+    {
+      "message": "move to branch"
+    },
+    "\"><option value=\"\" selected>"
+  ],
+  "Raum verschieben …": [
+    {
+      "message": "Move room …"
+    }
+  ],
+  "Zielstrang …": [
+    {
+      "message": "Target branch …"
+    }
+  ],
+  "Raum ": [
+    {
+      "message": "Room"
+    },
+    " "
+  ],
+  " nach ": [
+    " ",
+    {
+      "message": "to the"
+    },
+    " "
+  ],
+  "vorne": [
+    {
+      "message": "front"
+    }
+  ],
+  "hinten": [
+    {
+      "message": "back"
+    }
+  ],
+  " title=\"Ganzen Raum mit allen Heizflächen ziehen\" aria-label=\"": [
+    " title=\"",
+    {
+      "message": "Drag the entire room with all heating surfaces"
+    },
+    "\" aria-label=\""
+  ],
+  " komplett ziehen\">⠿ ": [
+    " ",
+    {
+      "message": "drag entire room"
+    },
+    "\">⠿ "
+  ],
+  "Heizfläche ": [
+    {
+      "message": "Heating surface"
+    },
+    " "
+  ],
+  "\" title=\"Nur diese Heizfläche ziehen\" aria-label=\"": [
+    "\" title=\"",
+    {
+      "message": "Drag this heating surface only"
+    },
+    "\" aria-label=\""
+  ],
+  " ziehen\">⠿ ": [
+    " ",
+    {
+      "message": "drag"
+    },
+    "\">⠿ "
+  ],
+  "><div class=\"strand-heading\"><label><span>Strang ": [
+    "><div class=\"strand-heading\"><label><span>",
+    {
+      "message": "Branch"
+    },
+    " "
+  ],
+  "\" placeholder=\"Strang ": [
+    "\" placeholder=\"",
+    {
+      "message": "Branch"
+    },
+    " "
+  ],
+  ">＋ Am Ende dieses Strangs ablegen</div></div></section>": [
+    ">",
+    {
+      "message": "＋ Drop at the end of this branch"
+    },
+    "</div></div></section>"
+  ],
+  "Raumgruppe": [
+    {
+      "message": "Room group"
+    }
+  ],
+  "Raumgruppen": [
+    {
+      "message": "Room groups"
+    }
+  ],
+  "<span class=\"strand-empty\">Leer – Raum oder Heizfläche hier ablegen</span>": [
+    "<span class=\"strand-empty\">",
+    {
+      "message": "Empty – drop a room or heating surface here"
+    },
+    "</span>"
+  ],
+  "<p class=\"sub-label\">Einfachste Bedienung: Zielstrang im Auswahlfeld wählen. Zum Sortieren die Pfeile nutzen. Alternativ den Raum am Namensgriff oder eine einzelne Heizfläche am eigenen Griff ziehen; auf einer Raumkarte ablegen = davor einfügen, am Strangende = anhängen. Beim Reduzieren der Anzahl werden entfallende Zuordnungen in den letzten verbleibenden Strang verschoben. Leere Stränge erscheinen nur hier.</p><div class=\"strand-board\">": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "Select a destination branch, or use the arrows to reorder. Drag a room or individual heating surface onto a room to insert it before that room, or onto the branch end to append. Reducing the branch count moves displaced items into the last remaining branch. Empty branches appear only here."
+    },
+    "</p><div class=\"strand-board\">"
+  ],
+  "Kartentitel": [
+    {
+      "message": "Card title"
+    }
+  ],
+  "Name des Wärmeerzeugers": [
+    {
+      "message": "Heat generator name"
+    }
+  ],
+  "Heizungstyp": [
+    {
+      "message": "Heating type"
+    }
+  ],
+  "Darstellung": [
+    {
+      "message": "Theme"
+    }
+  ],
+  "Automatisch": [
+    {
+      "message": "Automatic"
+    }
+  ],
+  "Hell": [
+    {
+      "message": "Light"
+    }
+  ],
+  "Dunkel": [
+    {
+      "message": "Dark"
+    }
+  ],
+  "Animationen aktivieren": [
+    {
+      "message": "Enable animations"
+    }
+  ],
+  "Legende anzeigen": [
+    {
+      "message": "Show legend"
+    }
+  ],
+  "/Strom: Vergleich zum Vortag anzeigen": [
+    "/",
+    {
+      "message": "electricity: show previous-day comparison"
+    }
+  ],
+  "<p class=\"sub-label\">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "Comparison at the same time of day in the HA time zone, if recorder history is available for the daily consumption sensors."
+    },
+    "</p>"
+  ],
+  "Heating Analysis anzeigen": [
+    {
+      "message": "Show Heating Analysis"
+    }
+  ],
+  "Analyse: zusätzliche relevante Entitäten automatisch erkennen": [
+    {
+      "message": "Analysis: automatically discover additional relevant entities"
+    }
+  ],
+  "Analyse: weitere Entitäts-IDs (kommagetrennt, optional)": [
+    {
+      "message": "Analysis: extra entity IDs (comma-separated, optional)"
+    }
+  ],
+  "<p class=\"sub-label\">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "History is read only after starting an analysis. No setting recommendations or automatic setpoint changes."
+    },
+    "</p>"
+  ],
+  "Sollwerte über Plus/Minus verändern (optional)": [
+    {
+      "message": "Adjust setpoints using plus/minus (optional)"
+    }
+  ],
+  "<p class=\"sub-label\">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "Read-only by default. When enabled, only assigned setpoint entities are changed via HA services if valid limits and steps are available."
+    },
+    "</p>"
+  ],
+  "Hintergrundfarbe": [
+    {
+      "message": "Background colour"
+    }
+  ],
+  "Hintergrunddeckkraft (%)": [
+    {
+      "message": "Background opacity"
+    },
+    " (%)"
+  ],
+  "Rahmenfarbe": [
+    {
+      "message": "Border colour"
+    }
+  ],
+  "Rahmendeckkraft (%)": [
+    {
+      "message": "Border opacity"
+    },
+    " (%)"
+  ],
+  "Rahmenstärke (px, 0 = aus)": [
+    {
+      "message": "Border width (px, 0 = off)"
+    }
+  ],
+  "Eckenradius (px)": [
+    {
+      "message": "Corner radius"
+    },
+    " (px)"
+  ],
+  "Schatten anzeigen": [
+    {
+      "message": "Show shadow"
+    }
+  ],
+  "Schattenfarbe": [
+    {
+      "message": "Shadow colour"
+    }
+  ],
+  "Schattendeckkraft (%)": [
+    {
+      "message": "Shadow opacity"
+    },
+    " (%)"
+  ],
+  "Schattenunschärfe (px)": [
+    {
+      "message": "Shadow blur"
+    },
+    " (px)"
+  ],
+  "Schattenausdehnung (px)": [
+    {
+      "message": "Shadow spread"
+    },
+    " (px)"
+  ],
+  "Schatten X (px)": [
+    {
+      "message": "Shadow X"
+    },
+    " (px)"
+  ],
+  "Schatten Y (px)": [
+    {
+      "message": "Shadow Y"
+    },
+    " (px)"
+  ],
+  "<p class=\"sub-label\">0 % = transparent, leere Farben = automatisch. Die Außenkarte und die folgenden Anlagenflächen lassen sich unabhängig gestalten.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "0% = transparent, empty colours = automatic. The card and schematic surfaces can be styled independently."
+    },
+    "</p>"
+  ],
+  "<h4>Flächen im Anlagenschema</h4>": [
+    "<h4>",
+    {
+      "message": "Schematic surfaces"
+    },
+    "</h4>"
+  ],
+  "Heizkreisfläche: Farbe": [
+    {
+      "message": "Heating circuit: colour"
+    }
+  ],
+  "Heizkreisfläche: Deckkraft (%)": [
+    {
+      "message": "Heating circuit: opacity"
+    },
+    " (%)"
+  ],
+  "Raumflächen: Farbe": [
+    {
+      "message": "Room surfaces: colour"
+    }
+  ],
+  "Raumflächen: Deckkraft (%)": [
+    {
+      "message": "Room surfaces: opacity"
+    },
+    " (%)"
+  ],
+  "Einstellpanel: Farbe": [
+    {
+      "message": "Settings panel: colour"
+    }
+  ],
+  "Einstellpanel: Deckkraft (%)": [
+    {
+      "message": "Settings panel: opacity"
+    },
+    " (%)"
+  ],
+  "Messinstrumente: Farbe": [
+    {
+      "message": "Instrument faces: colour"
+    }
+  ],
+  "Messinstrumente: Deckkraft (%)": [
+    {
+      "message": "Instrument faces: opacity"
+    },
+    " (%)"
+  ],
+  "<p class=\"sub-label\">Standardmäßig transparente Flächen mit dezenten Konturen. Wärmeerzeuger, Speicher, Bedientasten und Prozesssymbole behalten ihre eigene Darstellung.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "Transparent surfaces with subtle outlines by default. The heat generator, storage tank, controls and process symbols retain their own styling."
+    },
+    "</p>"
+  ],
+  "Standard-Kartenstil wiederherstellen": [
+    {
+      "message": "Restore default card style"
+    }
+  ],
+  "Raumheizung freigegeben (Climate oder Ein/Aus, optional)": [
+    {
+      "message": "Space heating enabled (climate or on/off, optional)"
+    }
+  ],
+  " Ein/Aus": [
+    " ",
+    {
+      "message": "on/off"
+    }
+  ],
+  "Pumpe Ein/Aus": [
+    {
+      "message": "Pump on/off"
+    }
+  ],
+  "Pumpenmodulation": [
+    {
+      "message": "Pump modulation"
+    }
+  ],
+  "Volumenstrom": [
+    {
+      "message": "Flow rate"
+    }
+  ],
+  "Vorlauftemperatur": [
+    {
+      "message": "Supply temperature"
+    }
+  ],
+  "Rücklauftemperatur (optional)": [
+    {
+      "message": "Return temperature (optional)"
+    }
+  ],
+  "Anlagendruck": [
+    {
+      "message": "System pressure"
+    }
+  ],
+  "Außentemperatur": [
+    {
+      "message": "Outdoor temperature"
+    }
+  ],
+  " heute": [
+    " ",
+    {
+      "message": "today"
+    }
+  ],
+  "Stromverbrauch heute": [
+    {
+      "message": "Electricity consumption today"
+    }
+  ],
+  "Elektrische Leistung der Anlage (W/kW, optional)": [
+    {
+      "message": "Electrical power (W/kW, optional)"
+    }
+  ],
+  "Pumpe": [
+    {
+      "message": "Pump"
+    }
+  ],
+  "Speicherladung": [
+    {
+      "message": "Cylinder charging"
+    }
+  ],
+  "Raumheizung freigegeben": [
+    {
+      "message": "Space heating enabled"
+    }
+  ],
+  ": EIN-Zustand (optional)": [
+    ": ",
+    {
+      "message": "ON state (optional)"
+    }
+  ],
+  ": AUS-Zustand (optional)": [
+    ": ",
+    {
+      "message": "OFF state (optional)"
+    }
+  ],
+  "Warmwasserspeicher darstellen": [
+    {
+      "message": "Show hot water cylinder"
+    }
+  ],
+  "Name des Speichers": [
+    {
+      "message": "Cylinder name"
+    }
+  ],
+  "Warmwasserladung aktiv/inaktiv": [
+    {
+      "message": "Hot water charging active/inactive"
+    }
+  ],
+  "Speichertemperatur (optional)": [
+    {
+      "message": "Cylinder temperature (optional)"
+    }
+  ],
+  "Speicher-Solltemperatur (optional)": [
+    {
+      "message": "Cylinder target temperature (optional)"
+    }
+  ],
+  "<p class=\"sub-label\">Das Schema nimmt eine Anlage mit Umschaltung zwischen Heizkreis und Speicherladung an. Die Ladeentität muss die tatsächliche Ladephase abbilden.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "The schematic assumes a system that switches between space heating and cylinder charging. The charging entity must represent the actual charging phase."
+    },
+    "</p>"
+  ],
+  "Eigene Kreispumpe (optional)": [
+    {
+      "message": "Dedicated circuit pump (optional)"
+    }
+  ],
+  "Kreispumpe: EIN-Zustand (optional)": [
+    {
+      "message": "Circuit pump: ON state (optional)"
+    }
+  ],
+  "Kreispumpe: AUS-Zustand (optional)": [
+    {
+      "message": "Circuit pump: OFF state (optional)"
+    }
+  ],
+  "Volumenstrom des Kreises (optional)": [
+    {
+      "message": "Circuit flow rate (optional)"
+    }
+  ],
+  "Vorlauf des Kreises (optional)": [
+    {
+      "message": "Circuit supply temperature (optional)"
+    }
+  ],
+  "Rücklauf des Kreises (optional)": [
+    {
+      "message": "Circuit return temperature (optional)"
+    }
+  ],
+  "Raum-Solltemperatur des Heizkreises": [
+    {
+      "message": "Circuit room temperature target"
+    }
+  ],
+  "Heizkennlinie: Verschiebung / Niveau": [
+    {
+      "message": "Heating curve: offset / level"
+    }
+  ],
+  "Heizkennlinie: Neigung": [
+    {
+      "message": "Heating curve: slope"
+    }
+  ],
+  "Raumname": [
+    {
+      "message": "Room name"
+    }
+  ],
+  "Raumtemperatur (optional, sonst bevorzugt Heizkörperthermostat)": [
+    {
+      "message": "Room temperature (optional; otherwise radiator thermostat preferred)"
+    }
+  ],
+  "Raum-Sollwert (optional, sonst bevorzugt Heizkörperthermostat)": [
+    {
+      "message": "Room target (optional; otherwise radiator thermostat preferred)"
+    }
+  ],
+  "Heizfläche": [
+    {
+      "message": "Heating surface"
+    }
+  ],
+  "Heizkörper": [
+    {
+      "message": "Radiator"
+    }
+  ],
+  "Fußbodenheizung": [
+    {
+      "message": "Underfloor heating"
+    }
+  ],
+  "Bezeichnung": [
+    {
+      "message": "Label"
+    }
+  ],
+  "Fußbodenheizung: Climate oder Schaltausgang": [
+    {
+      "message": "Underfloor heating: climate or switching output"
+    }
+  ],
+  "Heizkörperthermostat": [
+    {
+      "message": "Radiator thermostat"
+    }
+  ],
+  "Zusätzlicher Schaltausgang (optional)": [
+    {
+      "message": "Additional switching output (optional)"
+    }
+  ],
+  "EIN-Zustand (optional)": [
+    {
+      "message": "ON state (optional)"
+    }
+  ],
+  "AUS-Zustand (optional)": [
+    {
+      "message": "OFF state (optional)"
+    }
+  ],
+  "<p class=\"sub-label\">Ist/Soll und hvac_action; ohne Heizanforderung wird der Bedarf nur geschätzt.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "Actual/target and hvac_action; without a demand signal, demand is only estimated."
+    },
+    "</p>"
+  ],
+  "Heizfläche entfernen": [
+    {
+      "message": "Remove heating surface"
+    }
+  ],
+  "+ Heizkörper": [
+    {
+      "message": "+ Radiator"
+    }
+  ],
+  "+ Fußbodenheizung": [
+    {
+      "message": "+ Underfloor heating"
+    }
+  ],
+  "Raum entfernen": [
+    {
+      "message": "Remove room"
+    }
+  ],
+  "Heizkreis ": [
+    {
+      "message": "Heating circuit"
+    },
+    " "
+  ],
+  "Strangzuordnung und Reihenfolge": [
+    {
+      "message": "Branch assignment and order"
+    }
+  ],
+  "+ Raum hinzufügen": [
+    {
+      "message": "+ Add room"
+    }
+  ],
+  "Heizkreis entfernen": [
+    {
+      "message": "Remove heating circuit"
+    }
+  ],
+  "</small></div><p class=\"intro\">Beta · hydraulisches Schema · Sollwertbedienung optional. EIN/AUS und Ventile sind Funktionsanzeigen; Teilströme werden schematisch aus Heizanforderung und gemessenem Kreisfluss abgeleitet.</p><datalist id=\"entity-ids\">": [
+    "</small></div><p class=\"intro\">",
+    {
+      "message": "Beta · hydraulic schematic · optional setpoint controls. ON/OFF and valves indicate functional states; branch flows are schematic, derived from heat demand and measured circuit flow."
+    },
+    "</p><datalist id=\"entity-ids\">"
+  ],
+  "Allgemein": [
+    {
+      "message": "General"
+    }
+  ],
+  "Hintergrund und Rahmen": [
+    {
+      "message": "Background and border"
+    }
+  ],
+  "Wärmeerzeuger, Hydraulik und Energie": [
+    {
+      "message": "Heat generator, hydraulics and energy"
+    }
+  ],
+  "Abweichende Zustandswerte (optional)": [
+    {
+      "message": "Custom state values (optional)"
+    }
+  ],
+  "<p class=\"sub-label\">Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.</p>": [
+    "<p class=\"sub-label\">",
+    {
+      "message": "Default: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unknown states remain unknown."
+    },
+    "</p>"
+  ],
+  "Warmwasserbereitung": [
+    {
+      "message": "Domestic hot water"
+    }
+  ],
+  "Heizkreise und Räume": [
+    {
+      "message": "Heating circuits and rooms"
+    }
+  ],
+  "+ Heizkreis hinzufügen": [
+    {
+      "message": "+ Add heating circuit"
+    }
+  ],
+  " auswählen\" value=\"": [
+    " ",
+    {
+      "message": "select"
+    },
+    "\" value=\""
+  ],
+  " Hex-Wert\" value=\"": [
+    " ",
+    {
+      "message": "hex value"
+    },
+    "\" value=\""
+  ],
+  "\" placeholder=\"Automatisch (#RRGGBB)\" maxlength=\"7\"/></div></label>": [
+    "\" placeholder=\"",
+    {
+      "message": "Automatic (#RRGGBB)"
+    },
+    "\" maxlength=\"7\"/></div></label>"
+  ],
+  "Excel-Datei wird erstellt …": [
+    {
+      "message": "Creating Excel file …"
+    }
+  ],
+  "Excel-Datei erstellt.": [
+    {
+      "message": "Excel file created."
+    }
+  ],
+  "Excel-Export fehlgeschlagen: ": [
+    {
+      "message": "Excel export failed"
+    },
+    ": "
+  ],
+  "Unbekannter Fehler": [
+    {
+      "message": "Unknown error"
+    }
+  ],
+  "Zeitpunkt, Bezeichnung, Vorher und Nachher prüfen.": [
+    {
+      "message": "Check the date, label, before and after values."
+    }
+  ],
+  "Eintrag gespeichert.": [
+    {
+      "message": "Entry saved."
+    }
+  ],
+  "Speichern nicht möglich.": [
+    {
+      "message": "Unable to save."
+    }
+  ],
+  "Keine Bestätigung von Home Assistant erhalten.": [
+    {
+      "message": "No confirmation received from Home Assistant."
+    }
+  ],
+  "Home Assistant hat die Änderung abgelehnt.": [
+    {
+      "message": "Home Assistant rejected the change."
+    }
+  ],
+  "><small>Außentemperatur</small><span class=\"outdoor-value\">": [
+    "><small>",
+    {
+      "message": "Outdoor temperature"
+    },
+    "</small><span class=\"outdoor-value\">"
+  ],
+  "</div>\n\t\t\t<div class=\"diagram-scroll\" tabindex=\"0\" aria-label=\"Anlagenschema\">": [
+    "</div>\n\t\t\t<div class=\"diagram-scroll\" tabindex=\"0\" aria-label=\"",
+    {
+      "message": "System schematic"
+    },
+    "\">"
+  ],
+  "Heizungsanlage": [
+    {
+      "message": "Heating system"
+    }
+  ],
+  "<div class=\"legend\"><span><i class=\"supply-key\"></i>Vorlauf</span><span><i class=\"return-key\"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>": [
+    "<div class=\"legend\"><span><i class=\"supply-key\"></i>",
+    {
+      "message": "Supply"
+    },
+    "</span><span><i class=\"return-key\"></i>",
+    {
+      "message": "Return"
+    },
+    "</span><span><i></i>",
+    {
+      "message": "Inactive pipes"
+    },
+    "</span><span>",
+    {
+      "message": "Coloured symbols: active; grey: inactive or unmonitored; yellow ?: unknown. Heating surfaces and valves indicate local demand or switching state; branch flows are schematic and require confirmed circuit flow."
+    },
+    "</span></div>"
+  ],
+  "Anlagendaten fehlen": [
+    {
+      "message": "System data missing"
+    }
+  ],
+  "Anlagendaten unvollständig": [
+    {
+      "message": "System data incomplete"
+    }
+  ],
+  "Nicht verfügbar: ": [
+    {
+      "message": "Unavailable"
+    },
+    ": "
+  ],
+  "\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\">\n\t\t<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>\n\t\t<path class=\"boiler-coil-edge\" d=\"": [
+    "\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\">\n\t\t<title>",
+    {
+      "message": "Heat exchanger: return at bottom, supply at top. Schematic colour gradient; not a measured temperature distribution."
+    },
+    "</title>\n\t\t<path class=\"boiler-coil-edge\" d=\""
+  ],
+  " · Wärmeerzeuger</title></g>": [
+    " · ",
+    {
+      "message": "Heat generator"
+    },
+    "</title></g>"
+  ],
+  "Wärmeerzeuger": [
+    {
+      "message": "Heat generator"
+    }
+  ],
+  "Unbekannt": [
+    {
+      "message": "Unknown"
+    }
+  ],
+  "Raumheizung: ": [
+    {
+      "message": "Space heating"
+    },
+    ": "
+  ],
+  " (Freigabe, nicht Heizanforderung)": [
+    " ",
+    {
+      "message": "(enabled, not heat demand)"
+    }
+  ],
+  "Raumheizung": [
+    {
+      "message": "Space heating"
+    }
+  ],
+  "Strom heute": [
+    {
+      "message": "Electricity today"
+    }
+  ],
+  " (kein Durchflussnachweis)": [
+    " ",
+    {
+      "message": "(flow not verified)"
+    }
+  ],
+  " · schematisch</title>": [
+    " · ",
+    {
+      "message": "schematic"
+    },
+    "</title>"
+  ],
+  "Rücklauf: ": [
+    {
+      "message": "Return"
+    },
+    ": "
+  ],
+  "Rücklauf": [
+    {
+      "message": "Return"
+    }
+  ],
+  "verringern": [
+    {
+      "message": "decrease"
+    }
+  ],
+  "erhöhen": [
+    {
+      "message": "increase"
+    }
+  ],
+  "Warte auf Bestätigung von Home Assistant": [
+    {
+      "message": "Waiting for confirmation from Home Assistant"
+    }
+  ],
+  "Soll ": [
+    {
+      "message": "Target"
+    },
+    " "
+  ],
+  "Raum-Soll": [
+    {
+      "message": "Room target"
+    }
+  ],
+  "Verschiebung": [
+    {
+      "message": "Offset"
+    }
+  ],
+  "Neigung": [
+    {
+      "message": "Slope"
+    }
+  ],
+  " · Heizkurve": [
+    " · ",
+    {
+      "message": "Heating curve"
+    }
+  ],
+  "Umwälzpumpe: ": [
+    {
+      "message": "Circulation pump"
+    },
+    ": "
+  ],
+  "Ladung aktiv": [
+    {
+      "message": "Charging active"
+    }
+  ],
+  "Keine Ladung": [
+    {
+      "message": "Not charging"
+    }
+  ],
+  "Ladezustand unbekannt": [
+    {
+      "message": "Charging state unknown"
+    }
+  ],
+  "\" data-primary-inlet=\"lower\" data-primary-outlet=\"upper\">\n\t\t\t<title>Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>\n\t\t\t<g class=\"coil-inlet\">": [
+    "\" data-primary-inlet=\"lower\" data-primary-outlet=\"upper\">\n\t\t\t<title>",
+    {
+      "message": "Internal heat exchanger: supply enters at bottom, return exits at top. Schematic gradient; not a measured temperature distribution."
+    },
+    "</title>\n\t\t\t<g class=\"coil-inlet\">"
+  ],
+  "Speichertemperatur": [
+    {
+      "message": "Cylinder temperature"
+    }
+  ],
+  "Warmwasser-Soll": [
+    {
+      "message": "Hot water target"
+    }
+  ],
+  "Speicher-Sollwert": [
+    {
+      "message": "Cylinder setpoint"
+    }
+  ],
+  "Warmwasserladung: ": [
+    {
+      "message": "Hot water charging"
+    },
+    ": "
+  ],
+  ": Entitätsdetails\" data-entity=\"": [
+    ": ",
+    {
+      "message": "Entity details"
+    },
+    "\" data-entity=\""
+  ],
+  "EIN": [
+    {
+      "message": "ON"
+    }
+  ],
+  "AUS": [
+    {
+      "message": "OFF"
+    }
+  ],
+  ")\"><title>Ventilstellung nicht überwacht</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/></g>": [
+    ")\"><title>",
+    {
+      "message": "Valve position not monitored"
+    },
+    "</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/></g>"
+  ],
+  "Stellung unbekannt": [
+    {
+      "message": "Position unknown"
+    }
+  ],
+  "; keine Stellungsrückmeldung</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/><path class=\"valve-actuator-stem\" d=\"M0 0 H-9\"/><rect class=\"valve-actuator\" x=\"-15\" y=\"-4\" width=\"6\" height=\"8\"/><path class=\"valve-indicator\" d=\"": [
+    "; ",
+    {
+      "message": "no position feedback"
+    },
+    "</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/><path class=\"valve-actuator-stem\" d=\"M0 0 H-9\"/><rect class=\"valve-actuator\" x=\"-15\" y=\"-4\" width=\"6\" height=\"8\"/><path class=\"valve-indicator\" d=\""
+  ],
+  "Vorlauf": [
+    {
+      "message": "Supply"
+    }
+  ],
+  "Pumpe ": [
+    {
+      "message": "Pump"
+    },
+    " "
+  ],
+  "Durchfluss ": [
+    {
+      "message": "Flow"
+    },
+    " "
+  ],
+  "Noch keine Räume konfiguriert": [
+    {
+      "message": "No rooms configured yet"
+    }
+  ],
+  "Ist ": [
+    {
+      "message": "Actual"
+    },
+    " "
+  ],
+  "Raumtemperatur und Sollwert": [
+    {
+      "message": "Room temperature and setpoint"
+    }
+  ],
+  "Raumtemperatur": [
+    {
+      "message": "Room temperature"
+    }
+  ],
+  "\"><title>Schematischer Teilstrom, nicht gemessen</title>": [
+    "\"><title>",
+    {
+      "message": "Schematic branch flow, not measured"
+    },
+    "</title>"
+  ],
+  "Noch keine Heizkreise oder Heizflächen konfiguriert": [
+    {
+      "message": "No heating circuits or heating surfaces configured yet"
+    }
+  ],
+  "\" role=\"group\" aria-label=\"Hydraulisches Anlagenbild\" style=\"--ht-diagram-min-width:": [
+    "\" role=\"group\" aria-label=\"",
+    {
+      "message": "Hydraulic schematic"
+    },
+    "\" style=\"--ht-diagram-min-width:"
+  ],
+  "Strang ": [
+    {
+      "message": "Branch"
+    },
+    " "
+  ],
+  "Nicht überwacht": [
+    {
+      "message": "Not monitored"
+    }
+  ],
+  "Schaltausgang EIN": [
+    {
+      "message": "Switching output ON"
+    }
+  ],
+  "Schaltausgang AUS": [
+    {
+      "message": "Switching output OFF"
+    }
+  ],
+  "Stromverbrauch": [
+    {
+      "message": "Electricity consumption"
+    }
+  ],
+  "Betriebszustand unbekannt": [
+    {
+      "message": "Operating state unknown"
+    }
+  ],
+  "WW-Ladung · kein Durchfluss": [
+    {
+      "message": "Hot water charging · no flow"
+    }
+  ],
+  "Warmwasserladung": [
+    {
+      "message": "Hot water charging"
+    }
+  ],
+  "Durchfluss · Ziel unbekannt": [
+    {
+      "message": "Flow · destination unknown"
+    }
+  ],
+  "Heizkreislauf aktiv": [
+    {
+      "message": "Heating circuit active"
+    }
+  ],
+  "Kein gemessener Durchfluss": [
+    {
+      "message": "No measured flow"
+    }
+  ],
+  "Pumpe läuft · Durchfluss unbekannt": [
+    {
+      "message": "Pump running · flow unknown"
+    }
+  ],
+  "Aggregate aus · Durchfluss unbekannt": [
+    {
+      "message": "Equipment off · flow unknown"
+    }
+  ],
+  "Keine Anforderung": [
+    {
+      "message": "No demand"
+    }
+  ],
+  "Heizanforderung": [
+    {
+      "message": "Heat demand"
+    }
+  ],
+  "Bedarf (geschätzt)": [
+    {
+      "message": "Demand (estimated)"
+    }
+  ],
+  "Kein Bedarf (geschätzt)": [
+    {
+      "message": "No demand (estimated)"
+    }
+  ],
+  "Ungültiger HA-Verlauf": [
+    {
+      "message": "Invalid HA history"
+    }
+  ],
+  "Vortag: —": [
+    {
+      "message": "Previous day: —"
+    }
+  ],
+  "Kein gültiger Vergleichswert zur gleichen Uhrzeit am Vortag verfügbar.": [
+    {
+      "message": "No valid comparison value at the same time yesterday."
+    }
+  ],
+  "Gestern bis ": [
+    {
+      "message": "Yesterday until"
+    },
+    " "
+  ],
+  " Uhr: ": [
+    ": "
+  ],
+  " · Heute minus gestern: ": [
+    " · ",
+    {
+      "message": "Today minus yesterday"
+    },
+    ": "
+  ],
+  " · Prozent bei Referenzwert 0 nicht definiert": [
+    " · ",
+    {
+      "message": "Percentage undefined for zero reference"
+    }
+  ],
+  "<p class=\"advisor-period\">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>": [
+    "<p class=\"advisor-period\">",
+    {
+      "message": "No equal-length windows within the loaded history."
+    },
+    "</p>"
+  ],
+  "Zeitraum": [
+    {
+      "message": "Period"
+    }
+  ],
+  "Außen Ø": [
+    {
+      "message": "Outdoor avg."
+    }
+  ],
+  "Vorlauf Ø": [
+    {
+      "message": "Supply avg."
+    }
+  ],
+  "Volumenstrom Ø": [
+    {
+      "message": "Flow avg."
+    }
+  ],
+  "Pumpenanzeige Ø": [
+    {
+      "message": "Pump reading avg."
+    }
+  ],
+  "Vollständige Zyklen Ø": [
+    {
+      "message": "Complete cycles avg."
+    }
+  ],
+  " (erfasste Zunahme)": [
+    " ",
+    {
+      "message": "(recorded increase)"
+    }
+  ],
+  "Strom (erfasste Zunahme)": [
+    {
+      "message": "Electricity (recorded increase)"
+    }
+  ],
+  ": Ist Ø": [
+    ": ",
+    {
+      "message": "Actual avg."
+    }
+  ],
+  "<p class=\"advisor-period\">Vorher: ": [
+    "<p class=\"advisor-period\">",
+    {
+      "message": "Before"
+    },
+    ": "
+  ],
+  "<br>Nachher: ": [
+    "<br>",
+    {
+      "message": "After"
+    },
+    ": "
+  ],
+  "<small>Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.</small>": [
+    "<small>",
+    {
+      "message": "Equal-length windows · not weather-adjusted · check counter gaps."
+    },
+    "</small>"
+  ],
+  "Kennzahl": [
+    {
+      "message": "Metric"
+    }
+  ],
+  "Vorher": [
+    {
+      "message": "Before"
+    }
+  ],
+  "Nachher": [
+    {
+      "message": "After"
+    }
+  ],
+  "\" aria-label=\"Heating Analysis – Betriebsanalyse\" title=\"Heating Analysis – Betriebsanalyse\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v18h18M7 15l4-5 4 3 6-7\"/>": [
+    "\" aria-label=\"",
+    {
+      "message": "Heating Analysis"
+    },
+    "\" title=\"",
+    {
+      "message": "Heating Analysis"
+    },
+    "\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v18h18M7 15l4-5 4 3 6-7\"/>"
+  ],
+  "<div class=\"advisor-heading\"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><div class=\"advisor-toolbar\"><div class=\"advisor-ranges\" role=\"group\" aria-label=\"Zeitraum für die nächste Analyse\"><small class=\"analysis-range-label\">Nächste Analyse</small>": [
+    "<div class=\"advisor-heading\"><h3>",
+    {
+      "message": "Heating Analysis"
+    },
+    "</h3><small>",
+    {
+      "message": "Operational analysis · read-only"
+    },
+    "</small></div><div class=\"advisor-toolbar\"><div class=\"advisor-ranges\" role=\"group\" aria-label=\"",
+    {
+      "message": "Period for next analysis"
+    },
+    "\"><small class=\"analysis-range-label\">",
+    {
+      "message": "Next analysis"
+    },
+    "</small>"
+  ],
+  " Tage": [
+    " ",
+    {
+      "message": "days"
+    }
+  ],
+  "Abbrechen": [
+    {
+      "message": "Cancel"
+    }
+  ],
+  "Neue Analyse starten": [
+    {
+      "message": "Start new analysis"
+    }
+  ],
+  "Analyse starten": [
+    {
+      "message": "Start analysis"
+    }
+  ],
+  "Excel wird erstellt …": [
+    {
+      "message": "Creating Excel …"
+    }
+  ],
+  "Excel exportieren": [
+    {
+      "message": "Export to Excel"
+    }
+  ],
+  "<div class=\"analysis-tabs\" role=\"tablist\" aria-label=\"Betriebsanalyse\">": [
+    "<div class=\"analysis-tabs\" role=\"tablist\" aria-label=\"",
+    {
+      "message": "Operational analysis"
+    },
+    "\">"
+  ],
+  "<div class=\"analysis-loading\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"><div class=\"analysis-loading-heading\"><span class=\"analysis-spinner\" aria-hidden=\"true\"></span><strong>Analyse läuft …</strong></div><div class=\"analysis-loading-track\" aria-hidden=\"true\"><i></i></div><small>": [
+    "<div class=\"analysis-loading\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"><div class=\"analysis-loading-heading\"><span class=\"analysis-spinner\" aria-hidden=\"true\"></span><strong>",
+    {
+      "message": "Analysis running …"
+    },
+    "</strong></div><div class=\"analysis-loading-track\" aria-hidden=\"true\"><i></i></div><small>"
+  ],
+  "Messwerte werden ausgewertet …": [
+    {
+      "message": "Processing measurements …"
+    }
+  ],
+  "Historie wird geladen · ": [
+    {
+      "message": "Loading history ·"
+    },
+    " "
+  ],
+  " Abfragen": [
+    " ",
+    {
+      "message": "requests"
+    }
+  ],
+  "<p role=\"status\">Analyse wird geladen …</p>": [
+    "<p role=\"status\">",
+    {
+      "message": "Restoring analysis …"
+    },
+    "</p>"
+  ],
+  "<p role=\"status\">Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>": [
+    "<p role=\"status\">",
+    {
+      "message": "Local storage unavailable. Export before leaving the dashboard."
+    },
+    "</p>"
+  ],
+  " · Letzte erfolgreiche Analyse angezeigt.": [
+    " · ",
+    {
+      "message": "Showing last successful analysis."
+    }
+  ],
+  " Datenquellen": [
+    " ",
+    {
+      "message": "data sources"
+    }
+  ],
+  " nicht enthalten": [
+    " ",
+    {
+      "message": "omitted"
+    }
+  ],
+  " · gespeicherter Stand": [
+    " · ",
+    {
+      "message": "saved snapshot"
+    }
+  ],
+  " · erstellt ": [
+    " · ",
+    {
+      "message": "created"
+    },
+    " "
+  ],
+  " · lokal gespeichert": [
+    " · ",
+    {
+      "message": "saved locally"
+    }
+  ],
+  " · wird gespeichert": [
+    " · ",
+    {
+      "message": "saving"
+    }
+  ],
+  "</div></section><section class=\"advisor-section\"><div class=\"analysis-chart\"><strong>Laufzeitverteilung · vollständige Zyklen</strong>": [
+    "</div></section><section class=\"advisor-section\"><div class=\"analysis-chart\"><strong>",
+    {
+      "message": "Runtime distribution · complete cycles"
+    },
+    "</strong>"
+  ],
+  "</div><details class=\"advisor-missing analysis-detail\"><summary>Details zum ": [
+    "</div><details class=\"advisor-missing analysis-detail\"><summary>",
+    {
+      "message": "Details for"
+    },
+    " "
+  ],
+  "<small>Vollständige Phasen inkl. Warmwasser. Quelle: ": [
+    "<small>",
+    {
+      "message": "Complete phases incl. hot water. Source"
+    },
+    ": "
+  ],
+  "Laufzeit gesamt": [
+    {
+      "message": "Total runtime"
+    }
+  ],
+  "Pause gesamt": [
+    {
+      "message": "Total downtime"
+    }
+  ],
+  "Ø vollständige Laufzeit": [
+    {
+      "message": "Avg. complete runtime"
+    }
+  ],
+  "Ø vollständige Pause": [
+    {
+      "message": "Avg. complete pause"
+    }
+  ],
+  "Datenabdeckung": [
+    {
+      "message": "Data coverage"
+    }
+  ],
+  "Ø Volumenstrom": [
+    {
+      "message": "Avg. flow rate"
+    }
+  ],
+  "Ø Vorlauf": [
+    {
+      "message": "Avg. supply"
+    }
+  ],
+  "Ø Außen": [
+    {
+      "message": "Avg. outdoor"
+    }
+  ],
+  " · Zählerzunahme": [
+    " · ",
+    {
+      "message": "counter increase"
+    }
+  ],
+  "Strom · Zählerzunahme": [
+    {
+      "message": "Electricity · counter increase"
+    }
+  ],
+  "Ø Speicher": [
+    {
+      "message": "Avg. cylinder"
+    }
+  ],
+  "Vollständige Phasen": [
+    {
+      "message": "Complete phases"
+    }
+  ],
+  "Anzahl": [
+    {
+      "message": "Count"
+    }
+  ],
+  " an": [
+    " ",
+    {
+      "message": "on"
+    }
+  ],
+  " aus": [
+    " ",
+    {
+      "message": "off"
+    }
+  ],
+  "nicht zugeordnet": [
+    {
+      "message": "not assigned"
+    }
+  ],
+  "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>": [
+    "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>",
+    {
+      "message": "Hydraulics, temperatures and charging details"
+    },
+    "</summary>"
+  ],
+  "<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>": [
+    "<small>",
+    {
+      "message": "Time-weighted · pump reading: target/actual not distinguished · thermal power: water, 1.163 Wh/l·K."
+    },
+    "</small>"
+  ],
+  "Messgröße": [
+    {
+      "message": "Measurement"
+    }
+  ],
+  "Messzeit": [
+    {
+      "message": "Measured time"
+    }
+  ],
+  "Pumpenanzeige": [
+    {
+      "message": "Pump reading"
+    }
+  ],
+  "Spreizung": [
+    {
+      "message": "Temperature difference"
+    }
+  ],
+  "Außen": [
+    {
+      "message": "Outdoor"
+    }
+  ],
+  " (an)": [
+    " ",
+    {
+      "message": "(on)"
+    }
+  ],
+  "Speicher": [
+    {
+      "message": "Cylinder"
+    }
+  ],
+  "Wasser-Wärmeleistung (berechnet)": [
+    {
+      "message": "Water thermal power (calculated)"
+    }
+  ],
+  "Ladezustand": [
+    {
+      "message": "Charging state"
+    }
+  ],
+  "Dauer": [
+    {
+      "message": "Duration"
+    }
+  ],
+  "Ø Durchfluss": [
+    {
+      "message": "Avg. flow"
+    }
+  ],
+  "Keine Speicherladung": [
+    {
+      "message": "No cylinder charging"
+    }
+  ],
+  "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Heizkreisparameter · Historie</summary>": [
+    "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>",
+    {
+      "message": "Heating circuit parameters · history"
+    },
+    "</summary>"
+  ],
+  "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Räumen und Heizflächen</summary>": [
+    "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>",
+    {
+      "message": "Room and heating surface details"
+    },
+    "</summary>"
+  ],
+  "<small>Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.</small><details class=\"advisor-missing\"><summary>Heizflächen und Quellen</summary>": [
+    "<small>",
+    {
+      "message": "Avg. delta: common valid actual/target pairs. Individual averages may differ."
+    },
+    "</small><details class=\"advisor-missing\"><summary>",
+    {
+      "message": "Heating surfaces and sources"
+    },
+    "</summary>"
+  ],
+  "Raum": [
+    {
+      "message": "Room"
+    }
+  ],
+  "Ist Ø": [
+    {
+      "message": "Actual avg."
+    }
+  ],
+  "Soll Ø": [
+    {
+      "message": "Target avg."
+    }
+  ],
+  "Unter Soll": [
+    {
+      "message": "Below target"
+    }
+  ],
+  "Paar-Messzeit": [
+    {
+      "message": "Paired measurement time"
+    }
+  ],
+  "Raum / Heizfläche": [
+    {
+      "message": "Room / heating surface"
+    }
+  ],
+  "Aktiv": [
+    {
+      "message": "Active"
+    }
+  ],
+  "Bekannt": [
+    {
+      "message": "Known"
+    }
+  ],
+  "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · ": [
+    "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>",
+    {
+      "message": "Energy and counter quality details"
+    },
+    "</summary><small>",
+    {
+      "message": "Positive daily counter changes ·"
+    },
+    " "
+  ],
+  "; Strom: ": [
+    "; ",
+    {
+      "message": "Electricity"
+    },
+    ": "
+  ],
+  " · Lücken erkannt": [
+    " · ",
+    {
+      "message": "gaps detected"
+    }
+  ],
+  "keine auswertbaren Paare": [
+    {
+      "message": "no valid pairs"
+    }
+  ],
+  "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Änderungsprotokoll</h4>": [
+    "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>",
+    {
+      "message": "Change journal"
+    },
+    "</h4>"
+  ],
+  "Schließen": [
+    {
+      "message": "Close"
+    }
+  ],
+  "Öffnen": [
+    {
+      "message": "Open"
+    }
+  ],
+  "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Zeitraumvergleich</h4>": [
+    "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>",
+    {
+      "message": "Period comparison"
+    },
+    "</h4>"
+  ],
+  "<p>Trennzeitpunkt: ": [
+    "<p>",
+    {
+      "message": "Split time"
+    },
+    ": "
+  ],
+  "Mitte des Zeitraums": [
+    {
+      "message": "Middle of period"
+    }
+  ],
+  "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Datenquellen (": [
+    "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>",
+    {
+      "message": "Data sources ("
+    }
+  ],
+  "Ausblenden": [
+    {
+      "message": "Hide"
+    }
+  ],
+  "Anzeigen": [
+    {
+      "message": "Show"
+    }
+  ],
+  " Quellen nicht enthalten (Limit oder Abruffehler).</p>": [
+    " ",
+    {
+      "message": "sources omitted (limit or fetch error)."
+    },
+    "</p>"
+  ],
+  "Entität": [
+    {
+      "message": "Entity"
+    }
+  ],
+  "Zuordnung": [
+    {
+      "message": "Assignment"
+    }
+  ],
+  "Letzter Zustand": [
+    {
+      "message": "Last state"
+    }
+  ],
+  "<p>Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.</p>": [
+    "<p>",
+    {
+      "message": "Local browser storage unavailable or invalid. Existing data will not be overwritten."
+    },
+    "</p>"
+  ],
+  "<div class=\"advisor-inputs\"><label>Änderungszeit (leer = jetzt)<input type=\"datetime-local\" data-analysis-input=\"time\"></label><label>Parameter / Ereignis<input maxlength=\"120\" data-analysis-input=\"label\" placeholder=\"z. B. Heizkurvenniveau\"></label><label>Vorher<input maxlength=\"120\" data-analysis-input=\"before\"></label><label>Nachher<input maxlength=\"120\" data-analysis-input=\"after\"></label><label class=\"analysis-note\">Notiz (optional)<input maxlength=\"500\" data-analysis-input=\"note\"></label></div>": [
+    "<div class=\"advisor-inputs\"><label>",
+    {
+      "message": "Change time (empty = now)"
+    },
+    "<input type=\"datetime-local\" data-analysis-input=\"time\"></label><label>",
+    {
+      "message": "Parameter / event"
+    },
+    "<input maxlength=\"120\" data-analysis-input=\"label\" placeholder=\"",
+    {
+      "message": "e.g. heating curve offset"
+    },
+    "\"></label><label>",
+    {
+      "message": "Before"
+    },
+    "<input maxlength=\"120\" data-analysis-input=\"before\"></label><label>",
+    {
+      "message": "After"
+    },
+    "<input maxlength=\"120\" data-analysis-input=\"after\"></label><label class=\"analysis-note\">",
+    {
+      "message": "Note (optional)"
+    },
+    "<input maxlength=\"500\" data-analysis-input=\"note\"></label></div>"
+  ],
+  "Eintrag speichern": [
+    {
+      "message": "Save entry"
+    }
+  ],
+  "Vorher / Nachher": [
+    {
+      "message": "Before / after"
+    }
+  ],
+  "<small>Noch keine Änderungen dokumentiert.</small>": [
+    "<small>",
+    {
+      "message": "No changes recorded yet."
+    },
+    "</small>"
+  ],
+  "Heizbetrieb · Temperaturen": [
+    {
+      "message": "Heating · temperatures"
+    }
+  ],
+  "Hydraulik · Volumenstrom": [
+    {
+      "message": "Hydraulics · flow rate"
+    }
+  ],
+  "Durchfluss": [
+    {
+      "message": "Flow"
+    }
+  ],
+  "Heizbetrieb · Temperaturen und Volumenstrom": [
+    {
+      "message": "Heating · temperatures and flow rate"
+    }
+  ],
+  "Modulation und Pumpenanzeige": [
+    {
+      "message": "Modulation and pump reading"
+    }
+  ],
+  " · Betriebszustand (0/1)": [
+    " · ",
+    {
+      "message": "operating state"
+    },
+    " (0/1)"
+  ],
+  "Warmwasser · Temperaturen": [
+    {
+      "message": "Hot water · temperatures"
+    }
+  ],
+  "Speicher-Soll": [
+    {
+      "message": "Cylinder target"
+    }
+  ],
+  "Warmwasser · erfasster Ladezustand (0/1)": [
+    {
+      "message": "Hot water · recorded charging state"
+    },
+    " (0/1)"
+  ],
+  "Elektrische Leistung · Sensor": [
+    {
+      "message": "Electrical power · sensor"
+    }
+  ],
+  "Leistung": [
+    {
+      "message": "Power"
+    }
+  ],
+  " · Tageszähler": [
+    " · ",
+    {
+      "message": "daily counter"
+    }
+  ],
+  "Strom · Tageszähler": [
+    {
+      "message": "Electricity · daily counter"
+    }
+  ],
+  "Stromzähler": [
+    {
+      "message": "Electricity counter"
+    }
+  ],
+  "Elektrische Leistung · Stundenmittel aus Energiezähler": [
+    {
+      "message": "Electrical power · hourly mean from energy counter"
+    }
+  ],
+  "Stundenmittel (berechnet)": [
+    {
+      "message": "Hourly mean (calculated)"
+    }
+  ],
+  "Ist": [
+    {
+      "message": "Actual"
+    }
+  ],
+  "Soll": [
+    {
+      "message": "Target"
+    }
+  ],
+  "An": [
+    {
+      "message": "On"
+    }
+  ],
+  "Aus": [
+    {
+      "message": "Off"
+    }
+  ],
+  ". Maus oder Pfeiltasten für Messwerte.\"><g class=\"analysis-plot-axis\">": [
+    ". ",
+    {
+      "message": "Use the mouse or arrow keys for values."
+    },
+    "\"><g class=\"analysis-plot-axis\">"
+  ],
+  "Zustand": [
+    {
+      "message": "State"
+    }
+  ],
+  "Zustand zum Zeitpunkt": [
+    {
+      "message": "State at timestamp"
+    }
+  ],
+  "Historische Stichprobe": [
+    {
+      "message": "Historical sample"
+    }
+  ],
+  "Heizbetrieb und Hydraulik": [
+    {
+      "message": "Heating and hydraulics"
+    }
+  ],
+  "Warmwasser": [
+    {
+      "message": "Hot water"
+    }
+  ],
+  "Energie und elektrische Leistung": [
+    {
+      "message": "Energy and electrical power"
+    }
+  ],
+  "Raumtemperaturen · Ist und Soll": [
+    {
+      "message": "Room temperatures · actual and target"
+    }
+  ],
+  "</strong><small>Keine historischen Temperaturwerte</small></article>": [
+    "</strong><small>",
+    {
+      "message": "No historical temperature readings"
+    },
+    "</small></article>"
+  ],
+  "<details class=\"advisor-missing analysis-detail analysis-chart-quality\"><summary>Diagrammdaten</summary><small>Ortszeit · Zustandswechsel oder Stichproben (ca. ": [
+    "<details class=\"advisor-missing analysis-detail analysis-chart-quality\"><summary>",
+    {
+      "message": "Chart data"
+    },
+    "</summary><small>",
+    {
+      "message": "Local time · state changes or samples (approx."
+    },
+    " "
+  ],
+  ") · kurze Ereignisse zwischen Stichproben können fehlen.</small></details>": [
+    {
+      "message": ") · short events between samples may be missed."
+    },
+    "</small></details>"
+  ],
+  "Keine Räume konfiguriert.": [
+    {
+      "message": "No rooms configured."
+    }
+  ],
+  "Keine auswertbaren historischen Diagrammwerte.": [
+    {
+      "message": "No usable historical chart values."
+    }
+  ],
+  "Anzeige": [
+    {
+      "message": "Summary"
+    }
+  ],
+  "\" name=\"Diagramm ": [
+    "\" name=\"",
+    {
+      "message": "Chart"
+    },
+    " "
+  ],
+  "Heating Analysis | Betriebsanalyse": [
+    {
+      "message": "Heating Analysis | Operational analysis"
+    }
+  ],
+  "Zeitraum (UTC): ": [
+    {
+      "message": "Period (UTC)"
+    },
+    ": "
+  ],
+  "Analyse erstellt (UTC): ": [
+    {
+      "message": "Analysis created (UTC)"
+    },
+    ": "
+  ],
+  "Dauer (h)": [
+    {
+      "message": "Duration"
+    },
+    " (h)"
+  ],
+  "Datenzeilen": [
+    {
+      "message": "Data rows"
+    }
+  ],
+  "Quellen": [
+    {
+      "message": "Sources"
+    }
+  ],
+  "Momentaufnahme der Card · UTC · fehlende Werte bleiben leer. Keine Geräteeinstellung oder Bewertung.": [
+    {
+      "message": "Card snapshot · UTC · missing values stay blank. No device settings or assessment."
+    }
+  ],
+  "Übersicht": [
+    {
+      "message": "Overview"
+    }
+  ],
+  "Speicher Ø": [
+    {
+      "message": "Cylinder avg."
+    }
+  ],
+  "Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe hier wie in der Card; mehr Details im Blatt Diagramme.": [
+    {
+      "message": "Energy: observed counter increases; see details for resets and gaps. Time series as in the card; more details on the Charts sheet."
+    }
+  ],
+  "Volumenstrom (l/h)": [
+    {
+      "message": "Flow rate"
+    },
+    " (l/h)"
+  ],
+  "Vorlauf (°C)": [
+    {
+      "message": "Supply"
+    },
+    " (°C)"
+  ],
+  "Pumpenanzeige (%)": [
+    {
+      "message": "Pump reading"
+    },
+    " (%)"
+  ],
+  "Speichertemperatur (°C)": [
+    {
+      "message": "Cylinder temperature"
+    },
+    " (°C)"
+  ],
+  "Außentemperatur (°C)": [
+    {
+      "message": "Outdoor temperature"
+    },
+    " (°C)"
+  ],
+  "Diagramme · native Excel-Objekte": [
+    {
+      "message": "Charts · native Excel objects"
+    }
+  ],
+  "Keine auswertbaren Diagrammdaten vorhanden.": [
+    {
+      "message": "No usable chart data."
+    }
+  ],
+  "Detailauswertung": [
+    {
+      "message": "Detailed statistics"
+    }
+  ],
+  "Wert": [
+    {
+      "message": "Value"
+    }
+  ],
+  "Einheit": [
+    {
+      "message": "Unit"
+    }
+  ],
+  "Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser.": [
+    {
+      "message": "Observed off→on transitions; boundary and interrupted phases are excluded from runtime distribution. Includes hot water."
+    }
+  ],
+  "Laufzeitverteilung (min)": [
+    {
+      "message": "Runtime distribution"
+    },
+    " (min)"
+  ],
+  "Hydraulik und Temperaturen": [
+    {
+      "message": "Hydraulics and temperatures"
+    }
+  ],
+  "Messzeit (h)": [
+    {
+      "message": "Measured time"
+    },
+    " (h)"
+  ],
+  "Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Soll/Ist-Unterscheidung. Wärmeleistung nur aus gültigem Vorlauf, Rücklauf und Durchfluss; kein Wirkungsgrad.": [
+    {
+      "message": "Time-weighted values. Pump reading = assigned entity; no automatic target/actual distinction. Thermal power requires valid supply, return and flow; not efficiency."
+    }
+  ],
+  " an (h)": [
+    " ",
+    {
+      "message": "on"
+    },
+    " (h)"
+  ],
+  "Ø Durchfluss (l/h)": [
+    {
+      "message": "Avg. flow"
+    },
+    " (l/h)"
+  ],
+  "Ø Vorlauf (°C)": [
+    {
+      "message": "Avg. supply"
+    },
+    " (°C)"
+  ],
+  "Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände bleiben getrennt.": [
+    {
+      "message": "No cylinder charging does not necessarily mean active heating. Unknown charging states are kept separate."
+    }
+  ],
+  "Heizkreisparameter · Historie": [
+    {
+      "message": "Heating circuit parameters · history"
+    }
+  ],
+  "Räume und Heizflächen": [
+    {
+      "message": "Rooms and heating surfaces"
+    }
+  ],
+  "Ist Ø (°C)": [
+    {
+      "message": "Actual avg."
+    },
+    " (°C)"
+  ],
+  "Soll Ø (°C)": [
+    {
+      "message": "Target avg."
+    },
+    " (°C)"
+  ],
+  "Unter Soll (h)": [
+    {
+      "message": "Below target"
+    },
+    " (h)"
+  ],
+  "Paar-Messzeit (h)": [
+    {
+      "message": "Paired time"
+    },
+    " (h)"
+  ],
+  "Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø wird nur aus gemeinsamen gültigen Paaren berechnet. Lüften, Abschaltung und Fremdwärme werden nicht herausgerechnet.": [
+    {
+      "message": "Actual and target averages may cover different periods; avg. delta is based only on valid pairs. Ventilation, shutdowns and external heat gains are not excluded."
+    }
+  ],
+  "Aktiv (h)": [
+    {
+      "message": "Active"
+    },
+    " (h)"
+  ],
+  "Bekannt (h)": [
+    {
+      "message": "Known"
+    },
+    " (h)"
+  ],
+  "Energie": [
+    {
+      "message": "Energy"
+    }
+  ],
+  "Tageszähler": [
+    {
+      "message": "Daily counter"
+    }
+  ],
+  "Zählerzunahme": [
+    {
+      "message": "Counter increase"
+    }
+  ],
+  "Lücken": [
+    {
+      "message": "Gaps"
+    }
+  ],
+  "Gültige Zunahmepaare": [
+    {
+      "message": "Valid increase pairs"
+    }
+  ],
+  "Strom": [
+    {
+      "message": "Electricity"
+    }
+  ],
+  "Ja": [
+    {
+      "message": "Yes"
+    }
+  ],
+  "Nein": [
+    {
+      "message": "No"
+    }
+  ],
+  "Summe beobachteter positiver Tageszähleränderungen. Reset-Differenzen werden nicht addiert, Datenlücken nicht überbrückt. Kein Nachweis von Einsparungen.": [
+    {
+      "message": "Sum of observed positive daily counter changes. Reset differences are excluded and gaps are not bridged. Not proof of savings."
+    }
+  ],
+  "Änderungsprotokoll · lokal dokumentiert": [
+    {
+      "message": "Change journal · locally recorded"
+    }
+  ],
+  "Zeit (UTC)": [
+    {
+      "message": "Time"
+    },
+    " (UTC)"
+  ],
+  "Parameter / Ereignis": [
+    {
+      "message": "Parameter / event"
+    }
+  ],
+  "Notiz": [
+    {
+      "message": "Note"
+    }
+  ],
+  "Zeitraumvergleich · gleich lange Fenster": [
+    {
+      "message": "Period comparison · equal-length windows"
+    }
+  ],
+  "Beginn (UTC)": [
+    {
+      "message": "Start"
+    },
+    " (UTC)"
+  ],
+  "Ende (UTC)": [
+    {
+      "message": "End"
+    },
+    " (UTC)"
+  ],
+  "Außen Ø (°C)": [
+    {
+      "message": "Outdoor avg."
+    },
+    " (°C)"
+  ],
+  "Vorlauf Ø (°C)": [
+    {
+      "message": "Supply avg."
+    },
+    " (°C)"
+  ],
+  "Volumenstrom Ø (l/h)": [
+    {
+      "message": "Flow avg."
+    },
+    " (l/h)"
+  ],
+  "Pumpenanzeige Ø (%)": [
+    {
+      "message": "Pump reading avg."
+    },
+    " (%)"
+  ],
+  "Vollständige Zyklen Ø (min)": [
+    {
+      "message": "Complete cycles avg."
+    },
+    " (min)"
+  ],
+  " Einheit": [
+    " ",
+    {
+      "message": "unit"
+    }
+  ],
+  "Strom Einheit": [
+    {
+      "message": "Electricity unit"
+    }
+  ],
+  ": Ist Ø (°C)": [
+    ": ",
+    {
+      "message": "Actual avg."
+    },
+    " (°C)"
+  ],
+  "Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.": [
+    {
+      "message": "No weather correction or causal assessment. Check differing data coverage and counter gaps."
+    }
+  ],
+  "Datenquellen": [
+    {
+      "message": "Data sources"
+    }
+  ],
+  "Nicht enthaltene Quellen": [
+    {
+      "message": "Omitted sources"
+    }
+  ],
+  "Zustandszeilen": [
+    {
+      "message": "State rows"
+    }
+  ],
+  "Verläufe · Diagrammdaten": [
+    {
+      "message": "Time series · chart data"
+    }
+  ],
+  "Gleiche gleichmäßig verteilte Zustandsstichproben wie in der Card. Kurze Ereignisse können fehlen. Vollständige geladene Zustandsdaten stehen im Blatt Daten.": [
+    {
+      "message": "Same evenly spaced state samples as in the card. Short events may be missed. All loaded state records are on the Data sheet."
+    }
+  ],
+  "Speicher (°C)": [
+    {
+      "message": "Cylinder"
+    },
+    " (°C)"
+  ],
+  "Außen (°C)": [
+    {
+      "message": "Outdoor"
+    },
+    " (°C)"
+  ],
+  " · Anzahl": [
+    " · ",
+    {
+      "message": "Count"
+    }
+  ],
+  "Raumabweichung · Ist − Soll (K)": [
+    {
+      "message": "Room deviation · actual − target"
+    },
+    " (K)"
+  ],
+  "Heating Analysis | Zeitverläufe": [
+    {
+      "message": "Heating Analysis | Time series"
+    }
+  ],
+  "Messwertverläufe · gleiche Zeitbasis (UTC) · getrennte Skalen nach Einheit · Ist und Soll je Raum.": [
+    {
+      "message": "Measurement series · common time base (UTC) · separate scales by unit · room actual and target."
+    }
+  ],
+  "Messreihen: Stichprobenabstand ": [
+    {
+      "message": "Series: sampling interval"
+    },
+    " "
+  ],
+  " min. Zustandswechsel und Raumverläufe als Stufen, sofern Datenmenge es zulässt. Fehlende Werte bleiben leer.": [
+    " ",
+    {
+      "message": "min. State changes and room series use steps where data volume allows. Missing values stay blank."
+    }
+  ],
+  "Stundenmittel (W) = Zählerzunahme in Wh / 1 h. Keine Momentanleistung; Fenster mit Reset, Datenlücke oder Einheitenwechsel bleiben leer.": [
+    {
+      "message": "Hourly mean (W) = counter increase in Wh / 1 h. Not instantaneous power; windows with resets, gaps or changed units stay blank."
+    }
+  ],
+  "Keine gültige Momentanleistung (W/kW) in dieser Analyse. Optional im Karteneditor „Elektrische Leistung der Anlage“ zuordnen und neu analysieren.": [
+    {
+      "message": "No valid instantaneous power (W/kW) in this analysis. Optionally assign the electrical power sensor in the editor and run a new analysis."
+    }
+  ],
+  "Zeitverläufe · native, bearbeitbare Excel-Diagramme": [
+    {
+      "message": "Time series · native, editable Excel charts"
+    }
+  ],
+  "Keine auswertbaren Verlaufsdaten vorhanden.": [
+    {
+      "message": "No usable time series."
+    }
+  ],
+  "Diagrammquellen und Zeitreihen": [
+    {
+      "message": "Chart sources and time series"
+    }
+  ],
+  "Zustandswechsel / Stundenfenster als Stufen.": [
+    {
+      "message": "State changes / hourly windows as steps."
+    }
+  ],
+  "Gleichmäßig verteilte Zustandsstichproben; kurze Ereignisse können fehlen.": [
+    {
+      "message": "Evenly spaced state samples; short events may be missed."
+    }
+  ],
+  "Diagramme": [
+    {
+      "message": "Charts"
+    }
+  ],
+  "Excel-Zeilenlimit überschritten.": [
+    {
+      "message": "Excel row limit exceeded."
+    }
+  ],
+  "Zeit ISO UTC": [
+    {
+      "message": "ISO time UTC"
+    }
+  ],
+  "Zustand (Original)": [
+    {
+      "message": "State (original)"
+    }
+  ],
+  "Zustand numerisch": [
+    {
+      "message": "Numeric state"
+    }
+  ],
+  "Raum Ist": [
+    {
+      "message": "Room actual"
+    }
+  ],
+  "Raum Soll": [
+    {
+      "message": "Room target"
+    }
+  ],
+  "HVAC-Aktion": [
+    {
+      "message": "HVAC action"
+    }
+  ],
+  "Temperatureinheit": [
+    {
+      "message": "Temperature unit"
+    }
+  ],
+  "Synthetische Lücke": [
+    {
+      "message": "Synthetic gap"
+    }
+  ],
+  "Keine passende Analyse geladen.": [
+    {
+      "message": "No matching analysis loaded."
+    }
+  ],
+  "\"><bookViews><workbookView activeTab=\"0\"/></bookViews><sheets><sheet name=\"Anzeige\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Diagramme\" sheetId=\"3\" r:id=\"rId3\"/><sheet name=\"Daten\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>": [
+    "\"><bookViews><workbookView activeTab=\"0\"/></bookViews><sheets><sheet name=\"",
+    {
+      "message": "Summary"
+    },
+    "\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"",
+    {
+      "message": "Charts"
+    },
+    "\" sheetId=\"3\" r:id=\"rId3\"/><sheet name=\"",
+    {
+      "message": "Data"
+    },
+    "\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>"
+  ],
+  "Neuer Raum": [
+    {
+      "message": "New room"
+    }
+  ],
+  "Warmwasserspeicher": [
+    {
+      "message": "Hot water cylinder"
+    }
+  ],
+  "Wohnzimmer": [
+    {
+      "message": "Living room"
+    }
+  ],
+  "Bad-groß": [
+    {
+      "message": "Main bathroom"
+    }
+  ],
+  "Niveau": [
+    {
+      "message": "Level"
+    }
+  ],
+  "Heizung": [
+    {
+      "message": "Heating"
+    }
+  ],
+  "Räume": [
+    {
+      "message": "Rooms"
+    }
+  ],
+  "Ungültige History-Antwort": [
+    {
+      "message": "Invalid history response"
+    }
+  ],
+  "Keine zugeordneten Datenquellen oder kein HA-History-Zugriff verfügbar.": [
+    {
+      "message": "No assigned data sources or HA history access available."
+    }
+  ],
+  "Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.": [
+    {
+      "message": "Data limit reached. Select a shorter period."
+    }
+  ],
+  "HA-Historie konnte nicht vollständig gelesen werden. Zugriff, Recorder und Zeitraum prüfen.": [
+    {
+      "message": "Could not read all HA history. Check access, recorder and period."
+    }
+  ],
+  "Dreiwege-Umschaltventil (Ladezustand)": [
+    {
+      "message": "Three-way changeover valve (charging state)"
+    }
+  ],
+  "Auf (abgeleitet)": [
+    {
+      "message": "Open (derived)"
+    }
+  ],
+  "Zu (abgeleitet)": [
+    {
+      "message": "Closed (derived)"
+    }
+  ],
+  "Heizkreis 1": [
+    {
+      "message": "Heating circuit 1"
+    }
+  ],
+  "Raum 3": [
+    {
+      "message": "Room 3"
+    }
+  ],
+  "Raum 4": [
+    {
+      "message": "Room 4"
+    }
+  ],
+  "Raum 5": [
+    {
+      "message": "Room 5"
+    }
+  ],
+  "Raum 6": [
+    {
+      "message": "Room 6"
+    }
+  ],
+  "Name": [
+    {
+      "message": "Name"
+    }
+  ],
+  "Parameter": [
+    {
+      "message": "Parameter"
+    }
+  ],
+  "Median": [
+    {
+      "message": "Median"
+    }
+  ],
+  "Median (min)": [
+    {
+      "message": "Median"
+    },
+    " (min)"
+  ],
+  "Reset(s)": [
+    {
+      "message": "Reset(s)"
+    }
+  ],
+  "Resets": [
+    {
+      "message": "Resets"
+    }
+  ],
+  "Gasheizung": [
+    {
+      "message": "Gas heating"
+    }
+  ],
+  "Gas": [
+    {
+      "message": "Gas"
+    }
+  ],
+  "Brenner": [
+    {
+      "message": "Burner"
+    }
+  ],
+  "Gasverbrauch": [
+    {
+      "message": "Gas consumption"
+    }
+  ],
+  "Brennermodulation": [
+    {
+      "message": "Burner modulation"
+    }
+  ],
+  "Brennerstarts": [
+    {
+      "message": "Burner starts"
+    }
+  ],
+  "Brennerlaufzeit": [
+    {
+      "message": "Burner runtime"
+    }
+  ],
+  "Brenner-Datenabdeckung": [
+    {
+      "message": "Burner data coverage"
+    }
+  ],
+  "Brennerbetrieb": [
+    {
+      "message": "Burner operation"
+    }
+  ],
+  "Brennerquelle": [
+    {
+      "message": "Burner source"
+    }
+  ],
+  "Gaszähler": [
+    {
+      "message": "Gas counter"
+    }
+  ],
+  "Vollständige Brennerlaufzeiten": [
+    {
+      "message": "Complete burner runtimes"
+    }
+  ],
+  "Ölheizung": [
+    {
+      "message": "Oil heating"
+    }
+  ],
+  "Öl": [
+    {
+      "message": "Oil"
+    }
+  ],
+  "Ölbrenner": [
+    {
+      "message": "Oil burner"
+    }
+  ],
+  "Ölverbrauch": [
+    {
+      "message": "Oil consumption"
+    }
+  ],
+  "Ölbrennermodulation": [
+    {
+      "message": "Oil burner modulation"
+    }
+  ],
+  "Ölbrennerstarts": [
+    {
+      "message": "Oil burner starts"
+    }
+  ],
+  "Ölbrennerlaufzeit": [
+    {
+      "message": "Oil burner runtime"
+    }
+  ],
+  "Ölbrenner-Datenabdeckung": [
+    {
+      "message": "Oil burner data coverage"
+    }
+  ],
+  "Ölbrennerbetrieb": [
+    {
+      "message": "Oil burner operation"
+    }
+  ],
+  "Ölbrennerquelle": [
+    {
+      "message": "Oil burner source"
+    }
+  ],
+  "Ölzähler": [
+    {
+      "message": "Oil counter"
+    }
+  ],
+  "Vollständige Ölbrennerlaufzeiten": [
+    {
+      "message": "Complete oil burner runtimes"
+    }
+  ],
+  "Pelletheizung": [
+    {
+      "message": "Pellet heating"
+    }
+  ],
+  "Pellets": [
+    {
+      "message": "Pellets"
+    }
+  ],
+  "Pelletbrenner": [
+    {
+      "message": "Pellet burner"
+    }
+  ],
+  "Pelletverbrauch": [
+    {
+      "message": "Pellet consumption"
+    }
+  ],
+  "Pelletbrennermodulation": [
+    {
+      "message": "Pellet burner modulation"
+    }
+  ],
+  "Pelletbrennerstarts": [
+    {
+      "message": "Pellet burner starts"
+    }
+  ],
+  "Pelletbrennerlaufzeit": [
+    {
+      "message": "Pellet burner runtime"
+    }
+  ],
+  "Pelletbrenner-Datenabdeckung": [
+    {
+      "message": "Pellet burner data coverage"
+    }
+  ],
+  "Pelletbrennerbetrieb": [
+    {
+      "message": "Pellet burner operation"
+    }
+  ],
+  "Pelletbrennerquelle": [
+    {
+      "message": "Pellet burner source"
+    }
+  ],
+  "Pelletzähler": [
+    {
+      "message": "Pellets counter"
+    }
+  ],
+  "Vollständige Pelletbrennerlaufzeiten": [
+    {
+      "message": "Complete pellet burner runtimes"
+    }
+  ],
+  "Holzheizung": [
+    {
+      "message": "Wood heating"
+    }
+  ],
+  "Holz": [
+    {
+      "message": "Wood"
+    }
+  ],
+  "Feuerung": [
+    {
+      "message": "Combustion"
+    }
+  ],
+  "Holzverbrauch": [
+    {
+      "message": "Wood consumption"
+    }
+  ],
+  "Feuerungsmodulation": [
+    {
+      "message": "Combustion modulation"
+    }
+  ],
+  "Feuerungsstarts": [
+    {
+      "message": "Combustion starts"
+    }
+  ],
+  "Feuerungslaufzeit": [
+    {
+      "message": "Combustion runtime"
+    }
+  ],
+  "Feuerung-Datenabdeckung": [
+    {
+      "message": "Combustion data coverage"
+    }
+  ],
+  "Feuerungsbetrieb": [
+    {
+      "message": "Combustion operation"
+    }
+  ],
+  "Quelle Feuerung": [
+    {
+      "message": "Combustion source"
+    }
+  ],
+  "Holzzähler": [
+    {
+      "message": "Wood counter"
+    }
+  ],
+  "Vollständige Feuerungslaufzeiten": [
+    {
+      "message": "Complete combustion runtimes"
+    }
+  ],
+  "Sonstige Verbrennungsheizung": [
+    {
+      "message": "Other combustion heating"
+    }
+  ],
+  "Brennstoff": [
+    {
+      "message": "Fuel"
+    }
+  ],
+  "Brennstoffverbrauch": [
+    {
+      "message": "Fuel consumption"
+    }
+  ],
+  "Brennstoffzähler": [
+    {
+      "message": "Fuel counter"
+    }
+  ],
+  " · Name</span><input type=\"text\" data-path=\"circuits.": [
+    " · ",
+    {
+      "message": "Name"
+    },
+    "</span><input type=\"text\" data-path=\"circuits."
+  ]
+}

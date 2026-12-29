@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.5.0 | Generated from src/ | Beta */
+/* Heating Topology Card v0.6.1 | Generated from src/ | Beta */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.5.0';
+const VERSION = '0.6.1';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
@@ -12,597 +12,174 @@ const MAX_CIRCUITS = 8;
 const MAX_ROOMS = 24;
 const MAX_EMITTERS = 6;
 
-// --- src/localization/en.js ---
-// English UI catalogue. Keys are original German static UI strings.
-// User values, entity IDs and measurements must never be passed through this catalogue.
-const EN_TEXT = Object.freeze({
-	"Sprache": "Language",
-	"Automatisch (Home Assistant)": "Automatic (Home Assistant)",
-	"Anzahl Stränge": "Number of branches",
-	"Automatisch (3 Räume pro Zeile)": "Automatic (3 rooms per row)",
-	"1 Strang": "1 branch",
-	"2 Stränge": "2 branches",
-	"3 Stränge": "3 branches",
-	"<p class=\"sub-label\">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>": "<p class=\"sub-label\">Select 1–3 branches for manual assignment. The existing order is retained as a starting point.</p>",
-	" in Strang verschieben\"><option value=\"\" selected>": " move to branch\"><option value=\"\" selected>",
-	"Raum verschieben …": "Move room …",
-	"Zielstrang …": "Target branch …",
-	"Raum ": "Room ",
-	" nach ": " to the ",
-	"vorne": "front",
-	"hinten": "back",
-	" title=\"Ganzen Raum mit allen Heizflächen ziehen\" aria-label=\"": " title=\"Drag the entire room with all heating surfaces\" aria-label=\"",
-	" komplett ziehen\">⠿ ": " drag entire room\">⠿ ",
-	"Heizfläche ": "Heating surface ",
-	"\" title=\"Nur diese Heizfläche ziehen\" aria-label=\"": "\" title=\"Drag this heating surface only\" aria-label=\"",
-	" ziehen\">⠿ ": " drag\">⠿ ",
-	"><div class=\"strand-heading\"><label><span>Strang ": "><div class=\"strand-heading\"><label><span>Branch ",
-	"\" placeholder=\"Strang ": "\" placeholder=\"Branch ",
-	">＋ Am Ende dieses Strangs ablegen</div></div></section>": ">＋ Drop at the end of this branch</div></div></section>",
-	"Raumgruppe": "Room group",
-	"Raumgruppen": "Room groups",
-	"<span class=\"strand-empty\">Leer – Raum oder Heizfläche hier ablegen</span>": "<span class=\"strand-empty\">Empty – drop a room or heating surface here</span>",
-	"<p class=\"sub-label\">Einfachste Bedienung: Zielstrang im Auswahlfeld wählen. Zum Sortieren die Pfeile nutzen. Alternativ den Raum am Namensgriff oder eine einzelne Heizfläche am eigenen Griff ziehen; auf einer Raumkarte ablegen = davor einfügen, am Strangende = anhängen. Beim Reduzieren der Anzahl werden entfallende Zuordnungen in den letzten verbleibenden Strang verschoben. Leere Stränge erscheinen nur hier.</p><div class=\"strand-board\">": "<p class=\"sub-label\">Select a destination branch, or use the arrows to reorder. Drag a room or individual heating surface onto a room to insert it before that room, or onto the branch end to append. Reducing the branch count moves displaced items into the last remaining branch. Empty branches appear only here.</p><div class=\"strand-board\">",
-	"Kartentitel": "Card title",
-	"Name des Wärmeerzeugers": "Heat generator name",
-	"Heizungstyp": "Heating type",
-	"Darstellung": "Theme",
-	"Automatisch": "Automatic",
-	"Hell": "Light",
-	"Dunkel": "Dark",
-	"Animationen aktivieren": "Enable animations",
-	"Legende anzeigen": "Show legend",
-	"/Strom: Vergleich zum Vortag anzeigen": "/electricity: show previous-day comparison",
-	"<p class=\"sub-label\">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>": "<p class=\"sub-label\">Comparison at the same time of day in the HA time zone, if recorder history is available for the daily consumption sensors.</p>",
-	"Heating Analysis anzeigen": "Show Heating Analysis",
-	"Analyse: zusätzliche relevante Entitäten automatisch erkennen": "Analysis: automatically discover additional relevant entities",
-	"Analyse: weitere Entitäts-IDs (kommagetrennt, optional)": "Analysis: extra entity IDs (comma-separated, optional)",
-	"<p class=\"sub-label\">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>": "<p class=\"sub-label\">History is read only after starting an analysis. No setting recommendations or automatic setpoint changes.</p>",
-	"Sollwerte über Plus/Minus verändern (optional)": "Adjust setpoints using plus/minus (optional)",
-	"<p class=\"sub-label\">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>": "<p class=\"sub-label\">Read-only by default. When enabled, only assigned setpoint entities are changed via HA services if valid limits and steps are available.</p>",
-	"Hintergrundfarbe": "Background colour",
-	"Hintergrunddeckkraft (%)": "Background opacity (%)",
-	"Rahmenfarbe": "Border colour",
-	"Rahmendeckkraft (%)": "Border opacity (%)",
-	"Rahmenstärke (px, 0 = aus)": "Border width (px, 0 = off)",
-	"Eckenradius (px)": "Corner radius (px)",
-	"Schatten anzeigen": "Show shadow",
-	"Schattenfarbe": "Shadow colour",
-	"Schattendeckkraft (%)": "Shadow opacity (%)",
-	"Schattenunschärfe (px)": "Shadow blur (px)",
-	"Schattenausdehnung (px)": "Shadow spread (px)",
-	"Schatten X (px)": "Shadow X (px)",
-	"Schatten Y (px)": "Shadow Y (px)",
-	"<p class=\"sub-label\">0 % = transparent, leere Farben = automatisch. Die Außenkarte und die folgenden Anlagenflächen lassen sich unabhängig gestalten.</p>": "<p class=\"sub-label\">0% = transparent, empty colours = automatic. The card and schematic surfaces can be styled independently.</p>",
-	"<h4>Flächen im Anlagenschema</h4>": "<h4>Schematic surfaces</h4>",
-	"Heizkreisfläche: Farbe": "Heating circuit: colour",
-	"Heizkreisfläche: Deckkraft (%)": "Heating circuit: opacity (%)",
-	"Raumflächen: Farbe": "Room surfaces: colour",
-	"Raumflächen: Deckkraft (%)": "Room surfaces: opacity (%)",
-	"Einstellpanel: Farbe": "Settings panel: colour",
-	"Einstellpanel: Deckkraft (%)": "Settings panel: opacity (%)",
-	"Messinstrumente: Farbe": "Instrument faces: colour",
-	"Messinstrumente: Deckkraft (%)": "Instrument faces: opacity (%)",
-	"<p class=\"sub-label\">Standardmäßig transparente Flächen mit dezenten Konturen. Wärmeerzeuger, Speicher, Bedientasten und Prozesssymbole behalten ihre eigene Darstellung.</p>": "<p class=\"sub-label\">Transparent surfaces with subtle outlines by default. The heat generator, storage tank, controls and process symbols retain their own styling.</p>",
-	"Standard-Kartenstil wiederherstellen": "Restore default card style",
-	"Raumheizung freigegeben (Climate oder Ein/Aus, optional)": "Space heating enabled (climate or on/off, optional)",
-	" Ein/Aus": " on/off",
-	"Pumpe Ein/Aus": "Pump on/off",
-	"Pumpenmodulation": "Pump modulation",
-	"Volumenstrom": "Flow rate",
-	"Vorlauftemperatur": "Supply temperature",
-	"Rücklauftemperatur (optional)": "Return temperature (optional)",
-	"Anlagendruck": "System pressure",
-	"Außentemperatur": "Outdoor temperature",
-	" heute": " today",
-	"Stromverbrauch heute": "Electricity consumption today",
-	"Elektrische Leistung der Anlage (W/kW, optional)": "Electrical power (W/kW, optional)",
-	"Pumpe": "Pump",
-	"Speicherladung": "Cylinder charging",
-	"Raumheizung freigegeben": "Space heating enabled",
-	": EIN-Zustand (optional)": ": ON state (optional)",
-	": AUS-Zustand (optional)": ": OFF state (optional)",
-	"Warmwasserspeicher darstellen": "Show hot water cylinder",
-	"Name des Speichers": "Cylinder name",
-	"Warmwasserladung aktiv/inaktiv": "Hot water charging active/inactive",
-	"Speichertemperatur (optional)": "Cylinder temperature (optional)",
-	"Speicher-Solltemperatur (optional)": "Cylinder target temperature (optional)",
-	"<p class=\"sub-label\">Das Schema nimmt eine Anlage mit Umschaltung zwischen Heizkreis und Speicherladung an. Die Ladeentität muss die tatsächliche Ladephase abbilden.</p>": "<p class=\"sub-label\">The schematic assumes a system that switches between space heating and cylinder charging. The charging entity must represent the actual charging phase.</p>",
-	"Eigene Kreispumpe (optional)": "Dedicated circuit pump (optional)",
-	"Kreispumpe: EIN-Zustand (optional)": "Circuit pump: ON state (optional)",
-	"Kreispumpe: AUS-Zustand (optional)": "Circuit pump: OFF state (optional)",
-	"Volumenstrom des Kreises (optional)": "Circuit flow rate (optional)",
-	"Vorlauf des Kreises (optional)": "Circuit supply temperature (optional)",
-	"Rücklauf des Kreises (optional)": "Circuit return temperature (optional)",
-	"Raum-Solltemperatur des Heizkreises": "Circuit room temperature target",
-	"Heizkennlinie: Verschiebung / Niveau": "Heating curve: offset / level",
-	"Heizkennlinie: Neigung": "Heating curve: slope",
-	"Raumname": "Room name",
-	"Raumtemperatur (optional, sonst bevorzugt Heizkörperthermostat)": "Room temperature (optional; otherwise radiator thermostat preferred)",
-	"Raum-Sollwert (optional, sonst bevorzugt Heizkörperthermostat)": "Room target (optional; otherwise radiator thermostat preferred)",
-	"Heizfläche": "Heating surface",
-	"Heizkörper": "Radiator",
-	"Fußbodenheizung": "Underfloor heating",
-	"Bezeichnung": "Label",
-	"Fußbodenheizung: Climate oder Schaltausgang": "Underfloor heating: climate or switching output",
-	"Heizkörperthermostat": "Radiator thermostat",
-	"Zusätzlicher Schaltausgang (optional)": "Additional switching output (optional)",
-	"EIN-Zustand (optional)": "ON state (optional)",
-	"AUS-Zustand (optional)": "OFF state (optional)",
-	"<p class=\"sub-label\">Ist/Soll und hvac_action; ohne Heizanforderung wird der Bedarf nur geschätzt.</p>": "<p class=\"sub-label\">Actual/target and hvac_action; without a demand signal, demand is only estimated.</p>",
-	"Heizfläche entfernen": "Remove heating surface",
-	"+ Heizkörper": "+ Radiator",
-	"+ Fußbodenheizung": "+ Underfloor heating",
-	"Raum entfernen": "Remove room",
-	"Heizkreis ": "Heating circuit ",
-	"Strangzuordnung und Reihenfolge": "Branch assignment and order",
-	"+ Raum hinzufügen": "+ Add room",
-	"Heizkreis entfernen": "Remove heating circuit",
-	"</small></div><p class=\"intro\">Beta · hydraulisches Schema · Sollwertbedienung optional. EIN/AUS und Ventile sind Funktionsanzeigen; Teilströme werden schematisch aus Heizanforderung und gemessenem Kreisfluss abgeleitet.</p><datalist id=\"entity-ids\">": "</small></div><p class=\"intro\">Beta · hydraulic schematic · optional setpoint controls. ON/OFF and valves indicate functional states; branch flows are schematic, derived from heat demand and measured circuit flow.</p><datalist id=\"entity-ids\">",
-	"Allgemein": "General",
-	"Hintergrund und Rahmen": "Background and border",
-	"Wärmeerzeuger, Hydraulik und Energie": "Heat generator, hydraulics and energy",
-	"Abweichende Zustandswerte (optional)": "Custom state values (optional)",
-	"<p class=\"sub-label\">Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.</p>": "<p class=\"sub-label\">Default: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unknown states remain unknown.</p>",
-	"Warmwasserbereitung": "Domestic hot water",
-	"Heizkreise und Räume": "Heating circuits and rooms",
-	"+ Heizkreis hinzufügen": "+ Add heating circuit",
-	" auswählen\" value=\"": " select\" value=\"",
-	" Hex-Wert\" value=\"": " hex value\" value=\"",
-	"\" placeholder=\"Automatisch (#RRGGBB)\" maxlength=\"7\"/></div></label>": "\" placeholder=\"Automatic (#RRGGBB)\" maxlength=\"7\"/></div></label>",
-	"Excel-Datei wird erstellt …": "Creating Excel file …",
-	"Excel-Datei erstellt.": "Excel file created.",
-	"Excel-Export fehlgeschlagen: ": "Excel export failed: ",
-	"Unbekannter Fehler": "Unknown error",
-	"Zeitpunkt, Bezeichnung, Vorher und Nachher prüfen.": "Check the date, label, before and after values.",
-	"Eintrag gespeichert.": "Entry saved.",
-	"Speichern nicht möglich.": "Unable to save.",
-	"Keine Bestätigung von Home Assistant erhalten.": "No confirmation received from Home Assistant.",
-	"Home Assistant hat die Änderung abgelehnt.": "Home Assistant rejected the change.",
-	"><small>Außentemperatur</small><span class=\"outdoor-value\">": "><small>Outdoor temperature</small><span class=\"outdoor-value\">",
-	"</div>\n\t\t\t<div class=\"diagram-scroll\" tabindex=\"0\" aria-label=\"Anlagenschema\">": "</div>\n\t\t\t<div class=\"diagram-scroll\" tabindex=\"0\" aria-label=\"System schematic\">",
-	"Heizungsanlage": "Heating system",
-	"<div class=\"legend\"><span><i class=\"supply-key\"></i>Vorlauf</span><span><i class=\"return-key\"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>": "<div class=\"legend\"><span><i class=\"supply-key\"></i>Supply</span><span><i class=\"return-key\"></i>Return</span><span><i></i>Inactive pipes</span><span>Coloured symbols: active; grey: inactive or unmonitored; yellow ?: unknown. Heating surfaces and valves indicate local demand or switching state; branch flows are schematic and require confirmed circuit flow.</span></div>",
-	"Anlagendaten fehlen": "System data missing",
-	"Anlagendaten unvollständig": "System data incomplete",
-	"Nicht verfügbar: ": "Unavailable: ",
-	"\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\">\n\t\t<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>\n\t\t<path class=\"boiler-coil-edge\" d=\"": "\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\">\n\t\t<title>Heat exchanger: return at bottom, supply at top. Schematic colour gradient; not a measured temperature distribution.</title>\n\t\t<path class=\"boiler-coil-edge\" d=\"",
-	" · Wärmeerzeuger</title></g>": " · Heat generator</title></g>",
-	"Wärmeerzeuger": "Heat generator",
-	"Unbekannt": "Unknown",
-	"Raumheizung: ": "Space heating: ",
-	" (Freigabe, nicht Heizanforderung)": " (enabled, not heat demand)",
-	"Raumheizung": "Space heating",
-	"Strom heute": "Electricity today",
-	" (kein Durchflussnachweis)": " (flow not verified)",
-	" · schematisch</title>": " · schematic</title>",
-	"Rücklauf: ": "Return: ",
-	"Rücklauf": "Return",
-	"verringern": "decrease",
-	"erhöhen": "increase",
-	"Warte auf Bestätigung von Home Assistant": "Waiting for confirmation from Home Assistant",
-	"Soll ": "Target ",
-	"Raum-Soll": "Room target",
-	"Verschiebung": "Offset",
-	"Neigung": "Slope",
-	" · Heizkurve": " · Heating curve",
-	"Umwälzpumpe: ": "Circulation pump: ",
-	"Ladung aktiv": "Charging active",
-	"Keine Ladung": "Not charging",
-	"Ladezustand unbekannt": "Charging state unknown",
-	"\" data-primary-inlet=\"lower\" data-primary-outlet=\"upper\">\n\t\t\t<title>Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>\n\t\t\t<g class=\"coil-inlet\">": "\" data-primary-inlet=\"lower\" data-primary-outlet=\"upper\">\n\t\t\t<title>Internal heat exchanger: supply enters at bottom, return exits at top. Schematic gradient; not a measured temperature distribution.</title>\n\t\t\t<g class=\"coil-inlet\">",
-	"Speichertemperatur": "Cylinder temperature",
-	"Warmwasser-Soll": "Hot water target",
-	"Speicher-Sollwert": "Cylinder setpoint",
-	"Warmwasserladung: ": "Hot water charging: ",
-	": Entitätsdetails\" data-entity=\"": ": Entity details\" data-entity=\"",
-	"EIN": "ON",
-	"AUS": "OFF",
-	")\"><title>Ventilstellung nicht überwacht</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/></g>": ")\"><title>Valve position not monitored</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/></g>",
-	"Stellung unbekannt": "Position unknown",
-	"; keine Stellungsrückmeldung</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/><path class=\"valve-actuator-stem\" d=\"M0 0 H-9\"/><rect class=\"valve-actuator\" x=\"-15\" y=\"-4\" width=\"6\" height=\"8\"/><path class=\"valve-indicator\" d=\"": "; no position feedback</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/><path class=\"valve-actuator-stem\" d=\"M0 0 H-9\"/><rect class=\"valve-actuator\" x=\"-15\" y=\"-4\" width=\"6\" height=\"8\"/><path class=\"valve-indicator\" d=\"",
-	"Vorlauf": "Supply",
-	"Pumpe ": "Pump ",
-	"Durchfluss ": "Flow ",
-	"Noch keine Räume konfiguriert": "No rooms configured yet",
-	"Ist ": "Actual ",
-	"Raumtemperatur und Sollwert": "Room temperature and setpoint",
-	"Raumtemperatur": "Room temperature",
-	"\"><title>Schematischer Teilstrom, nicht gemessen</title>": "\"><title>Schematic branch flow, not measured</title>",
-	"Noch keine Heizkreise oder Heizflächen konfiguriert": "No heating circuits or heating surfaces configured yet",
-	"\" role=\"group\" aria-label=\"Hydraulisches Anlagenbild\" style=\"--ht-diagram-min-width:": "\" role=\"group\" aria-label=\"Hydraulic schematic\" style=\"--ht-diagram-min-width:",
-	"Strang ": "Branch ",
-	"Nicht überwacht": "Not monitored",
-	"Schaltausgang EIN": "Switching output ON",
-	"Schaltausgang AUS": "Switching output OFF",
-	"Stromverbrauch": "Electricity consumption",
-	"Betriebszustand unbekannt": "Operating state unknown",
-	"WW-Ladung · kein Durchfluss": "Hot water charging · no flow",
-	"Warmwasserladung": "Hot water charging",
-	"Durchfluss · Ziel unbekannt": "Flow · destination unknown",
-	"Heizkreislauf aktiv": "Heating circuit active",
-	"Kein gemessener Durchfluss": "No measured flow",
-	"Pumpe läuft · Durchfluss unbekannt": "Pump running · flow unknown",
-	"Aggregate aus · Durchfluss unbekannt": "Equipment off · flow unknown",
-	"Keine Anforderung": "No demand",
-	"Heizanforderung": "Heat demand",
-	"Bedarf (geschätzt)": "Demand (estimated)",
-	"Kein Bedarf (geschätzt)": "No demand (estimated)",
-	"Ungültiger HA-Verlauf": "Invalid HA history",
-	"Vortag: —": "Previous day: —",
-	"Kein gültiger Vergleichswert zur gleichen Uhrzeit am Vortag verfügbar.": "No valid comparison value at the same time yesterday.",
-	"Gestern bis ": "Yesterday until ",
-	" Uhr: ": ": ",
-	" · Heute minus gestern: ": " · Today minus yesterday: ",
-	" · Prozent bei Referenzwert 0 nicht definiert": " · Percentage undefined for zero reference",
-	"<p class=\"advisor-period\">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>": "<p class=\"advisor-period\">No equal-length windows within the loaded history.</p>",
-	"Zeitraum": "Period",
-	"Außen Ø": "Outdoor avg.",
-	"Vorlauf Ø": "Supply avg.",
-	"Volumenstrom Ø": "Flow avg.",
-	"Pumpenanzeige Ø": "Pump reading avg.",
-	"Vollständige Zyklen Ø": "Complete cycles avg.",
-	" (erfasste Zunahme)": " (recorded increase)",
-	"Strom (erfasste Zunahme)": "Electricity (recorded increase)",
-	": Ist Ø": ": Actual avg.",
-	"<p class=\"advisor-period\">Vorher: ": "<p class=\"advisor-period\">Before: ",
-	"<br>Nachher: ": "<br>After: ",
-	"<small>Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.</small>": "<small>Equal-length windows · not weather-adjusted · check counter gaps.</small>",
-	"Kennzahl": "Metric",
-	"Vorher": "Before",
-	"Nachher": "After",
-	"\" aria-label=\"Heating Analysis – Betriebsanalyse\" title=\"Heating Analysis – Betriebsanalyse\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v18h18M7 15l4-5 4 3 6-7\"/>": "\" aria-label=\"Heating Analysis\" title=\"Heating Analysis\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v18h18M7 15l4-5 4 3 6-7\"/>",
-	"<div class=\"advisor-heading\"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><div class=\"advisor-toolbar\"><div class=\"advisor-ranges\" role=\"group\" aria-label=\"Zeitraum für die nächste Analyse\"><small class=\"analysis-range-label\">Nächste Analyse</small>": "<div class=\"advisor-heading\"><h3>Heating Analysis</h3><small>Operational analysis · read-only</small></div><div class=\"advisor-toolbar\"><div class=\"advisor-ranges\" role=\"group\" aria-label=\"Period for next analysis\"><small class=\"analysis-range-label\">Next analysis</small>",
-	" Tage": " days",
-	"Abbrechen": "Cancel",
-	"Neue Analyse starten": "Start new analysis",
-	"Analyse starten": "Start analysis",
-	"Excel wird erstellt …": "Creating Excel …",
-	"Excel exportieren": "Export to Excel",
-	"<div class=\"analysis-tabs\" role=\"tablist\" aria-label=\"Betriebsanalyse\">": "<div class=\"analysis-tabs\" role=\"tablist\" aria-label=\"Operational analysis\">",
-	"<div class=\"analysis-loading\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"><div class=\"analysis-loading-heading\"><span class=\"analysis-spinner\" aria-hidden=\"true\"></span><strong>Analyse läuft …</strong></div><div class=\"analysis-loading-track\" aria-hidden=\"true\"><i></i></div><small>": "<div class=\"analysis-loading\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"><div class=\"analysis-loading-heading\"><span class=\"analysis-spinner\" aria-hidden=\"true\"></span><strong>Analysis running …</strong></div><div class=\"analysis-loading-track\" aria-hidden=\"true\"><i></i></div><small>",
-	"Messwerte werden ausgewertet …": "Processing measurements …",
-	"Historie wird geladen · ": "Loading history · ",
-	" Abfragen": " requests",
-	"<p role=\"status\">Analyse wird geladen …</p>": "<p role=\"status\">Restoring analysis …</p>",
-	"<p role=\"status\">Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>": "<p role=\"status\">Local storage unavailable. Export before leaving the dashboard.</p>",
-	" · Letzte erfolgreiche Analyse angezeigt.": " · Showing last successful analysis.",
-	" Datenquellen": " data sources",
-	" nicht enthalten": " omitted",
-	" · gespeicherter Stand": " · saved snapshot",
-	" · erstellt ": " · created ",
-	" · lokal gespeichert": " · saved locally",
-	" · wird gespeichert": " · saving",
-	"</div></section><section class=\"advisor-section\"><div class=\"analysis-chart\"><strong>Laufzeitverteilung · vollständige Zyklen</strong>": "</div></section><section class=\"advisor-section\"><div class=\"analysis-chart\"><strong>Runtime distribution · complete cycles</strong>",
-	"</div><details class=\"advisor-missing analysis-detail\"><summary>Details zum ": "</div><details class=\"advisor-missing analysis-detail\"><summary>Details for ",
-	"<small>Vollständige Phasen inkl. Warmwasser. Quelle: ": "<small>Complete phases incl. hot water. Source: ",
-	"Laufzeit gesamt": "Total runtime",
-	"Pause gesamt": "Total downtime",
-	"Ø vollständige Laufzeit": "Avg. complete runtime",
-	"Ø vollständige Pause": "Avg. complete pause",
-	"Datenabdeckung": "Data coverage",
-	"Ø Volumenstrom": "Avg. flow rate",
-	"Ø Vorlauf": "Avg. supply",
-	"Ø Außen": "Avg. outdoor",
-	" · Zählerzunahme": " · counter increase",
-	"Strom · Zählerzunahme": "Electricity · counter increase",
-	"Ø Speicher": "Avg. cylinder",
-	"Vollständige Phasen": "Complete phases",
-	"Anzahl": "Count",
-	" an": " on",
-	" aus": " off",
-	"nicht zugeordnet": "not assigned",
-	"<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>": "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Hydraulics, temperatures and charging details</summary>",
-	"<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>": "<small>Time-weighted · pump reading: target/actual not distinguished · thermal power: water, 1.163 Wh/l·K.</small>",
-	"Messgröße": "Measurement",
-	"Messzeit": "Measured time",
-	"Pumpenanzeige": "Pump reading",
-	"Spreizung": "Temperature difference",
-	"Außen": "Outdoor",
-	" (an)": " (on)",
-	"Speicher": "Cylinder",
-	"Wasser-Wärmeleistung (berechnet)": "Water thermal power (calculated)",
-	"Ladezustand": "Charging state",
-	"Dauer": "Duration",
-	"Ø Durchfluss": "Avg. flow",
-	"Keine Speicherladung": "No cylinder charging",
-	"<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Heizkreisparameter · Historie</summary>": "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Heating circuit parameters · history</summary>",
-	"<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Räumen und Heizflächen</summary>": "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Room and heating surface details</summary>",
-	"<small>Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.</small><details class=\"advisor-missing\"><summary>Heizflächen und Quellen</summary>": "<small>Avg. delta: common valid actual/target pairs. Individual averages may differ.</small><details class=\"advisor-missing\"><summary>Heating surfaces and sources</summary>",
-	"Raum": "Room",
-	"Ist Ø": "Actual avg.",
-	"Soll Ø": "Target avg.",
-	"Unter Soll": "Below target",
-	"Paar-Messzeit": "Paired measurement time",
-	"Raum / Heizfläche": "Room / heating surface",
-	"Aktiv": "Active",
-	"Bekannt": "Known",
-	"<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · ": "<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Energy and counter quality details</summary><small>Positive daily counter changes · ",
-	"; Strom: ": "; Electricity: ",
-	" · Lücken erkannt": " · gaps detected",
-	"keine auswertbaren Paare": "no valid pairs",
-	"<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Änderungsprotokoll</h4>": "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Change journal</h4>",
-	"Schließen": "Close",
-	"Öffnen": "Open",
-	"<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Zeitraumvergleich</h4>": "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Period comparison</h4>",
-	"<p>Trennzeitpunkt: ": "<p>Split time: ",
-	"Mitte des Zeitraums": "Middle of period",
-	"<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Datenquellen (": "<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Data sources (",
-	"Ausblenden": "Hide",
-	"Anzeigen": "Show",
-	" Quellen nicht enthalten (Limit oder Abruffehler).</p>": " sources omitted (limit or fetch error).</p>",
-	"Entität": "Entity",
-	"Zuordnung": "Assignment",
-	"Letzter Zustand": "Last state",
-	"<p>Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.</p>": "<p>Local browser storage unavailable or invalid. Existing data will not be overwritten.</p>",
-	"<div class=\"advisor-inputs\"><label>Änderungszeit (leer = jetzt)<input type=\"datetime-local\" data-analysis-input=\"time\"></label><label>Parameter / Ereignis<input maxlength=\"120\" data-analysis-input=\"label\" placeholder=\"z. B. Heizkurvenniveau\"></label><label>Vorher<input maxlength=\"120\" data-analysis-input=\"before\"></label><label>Nachher<input maxlength=\"120\" data-analysis-input=\"after\"></label><label class=\"analysis-note\">Notiz (optional)<input maxlength=\"500\" data-analysis-input=\"note\"></label></div>": "<div class=\"advisor-inputs\"><label>Change time (empty = now)<input type=\"datetime-local\" data-analysis-input=\"time\"></label><label>Parameter / event<input maxlength=\"120\" data-analysis-input=\"label\" placeholder=\"e.g. heating curve offset\"></label><label>Before<input maxlength=\"120\" data-analysis-input=\"before\"></label><label>After<input maxlength=\"120\" data-analysis-input=\"after\"></label><label class=\"analysis-note\">Note (optional)<input maxlength=\"500\" data-analysis-input=\"note\"></label></div>",
-	"Eintrag speichern": "Save entry",
-	"Vorher / Nachher": "Before / after",
-	"<small>Noch keine Änderungen dokumentiert.</small>": "<small>No changes recorded yet.</small>",
-	"Heizbetrieb · Temperaturen": "Heating · temperatures",
-	"Hydraulik · Volumenstrom": "Hydraulics · flow rate",
-	"Durchfluss": "Flow",
-	"Heizbetrieb · Temperaturen und Volumenstrom": "Heating · temperatures and flow rate",
-	"Modulation und Pumpenanzeige": "Modulation and pump reading",
-	" · Betriebszustand (0/1)": " · operating state (0/1)",
-	"Warmwasser · Temperaturen": "Hot water · temperatures",
-	"Speicher-Soll": "Cylinder target",
-	"Warmwasser · erfasster Ladezustand (0/1)": "Hot water · recorded charging state (0/1)",
-	"Elektrische Leistung · Sensor": "Electrical power · sensor",
-	"Leistung": "Power",
-	" · Tageszähler": " · daily counter",
-	"Strom · Tageszähler": "Electricity · daily counter",
-	"Stromzähler": "Electricity counter",
-	"Elektrische Leistung · Stundenmittel aus Energiezähler": "Electrical power · hourly mean from energy counter",
-	"Stundenmittel (berechnet)": "Hourly mean (calculated)",
-	"Ist": "Actual",
-	"Soll": "Target",
-	"An": "On",
-	"Aus": "Off",
-	". Maus oder Pfeiltasten für Messwerte.\"><g class=\"analysis-plot-axis\">": ". Use the mouse or arrow keys for values.\"><g class=\"analysis-plot-axis\">",
-	"Zustand": "State",
-	"Zustand zum Zeitpunkt": "State at timestamp",
-	"Historische Stichprobe": "Historical sample",
-	"Heizbetrieb und Hydraulik": "Heating and hydraulics",
-	"Warmwasser": "Hot water",
-	"Energie und elektrische Leistung": "Energy and electrical power",
-	"Raumtemperaturen · Ist und Soll": "Room temperatures · actual and target",
-	"</strong><small>Keine historischen Temperaturwerte</small></article>": "</strong><small>No historical temperature readings</small></article>",
-	"<details class=\"advisor-missing analysis-detail analysis-chart-quality\"><summary>Diagrammdaten</summary><small>Ortszeit · Zustandswechsel oder Stichproben (ca. ": "<details class=\"advisor-missing analysis-detail analysis-chart-quality\"><summary>Chart data</summary><small>Local time · state changes or samples (approx. ",
-	") · kurze Ereignisse zwischen Stichproben können fehlen.</small></details>": ") · short events between samples may be missed.</small></details>",
-	"Keine Räume konfiguriert.": "No rooms configured.",
-	"Keine auswertbaren historischen Diagrammwerte.": "No usable historical chart values.",
-	"Anzeige": "Summary",
-	"\" name=\"Diagramm ": "\" name=\"Chart ",
-	"Heating Analysis | Betriebsanalyse": "Heating Analysis | Operational analysis",
-	"Zeitraum (UTC): ": "Period (UTC): ",
-	"Analyse erstellt (UTC): ": "Analysis created (UTC): ",
-	"Dauer (h)": "Duration (h)",
-	"Datenzeilen": "Data rows",
-	"Quellen": "Sources",
-	"Momentaufnahme der Card · UTC · fehlende Werte bleiben leer. Keine Geräteeinstellung oder Bewertung.": "Card snapshot · UTC · missing values stay blank. No device settings or assessment.",
-	"Übersicht": "Overview",
-	"Speicher Ø": "Cylinder avg.",
-	"Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe hier wie in der Card; mehr Details im Blatt Diagramme.": "Energy: observed counter increases; see details for resets and gaps. Time series as in the card; more details on the Charts sheet.",
-	"Volumenstrom (l/h)": "Flow rate (l/h)",
-	"Vorlauf (°C)": "Supply (°C)",
-	"Pumpenanzeige (%)": "Pump reading (%)",
-	"Speichertemperatur (°C)": "Cylinder temperature (°C)",
-	"Außentemperatur (°C)": "Outdoor temperature (°C)",
-	"Diagramme · native Excel-Objekte": "Charts · native Excel objects",
-	"Keine auswertbaren Diagrammdaten vorhanden.": "No usable chart data.",
-	"Detailauswertung": "Detailed statistics",
-	"Wert": "Value",
-	"Einheit": "Unit",
-	"Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser.": "Observed off→on transitions; boundary and interrupted phases are excluded from runtime distribution. Includes hot water.",
-	"Laufzeitverteilung (min)": "Runtime distribution (min)",
-	"Hydraulik und Temperaturen": "Hydraulics and temperatures",
-	"Messzeit (h)": "Measured time (h)",
-	"Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Soll/Ist-Unterscheidung. Wärmeleistung nur aus gültigem Vorlauf, Rücklauf und Durchfluss; kein Wirkungsgrad.": "Time-weighted values. Pump reading = assigned entity; no automatic target/actual distinction. Thermal power requires valid supply, return and flow; not efficiency.",
-	" an (h)": " on (h)",
-	"Ø Durchfluss (l/h)": "Avg. flow (l/h)",
-	"Ø Vorlauf (°C)": "Avg. supply (°C)",
-	"Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände bleiben getrennt.": "No cylinder charging does not necessarily mean active heating. Unknown charging states are kept separate.",
-	"Heizkreisparameter · Historie": "Heating circuit parameters · history",
-	"Räume und Heizflächen": "Rooms and heating surfaces",
-	"Ist Ø (°C)": "Actual avg. (°C)",
-	"Soll Ø (°C)": "Target avg. (°C)",
-	"Unter Soll (h)": "Below target (h)",
-	"Paar-Messzeit (h)": "Paired time (h)",
-	"Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø wird nur aus gemeinsamen gültigen Paaren berechnet. Lüften, Abschaltung und Fremdwärme werden nicht herausgerechnet.": "Actual and target averages may cover different periods; avg. delta is based only on valid pairs. Ventilation, shutdowns and external heat gains are not excluded.",
-	"Aktiv (h)": "Active (h)",
-	"Bekannt (h)": "Known (h)",
-	"Energie": "Energy",
-	"Tageszähler": "Daily counter",
-	"Zählerzunahme": "Counter increase",
-	"Lücken": "Gaps",
-	"Gültige Zunahmepaare": "Valid increase pairs",
-	"Strom": "Electricity",
-	"Ja": "Yes",
-	"Nein": "No",
-	"Summe beobachteter positiver Tageszähleränderungen. Reset-Differenzen werden nicht addiert, Datenlücken nicht überbrückt. Kein Nachweis von Einsparungen.": "Sum of observed positive daily counter changes. Reset differences are excluded and gaps are not bridged. Not proof of savings.",
-	"Änderungsprotokoll · lokal dokumentiert": "Change journal · locally recorded",
-	"Zeit (UTC)": "Time (UTC)",
-	"Parameter / Ereignis": "Parameter / event",
-	"Notiz": "Note",
-	"Zeitraumvergleich · gleich lange Fenster": "Period comparison · equal-length windows",
-	"Beginn (UTC)": "Start (UTC)",
-	"Ende (UTC)": "End (UTC)",
-	"Außen Ø (°C)": "Outdoor avg. (°C)",
-	"Vorlauf Ø (°C)": "Supply avg. (°C)",
-	"Volumenstrom Ø (l/h)": "Flow avg. (l/h)",
-	"Pumpenanzeige Ø (%)": "Pump reading avg. (%)",
-	"Vollständige Zyklen Ø (min)": "Complete cycles avg. (min)",
-	" Einheit": " unit",
-	"Strom Einheit": "Electricity unit",
-	": Ist Ø (°C)": ": Actual avg. (°C)",
-	"Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.": "No weather correction or causal assessment. Check differing data coverage and counter gaps.",
-	"Datenquellen": "Data sources",
-	"Nicht enthaltene Quellen": "Omitted sources",
-	"Zustandszeilen": "State rows",
-	"Verläufe · Diagrammdaten": "Time series · chart data",
-	"Gleiche gleichmäßig verteilte Zustandsstichproben wie in der Card. Kurze Ereignisse können fehlen. Vollständige geladene Zustandsdaten stehen im Blatt Daten.": "Same evenly spaced state samples as in the card. Short events may be missed. All loaded state records are on the Data sheet.",
-	"Speicher (°C)": "Cylinder (°C)",
-	"Außen (°C)": "Outdoor (°C)",
-	" · Anzahl": " · Count",
-	"Raumabweichung · Ist − Soll (K)": "Room deviation · actual − target (K)",
-	"Heating Analysis | Zeitverläufe": "Heating Analysis | Time series",
-	"Messwertverläufe · gleiche Zeitbasis (UTC) · getrennte Skalen nach Einheit · Ist und Soll je Raum.": "Measurement series · common time base (UTC) · separate scales by unit · room actual and target.",
-	"Messreihen: Stichprobenabstand ": "Series: sampling interval ",
-	" min. Zustandswechsel und Raumverläufe als Stufen, sofern Datenmenge es zulässt. Fehlende Werte bleiben leer.": " min. State changes and room series use steps where data volume allows. Missing values stay blank.",
-	"Stundenmittel (W) = Zählerzunahme in Wh / 1 h. Keine Momentanleistung; Fenster mit Reset, Datenlücke oder Einheitenwechsel bleiben leer.": "Hourly mean (W) = counter increase in Wh / 1 h. Not instantaneous power; windows with resets, gaps or changed units stay blank.",
-	"Keine gültige Momentanleistung (W/kW) in dieser Analyse. Optional im Karteneditor „Elektrische Leistung der Anlage“ zuordnen und neu analysieren.": "No valid instantaneous power (W/kW) in this analysis. Optionally assign the electrical power sensor in the editor and run a new analysis.",
-	"Zeitverläufe · native, bearbeitbare Excel-Diagramme": "Time series · native, editable Excel charts",
-	"Keine auswertbaren Verlaufsdaten vorhanden.": "No usable time series.",
-	"Diagrammquellen und Zeitreihen": "Chart sources and time series",
-	"Zustandswechsel / Stundenfenster als Stufen.": "State changes / hourly windows as steps.",
-	"Gleichmäßig verteilte Zustandsstichproben; kurze Ereignisse können fehlen.": "Evenly spaced state samples; short events may be missed.",
-	"Diagramme": "Charts",
-	"Excel-Zeilenlimit überschritten.": "Excel row limit exceeded.",
-	"Zeit ISO UTC": "ISO time UTC",
-	"Zustand (Original)": "State (original)",
-	"Zustand numerisch": "Numeric state",
-	"Raum Ist": "Room actual",
-	"Raum Soll": "Room target",
-	"HVAC-Aktion": "HVAC action",
-	"Temperatureinheit": "Temperature unit",
-	"Synthetische Lücke": "Synthetic gap",
-	"Keine passende Analyse geladen.": "No matching analysis loaded.",
-	"\"><bookViews><workbookView activeTab=\"0\"/></bookViews><sheets><sheet name=\"Anzeige\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Diagramme\" sheetId=\"3\" r:id=\"rId3\"/><sheet name=\"Daten\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>": "\"><bookViews><workbookView activeTab=\"0\"/></bookViews><sheets><sheet name=\"Summary\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Charts\" sheetId=\"3\" r:id=\"rId3\"/><sheet name=\"Data\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>",
-	"Neuer Raum": "New room",
-	"Warmwasserspeicher": "Hot water cylinder",
-	"Wohnzimmer": "Living room",
-	"Bad-groß": "Main bathroom",
-	"Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.": "Select 1–3 branches for manual assignment. The existing order is retained as a starting point.",
-	" in Strang verschieben": " move to branch",
-	"Ganzen Raum mit allen Heizflächen ziehen": "Drag the entire room with all heating surfaces",
-	"Nur diese Heizfläche ziehen": "Drag this heating surface only",
-	" komplett ziehen": " drag entire room",
-	" ziehen": " drag",
-	"Leer – Raum oder Heizfläche hier ablegen": "Empty – drop a room or heating surface here",
-	"Am Ende dieses Strangs ablegen": "Drop at the end of this branch",
-	"Einfachste Bedienung: Zielstrang im Auswahlfeld wählen. Zum Sortieren die Pfeile nutzen. Alternativ den Raum am Namensgriff oder eine einzelne Heizfläche am eigenen Griff ziehen; auf einer Raumkarte ablegen = davor einfügen, am Strangende = anhängen. Beim Reduzieren der Anzahl werden entfallende Zuordnungen in den letzten verbleibenden Strang verschoben. Leere Stränge erscheinen nur hier.": "Select a destination branch, or use the arrows to reorder. Drag a room or individual heating surface onto a room to insert it before that room, or onto the branch end to append. Reducing the branch count moves displaced items into the last remaining branch. Empty branches appear only here.",
-	"Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.": "Comparison at the same time of day in the HA time zone, if recorder history is available for the daily consumption sensors.",
-	"Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.": "History is read only after starting an analysis. No setting recommendations or automatic setpoint changes.",
-	"Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.": "Read-only by default. When enabled, only assigned setpoint entities are changed via HA services if valid limits and steps are available.",
-	"0 % = transparent, leere Farben = automatisch. Die Außenkarte und die folgenden Anlagenflächen lassen sich unabhängig gestalten.": "0% = transparent, empty colours = automatic. The card and schematic surfaces can be styled independently.",
-	"Flächen im Anlagenschema": "Schematic surfaces",
-	"Standardmäßig transparente Flächen mit dezenten Konturen. Wärmeerzeuger, Speicher, Bedientasten und Prozesssymbole behalten ihre eigene Darstellung.": "Transparent surfaces with subtle outlines by default. The heat generator, storage tank, controls and process symbols retain their own styling.",
-	"Das Schema nimmt eine Anlage mit Umschaltung zwischen Heizkreis und Speicherladung an. Die Ladeentität muss die tatsächliche Ladephase abbilden.": "The schematic assumes a system that switches between space heating and cylinder charging. The charging entity must represent the actual charging phase.",
-	"Ist/Soll und hvac_action; ohne Heizanforderung wird der Bedarf nur geschätzt.": "Actual/target and hvac_action; without a demand signal, demand is only estimated.",
-	"Beta · hydraulisches Schema · Sollwertbedienung optional. EIN/AUS und Ventile sind Funktionsanzeigen; Teilströme werden schematisch aus Heizanforderung und gemessenem Kreisfluss abgeleitet.": "Beta · hydraulic schematic · optional setpoint controls. ON/OFF and valves indicate functional states; branch flows are schematic, derived from heat demand and measured circuit flow.",
-	"Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.": "Default: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unknown states remain unknown.",
-	" auswählen": " select",
-	" Hex-Wert": " hex value",
-	"Automatisch (#RRGGBB)": "Automatic (#RRGGBB)",
-	"Anlagenschema": "System schematic",
-	"Inaktive Leitungen": "Inactive pipes",
-	"Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.": "Coloured symbols: active; grey: inactive or unmonitored; yellow ?: unknown. Heating surfaces and valves indicate local demand or switching state; branch flows are schematic and require confirmed circuit flow.",
-	"Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.": "Heat exchanger: return at bottom, supply at top. Schematic colour gradient; not a measured temperature distribution.",
-	" · schematisch": " · schematic",
-	"Niveau": "Level",
-	"Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus. Farbverlauf schematisch; keine gemessene Temperaturverteilung.": "Internal heat exchanger: supply enters at bottom, return exits at top. Schematic gradient; not a measured temperature distribution.",
-	"Entitätsdetails": "Entity details",
-	"Ventilstellung nicht überwacht": "Valve position not monitored",
-	"; keine Stellungsrückmeldung": "; no position feedback",
-	"Schematischer Teilstrom, nicht gemessen": "Schematic branch flow, not measured",
-	"Hydraulisches Anlagenbild": "Hydraulic schematic",
-	"Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.": "No equal-length windows within the loaded history.",
-	"Vorher: ": "Before: ",
-	"Nachher: ": "After: ",
-	"Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.": "Equal-length windows · not weather-adjusted · check counter gaps.",
-	"Heating Analysis – Betriebsanalyse": "Heating Analysis",
-	"Heizung": "Heating",
-	"Räume": "Rooms",
-	"Betriebsanalyse · nur lesend": "Operational analysis · read-only",
-	"Zeitraum für die nächste Analyse": "Period for next analysis",
-	"Nächste Analyse": "Next analysis",
-	"Betriebsanalyse": "Operational analysis",
-	"Analyse läuft …": "Analysis running …",
-	"Analyse wird geladen …": "Restoring analysis …",
-	"Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.": "Local storage unavailable. Export before leaving the dashboard.",
-	"Laufzeitverteilung · vollständige Zyklen": "Runtime distribution · complete cycles",
-	"Details zum ": "Details for ",
-	"Vollständige Phasen inkl. Warmwasser. Quelle: ": "Complete phases incl. hot water. Source: ",
-	"Details zu Hydraulik, Temperaturen und Ladezustand": "Hydraulics, temperatures and charging details",
-	"Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.": "Time-weighted · pump reading: target/actual not distinguished · thermal power: water, 1.163 Wh/l·K.",
-	"Details zu Räumen und Heizflächen": "Room and heating surface details",
-	"Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.": "Avg. delta: common valid actual/target pairs. Individual averages may differ.",
-	"Heizflächen und Quellen": "Heating surfaces and sources",
-	"Details zu Energie und Zählerqualität": "Energy and counter quality details",
-	"Positive Tageszähleränderungen · ": "Positive daily counter changes · ",
-	"Änderungsprotokoll": "Change journal",
-	"Zeitraumvergleich": "Period comparison",
-	"Trennzeitpunkt: ": "Split time: ",
-	"Quellen nicht enthalten (Limit oder Abruffehler).": "sources omitted (limit or fetch error).",
-	"Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.": "Local browser storage unavailable or invalid. Existing data will not be overwritten.",
-	"Änderungszeit (leer = jetzt)": "Change time (empty = now)",
-	"z. B. Heizkurvenniveau": "e.g. heating curve offset",
-	"Notiz (optional)": "Note (optional)",
-	"Noch keine Änderungen dokumentiert.": "No changes recorded yet.",
-	". Maus oder Pfeiltasten für Messwerte.": ". Use the mouse or arrow keys for values.",
-	"Keine historischen Temperaturwerte": "No historical temperature readings",
-	"Diagrammdaten": "Chart data",
-	"Ortszeit · Zustandswechsel oder Stichproben (ca. ": "Local time · state changes or samples (approx. ",
-	" · kurze Ereignisse zwischen Stichproben können fehlen.": " · short events between samples may be missed.",
-	"Diagramm ": "Chart ",
-	"Daten": "Data",
-	"Ungültige History-Antwort": "Invalid history response",
-	"Keine zugeordneten Datenquellen oder kein HA-History-Zugriff verfügbar.": "No assigned data sources or HA history access available.",
-	"Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.": "Data limit reached. Select a shorter period.",
-	"HA-Historie konnte nicht vollständig gelesen werden. Zugriff, Recorder und Zeitraum prüfen.": "Could not read all HA history. Check access, recorder and period.",
-	"Dreiwege-Umschaltventil (Ladezustand)": "Three-way changeover valve (charging state)",
-	"Auf (abgeleitet)": "Open (derived)",
-	"Zu (abgeleitet)": "Closed (derived)",
-	"Heizkreis 1": "Heating circuit 1",
-	"Raum 3": "Room 3",
-	"Raum 4": "Room 4",
-	"Raum 5": "Room 5",
-	"Raum 6": "Room 6"
-});
+// --- src/localization/catalogues.js ---
+// Generated by tools/build.mjs; edit messages.json and fragments.json instead.
+const HT_MESSAGES = {"Language":{"nl":"Taal","fr":"Langue","es":"Idioma","it":"Lingua","pt":"Idioma","pl":"Język","cs":"Jazyk","tr":"Dil"},"Automatic (Home Assistant)":{"nl":"Automatisch (Home Assistant)","fr":"Automatique (Home Assistant)","es":"Automático (Home Assistant)","it":"Automatico (Home Assistant)","pt":"Automático (Home Assistant)","pl":"Automatycznie (Home Assistant)","cs":"Automaticky (Home Assistant)","tr":"Otomatik (Home Assistant)"},"Number of branches":{"nl":"Aantal aftakkingen","fr":"Nombre de branches","es":"Número de ramales","it":"Numero di rami","pt":"Número de ramais","pl":"Liczba odgałęzień","cs":"Počet větví","tr":"Kol sayısı"},"Automatic (3 rooms per row)":{"nl":"Automatisch (3 kamers per rij)","fr":"Automatique (3 pièces par ligne)","es":"Automático (3 habitaciones por fila)","it":"Automatico (3 stanze per riga)","pt":"Automático (3 divisões por linha)","pl":"Automatycznie (3 pomieszczenia w rzędzie)","cs":"Automaticky (3 místnosti na řádek)","tr":"Otomatik (satırda 3 oda)"},"1 branch":{"nl":"1 aftakking","fr":"1 branche","es":"1 ramal","it":"1 ramo","pt":"1 ramal","pl":"1 odgałęzienie","cs":"1 větev","tr":"1 kol"},"2 branches":{"nl":"2 aftakkingen","fr":"2 branches","es":"2 ramales","it":"2 rami","pt":"2 ramais","pl":"2 odgałęzienia","cs":"2 větve","tr":"2 kol"},"3 branches":{"nl":"3 aftakkingen","fr":"3 branches","es":"3 ramales","it":"3 rami","pt":"3 ramais","pl":"3 odgałęzienia","cs":"3 větve","tr":"3 kol"},"Select 1–3 branches for manual assignment. The existing order is retained as a starting point.":{"nl":"Kies 1–3 aftakkingen voor handmatige toewijzing. De bestaande volgorde blijft het uitgangspunt.","fr":"Choisissez 1 à 3 branches pour une affectation manuelle. L’ordre existant sert de point de départ.","es":"Elija de 1 a 3 ramales para asignarlos manualmente. Se conserva el orden inicial.","it":"Selezionare da 1 a 3 rami per l’assegnazione manuale. L’ordine esistente resta il punto di partenza.","pt":"Selecione 1–3 ramais para atribuição manual. A ordem existente é o ponto de partida.","pl":"Wybierz 1–3 odgałęzienia do ręcznego przypisania. Dotychczasowa kolejność jest punktem wyjścia.","cs":"Pro ruční přiřazení vyberte 1–3 větve. Stávající pořadí zůstane výchozí.","tr":"Elle atama için 1–3 kol seçin. Mevcut sıra başlangıç olarak korunur."},"move to branch":{"nl":"naar aftakking verplaatsen","fr":"déplacer vers la branche","es":"mover al ramal","it":"sposta nel ramo","pt":"mover para o ramal","pl":"przenieś do odgałęzienia","cs":"přesunout do větve","tr":"kola taşı"},"Move room …":{"nl":"Kamer verplaatsen …","fr":"Déplacer la pièce …","es":"Mover habitación …","it":"Sposta stanza …","pt":"Mover divisão …","pl":"Przenieś pomieszczenie …","cs":"Přesunout místnost …","tr":"Odayı taşı …"},"Target branch …":{"nl":"Doelaftakking …","fr":"Branche de destination …","es":"Ramal de destino …","it":"Ramo di destinazione …","pt":"Ramal de destino …","pl":"Odgałęzienie docelowe …","cs":"Cílová větev …","tr":"Hedef kol …"},"Room":{"nl":"Kamer","fr":"Pièce","es":"Habitación","it":"Stanza","pt":"Divisão","pl":"Pomieszczenie","cs":"Místnost","tr":"Oda"},"to the":{"nl":"naar","fr":"vers","es":"hacia","it":"verso","pt":"para","pl":"do","cs":"směrem","tr":"yönü:"},"front":{"nl":"voren","fr":"l’avant","es":"delante","it":"avanti","pt":"a frente","pl":"przodu","cs":"dopředu","tr":"ileri"},"back":{"nl":"achteren","fr":"l’arrière","es":"atrás","it":"indietro","pt":"trás","pl":"tyłu","cs":"dozadu","tr":"geri"},"Drag the entire room with all heating surfaces":{"nl":"Sleep de hele kamer met alle verwarmingsoppervlakken","fr":"Déplacer toute la pièce avec ses émetteurs","es":"Arrastrar la habitación completa con todos sus emisores","it":"Trascina l’intera stanza con tutti gli emettitori","pt":"Arrastar a divisão inteira com todos os emissores","pl":"Przeciągnij całe pomieszczenie ze wszystkimi odbiornikami","cs":"Přetáhnout celou místnost se všemi otopnými plochami","tr":"Tüm odayı ısıtıcılarıyla birlikte sürükle"},"drag entire room":{"nl":"hele kamer slepen","fr":"déplacer la pièce entière","es":"arrastrar habitación completa","it":"trascina tutta la stanza","pt":"arrastar divisão inteira","pl":"przeciągnij całe pomieszczenie","cs":"přetáhnout celou místnost","tr":"tüm odayı sürükle"},"Heating surface":{"nl":"Verwarmingsoppervlak","fr":"Émetteur","es":"Emisor térmico","it":"Emettitore","pt":"Emissor térmico","pl":"Odbiornik ciepła","cs":"Otopná plocha","tr":"Isıtıcı"},"Drag this heating surface only":{"nl":"Sleep alleen dit verwarmingsoppervlak","fr":"Déplacer uniquement cet émetteur","es":"Arrastrar solo este emisor","it":"Trascina solo questo emettitore","pt":"Arrastar apenas este emissor","pl":"Przeciągnij tylko ten odbiornik","cs":"Přetáhnout pouze tuto otopnou plochu","tr":"Yalnızca bu ısıtıcıyı sürükle"},"drag":{"nl":"slepen","fr":"déplacer","es":"arrastrar","it":"trascina","pt":"arrastar","pl":"przeciągnij","cs":"přetáhnout","tr":"sürükle"},"Branch":{"nl":"Aftakking","fr":"Branche","es":"Ramal","it":"Ramo","pt":"Ramal","pl":"Odgałęzienie","cs":"Větev","tr":"Kol"},"＋ Drop at the end of this branch":{"nl":"＋ Hier aan het einde van deze aftakking neerzetten","fr":"＋ Déposer en fin de branche","es":"＋ Soltar al final del ramal","it":"＋ Rilascia in fondo al ramo","pt":"＋ Largar no fim do ramal","pl":"＋ Upuść na końcu odgałęzienia","cs":"＋ Přetáhnout na konec větve","tr":"＋ Bu kolun sonuna bırak"},"Room group":{"nl":"Kamergroep","fr":"Groupe de pièces","es":"Grupo de habitaciones","it":"Gruppo di stanze","pt":"Grupo de divisões","pl":"Grupa pomieszczeń","cs":"Skupina místností","tr":"Oda grubu"},"Room groups":{"nl":"Kamergroepen","fr":"Groupes de pièces","es":"Grupos de habitaciones","it":"Gruppi di stanze","pt":"Grupos de divisões","pl":"Grupy pomieszczeń","cs":"Skupiny místností","tr":"Oda grupları"},"Empty – drop a room or heating surface here":{"nl":"Leeg – zet hier een kamer of verwarmingsoppervlak neer","fr":"Vide – déposer ici une pièce ou un émetteur","es":"Vacío: suelte aquí una habitación o un emisor","it":"Vuoto – rilascia qui una stanza o un emettitore","pt":"Vazio – largue aqui uma divisão ou um emissor","pl":"Puste – upuść tu pomieszczenie lub odbiornik","cs":"Prázdné – přetáhněte sem místnost nebo otopnou plochu","tr":"Boş – odayı veya ısıtıcıyı buraya bırakın"},"Select a destination branch, or use the arrows to reorder. Drag a room or individual heating surface onto a room to insert it before that room, or onto the branch end to append. Reducing the branch count moves displaced items into the last remaining branch. Empty branches appear only here.":{"nl":"Kies een doelaftakking of gebruik de pijlen om te sorteren. Sleep een kamer of verwarmingsoppervlak op een kamer om ervoor in te voegen, of naar het einde van de aftakking om toe te voegen. Bij minder aftakkingen gaan vervallen toewijzingen naar de laatste aftakking. Lege aftakkingen verschijnen alleen hier.","fr":"Choisissez une branche de destination ou utilisez les flèches pour trier. Déposez une pièce ou un émetteur sur une pièce pour l’insérer avant elle, ou en fin de branche pour l’ajouter. En réduisant le nombre de branches, les éléments déplacés rejoignent la dernière branche. Les branches vides ne sont visibles qu’ici.","es":"Seleccione un ramal de destino o use las flechas para ordenar. Arrastre una habitación o un emisor sobre otra habitación para insertarlo antes, o al final del ramal para añadirlo. Al reducir los ramales, los elementos desplazados pasan al último. Los ramales vacíos solo aparecen aquí.","it":"Scegliere un ramo di destinazione o usare le frecce per riordinare. Trascinare una stanza o un emettitore su una stanza per inserirlo prima, o alla fine del ramo per aggiungerlo. Riducendo i rami, gli elementi spostati passano all’ultimo ramo. I rami vuoti sono visibili solo qui.","pt":"Selecione um ramal de destino ou use as setas para ordenar. Arraste uma divisão ou emissor para cima de uma divisão para inserir antes, ou para o fim do ramal para acrescentar. Ao reduzir os ramais, os elementos deslocados passam para o último. Os ramais vazios só aparecem aqui.","pl":"Wybierz docelowe odgałęzienie lub użyj strzałek. Przeciągnij pomieszczenie lub odbiornik na inne pomieszczenie, aby wstawić przed nim, albo na koniec odgałęzienia. Przy zmniejszaniu liczby odgałęzień elementy trafiają do ostatniego. Puste odgałęzienia są widoczne tylko tutaj.","cs":"Vyberte cílovou větev nebo použijte šipky pro změnu pořadí. Přetažením místnosti či otopné plochy na místnost ji vložíte před ni, na konec větve ji přidáte. Při snížení počtu větví se přesunuté položky přidají do poslední větve. Prázdné větve jsou viditelné pouze zde.","tr":"Hedef kolu seçin veya sıralamak için okları kullanın. Odayı ya da ısıtıcıyı bir odanın üzerine sürükleyerek önüne, kolun sonuna sürükleyerek sona ekleyin. Kol sayısı azaltıldığında taşınan öğeler son kola gider. Boş kollar yalnız burada görünür."},"Card title":{"nl":"Kaarttitel","fr":"Titre de la carte","es":"Título de la tarjeta","it":"Titolo della scheda","pt":"Título do cartão","pl":"Tytuł karty","cs":"Název karty","tr":"Kart başlığı"},"Heat generator name":{"nl":"Naam warmteopwekker","fr":"Nom du générateur de chaleur","es":"Nombre del generador de calor","it":"Nome del generatore di calore","pt":"Nome do gerador de calor","pl":"Nazwa źródła ciepła","cs":"Název zdroje tepla","tr":"Isı üreticisi adı"},"Heating type":{"nl":"Verwarmingstype","fr":"Type de chauffage","es":"Tipo de calefacción","it":"Tipo di riscaldamento","pt":"Tipo de aquecimento","pl":"Typ ogrzewania","cs":"Typ vytápění","tr":"Isıtma türü"},"Theme":{"nl":"Thema","fr":"Thème","es":"Tema","it":"Tema","pt":"Tema","pl":"Motyw","cs":"Motiv","tr":"Tema"},"Automatic":{"nl":"Automatisch","fr":"Automatique","es":"Automático","it":"Automatico","pt":"Automático","pl":"Automatycznie","cs":"Automaticky","tr":"Otomatik"},"Light":{"nl":"Licht","fr":"Clair","es":"Claro","it":"Chiaro","pt":"Claro","pl":"Jasny","cs":"Světlý","tr":"Açık"},"Dark":{"nl":"Donker","fr":"Sombre","es":"Oscuro","it":"Scuro","pt":"Escuro","pl":"Ciemny","cs":"Tmavý","tr":"Koyu"},"Enable animations":{"nl":"Animaties inschakelen","fr":"Activer les animations","es":"Activar animaciones","it":"Attiva animazioni","pt":"Ativar animações","pl":"Włącz animacje","cs":"Zapnout animace","tr":"Animasyonları etkinleştir"},"Show legend":{"nl":"Legenda tonen","fr":"Afficher la légende","es":"Mostrar leyenda","it":"Mostra legenda","pt":"Mostrar legenda","pl":"Pokaż legendę","cs":"Zobrazit legendu","tr":"Göstergeyi göster"},"electricity: show previous-day comparison":{"nl":"elektriciteit: vergelijking met gisteren tonen","fr":"électricité : afficher la comparaison avec la veille","es":"electricidad: comparar con el día anterior","it":"elettricità: mostra confronto con il giorno precedente","pt":"eletricidade: comparar com o dia anterior","pl":"prąd: pokaż porównanie z poprzednim dniem","cs":"elektřina: zobrazit srovnání se včerejškem","tr":"elektrik: önceki günle karşılaştır"},"Comparison at the same time of day in the HA time zone, if recorder history is available for the daily consumption sensors.":{"nl":"Vergelijking op hetzelfde tijdstip in de HA-tijdzone, als Recorder-geschiedenis van de dagverbruiksensoren beschikbaar is.","fr":"Comparaison à la même heure dans le fuseau HA si l’historique Recorder des capteurs de consommation journalière est disponible.","es":"Comparación a la misma hora de la zona horaria de HA, si existe historial Recorder de los sensores de consumo diario.","it":"Confronto alla stessa ora nel fuso HA, se è disponibile lo storico Recorder dei sensori di consumo giornaliero.","pt":"Comparação à mesma hora no fuso de HA, se existir histórico Recorder dos sensores de consumo diário.","pl":"Porównanie o tej samej godzinie w strefie HA, jeśli dostępna jest historia Recorder czujników zużycia dziennego.","cs":"Srovnání ve stejný čas v pásmu HA, pokud je dostupná historie Recorder denních čidel spotřeby.","tr":"Günlük tüketim sensörlerinin Recorder geçmişi varsa HA saat diliminde aynı saatte karşılaştırılır."},"Show Heating Analysis":{"nl":"Verwarmingsanalyse tonen","fr":"Afficher l’analyse du chauffage","es":"Mostrar análisis de calefacción","it":"Mostra analisi del riscaldamento","pt":"Mostrar análise do aquecimento","pl":"Pokaż analizę ogrzewania","cs":"Zobrazit analýzu vytápění","tr":"Isıtma analizini göster"},"Analysis: automatically discover additional relevant entities":{"nl":"Analyse: extra relevante entiteiten automatisch ontdekken","fr":"Analyse : détecter automatiquement les entités pertinentes","es":"Análisis: detectar automáticamente entidades relevantes adicionales","it":"Analisi: rileva automaticamente altre entità pertinenti","pt":"Análise: detetar automaticamente outras entidades relevantes","pl":"Analiza: automatycznie wykrywaj dodatkowe istotne encje","cs":"Analýza: automaticky vyhledat další relevantní entity","tr":"Analiz: ilgili ek varlıkları otomatik keşfet"},"Analysis: extra entity IDs (comma-separated, optional)":{"nl":"Analyse: extra entiteit-ID’s (kommagescheiden, optioneel)","fr":"Analyse : ID d’entités supplémentaires (séparés par des virgules, facultatif)","es":"Análisis: ID de entidades adicionales (separados por comas, opcional)","it":"Analisi: ID di entità aggiuntive (separati da virgole, facoltativo)","pt":"Análise: IDs de entidades adicionais (separados por vírgulas, opcional)","pl":"Analiza: dodatkowe ID encji (oddzielone przecinkami, opcjonalne)","cs":"Analýza: další ID entit (oddělené čárkami, volitelné)","tr":"Analiz: ek varlık kimlikleri (virgülle ayrılmış, isteğe bağlı)"},"History is read only after starting an analysis. No setting recommendations or automatic setpoint changes.":{"nl":"Geschiedenis wordt pas na het starten van een analyse gelezen. Geen insteladviezen of automatische wijziging van streefwaarden.","fr":"L’historique n’est lu qu’après le lancement d’une analyse. Aucun conseil de réglage ni changement automatique des consignes.","es":"El historial solo se lee al iniciar un análisis. Sin recomendaciones ni cambios automáticos de consignas.","it":"Lo storico viene letto solo dopo l’avvio dell’analisi. Nessun consiglio o modifica automatica dei setpoint.","pt":"O histórico só é lido após iniciar uma análise. Sem recomendações nem alteração automática das temperaturas definidas.","pl":"Historia jest odczytywana dopiero po rozpoczęciu analizy. Bez zaleceń i automatycznych zmian nastaw.","cs":"Historie se čte až po spuštění analýzy. Bez doporučení a automatických změn žádaných hodnot.","tr":"Geçmiş yalnızca analiz başlatıldığında okunur. Ayar önerisi veya otomatik hedef değişikliği yoktur."},"Adjust setpoints using plus/minus (optional)":{"nl":"Streefwaarden wijzigen met plus/min (optioneel)","fr":"Modifier les consignes avec plus/moins (facultatif)","es":"Ajustar consignas con más/menos (opcional)","it":"Regola i setpoint con più/meno (facoltativo)","pt":"Ajustar valores definidos com mais/menos (opcional)","pl":"Zmieniaj nastawy przyciskami plus/minus (opcjonalne)","cs":"Upravovat žádané hodnoty plus/minus (volitelné)","tr":"Artı/eksi ile hedef değerleri ayarla (isteğe bağlı)"},"Read-only by default. When enabled, only assigned setpoint entities are changed via HA services if valid limits and steps are available.":{"nl":"Standaard alleen-lezen. Indien ingeschakeld worden alleen toegewezen streefwaarde-entiteiten via HA-diensten gewijzigd, mits geldige grenzen en stappen beschikbaar zijn.","fr":"Lecture seule par défaut. Si activé, seules les entités de consigne associées sont modifiées via les services HA si des limites et pas valides sont disponibles.","es":"Solo lectura por defecto. Si se activa, solo se modifican las entidades de consigna asignadas mediante servicios HA si hay límites y pasos válidos.","it":"Sola lettura per impostazione predefinita. Se attivo, solo le entità di setpoint assegnate sono modificate tramite servizi HA, con limiti e passi validi.","pt":"Só de leitura por predefinição. Se ativado, apenas as entidades de valores definidos associadas são alteradas através de serviços HA, com limites e passos válidos.","pl":"Domyślnie tylko odczyt. Po włączeniu zmieniane są wyłącznie przypisane encje nastaw przez usługi HA, jeśli mają poprawne granice i krok.","cs":"Ve výchozím stavu pouze pro čtení. Po povolení se mění jen přiřazené entity žádaných hodnot službami HA s platnými mezemi a kroky.","tr":"Varsayılan olarak salt okunur. Etkinleştirildiğinde yalnızca geçerli sınır ve adımları olan atanmış hedef varlıkları HA hizmetleriyle değiştirilir."},"Background colour":{"nl":"Achtergrondkleur","fr":"Couleur de fond","es":"Color de fondo","it":"Colore di sfondo","pt":"Cor de fundo","pl":"Kolor tła","cs":"Barva pozadí","tr":"Arka plan rengi"},"Background opacity":{"nl":"Dekking achtergrond","fr":"Opacité du fond","es":"Opacidad del fondo","it":"Opacità dello sfondo","pt":"Opacidade do fundo","pl":"Krycie tła","cs":"Krytí pozadí","tr":"Arka plan opaklığı"},"Border colour":{"nl":"Randkleur","fr":"Couleur de bordure","es":"Color del borde","it":"Colore del bordo","pt":"Cor da borda","pl":"Kolor obramowania","cs":"Barva rámečku","tr":"Kenarlık rengi"},"Border opacity":{"nl":"Dekking rand","fr":"Opacité de bordure","es":"Opacidad del borde","it":"Opacità del bordo","pt":"Opacidade da borda","pl":"Krycie obramowania","cs":"Krytí rámečku","tr":"Kenarlık opaklığı"},"Border width (px, 0 = off)":{"nl":"Randbreedte (px, 0 = uit)","fr":"Épaisseur de bordure (px, 0 = désactivée)","es":"Grosor del borde (px, 0 = desactivado)","it":"Spessore bordo (px, 0 = disattivo)","pt":"Espessura da borda (px, 0 = desativada)","pl":"Grubość obramowania (px, 0 = wył.)","cs":"Šířka rámečku (px, 0 = vyp.)","tr":"Kenarlık genişliği (px, 0 = kapalı)"},"Corner radius":{"nl":"Hoekradius","fr":"Rayon des angles","es":"Radio de esquinas","it":"Raggio angoli","pt":"Raio dos cantos","pl":"Promień narożników","cs":"Poloměr rohů","tr":"Köşe yarıçapı"},"Show shadow":{"nl":"Schaduw tonen","fr":"Afficher l’ombre","es":"Mostrar sombra","it":"Mostra ombra","pt":"Mostrar sombra","pl":"Pokaż cień","cs":"Zobrazit stín","tr":"Gölgeyi göster"},"Shadow colour":{"nl":"Schaduwkleur","fr":"Couleur de l’ombre","es":"Color de sombra","it":"Colore ombra","pt":"Cor da sombra","pl":"Kolor cienia","cs":"Barva stínu","tr":"Gölge rengi"},"Shadow opacity":{"nl":"Dekking schaduw","fr":"Opacité de l’ombre","es":"Opacidad de sombra","it":"Opacità ombra","pt":"Opacidade da sombra","pl":"Krycie cienia","cs":"Krytí stínu","tr":"Gölge opaklığı"},"Shadow blur":{"nl":"Schaduwvervaging","fr":"Flou de l’ombre","es":"Desenfoque de sombra","it":"Sfocatura ombra","pt":"Desfoque da sombra","pl":"Rozmycie cienia","cs":"Rozostření stínu","tr":"Gölge bulanıklığı"},"Shadow spread":{"nl":"Schaduwspreiding","fr":"Étendue de l’ombre","es":"Extensión de sombra","it":"Estensione ombra","pt":"Extensão da sombra","pl":"Rozszerzenie cienia","cs":"Rozsah stínu","tr":"Gölge yayılımı"},"Shadow X":{"nl":"Schaduw X","fr":"Ombre X","es":"Sombra X","it":"Ombra X","pt":"Sombra X","pl":"Cień X","cs":"Stín X","tr":"Gölge X"},"Shadow Y":{"nl":"Schaduw Y","fr":"Ombre Y","es":"Sombra Y","it":"Ombra Y","pt":"Sombra Y","pl":"Cień Y","cs":"Stín Y","tr":"Gölge Y"},"0% = transparent, empty colours = automatic. The card and schematic surfaces can be styled independently.":{"nl":"0% = transparant, lege kleuren = automatisch. Kaart en schemavlakken zijn onafhankelijk instelbaar.","fr":"0 % = transparent, couleurs vides = automatique. La carte et les surfaces du schéma sont réglables séparément.","es":"0 % = transparente, colores vacíos = automático. La tarjeta y las superficies del esquema se ajustan por separado.","it":"0% = trasparente, colori vuoti = automatico. Scheda e superfici dello schema sono regolabili separatamente.","pt":"0% = transparente, cores vazias = automático. O cartão e as superfícies do esquema são ajustáveis separadamente.","pl":"0% = przezroczyste, puste kolory = automatyczne. Kartę i powierzchnie schematu można ustawiać osobno.","cs":"0 % = průhledné, prázdné barvy = automaticky. Kartu a plochy schématu lze nastavit nezávisle.","tr":"%0 = saydam, boş renkler = otomatik. Kart ve şema yüzeyleri ayrı ayrı ayarlanabilir."},"Schematic surfaces":{"nl":"Schemavlakken","fr":"Surfaces du schéma","es":"Superficies del esquema","it":"Superfici dello schema","pt":"Superfícies do esquema","pl":"Powierzchnie schematu","cs":"Plochy schématu","tr":"Şema yüzeyleri"},"Heating circuit: colour":{"nl":"Verwarmingscircuit: kleur","fr":"Circuit de chauffage : couleur","es":"Circuito de calefacción: color","it":"Circuito di riscaldamento: colore","pt":"Circuito de aquecimento: cor","pl":"Obieg grzewczy: kolor","cs":"Topný okruh: barva","tr":"Isıtma devresi: renk"},"Heating circuit: opacity":{"nl":"Verwarmingscircuit: dekking","fr":"Circuit de chauffage : opacité","es":"Circuito de calefacción: opacidad","it":"Circuito di riscaldamento: opacità","pt":"Circuito de aquecimento: opacidade","pl":"Obieg grzewczy: krycie","cs":"Topný okruh: krytí","tr":"Isıtma devresi: opaklık"},"Room surfaces: colour":{"nl":"Kamervlakken: kleur","fr":"Surfaces des pièces : couleur","es":"Superficies de habitaciones: color","it":"Superfici stanze: colore","pt":"Superfícies das divisões: cor","pl":"Powierzchnie pomieszczeń: kolor","cs":"Plochy místností: barva","tr":"Oda yüzeyleri: renk"},"Room surfaces: opacity":{"nl":"Kamervlakken: dekking","fr":"Surfaces des pièces : opacité","es":"Superficies de habitaciones: opacidad","it":"Superfici stanze: opacità","pt":"Superfícies das divisões: opacidade","pl":"Powierzchnie pomieszczeń: krycie","cs":"Plochy místností: krytí","tr":"Oda yüzeyleri: opaklık"},"Settings panel: colour":{"nl":"Instellingenpaneel: kleur","fr":"Panneau de réglages : couleur","es":"Panel de ajustes: color","it":"Pannello impostazioni: colore","pt":"Painel de definições: cor","pl":"Panel ustawień: kolor","cs":"Panel nastavení: barva","tr":"Ayar paneli: renk"},"Settings panel: opacity":{"nl":"Instellingenpaneel: dekking","fr":"Panneau de réglages : opacité","es":"Panel de ajustes: opacidad","it":"Pannello impostazioni: opacità","pt":"Painel de definições: opacidade","pl":"Panel ustawień: krycie","cs":"Panel nastavení: krytí","tr":"Ayar paneli: opaklık"},"Instrument faces: colour":{"nl":"Meetinstrumenten: kleur","fr":"Instruments de mesure : couleur","es":"Instrumentos de medida: color","it":"Strumenti di misura: colore","pt":"Instrumentos de medição: cor","pl":"Przyrządy pomiarowe: kolor","cs":"Měřicí přístroje: barva","tr":"Ölçüm göstergeleri: renk"},"Instrument faces: opacity":{"nl":"Meetinstrumenten: dekking","fr":"Instruments de mesure : opacité","es":"Instrumentos de medida: opacidad","it":"Strumenti di misura: opacità","pt":"Instrumentos de medição: opacidade","pl":"Przyrządy pomiarowe: krycie","cs":"Měřicí přístroje: krytí","tr":"Ölçüm göstergeleri: opaklık"},"Transparent surfaces with subtle outlines by default. The heat generator, storage tank, controls and process symbols retain their own styling.":{"nl":"Standaard transparante vlakken met subtiele contouren. Warmteopwekker, voorraadvat, bediening en processymbolen behouden hun eigen weergave.","fr":"Surfaces transparentes avec contours discrets par défaut. Le générateur, le ballon, les commandes et les symboles conservent leur propre style.","es":"Superficies transparentes con contornos discretos por defecto. El generador, el acumulador, los mandos y los símbolos conservan su propio estilo.","it":"Superfici trasparenti con contorni discreti per impostazione predefinita. Generatore, accumulo, comandi e simboli mantengono il proprio stile.","pt":"Superfícies transparentes com contornos discretos por predefinição. Gerador, depósito, comandos e símbolos mantêm o seu estilo.","pl":"Domyślnie przezroczyste powierzchnie z subtelnymi konturami. Źródło ciepła, zasobnik, przyciski i symbole zachowują własny wygląd.","cs":"Výchozí průhledné plochy s jemnými obrysy. Zdroj tepla, zásobník, ovládání a symboly si zachovávají vlastní vzhled.","tr":"Varsayılan olarak ince çerçeveli saydam yüzeyler. Isı üreticisi, depo, kumandalar ve süreç simgeleri kendi görünümünü korur."},"Restore default card style":{"nl":"Standaard kaartstijl herstellen","fr":"Rétablir le style par défaut","es":"Restaurar estilo predeterminado","it":"Ripristina stile predefinito","pt":"Restaurar estilo predefinido","pl":"Przywróć domyślny styl karty","cs":"Obnovit výchozí styl karty","tr":"Varsayılan kart stilini geri yükle"},"Space heating enabled (climate or on/off, optional)":{"nl":"Ruimteverwarming vrijgegeven (climate of aan/uit, optioneel)","fr":"Chauffage des locaux autorisé (climate ou marche/arrêt, facultatif)","es":"Calefacción habilitada (climate o encendido/apagado, opcional)","it":"Riscaldamento abilitato (climate o on/off, facoltativo)","pt":"Aquecimento ambiente autorizado (climate ou ligado/desligado, opcional)","pl":"Ogrzewanie pomieszczeń włączone (climate lub wł./wył., opcjonalne)","cs":"Vytápění povoleno (climate nebo zap/vyp, volitelné)","tr":"Alan ısıtması etkin (climate veya açık/kapalı, isteğe bağlı)"},"on/off":{"nl":"aan/uit","fr":"marche/arrêt","es":"encendido/apagado","it":"acceso/spento","pt":"ligado/desligado","pl":"wł./wył.","cs":"zap/vyp","tr":"açık/kapalı"},"Pump on/off":{"nl":"Pomp aan/uit","fr":"Pompe marche/arrêt","es":"Bomba encendida/apagada","it":"Pompa accesa/spenta","pt":"Bomba ligada/desligada","pl":"Pompa wł./wył.","cs":"Čerpadlo zap/vyp","tr":"Pompa açık/kapalı"},"Pump modulation":{"nl":"Pompmodulatie","fr":"Modulation de la pompe","es":"Modulación de bomba","it":"Modulazione pompa","pt":"Modulação da bomba","pl":"Modulacja pompy","cs":"Modulace čerpadla","tr":"Pompa modülasyonu"},"Flow rate":{"nl":"Volumestroom","fr":"Débit volumique","es":"Caudal volumétrico","it":"Portata volumetrica","pt":"Caudal volumétrico","pl":"Przepływ objętościowy","cs":"Objemový průtok","tr":"Hacimsel debi"},"Supply temperature":{"nl":"Aanvoertemperatuur","fr":"Température de départ","es":"Temperatura de impulsión","it":"Temperatura di mandata","pt":"Temperatura de ida","pl":"Temperatura zasilania","cs":"Teplota přívodu","tr":"Gidiş sıcaklığı"},"Return temperature (optional)":{"nl":"Retourtemperatuur (optioneel)","fr":"Température de retour (facultatif)","es":"Temperatura de retorno (opcional)","it":"Temperatura di ritorno (facoltativo)","pt":"Temperatura de retorno (opcional)","pl":"Temperatura powrotu (opcjonalna)","cs":"Teplota zpátečky (volitelné)","tr":"Dönüş sıcaklığı (isteğe bağlı)"},"System pressure":{"nl":"Systeemdruk","fr":"Pression du système","es":"Presión del sistema","it":"Pressione impianto","pt":"Pressão do sistema","pl":"Ciśnienie instalacji","cs":"Tlak systému","tr":"Sistem basıncı"},"Outdoor temperature":{"nl":"Buitentemperatuur","fr":"Température extérieure","es":"Temperatura exterior","it":"Temperatura esterna","pt":"Temperatura exterior","pl":"Temperatura zewnętrzna","cs":"Venkovní teplota","tr":"Dış sıcaklık"},"today":{"nl":"vandaag","fr":"aujourd’hui","es":"hoy","it":"oggi","pt":"hoje","pl":"dzisiaj","cs":"dnes","tr":"bugün"},"Electricity consumption today":{"nl":"Elektriciteitsverbruik vandaag","fr":"Consommation électrique aujourd’hui","es":"Consumo eléctrico de hoy","it":"Consumo elettrico oggi","pt":"Consumo elétrico hoje","pl":"Zużycie prądu dzisiaj","cs":"Spotřeba elektřiny dnes","tr":"Bugünkü elektrik tüketimi"},"Electrical power (W/kW, optional)":{"nl":"Elektrisch vermogen (W/kW, optioneel)","fr":"Puissance électrique (W/kW, facultatif)","es":"Potencia eléctrica (W/kW, opcional)","it":"Potenza elettrica (W/kW, facoltativo)","pt":"Potência elétrica (W/kW, opcional)","pl":"Moc elektryczna (W/kW, opcjonalna)","cs":"Elektrický příkon (W/kW, volitelné)","tr":"Elektrik gücü (W/kW, isteğe bağlı)"},"Pump":{"nl":"Pomp","fr":"Pompe","es":"Bomba","it":"Pompa","pt":"Bomba","pl":"Pompa","cs":"Čerpadlo","tr":"Pompa"},"Cylinder charging":{"nl":"Boilerlading","fr":"Charge du ballon","es":"Carga del acumulador","it":"Carica accumulo","pt":"Carga do depósito","pl":"Ładowanie zasobnika","cs":"Nabíjení zásobníku","tr":"Boyler şarjı"},"Space heating enabled":{"nl":"Ruimteverwarming vrijgegeven","fr":"Chauffage des locaux autorisé","es":"Calefacción habilitada","it":"Riscaldamento abilitato","pt":"Aquecimento ambiente autorizado","pl":"Ogrzewanie pomieszczeń włączone","cs":"Vytápění povoleno","tr":"Alan ısıtması etkin"},"ON state (optional)":{"nl":"AAN-status (optioneel)","fr":"État MARCHE (facultatif)","es":"Estado ENCENDIDO (opcional)","it":"Stato ACCESO (facoltativo)","pt":"Estado LIGADO (opcional)","pl":"Stan WŁ. (opcjonalny)","cs":"Stav ZAP (volitelné)","tr":"AÇIK durumu (isteğe bağlı)"},"OFF state (optional)":{"nl":"UIT-status (optioneel)","fr":"État ARRÊT (facultatif)","es":"Estado APAGADO (opcional)","it":"Stato SPENTO (facoltativo)","pt":"Estado DESLIGADO (opcional)","pl":"Stan WYŁ. (opcjonalny)","cs":"Stav VYP (volitelné)","tr":"KAPALI durumu (isteğe bağlı)"},"Show hot water cylinder":{"nl":"Warmwatervat tonen","fr":"Afficher le ballon d’eau chaude","es":"Mostrar acumulador de ACS","it":"Mostra bollitore ACS","pt":"Mostrar depósito de água quente","pl":"Pokaż zasobnik c.w.u.","cs":"Zobrazit zásobník teplé vody","tr":"Sıcak su boylerini göster"},"Cylinder name":{"nl":"Naam warmwatervat","fr":"Nom du ballon","es":"Nombre del acumulador","it":"Nome accumulo","pt":"Nome do depósito","pl":"Nazwa zasobnika","cs":"Název zásobníku","tr":"Boyler adı"},"Hot water charging active/inactive":{"nl":"Warmwaterlading actief/inactief","fr":"Charge d’eau chaude active/inactive","es":"Carga de ACS activa/inactiva","it":"Carica ACS attiva/inattiva","pt":"Carga de água quente ativa/inativa","pl":"Ładowanie c.w.u. aktywne/nieaktywne","cs":"Ohřev teplé vody aktivní/neaktivní","tr":"Sıcak su şarjı etkin/etkin değil"},"Cylinder temperature (optional)":{"nl":"Vattemperatuur (optioneel)","fr":"Température du ballon (facultatif)","es":"Temperatura del acumulador (opcional)","it":"Temperatura accumulo (facoltativo)","pt":"Temperatura do depósito (opcional)","pl":"Temperatura zasobnika (opcjonalna)","cs":"Teplota zásobníku (volitelné)","tr":"Boyler sıcaklığı (isteğe bağlı)"},"Cylinder target temperature (optional)":{"nl":"Gewenste vattemperatuur (optioneel)","fr":"Consigne du ballon (facultatif)","es":"Consigna del acumulador (opcional)","it":"Temperatura obiettivo accumulo (facoltativo)","pt":"Temperatura definida do depósito (opcional)","pl":"Nastawa temperatury zasobnika (opcjonalna)","cs":"Žádaná teplota zásobníku (volitelné)","tr":"Boyler hedef sıcaklığı (isteğe bağlı)"},"The schematic assumes a system that switches between space heating and cylinder charging. The charging entity must represent the actual charging phase.":{"nl":"Het schema veronderstelt omschakeling tussen ruimteverwarming en warmwaterlading. De laadentiteit moet de werkelijke laadfase weergeven.","fr":"Le schéma suppose une commutation entre chauffage des locaux et charge du ballon. L’entité de charge doit représenter la phase réelle.","es":"El esquema supone conmutación entre calefacción y carga del acumulador. La entidad de carga debe representar la fase real.","it":"Lo schema presuppone la commutazione tra riscaldamento e carica accumulo. L’entità di carica deve rappresentare la fase effettiva.","pt":"O esquema pressupõe a comutação entre aquecimento e carga do depósito. A entidade deve representar a fase real de carga.","pl":"Schemat zakłada przełączanie między ogrzewaniem a ładowaniem zasobnika. Encja musi odzwierciedlać rzeczywistą fazę ładowania.","cs":"Schéma předpokládá přepínání mezi vytápěním a nabíjením zásobníku. Entita nabíjení musí odpovídat skutečné fázi.","tr":"Şema alan ısıtması ile boyler şarjı arasında geçiş olduğunu varsayar. Şarj varlığı gerçek şarj aşamasını göstermelidir."},"Dedicated circuit pump (optional)":{"nl":"Eigen circuitpomp (optioneel)","fr":"Pompe de circuit dédiée (facultatif)","es":"Bomba de circuito propia (opcional)","it":"Pompa circuito dedicata (facoltativo)","pt":"Bomba de circuito própria (opcional)","pl":"Osobna pompa obiegu (opcjonalna)","cs":"Vlastní čerpadlo okruhu (volitelné)","tr":"Özel devre pompası (isteğe bağlı)"},"Circuit pump: ON state (optional)":{"nl":"Circuitpomp: AAN-status (optioneel)","fr":"Pompe de circuit : état MARCHE (facultatif)","es":"Bomba de circuito: estado ENCENDIDO (opcional)","it":"Pompa circuito: stato ACCESO (facoltativo)","pt":"Bomba de circuito: estado LIGADO (opcional)","pl":"Pompa obiegu: stan WŁ. (opcjonalny)","cs":"Čerpadlo okruhu: stav ZAP (volitelné)","tr":"Devre pompası: AÇIK durumu (isteğe bağlı)"},"Circuit pump: OFF state (optional)":{"nl":"Circuitpomp: UIT-status (optioneel)","fr":"Pompe de circuit : état ARRÊT (facultatif)","es":"Bomba de circuito: estado APAGADO (opcional)","it":"Pompa circuito: stato SPENTO (facoltativo)","pt":"Bomba de circuito: estado DESLIGADO (opcional)","pl":"Pompa obiegu: stan WYŁ. (opcjonalny)","cs":"Čerpadlo okruhu: stav VYP (volitelné)","tr":"Devre pompası: KAPALI durumu (isteğe bağlı)"},"Circuit flow rate (optional)":{"nl":"Volumestroom circuit (optioneel)","fr":"Débit du circuit (facultatif)","es":"Caudal del circuito (opcional)","it":"Portata circuito (facoltativo)","pt":"Caudal do circuito (opcional)","pl":"Przepływ obiegu (opcjonalny)","cs":"Průtok okruhu (volitelné)","tr":"Devre debisi (isteğe bağlı)"},"Circuit supply temperature (optional)":{"nl":"Aanvoertemperatuur circuit (optioneel)","fr":"Température de départ du circuit (facultatif)","es":"Temperatura de impulsión del circuito (opcional)","it":"Temperatura mandata circuito (facoltativo)","pt":"Temperatura de ida do circuito (opcional)","pl":"Temperatura zasilania obiegu (opcjonalna)","cs":"Teplota přívodu okruhu (volitelné)","tr":"Devre gidiş sıcaklığı (isteğe bağlı)"},"Circuit return temperature (optional)":{"nl":"Retourtemperatuur circuit (optioneel)","fr":"Température de retour du circuit (facultatif)","es":"Temperatura de retorno del circuito (opcional)","it":"Temperatura ritorno circuito (facoltativo)","pt":"Temperatura de retorno do circuito (opcional)","pl":"Temperatura powrotu obiegu (opcjonalna)","cs":"Teplota zpátečky okruhu (volitelné)","tr":"Devre dönüş sıcaklığı (isteğe bağlı)"},"Circuit room temperature target":{"nl":"Gewenste kamertemperatuur circuit","fr":"Consigne ambiante du circuit","es":"Consigna ambiente del circuito","it":"Setpoint ambiente del circuito","pt":"Temperatura ambiente definida do circuito","pl":"Nastawa temperatury pomieszczenia obiegu","cs":"Žádaná pokojová teplota okruhu","tr":"Devre oda sıcaklığı hedefi"},"Heating curve: offset / level":{"nl":"Stooklijn: verschuiving / niveau","fr":"Courbe de chauffe : décalage / niveau","es":"Curva de calefacción: desplazamiento / nivel","it":"Curva climatica: offset / livello","pt":"Curva de aquecimento: deslocamento / nível","pl":"Krzywa grzewcza: przesunięcie / poziom","cs":"Topná křivka: posun / úroveň","tr":"Isıtma eğrisi: kaydırma / seviye"},"Heating curve: slope":{"nl":"Stooklijn: helling","fr":"Courbe de chauffe : pente","es":"Curva de calefacción: pendiente","it":"Curva climatica: pendenza","pt":"Curva de aquecimento: inclinação","pl":"Krzywa grzewcza: nachylenie","cs":"Topná křivka: sklon","tr":"Isıtma eğrisi: eğim"},"Room name":{"nl":"Kamernaam","fr":"Nom de la pièce","es":"Nombre de la habitación","it":"Nome stanza","pt":"Nome da divisão","pl":"Nazwa pomieszczenia","cs":"Název místnosti","tr":"Oda adı"},"Room temperature (optional; otherwise radiator thermostat preferred)":{"nl":"Kamertemperatuur (optioneel; anders bij voorkeur radiatorthermostaat)","fr":"Température ambiante (facultatif ; sinon thermostat de radiateur privilégié)","es":"Temperatura ambiente (opcional; si no, preferir termostato de radiador)","it":"Temperatura ambiente (facoltativo; altrimenti preferire termostato radiatore)","pt":"Temperatura ambiente (opcional; caso contrário, preferir termóstato do radiador)","pl":"Temperatura pomieszczenia (opcjonalna; w przeciwnym razie preferowany termostat grzejnika)","cs":"Pokojová teplota (volitelné; jinak přednostně termostat radiátoru)","tr":"Oda sıcaklığı (isteğe bağlı; aksi halde radyatör termostatı tercih edilir)"},"Room target (optional; otherwise radiator thermostat preferred)":{"nl":"Gewenste kamertemperatuur (optioneel; anders bij voorkeur radiatorthermostaat)","fr":"Consigne ambiante (facultatif ; sinon thermostat de radiateur privilégié)","es":"Consigna ambiente (opcional; si no, preferir termostato de radiador)","it":"Setpoint ambiente (facoltativo; altrimenti preferire termostato radiatore)","pt":"Temperatura ambiente definida (opcional; caso contrário, preferir termóstato do radiador)","pl":"Nastawa pomieszczenia (opcjonalna; w przeciwnym razie preferowany termostat grzejnika)","cs":"Žádaná pokojová teplota (volitelné; jinak přednostně termostat radiátoru)","tr":"Oda hedefi (isteğe bağlı; aksi halde radyatör termostatı tercih edilir)"},"Radiator":{"nl":"Radiator","fr":"Radiateur","es":"Radiador","it":"Radiatore","pt":"Radiador","pl":"Grzejnik","cs":"Radiátor","tr":"Radyatör"},"Underfloor heating":{"nl":"Vloerverwarming","fr":"Chauffage au sol","es":"Suelo radiante","it":"Riscaldamento a pavimento","pt":"Piso radiante","pl":"Ogrzewanie podłogowe","cs":"Podlahové vytápění","tr":"Yerden ısıtma"},"Label":{"nl":"Naam","fr":"Libellé","es":"Etiqueta","it":"Etichetta","pt":"Etiqueta","pl":"Etykieta","cs":"Označení","tr":"Etiket"},"Underfloor heating: climate or switching output":{"nl":"Vloerverwarming: climate of schakeluitgang","fr":"Chauffage au sol : climate ou sortie de commutation","es":"Suelo radiante: climate o salida de conmutación","it":"Riscaldamento a pavimento: climate o uscita di commutazione","pt":"Piso radiante: climate ou saída de comutação","pl":"Ogrzewanie podłogowe: climate lub wyjście przełączające","cs":"Podlahové vytápění: climate nebo spínací výstup","tr":"Yerden ısıtma: climate veya anahtarlama çıkışı"},"Radiator thermostat":{"nl":"Radiatorthermostaat","fr":"Thermostat de radiateur","es":"Termostato de radiador","it":"Termostato radiatore","pt":"Termóstato do radiador","pl":"Termostat grzejnika","cs":"Termostat radiátoru","tr":"Radyatör termostatı"},"Additional switching output (optional)":{"nl":"Extra schakeluitgang (optioneel)","fr":"Sortie de commutation supplémentaire (facultatif)","es":"Salida de conmutación adicional (opcional)","it":"Uscita di commutazione aggiuntiva (facoltativo)","pt":"Saída de comutação adicional (opcional)","pl":"Dodatkowe wyjście przełączające (opcjonalne)","cs":"Další spínací výstup (volitelné)","tr":"Ek anahtarlama çıkışı (isteğe bağlı)"},"Actual/target and hvac_action; without a demand signal, demand is only estimated.":{"nl":"Werkelijk/gewenst en hvac_action; zonder vraagsignaal wordt de warmtevraag slechts geschat.","fr":"Mesure/consigne et hvac_action ; sans signal de demande, celle-ci est seulement estimée.","es":"Real/consigna y hvac_action; sin señal de demanda solo se estima la demanda.","it":"Effettivo/obiettivo e hvac_action; senza segnale la richiesta è solo stimata.","pt":"Real/definido e hvac_action; sem sinal de pedido, a procura é apenas estimada.","pl":"Wartość rzeczywista/zadana i hvac_action; bez sygnału zapotrzebowanie jest tylko szacowane.","cs":"Skutečná/žádaná hodnota a hvac_action; bez signálu se požadavek pouze odhaduje.","tr":"Gerçek/hedef ve hvac_action; talep sinyali yoksa talep yalnızca tahmin edilir."},"Remove heating surface":{"nl":"Verwarmingsoppervlak verwijderen","fr":"Supprimer l’émetteur","es":"Eliminar emisor","it":"Rimuovi emettitore","pt":"Remover emissor","pl":"Usuń odbiornik","cs":"Odebrat otopnou plochu","tr":"Isıtıcıyı kaldır"},"+ Radiator":{"nl":"+ Radiator","fr":"+ Radiateur","es":"+ Radiador","it":"+ Radiatore","pt":"+ Radiador","pl":"+ Grzejnik","cs":"+ Radiátor","tr":"+ Radyatör"},"+ Underfloor heating":{"nl":"+ Vloerverwarming","fr":"+ Chauffage au sol","es":"+ Suelo radiante","it":"+ Riscaldamento a pavimento","pt":"+ Piso radiante","pl":"+ Ogrzewanie podłogowe","cs":"+ Podlahové vytápění","tr":"+ Yerden ısıtma"},"Remove room":{"nl":"Kamer verwijderen","fr":"Supprimer la pièce","es":"Eliminar habitación","it":"Rimuovi stanza","pt":"Remover divisão","pl":"Usuń pomieszczenie","cs":"Odebrat místnost","tr":"Odayı kaldır"},"Heating circuit":{"nl":"Verwarmingscircuit","fr":"Circuit de chauffage","es":"Circuito de calefacción","it":"Circuito di riscaldamento","pt":"Circuito de aquecimento","pl":"Obieg grzewczy","cs":"Topný okruh","tr":"Isıtma devresi"},"Branch assignment and order":{"nl":"Aftakkingstoewijzing en volgorde","fr":"Affectation et ordre des branches","es":"Asignación y orden de ramales","it":"Assegnazione e ordine dei rami","pt":"Atribuição e ordem dos ramais","pl":"Przypisanie i kolejność odgałęzień","cs":"Přiřazení a pořadí větví","tr":"Kol ataması ve sırası"},"+ Add room":{"nl":"+ Kamer toevoegen","fr":"+ Ajouter une pièce","es":"+ Añadir habitación","it":"+ Aggiungi stanza","pt":"+ Adicionar divisão","pl":"+ Dodaj pomieszczenie","cs":"+ Přidat místnost","tr":"+ Oda ekle"},"Remove heating circuit":{"nl":"Verwarmingscircuit verwijderen","fr":"Supprimer le circuit","es":"Eliminar circuito de calefacción","it":"Rimuovi circuito di riscaldamento","pt":"Remover circuito de aquecimento","pl":"Usuń obieg grzewczy","cs":"Odebrat topný okruh","tr":"Isıtma devresini kaldır"},"Beta · hydraulic schematic · optional setpoint controls. ON/OFF and valves indicate functional states; branch flows are schematic, derived from heat demand and measured circuit flow.":{"nl":"Beta · hydraulisch schema · optionele streefwaardebediening. AAN/UIT en kleppen tonen functionele toestanden; deelstromen zijn schematisch afgeleid van warmtevraag en gemeten circuitdebiet.","fr":"Bêta · schéma hydraulique · commandes de consigne facultatives. MARCHE/ARRÊT et vannes indiquent des états fonctionnels ; les débits de branche sont schématiques, dérivés de la demande et du débit mesuré du circuit.","es":"Beta · esquema hidráulico · controles de consigna opcionales. ENCENDIDO/APAGADO y válvulas indican estados funcionales; los caudales parciales son esquemáticos, derivados de la demanda y del caudal medido del circuito.","it":"Beta · schema idraulico · comandi setpoint facoltativi. ACCESO/SPENTO e valvole indicano stati funzionali; le portate dei rami sono schematiche, derivate da richiesta e portata misurata del circuito.","pt":"Beta · esquema hidráulico · controlos de valores definidos opcionais. LIGADO/DESLIGADO e válvulas indicam estados funcionais; os caudais parciais são esquemáticos, derivados do pedido e do caudal medido do circuito.","pl":"Beta · schemat hydrauliczny · opcjonalne sterowanie nastawami. WŁ./WYŁ. i zawory wskazują stany funkcjonalne; przepływy częściowe są schematyczne, wyznaczane z zapotrzebowania i zmierzonego przepływu obiegu.","cs":"Beta · hydraulické schéma · volitelné ovládání žádaných hodnot. ZAP/VYP a ventily označují funkční stavy; dílčí průtoky jsou schematicky odvozené z požadavku a měřeného průtoku okruhu.","tr":"Beta · hidrolik şema · isteğe bağlı hedef kontrolleri. AÇIK/KAPALI ve vanalar işlev durumlarını gösterir; kol debileri talep ve ölçülen devre debisinden şematik olarak türetilir."},"General":{"nl":"Algemeen","fr":"Général","es":"General","it":"Generale","pt":"Geral","pl":"Ogólne","cs":"Obecné","tr":"Genel"},"Background and border":{"nl":"Achtergrond en rand","fr":"Fond et bordure","es":"Fondo y borde","it":"Sfondo e bordo","pt":"Fundo e borda","pl":"Tło i obramowanie","cs":"Pozadí a rámeček","tr":"Arka plan ve kenarlık"},"Heat generator, hydraulics and energy":{"nl":"Warmteopwekker, hydrauliek en energie","fr":"Générateur de chaleur, hydraulique et énergie","es":"Generador de calor, hidráulica y energía","it":"Generatore di calore, idraulica ed energia","pt":"Gerador de calor, hidráulica e energia","pl":"Źródło ciepła, hydraulika i energia","cs":"Zdroj tepla, hydraulika a energie","tr":"Isı üreticisi, hidrolik ve enerji"},"Custom state values (optional)":{"nl":"Afwijkende statuswaarden (optioneel)","fr":"Valeurs d’état personnalisées (facultatif)","es":"Valores de estado personalizados (opcional)","it":"Valori di stato personalizzati (facoltativo)","pt":"Valores de estado personalizados (opcional)","pl":"Własne wartości stanów (opcjonalne)","cs":"Vlastní hodnoty stavů (volitelné)","tr":"Özel durum değerleri (isteğe bağlı)"},"Default: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unknown states remain unknown.":{"nl":"Standaard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Onbekende statussen blijven onbekend.","fr":"Par défaut : on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Les états inconnus restent inconnus.","es":"Por defecto: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Los estados desconocidos permanecen desconocidos.","it":"Predefiniti: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Gli stati sconosciuti restano tali.","pt":"Predefinição: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Os estados desconhecidos permanecem desconhecidos.","pl":"Domyślnie: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Nieznane stany pozostają nieznane.","cs":"Výchozí: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Neznámé stavy zůstávají neznámé.","tr":"Varsayılan: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Bilinmeyen durumlar bilinmeyen kalır."},"Domestic hot water":{"nl":"Warmtapwater","fr":"Eau chaude sanitaire","es":"Agua caliente sanitaria","it":"Acqua calda sanitaria","pt":"Água quente sanitária","pl":"Ciepła woda użytkowa","cs":"Příprava teplé vody","tr":"Kullanım sıcak suyu"},"Heating circuits and rooms":{"nl":"Verwarmingscircuits en kamers","fr":"Circuits de chauffage et pièces","es":"Circuitos de calefacción y habitaciones","it":"Circuiti di riscaldamento e stanze","pt":"Circuitos de aquecimento e divisões","pl":"Obiegi grzewcze i pomieszczenia","cs":"Topné okruhy a místnosti","tr":"Isıtma devreleri ve odalar"},"+ Add heating circuit":{"nl":"+ Verwarmingscircuit toevoegen","fr":"+ Ajouter un circuit de chauffage","es":"+ Añadir circuito de calefacción","it":"+ Aggiungi circuito di riscaldamento","pt":"+ Adicionar circuito de aquecimento","pl":"+ Dodaj obieg grzewczy","cs":"+ Přidat topný okruh","tr":"+ Isıtma devresi ekle"},"select":{"nl":"selecteren","fr":"sélectionner","es":"seleccionar","it":"seleziona","pt":"selecionar","pl":"wybierz","cs":"vybrat","tr":"seç"},"hex value":{"nl":"hexwaarde","fr":"valeur hexadécimale","es":"valor hexadecimal","it":"valore esadecimale","pt":"valor hexadecimal","pl":"wartość szesnastkowa","cs":"hexadecimální hodnota","tr":"onaltılık değer"},"Automatic (#RRGGBB)":{"nl":"Automatisch (#RRGGBB)","fr":"Automatique (#RRGGBB)","es":"Automático (#RRGGBB)","it":"Automatico (#RRGGBB)","pt":"Automático (#RRGGBB)","pl":"Automatycznie (#RRGGBB)","cs":"Automaticky (#RRGGBB)","tr":"Otomatik (#RRGGBB)"},"Creating Excel file …":{"nl":"Excel-bestand wordt gemaakt …","fr":"Création du fichier Excel …","es":"Creando archivo Excel …","it":"Creazione file Excel …","pt":"A criar ficheiro Excel …","pl":"Tworzenie pliku Excel …","cs":"Vytváření souboru Excel …","tr":"Excel dosyası oluşturuluyor …"},"Excel file created.":{"nl":"Excel-bestand gemaakt.","fr":"Fichier Excel créé.","es":"Archivo Excel creado.","it":"File Excel creato.","pt":"Ficheiro Excel criado.","pl":"Utworzono plik Excel.","cs":"Soubor Excel vytvořen.","tr":"Excel dosyası oluşturuldu."},"Excel export failed":{"nl":"Excel-export mislukt","fr":"Échec de l’export Excel","es":"Error de exportación Excel","it":"Esportazione Excel non riuscita","pt":"Falha na exportação Excel","pl":"Eksport Excel nie powiódł się","cs":"Export do Excelu selhal","tr":"Excel dışa aktarma başarısız"},"Unknown error":{"nl":"Onbekende fout","fr":"Erreur inconnue","es":"Error desconocido","it":"Errore sconosciuto","pt":"Erro desconhecido","pl":"Nieznany błąd","cs":"Neznámá chyba","tr":"Bilinmeyen hata"},"Check the date, label, before and after values.":{"nl":"Controleer datum, naam, oude en nieuwe waarde.","fr":"Vérifiez la date, le libellé et les valeurs avant/après.","es":"Compruebe fecha, etiqueta y valores anterior/posterior.","it":"Verificare data, etichetta e valori prima/dopo.","pt":"Verifique data, etiqueta e valores antes/depois.","pl":"Sprawdź datę, nazwę oraz wartości przed i po.","cs":"Zkontrolujte datum, označení a hodnoty před a po.","tr":"Tarihi, etiketi, önceki ve sonraki değerleri kontrol edin."},"Entry saved.":{"nl":"Vermelding opgeslagen.","fr":"Entrée enregistrée.","es":"Entrada guardada.","it":"Voce salvata.","pt":"Registo guardado.","pl":"Zapisano wpis.","cs":"Záznam uložen.","tr":"Kayıt kaydedildi."},"Unable to save.":{"nl":"Opslaan niet mogelijk.","fr":"Enregistrement impossible.","es":"No se puede guardar.","it":"Impossibile salvare.","pt":"Não foi possível guardar.","pl":"Nie można zapisać.","cs":"Nelze uložit.","tr":"Kaydedilemiyor."},"No confirmation received from Home Assistant.":{"nl":"Geen bevestiging van Home Assistant ontvangen.","fr":"Aucune confirmation de Home Assistant.","es":"No se recibió confirmación de Home Assistant.","it":"Nessuna conferma da Home Assistant.","pt":"Sem confirmação do Home Assistant.","pl":"Brak potwierdzenia z Home Assistant.","cs":"Nepřišlo potvrzení od Home Assistant.","tr":"Home Assistant onayı alınamadı."},"Home Assistant rejected the change.":{"nl":"Home Assistant heeft de wijziging geweigerd.","fr":"Home Assistant a refusé la modification.","es":"Home Assistant rechazó el cambio.","it":"Home Assistant ha rifiutato la modifica.","pt":"O Home Assistant rejeitou a alteração.","pl":"Home Assistant odrzucił zmianę.","cs":"Home Assistant změnu odmítl.","tr":"Home Assistant değişikliği reddetti."},"System schematic":{"nl":"Installatieschema","fr":"Schéma du système","es":"Esquema del sistema","it":"Schema impianto","pt":"Esquema do sistema","pl":"Schemat instalacji","cs":"Schéma systému","tr":"Sistem şeması"},"Heating system":{"nl":"Verwarmingsinstallatie","fr":"Installation de chauffage","es":"Sistema de calefacción","it":"Impianto di riscaldamento","pt":"Sistema de aquecimento","pl":"Instalacja grzewcza","cs":"Topná soustava","tr":"Isıtma sistemi"},"Supply":{"nl":"Aanvoer","fr":"Départ","es":"Impulsión","it":"Mandata","pt":"Ida","pl":"Zasilanie","cs":"Přívod","tr":"Gidiş"},"Return":{"nl":"Retour","fr":"Retour","es":"Retorno","it":"Ritorno","pt":"Retorno","pl":"Powrót","cs":"Zpátečka","tr":"Dönüş"},"Inactive pipes":{"nl":"Inactieve leidingen","fr":"Tuyaux inactifs","es":"Tuberías inactivas","it":"Tubazioni inattive","pt":"Tubagens inativas","pl":"Nieaktywne przewody","cs":"Neaktivní potrubí","tr":"Etkin olmayan borular"},"Coloured symbols: active; grey: inactive or unmonitored; yellow ?: unknown. Heating surfaces and valves indicate local demand or switching state; branch flows are schematic and require confirmed circuit flow.":{"nl":"Gekleurde symbolen: actief; grijs: inactief of niet bewaakt; geel ?: onbekend. Verwarmingsoppervlakken en kleppen tonen lokale warmtevraag of schakelstatus; deelstromen zijn schematisch en vereisen bevestigde circuitdoorstroming.","fr":"Symboles colorés : actifs ; gris : inactifs ou non surveillés ; ? jaune : inconnus. Émetteurs et vannes indiquent la demande locale ou l’état de commutation ; les débits partiels sont schématiques et nécessitent un débit confirmé.","es":"Símbolos de color: activos; grises: inactivos o sin supervisión; ? amarillo: desconocidos. Emisores y válvulas indican demanda local o estado de conmutación; los caudales parciales son esquemáticos y requieren caudal confirmado.","it":"Simboli colorati: attivi; grigi: inattivi o non monitorati; ? giallo: sconosciuti. Emettitori e valvole indicano richiesta locale o stato di commutazione; portate schematiche con flusso confermato.","pt":"Símbolos coloridos: ativos; cinzentos: inativos ou não monitorizados; ? amarelo: desconhecidos. Emissores e válvulas indicam pedido local ou estado de comutação; caudais parciais esquemáticos exigem caudal confirmado.","pl":"Kolorowe symbole: aktywne; szare: nieaktywne lub niemonitorowane; żółty ?: nieznane. Odbiorniki i zawory wskazują lokalne zapotrzebowanie lub stan wyjścia; przepływy częściowe są schematyczne i wymagają potwierdzonego przepływu.","cs":"Barevné symboly: aktivní; šedé: neaktivní či nesledované; žlutý ?: neznámé. Otopné plochy a ventily zobrazují místní požadavek nebo stav výstupu; dílčí průtoky jsou schematické a vyžadují potvrzený průtok.","tr":"Renkli simgeler: etkin; gri: etkin değil veya izlenmiyor; sarı ?: bilinmiyor. Isıtıcılar ve vanalar yerel talebi veya anahtarlama durumunu gösterir; kol debileri şematiktir ve doğrulanmış debi gerektirir."},"System data missing":{"nl":"Installatiegegevens ontbreken","fr":"Données système manquantes","es":"Faltan datos del sistema","it":"Dati impianto mancanti","pt":"Dados do sistema em falta","pl":"Brak danych instalacji","cs":"Chybí údaje systému","tr":"Sistem verileri eksik"},"System data incomplete":{"nl":"Installatiegegevens onvolledig","fr":"Données système incomplètes","es":"Datos del sistema incompletos","it":"Dati impianto incompleti","pt":"Dados do sistema incompletos","pl":"Niepełne dane instalacji","cs":"Neúplné údaje systému","tr":"Sistem verileri yetersiz"},"Unavailable":{"nl":"Niet beschikbaar","fr":"Indisponible","es":"No disponible","it":"Non disponibile","pt":"Indisponível","pl":"Niedostępne","cs":"Nedostupné","tr":"Kullanılamıyor"},"Heat exchanger: return at bottom, supply at top. Schematic colour gradient; not a measured temperature distribution.":{"nl":"Warmtewisselaar: retour onder, aanvoer boven. Schematisch kleurverloop; geen gemeten temperatuurverdeling.","fr":"Échangeur : retour en bas, départ en haut. Dégradé schématique, pas une distribution mesurée des températures.","es":"Intercambiador: retorno abajo, impulsión arriba. Gradiente esquemático, no distribución de temperatura medida.","it":"Scambiatore: ritorno in basso, mandata in alto. Gradiente schematico, non una distribuzione misurata.","pt":"Permutador: retorno em baixo, ida em cima. Gradiente esquemático, não uma distribuição medida de temperatura.","pl":"Wymiennik: powrót na dole, zasilanie u góry. Gradient schematyczny, nie zmierzony rozkład temperatury.","cs":"Výměník: zpátečka dole, přívod nahoře. Schematický barevný přechod, nikoli měřené rozložení teplot.","tr":"Eşanjör: dönüş altta, gidiş üstte. Şematik renk geçişi, ölçülen sıcaklık dağılımı değil."},"Heat generator":{"nl":"Warmteopwekker","fr":"Générateur de chaleur","es":"Generador de calor","it":"Generatore di calore","pt":"Gerador de calor","pl":"Źródło ciepła","cs":"Zdroj tepla","tr":"Isı üreticisi"},"Unknown":{"nl":"Onbekend","fr":"Inconnu","es":"Desconocido","it":"Sconosciuto","pt":"Desconhecido","pl":"Nieznane","cs":"Neznámé","tr":"Bilinmiyor"},"Space heating":{"nl":"Ruimteverwarming","fr":"Chauffage des locaux","es":"Calefacción ambiente","it":"Riscaldamento ambiente","pt":"Aquecimento ambiente","pl":"Ogrzewanie pomieszczeń","cs":"Vytápění prostor","tr":"Alan ısıtması"},"(enabled, not heat demand)":{"nl":"(vrijgave, geen warmtevraag)","fr":"(autorisation, pas demande)","es":"(habilitada, no demanda)","it":"(abilitato, non richiesta)","pt":"(autorizado, sem pedido)","pl":"(zezwolenie, nie zapotrzebowanie)","cs":"(povoleno, nikoli požadavek)","tr":"(izin, ısı talebi değil)"},"Electricity today":{"nl":"Stroom vandaag","fr":"Électricité aujourd’hui","es":"Electricidad hoy","it":"Elettricità oggi","pt":"Eletricidade hoje","pl":"Prąd dzisiaj","cs":"Elektřina dnes","tr":"Bugünkü elektrik"},"(flow not verified)":{"nl":"(doorstroming niet bevestigd)","fr":"(débit non confirmé)","es":"(caudal no confirmado)","it":"(portata non confermata)","pt":"(caudal não confirmado)","pl":"(przepływ niepotwierdzony)","cs":"(průtok nepotvrzen)","tr":"(debi doğrulanmadı)"},"schematic":{"nl":"schematisch","fr":"schématique","es":"esquemático","it":"schematico","pt":"esquemático","pl":"schematyczne","cs":"schematické","tr":"şematik"},"decrease":{"nl":"verlagen","fr":"diminuer","es":"disminuir","it":"diminuisci","pt":"diminuir","pl":"zmniejsz","cs":"snížit","tr":"azalt"},"increase":{"nl":"verhogen","fr":"augmenter","es":"aumentar","it":"aumenta","pt":"aumentar","pl":"zwiększ","cs":"zvýšit","tr":"artır"},"Waiting for confirmation from Home Assistant":{"nl":"Wachten op bevestiging van Home Assistant","fr":"En attente de confirmation de Home Assistant","es":"Esperando confirmación de Home Assistant","it":"In attesa di conferma da Home Assistant","pt":"A aguardar confirmação do Home Assistant","pl":"Oczekiwanie na potwierdzenie z Home Assistant","cs":"Čekání na potvrzení od Home Assistant","tr":"Home Assistant onayı bekleniyor"},"Target":{"nl":"Gewenst","fr":"Consigne","es":"Consigna","it":"Obiettivo","pt":"Definido","pl":"Zadana","cs":"Žádaná","tr":"Hedef"},"Room target":{"nl":"Gewenste kamertemp.","fr":"Consigne ambiante","es":"Consigna ambiente","it":"Setpoint ambiente","pt":"Temperatura ambiente definida","pl":"Nastawa pomieszczenia","cs":"Žádaná pokojová teplota","tr":"Oda hedefi"},"Offset":{"nl":"Verschuiving","fr":"Décalage","es":"Desplazamiento","it":"Offset","pt":"Deslocamento","pl":"Przesunięcie","cs":"Posun","tr":"Kaydırma"},"Slope":{"nl":"Helling","fr":"Pente","es":"Pendiente","it":"Pendenza","pt":"Inclinação","pl":"Nachylenie","cs":"Sklon","tr":"Eğim"},"Heating curve":{"nl":"Stooklijn","fr":"Courbe de chauffe","es":"Curva de calefacción","it":"Curva climatica","pt":"Curva de aquecimento","pl":"Krzywa grzewcza","cs":"Topná křivka","tr":"Isıtma eğrisi"},"Circulation pump":{"nl":"Circulatiepomp","fr":"Circulateur","es":"Bomba de circulación","it":"Circolatore","pt":"Bomba de circulação","pl":"Pompa obiegowa","cs":"Oběhové čerpadlo","tr":"Sirkülasyon pompası"},"Charging active":{"nl":"Lading actief","fr":"Charge active","es":"Carga activa","it":"Carica attiva","pt":"Carga ativa","pl":"Ładowanie aktywne","cs":"Nabíjení aktivní","tr":"Şarj etkin"},"Not charging":{"nl":"Geen lading","fr":"Pas de charge","es":"Sin carga","it":"Nessuna carica","pt":"Sem carga","pl":"Brak ładowania","cs":"Bez nabíjení","tr":"Şarj yok"},"Charging state unknown":{"nl":"Laadstatus onbekend","fr":"État de charge inconnu","es":"Estado de carga desconocido","it":"Stato carica sconosciuto","pt":"Estado de carga desconhecido","pl":"Stan ładowania nieznany","cs":"Stav nabíjení neznámý","tr":"Şarj durumu bilinmiyor"},"Internal heat exchanger: supply enters at bottom, return exits at top. Schematic gradient; not a measured temperature distribution.":{"nl":"Interne warmtewisselaar: aanvoer onderin, retour bovenuit. Schematisch kleurverloop, geen gemeten temperatuurverdeling.","fr":"Échangeur interne : départ entrant en bas, retour sortant en haut. Dégradé schématique, pas de distribution mesurée.","es":"Intercambiador interno: impulsión entra abajo, retorno sale arriba. Gradiente esquemático, no distribución medida.","it":"Scambiatore interno: mandata entra in basso, ritorno esce in alto. Gradiente schematico, non distribuzione misurata.","pt":"Permutador interno: ida entra em baixo, retorno sai em cima. Gradiente esquemático, não distribuição medida.","pl":"Wymiennik wewnętrzny: zasilanie wchodzi dołem, powrót wychodzi górą. Gradient schematyczny, nie pomiar rozkładu temperatur.","cs":"Vnitřní výměník: přívod vstupuje dole, zpátečka vystupuje nahoře. Schematický přechod, nikoli měřené rozložení.","tr":"İç eşanjör: gidiş alttan girer, dönüş üstten çıkar. Şematik renk geçişi, ölçülen dağılım değil."},"Cylinder temperature":{"nl":"Vattemperatuur","fr":"Température du ballon","es":"Temperatura del acumulador","it":"Temperatura accumulo","pt":"Temperatura do depósito","pl":"Temperatura zasobnika","cs":"Teplota zásobníku","tr":"Boyler sıcaklığı"},"Hot water target":{"nl":"Gewenst warm water","fr":"Consigne d’eau chaude","es":"Consigna de ACS","it":"Setpoint ACS","pt":"Temperatura definida da água quente","pl":"Nastawa c.w.u.","cs":"Žádaná teplota teplé vody","tr":"Sıcak su hedefi"},"Cylinder setpoint":{"nl":"Gewenste vattemperatuur","fr":"Consigne du ballon","es":"Consigna del acumulador","it":"Setpoint accumulo","pt":"Temperatura definida do depósito","pl":"Nastawa zasobnika","cs":"Žádaná teplota zásobníku","tr":"Boyler hedefi"},"Hot water charging":{"nl":"Warmwaterlading","fr":"Charge d’eau chaude","es":"Carga de ACS","it":"Carica ACS","pt":"Carga de água quente","pl":"Ładowanie c.w.u.","cs":"Ohřev teplé vody","tr":"Sıcak su şarjı"},"Entity details":{"nl":"Entiteitsdetails","fr":"Détails de l’entité","es":"Detalles de entidad","it":"Dettagli entità","pt":"Detalhes da entidade","pl":"Szczegóły encji","cs":"Podrobnosti entity","tr":"Varlık ayrıntıları"},"ON":{"nl":"AAN","fr":"MARCHE","es":"ENCENDIDO","it":"ACCESO","pt":"LIGADO","pl":"WŁ.","cs":"ZAP","tr":"AÇIK"},"OFF":{"nl":"UIT","fr":"ARRÊT","es":"APAGADO","it":"SPENTO","pt":"DESLIGADO","pl":"WYŁ.","cs":"VYP","tr":"KAPALI"},"Valve position not monitored":{"nl":"Klepstand niet bewaakt","fr":"Position de vanne non surveillée","es":"Posición de válvula sin supervisión","it":"Posizione valvola non monitorata","pt":"Posição da válvula não monitorizada","pl":"Pozycja zaworu niemonitorowana","cs":"Poloha ventilu nesledována","tr":"Vana konumu izlenmiyor"},"Position unknown":{"nl":"Stand onbekend","fr":"Position inconnue","es":"Posición desconocida","it":"Posizione sconosciuta","pt":"Posição desconhecida","pl":"Pozycja nieznana","cs":"Poloha neznámá","tr":"Konum bilinmiyor"},"no position feedback":{"nl":"geen terugmelding van de stand","fr":"pas de retour de position","es":"sin realimentación de posición","it":"nessun feedback di posizione","pt":"sem retorno de posição","pl":"brak informacji zwrotnej o pozycji","cs":"bez zpětné vazby polohy","tr":"konum geri bildirimi yok"},"Flow":{"nl":"Doorstroming","fr":"Débit","es":"Caudal","it":"Portata","pt":"Caudal","pl":"Przepływ","cs":"Průtok","tr":"Debi"},"No rooms configured yet":{"nl":"Nog geen kamers geconfigureerd","fr":"Aucune pièce configurée","es":"Sin habitaciones configuradas","it":"Nessuna stanza configurata","pt":"Nenhuma divisão configurada","pl":"Brak skonfigurowanych pomieszczeń","cs":"Zatím žádné místnosti","tr":"Henüz oda yapılandırılmadı"},"Actual":{"nl":"Werkelijk","fr":"Mesuré","es":"Real","it":"Effettivo","pt":"Real","pl":"Rzeczywista","cs":"Skutečná","tr":"Gerçek"},"Room temperature and setpoint":{"nl":"Kamertemperatuur en streefwaarde","fr":"Température ambiante et consigne","es":"Temperatura ambiente y consigna","it":"Temperatura ambiente e setpoint","pt":"Temperatura ambiente e valor definido","pl":"Temperatura pomieszczenia i nastawa","cs":"Pokojová teplota a žádaná hodnota","tr":"Oda sıcaklığı ve hedef"},"Room temperature":{"nl":"Kamertemperatuur","fr":"Température ambiante","es":"Temperatura ambiente","it":"Temperatura ambiente","pt":"Temperatura ambiente","pl":"Temperatura pomieszczenia","cs":"Pokojová teplota","tr":"Oda sıcaklığı"},"Schematic branch flow, not measured":{"nl":"Schematische deelstroom, niet gemeten","fr":"Débit partiel schématique, non mesuré","es":"Caudal parcial esquemático, no medido","it":"Portata parziale schematica, non misurata","pt":"Caudal parcial esquemático, não medido","pl":"Przepływ częściowy schematyczny, niezmierzony","cs":"Schematický dílčí průtok, neměřený","tr":"Şematik kol debisi, ölçülmedi"},"No heating circuits or heating surfaces configured yet":{"nl":"Nog geen verwarmingscircuits of verwarmingsoppervlakken geconfigureerd","fr":"Aucun circuit ni émetteur configuré","es":"Sin circuitos ni emisores configurados","it":"Nessun circuito o emettitore configurato","pt":"Nenhum circuito ou emissor configurado","pl":"Brak skonfigurowanych obiegów lub odbiorników","cs":"Zatím žádné topné okruhy ani otopné plochy","tr":"Henüz ısıtma devresi veya ısıtıcı yapılandırılmadı"},"Hydraulic schematic":{"nl":"Hydraulisch schema","fr":"Schéma hydraulique","es":"Esquema hidráulico","it":"Schema idraulico","pt":"Esquema hidráulico","pl":"Schemat hydrauliczny","cs":"Hydraulické schéma","tr":"Hidrolik şema"},"Not monitored":{"nl":"Niet bewaakt","fr":"Non surveillé","es":"Sin supervisión","it":"Non monitorato","pt":"Não monitorizado","pl":"Niemonitorowane","cs":"Nesledováno","tr":"İzlenmiyor"},"Switching output ON":{"nl":"Schakeluitgang AAN","fr":"Sortie MARCHE","es":"Salida ENCENDIDA","it":"Uscita ACCESA","pt":"Saída LIGADA","pl":"Wyjście WŁ.","cs":"Výstup ZAP","tr":"Çıkış AÇIK"},"Switching output OFF":{"nl":"Schakeluitgang UIT","fr":"Sortie ARRÊT","es":"Salida APAGADA","it":"Uscita SPENTA","pt":"Saída DESLIGADA","pl":"Wyjście WYŁ.","cs":"Výstup VYP","tr":"Çıkış KAPALI"},"Electricity consumption":{"nl":"Elektriciteitsverbruik","fr":"Consommation électrique","es":"Consumo eléctrico","it":"Consumo elettrico","pt":"Consumo elétrico","pl":"Zużycie prądu","cs":"Spotřeba elektřiny","tr":"Elektrik tüketimi"},"Operating state unknown":{"nl":"Bedrijfstoestand onbekend","fr":"État de fonctionnement inconnu","es":"Estado de funcionamiento desconocido","it":"Stato operativo sconosciuto","pt":"Estado de funcionamento desconhecido","pl":"Stan pracy nieznany","cs":"Provozní stav neznámý","tr":"Çalışma durumu bilinmiyor"},"Hot water charging · no flow":{"nl":"Warmwaterlading · geen doorstroming","fr":"Charge d’eau chaude · aucun débit","es":"Carga ACS · sin caudal","it":"Carica ACS · nessuna portata","pt":"Carga de água quente · sem caudal","pl":"Ładowanie c.w.u. · brak przepływu","cs":"Ohřev teplé vody · bez průtoku","tr":"Sıcak su şarjı · debi yok"},"Flow · destination unknown":{"nl":"Doorstroming · bestemming onbekend","fr":"Débit · destination inconnue","es":"Caudal · destino desconocido","it":"Portata · destinazione sconosciuta","pt":"Caudal · destino desconhecido","pl":"Przepływ · cel nieznany","cs":"Průtok · cíl neznámý","tr":"Debi · hedef bilinmiyor"},"Heating circuit active":{"nl":"Verwarmingscircuit actief","fr":"Circuit de chauffage actif","es":"Circuito de calefacción activo","it":"Circuito di riscaldamento attivo","pt":"Circuito de aquecimento ativo","pl":"Obieg grzewczy aktywny","cs":"Topný okruh aktivní","tr":"Isıtma devresi etkin"},"No measured flow":{"nl":"Geen gemeten doorstroming","fr":"Aucun débit mesuré","es":"Sin caudal medido","it":"Nessuna portata misurata","pt":"Sem caudal medido","pl":"Brak zmierzonego przepływu","cs":"Bez měřeného průtoku","tr":"Ölçülen debi yok"},"Pump running · flow unknown":{"nl":"Pomp draait · doorstroming onbekend","fr":"Pompe en marche · débit inconnu","es":"Bomba en marcha · caudal desconocido","it":"Pompa in funzione · portata sconosciuta","pt":"Bomba em funcionamento · caudal desconhecido","pl":"Pompa pracuje · przepływ nieznany","cs":"Čerpadlo běží · průtok neznámý","tr":"Pompa çalışıyor · debi bilinmiyor"},"Equipment off · flow unknown":{"nl":"Apparaten uit · doorstroming onbekend","fr":"Équipements arrêtés · débit inconnu","es":"Equipos apagados · caudal desconocido","it":"Apparecchi spenti · portata sconosciuta","pt":"Equipamentos desligados · caudal desconhecido","pl":"Urządzenia wyłączone · przepływ nieznany","cs":"Zařízení vypnuta · průtok neznámý","tr":"Cihazlar kapalı · debi bilinmiyor"},"No demand":{"nl":"Geen warmtevraag","fr":"Pas de demande","es":"Sin demanda","it":"Nessuna richiesta","pt":"Sem pedido","pl":"Brak zapotrzebowania","cs":"Bez požadavku","tr":"Talep yok"},"Heat demand":{"nl":"Warmtevraag","fr":"Demande de chaleur","es":"Demanda de calor","it":"Richiesta di calore","pt":"Pedido de calor","pl":"Zapotrzebowanie na ciepło","cs":"Požadavek tepla","tr":"Isı talebi"},"Demand (estimated)":{"nl":"Warmtevraag (geschat)","fr":"Demande (estimée)","es":"Demanda (estimada)","it":"Richiesta (stimata)","pt":"Pedido (estimado)","pl":"Zapotrzebowanie (szacowane)","cs":"Požadavek (odhad)","tr":"Talep (tahmini)"},"No demand (estimated)":{"nl":"Geen warmtevraag (geschat)","fr":"Pas de demande (estimée)","es":"Sin demanda (estimada)","it":"Nessuna richiesta (stimata)","pt":"Sem pedido (estimado)","pl":"Brak zapotrzebowania (szacowane)","cs":"Bez požadavku (odhad)","tr":"Talep yok (tahmini)"},"Invalid HA history":{"nl":"Ongeldige HA-geschiedenis","fr":"Historique HA invalide","es":"Historial HA no válido","it":"Storico HA non valido","pt":"Histórico HA inválido","pl":"Nieprawidłowa historia HA","cs":"Neplatná historie HA","tr":"Geçersiz HA geçmişi"},"Previous day: —":{"nl":"Vorige dag: —","fr":"Veille : —","es":"Día anterior: —","it":"Giorno precedente: —","pt":"Dia anterior: —","pl":"Poprzedni dzień: —","cs":"Předchozí den: —","tr":"Önceki gün: —"},"No valid comparison value at the same time yesterday.":{"nl":"Geen geldige vergelijkingswaarde op hetzelfde tijdstip gisteren.","fr":"Aucune valeur comparable à la même heure la veille.","es":"Sin valor comparable válido a la misma hora de ayer.","it":"Nessun valore di confronto valido alla stessa ora di ieri.","pt":"Sem valor de comparação válido à mesma hora de ontem.","pl":"Brak poprawnej wartości porównawczej o tej samej godzinie wczoraj.","cs":"Chybí platná srovnávací hodnota ve stejný čas včera.","tr":"Dün aynı saat için geçerli karşılaştırma değeri yok."},"Yesterday until":{"nl":"Gisteren tot","fr":"Hier jusqu’à","es":"Ayer hasta","it":"Ieri fino a","pt":"Ontem até","pl":"Wczoraj do","cs":"Včera do","tr":"Dün şu saate kadar:"},"Today minus yesterday":{"nl":"Vandaag min gisteren","fr":"Aujourd’hui moins hier","es":"Hoy menos ayer","it":"Oggi meno ieri","pt":"Hoje menos ontem","pl":"Dzisiaj minus wczoraj","cs":"Dnes minus včera","tr":"Bugün eksi dün"},"Percentage undefined for zero reference":{"nl":"Percentage niet gedefinieerd bij referentie nul","fr":"Pourcentage indéfini pour une référence nulle","es":"Porcentaje indefinido con referencia cero","it":"Percentuale indefinita con riferimento zero","pt":"Percentagem indefinida com referência zero","pl":"Procent nieokreślony dla odniesienia zero","cs":"Procento nedefinováno při nulové referenci","tr":"Sıfır referans için yüzde tanımsız"},"No equal-length windows within the loaded history.":{"nl":"Geen even lange tijdvensters in de geladen geschiedenis.","fr":"Aucune fenêtre de durée égale dans l’historique chargé.","es":"No hay ventanas de igual duración en el historial cargado.","it":"Nessuna finestra di uguale durata nello storico caricato.","pt":"Sem períodos de duração igual no histórico carregado.","pl":"Brak równych przedziałów czasu w załadowanej historii.","cs":"V načtené historii nejsou stejně dlouhá časová okna.","tr":"Yüklenen geçmişte eşit uzunlukta zaman aralıkları yok."},"Period":{"nl":"Periode","fr":"Période","es":"Período","it":"Periodo","pt":"Período","pl":"Okres","cs":"Období","tr":"Dönem"},"Outdoor avg.":{"nl":"Buiten gem.","fr":"Extérieur moy.","es":"Exterior media","it":"Esterno medio","pt":"Exterior média","pl":"Zewn. śr.","cs":"Venkovní prům.","tr":"Dış ort."},"Supply avg.":{"nl":"Aanvoer gem.","fr":"Départ moy.","es":"Impulsión media","it":"Mandata media","pt":"Ida média","pl":"Zasilanie śr.","cs":"Přívod prům.","tr":"Gidiş ort."},"Flow avg.":{"nl":"Volumestroom gem.","fr":"Débit moy.","es":"Caudal medio","it":"Portata media","pt":"Caudal médio","pl":"Przepływ śr.","cs":"Průtok prům.","tr":"Debi ort."},"Pump reading avg.":{"nl":"Pompwaarde gem.","fr":"Indication pompe moy.","es":"Indicación bomba media","it":"Indicazione pompa media","pt":"Indicação bomba média","pl":"Wskazanie pompy śr.","cs":"Údaj čerpadla prům.","tr":"Pompa göstergesi ort."},"Complete cycles avg.":{"nl":"Volledige cycli gem.","fr":"Cycles complets moy.","es":"Ciclos completos media","it":"Cicli completi medi","pt":"Ciclos completos média","pl":"Pełne cykle śr.","cs":"Úplné cykly prům.","tr":"Tam çevrim ort."},"(recorded increase)":{"nl":"(geregistreerde toename)","fr":"(augmentation enregistrée)","es":"(incremento registrado)","it":"(incremento registrato)","pt":"(aumento registado)","pl":"(zarejestrowany przyrost)","cs":"(zaznamenaný přírůstek)","tr":"(kaydedilen artış)"},"Electricity (recorded increase)":{"nl":"Elektriciteit (geregistreerde toename)","fr":"Électricité (augmentation enregistrée)","es":"Electricidad (incremento registrado)","it":"Elettricità (incremento registrato)","pt":"Eletricidade (aumento registado)","pl":"Prąd (zarejestrowany przyrost)","cs":"Elektřina (zaznamenaný přírůstek)","tr":"Elektrik (kaydedilen artış)"},"Actual avg.":{"nl":"Werkelijk gem.","fr":"Mesuré moy.","es":"Real media","it":"Effettivo medio","pt":"Real média","pl":"Rzeczywista śr.","cs":"Skutečná prům.","tr":"Gerçek ort."},"Before":{"nl":"Voor","fr":"Avant","es":"Antes","it":"Prima","pt":"Antes","pl":"Przed","cs":"Před","tr":"Önce"},"After":{"nl":"Na","fr":"Après","es":"Después","it":"Dopo","pt":"Depois","pl":"Po","cs":"Po","tr":"Sonra"},"Equal-length windows · not weather-adjusted · check counter gaps.":{"nl":"Even lange tijdvensters · niet weersgecorrigeerd · let op tellerhiaten.","fr":"Fenêtres de durée égale · sans correction météo · attention aux lacunes de compteur.","es":"Ventanas de igual duración · sin corrección meteorológica · revisar huecos de contador.","it":"Finestre di uguale durata · senza correzione meteo · verificare lacune contatore.","pt":"Períodos de igual duração · sem correção meteorológica · verificar lacunas do contador.","pl":"Równe przedziały · bez korekty pogodowej · uwzględnij luki liczników.","cs":"Stejně dlouhá okna · bez korekce počasí · pozor na mezery čítačů.","tr":"Eşit süreli aralıklar · hava düzeltmesi yok · sayaç boşluklarını kontrol edin."},"Metric":{"nl":"Kengetal","fr":"Indicateur","es":"Indicador","it":"Indicatore","pt":"Indicador","pl":"Wskaźnik","cs":"Ukazatel","tr":"Gösterge"},"Heating Analysis":{"nl":"Verwarmingsanalyse","fr":"Analyse du chauffage","es":"Análisis de calefacción","it":"Analisi del riscaldamento","pt":"Análise do aquecimento","pl":"Analiza ogrzewania","cs":"Analýza vytápění","tr":"Isıtma analizi"},"Operational analysis · read-only":{"nl":"Bedrijfsanalyse · alleen-lezen","fr":"Analyse du fonctionnement · lecture seule","es":"Análisis de funcionamiento · solo lectura","it":"Analisi operativa · sola lettura","pt":"Análise de funcionamento · só de leitura","pl":"Analiza pracy · tylko odczyt","cs":"Provozní analýza · pouze čtení","tr":"Çalışma analizi · salt okunur"},"Period for next analysis":{"nl":"Periode voor volgende analyse","fr":"Période de la prochaine analyse","es":"Período del próximo análisis","it":"Periodo della prossima analisi","pt":"Período da próxima análise","pl":"Okres następnej analizy","cs":"Období pro další analýzu","tr":"Sonraki analiz dönemi"},"Next analysis":{"nl":"Volgende analyse","fr":"Prochaine analyse","es":"Próximo análisis","it":"Prossima analisi","pt":"Próxima análise","pl":"Następna analiza","cs":"Další analýza","tr":"Sonraki analiz"},"days":{"nl":"dagen","fr":"jours","es":"días","it":"giorni","pt":"dias","pl":"dni","cs":"dní","tr":"gün"},"Cancel":{"nl":"Annuleren","fr":"Annuler","es":"Cancelar","it":"Annulla","pt":"Cancelar","pl":"Anuluj","cs":"Zrušit","tr":"İptal"},"Start new analysis":{"nl":"Nieuwe analyse starten","fr":"Lancer une nouvelle analyse","es":"Iniciar nuevo análisis","it":"Avvia nuova analisi","pt":"Iniciar nova análise","pl":"Rozpocznij nową analizę","cs":"Spustit novou analýzu","tr":"Yeni analiz başlat"},"Start analysis":{"nl":"Analyse starten","fr":"Lancer l’analyse","es":"Iniciar análisis","it":"Avvia analisi","pt":"Iniciar análise","pl":"Rozpocznij analizę","cs":"Spustit analýzu","tr":"Analizi başlat"},"Creating Excel …":{"nl":"Excel wordt gemaakt …","fr":"Création Excel …","es":"Creando Excel …","it":"Creazione Excel …","pt":"A criar Excel …","pl":"Tworzenie Excel …","cs":"Vytváření Excelu …","tr":"Excel oluşturuluyor …"},"Export to Excel":{"nl":"Exporteren naar Excel","fr":"Exporter vers Excel","es":"Exportar a Excel","it":"Esporta in Excel","pt":"Exportar para Excel","pl":"Eksportuj do Excela","cs":"Exportovat do Excelu","tr":"Excel'e aktar"},"Operational analysis":{"nl":"Bedrijfsanalyse","fr":"Analyse du fonctionnement","es":"Análisis de funcionamiento","it":"Analisi operativa","pt":"Análise de funcionamento","pl":"Analiza pracy","cs":"Provozní analýza","tr":"Çalışma analizi"},"Analysis running …":{"nl":"Analyse loopt …","fr":"Analyse en cours …","es":"Análisis en curso …","it":"Analisi in corso …","pt":"Análise em curso …","pl":"Analiza w toku …","cs":"Probíhá analýza …","tr":"Analiz sürüyor …"},"Processing measurements …":{"nl":"Meetwaarden worden verwerkt …","fr":"Traitement des mesures …","es":"Procesando mediciones …","it":"Elaborazione misure …","pt":"A processar medições …","pl":"Przetwarzanie pomiarów …","cs":"Zpracování měření …","tr":"Ölçümler işleniyor …"},"Loading history ·":{"nl":"Geschiedenis laden ·","fr":"Chargement de l’historique ·","es":"Cargando historial ·","it":"Caricamento storico ·","pt":"A carregar histórico ·","pl":"Wczytywanie historii ·","cs":"Načítání historie ·","tr":"Geçmiş yükleniyor ·"},"requests":{"nl":"aanvragen","fr":"requêtes","es":"solicitudes","it":"richieste","pt":"pedidos","pl":"zapytań","cs":"dotazů","tr":"istek"},"Restoring analysis …":{"nl":"Analyse herstellen …","fr":"Restauration de l’analyse …","es":"Restaurando análisis …","it":"Ripristino analisi …","pt":"A restaurar análise …","pl":"Przywracanie analizy …","cs":"Obnovování analýzy …","tr":"Analiz geri yükleniyor …"},"Local storage unavailable. Export before leaving the dashboard.":{"nl":"Lokale opslag niet beschikbaar. Exporteer voordat u het dashboard verlaat.","fr":"Stockage local indisponible. Exportez avant de quitter le tableau de bord.","es":"Almacenamiento local no disponible. Exporte antes de salir del panel.","it":"Memoria locale non disponibile. Esportare prima di lasciare il dashboard.","pt":"Armazenamento local indisponível. Exporte antes de sair do painel.","pl":"Pamięć lokalna niedostępna. Eksportuj przed opuszczeniem pulpitu.","cs":"Místní úložiště nedostupné. Exportujte před opuštěním panelu.","tr":"Yerel depolama kullanılamıyor. Panodan ayrılmadan dışa aktarın."},"Showing last successful analysis.":{"nl":"Laatste geslaagde analyse wordt getoond.","fr":"Dernière analyse réussie affichée.","es":"Se muestra el último análisis correcto.","it":"Mostrata l’ultima analisi riuscita.","pt":"A mostrar a última análise bem-sucedida.","pl":"Wyświetlono ostatnią udaną analizę.","cs":"Zobrazuje se poslední úspěšná analýza.","tr":"Son başarılı analiz gösteriliyor."},"data sources":{"nl":"gegevensbronnen","fr":"sources de données","es":"fuentes de datos","it":"fonti dati","pt":"fontes de dados","pl":"źródeł danych","cs":"zdrojů dat","tr":"veri kaynağı"},"omitted":{"nl":"weggelaten","fr":"omises","es":"omitidas","it":"omesse","pt":"omitidas","pl":"pominięto","cs":"vynecháno","tr":"atlanmış"},"saved snapshot":{"nl":"opgeslagen momentopname","fr":"instantané enregistré","es":"captura guardada","it":"istantanea salvata","pt":"instantâneo guardado","pl":"zapisany stan","cs":"uložený snímek","tr":"kaydedilmiş anlık görüntü"},"created":{"nl":"gemaakt","fr":"créée","es":"creado","it":"creata","pt":"criado","pl":"utworzono","cs":"vytvořeno","tr":"oluşturuldu"},"saved locally":{"nl":"lokaal opgeslagen","fr":"enregistrée localement","es":"guardado localmente","it":"salvata localmente","pt":"guardado localmente","pl":"zapisano lokalnie","cs":"uloženo místně","tr":"yerel olarak kaydedildi"},"saving":{"nl":"opslaan","fr":"enregistrement","es":"guardando","it":"salvataggio","pt":"a guardar","pl":"zapisywanie","cs":"ukládání","tr":"kaydediliyor"},"Runtime distribution · complete cycles":{"nl":"Verdeling brandduur · volledige cycli","fr":"Distribution des durées · cycles complets","es":"Distribución de duraciones · ciclos completos","it":"Distribuzione durate · cicli completi","pt":"Distribuição de durações · ciclos completos","pl":"Rozkład czasu pracy · pełne cykle","cs":"Rozdělení dob chodu · úplné cykly","tr":"Çalışma süresi dağılımı · tam çevrimler"},"Details for":{"nl":"Details voor","fr":"Détails pour","es":"Detalles de","it":"Dettagli per","pt":"Detalhes de","pl":"Szczegóły:","cs":"Podrobnosti:","tr":"Ayrıntılar:"},"Complete phases incl. hot water. Source":{"nl":"Volledige fasen incl. warm water. Bron","fr":"Phases complètes, eau chaude incluse. Source","es":"Fases completas incl. ACS. Fuente","it":"Fasi complete incl. ACS. Fonte","pt":"Fases completas incl. água quente. Fonte","pl":"Pełne fazy z c.w.u. Źródło","cs":"Úplné fáze včetně teplé vody. Zdroj","tr":"Sıcak su dahil tam aşamalar. Kaynak"},"Total runtime":{"nl":"Totale bedrijfstijd","fr":"Durée totale de marche","es":"Tiempo total de marcha","it":"Durata totale di funzionamento","pt":"Tempo total de funcionamento","pl":"Łączny czas pracy","cs":"Celková doba chodu","tr":"Toplam çalışma süresi"},"Total downtime":{"nl":"Totale stilstandtijd","fr":"Durée totale d’arrêt","es":"Tiempo total de parada","it":"Durata totale di pausa","pt":"Tempo total de paragem","pl":"Łączny czas postoju","cs":"Celková doba odstávky","tr":"Toplam durma süresi"},"Avg. complete runtime":{"nl":"Gem. volledige bedrijfstijd","fr":"Durée de marche complète moy.","es":"Marcha completa media","it":"Durata media di marcia completa","pt":"Funcionamento completo médio","pl":"Śr. pełny czas pracy","cs":"Prům. úplná doba chodu","tr":"Ort. tam çalışma süresi"},"Avg. complete pause":{"nl":"Gem. volledige pauze","fr":"Pause complète moy.","es":"Pausa completa media","it":"Pausa completa media","pt":"Pausa completa média","pl":"Śr. pełny postój","cs":"Prům. úplná pauza","tr":"Ort. tam duraklama"},"Data coverage":{"nl":"Gegevensdekking","fr":"Couverture des données","es":"Cobertura de datos","it":"Copertura dati","pt":"Cobertura de dados","pl":"Pokrycie danych","cs":"Pokrytí dat","tr":"Veri kapsamı"},"Avg. flow rate":{"nl":"Gem. volumestroom","fr":"Débit moy.","es":"Caudal medio","it":"Portata media","pt":"Caudal médio","pl":"Śr. przepływ","cs":"Prům. průtok","tr":"Ort. debi"},"Avg. supply":{"nl":"Gem. aanvoer","fr":"Départ moy.","es":"Impulsión media","it":"Mandata media","pt":"Ida média","pl":"Śr. zasilanie","cs":"Prům. přívod","tr":"Ort. gidiş"},"Avg. outdoor":{"nl":"Gem. buiten","fr":"Extérieur moy.","es":"Exterior media","it":"Esterno medio","pt":"Exterior média","pl":"Śr. zewnętrzna","cs":"Prům. venkovní","tr":"Ort. dış"},"counter increase":{"nl":"tellertoename","fr":"augmentation du compteur","es":"incremento del contador","it":"incremento contatore","pt":"aumento do contador","pl":"przyrost licznika","cs":"přírůstek čítače","tr":"sayaç artışı"},"Electricity · counter increase":{"nl":"Stroom · tellertoename","fr":"Électricité · augmentation du compteur","es":"Electricidad · incremento del contador","it":"Elettricità · incremento contatore","pt":"Eletricidade · aumento do contador","pl":"Prąd · przyrost licznika","cs":"Elektřina · přírůstek čítače","tr":"Elektrik · sayaç artışı"},"Avg. cylinder":{"nl":"Gem. vat","fr":"Ballon moy.","es":"Acumulador medio","it":"Accumulo medio","pt":"Depósito médio","pl":"Śr. zasobnik","cs":"Prům. zásobník","tr":"Ort. boyler"},"Complete phases":{"nl":"Volledige fasen","fr":"Phases complètes","es":"Fases completas","it":"Fasi complete","pt":"Fases completas","pl":"Pełne fazy","cs":"Úplné fáze","tr":"Tam aşamalar"},"Count":{"nl":"Aantal","fr":"Nombre","es":"Cantidad","it":"Numero","pt":"Quantidade","pl":"Liczba","cs":"Počet","tr":"Sayı"},"on":{"nl":"aan","fr":"en marche","es":"encendido","it":"acceso","pt":"ligado","pl":"wł.","cs":"zap.","tr":"açık"},"off":{"nl":"uit","fr":"à l’arrêt","es":"apagado","it":"spento","pt":"desligado","pl":"wył.","cs":"vyp.","tr":"kapalı"},"not assigned":{"nl":"niet toegewezen","fr":"non attribué","es":"sin asignar","it":"non assegnato","pt":"não atribuído","pl":"nieprzypisane","cs":"nepřiřazeno","tr":"atanmadı"},"Hydraulics, temperatures and charging details":{"nl":"Details hydrauliek, temperaturen en laadstatus","fr":"Détails hydrauliques, températures et charge","es":"Detalles de hidráulica, temperaturas y carga","it":"Dettagli idraulica, temperature e carica","pt":"Detalhes de hidráulica, temperaturas e carga","pl":"Szczegóły hydrauliki, temperatur i ładowania","cs":"Podrobnosti hydrauliky, teplot a nabíjení","tr":"Hidrolik, sıcaklık ve şarj ayrıntıları"},"Time-weighted · pump reading: target/actual not distinguished · thermal power: water, 1.163 Wh/l·K.":{"nl":"Tijdgewogen · pompwaarde: geen onderscheid gewenst/werkelijk · thermisch vermogen: water, 1,163 Wh/l·K.","fr":"Pondéré dans le temps · indication pompe : consigne/mesure non distinguées · puissance thermique : eau, 1,163 Wh/l·K.","es":"Ponderado por tiempo · bomba: sin distinguir consigna/real · potencia térmica: agua, 1,163 Wh/l·K.","it":"Ponderato nel tempo · indicazione pompa: nessuna distinzione setpoint/reale · potenza termica: acqua, 1,163 Wh/l·K.","pt":"Ponderado no tempo · indicação bomba: sem distinguir definido/real · potência térmica: água, 1,163 Wh/l·K.","pl":"Ważone czasem · pompa: bez rozróżnienia zadanej/rzeczywistej · moc cieplna: woda, 1,163 Wh/l·K.","cs":"Časově váženo · údaj čerpadla: bez rozlišení žádané/skutečné · tepelný výkon: voda, 1,163 Wh/l·K.","tr":"Zaman ağırlıklı · pompa: hedef/gerçek ayrımı yok · ısıl güç: su, 1,163 Wh/l·K."},"Measurement":{"nl":"Meetgrootheid","fr":"Mesure","es":"Magnitud","it":"Grandezza","pt":"Grandeza","pl":"Wielkość pomiarowa","cs":"Měřená veličina","tr":"Ölçüm"},"Measured time":{"nl":"Meettijd","fr":"Durée mesurée","es":"Tiempo medido","it":"Tempo misurato","pt":"Tempo medido","pl":"Czas pomiaru","cs":"Doba měření","tr":"Ölçüm süresi"},"Pump reading":{"nl":"Pompwaarde","fr":"Indication pompe","es":"Indicación bomba","it":"Indicazione pompa","pt":"Indicação bomba","pl":"Wskazanie pompy","cs":"Údaj čerpadla","tr":"Pompa göstergesi"},"Temperature difference":{"nl":"Temperatuurverschil","fr":"Écart de température","es":"Salto térmico","it":"Differenza di temperatura","pt":"Diferença de temperatura","pl":"Różnica temperatur","cs":"Rozdíl teplot","tr":"Sıcaklık farkı"},"Outdoor":{"nl":"Buiten","fr":"Extérieur","es":"Exterior","it":"Esterno","pt":"Exterior","pl":"Zewnętrzna","cs":"Venkovní","tr":"Dış"},"(on)":{"nl":"(aan)","fr":"(en marche)","es":"(encendido)","it":"(acceso)","pt":"(ligado)","pl":"(wł.)","cs":"(zap.)","tr":"(açık)"},"Cylinder":{"nl":"Warmwatervat","fr":"Ballon","es":"Acumulador","it":"Accumulo","pt":"Depósito","pl":"Zasobnik","cs":"Zásobník","tr":"Boyler"},"Water thermal power (calculated)":{"nl":"Thermisch vermogen water (berekend)","fr":"Puissance thermique eau (calculée)","es":"Potencia térmica del agua (calculada)","it":"Potenza termica acqua (calcolata)","pt":"Potência térmica da água (calculada)","pl":"Moc cieplna wody (obliczona)","cs":"Tepelný výkon vody (vypočtený)","tr":"Su ısıl gücü (hesaplanan)"},"Charging state":{"nl":"Laadstatus","fr":"État de charge","es":"Estado de carga","it":"Stato carica","pt":"Estado de carga","pl":"Stan ładowania","cs":"Stav nabíjení","tr":"Şarj durumu"},"Duration":{"nl":"Duur","fr":"Durée","es":"Duración","it":"Durata","pt":"Duração","pl":"Czas trwania","cs":"Doba","tr":"Süre"},"Avg. flow":{"nl":"Gem. doorstroming","fr":"Débit moy.","es":"Caudal medio","it":"Portata media","pt":"Caudal médio","pl":"Śr. przepływ","cs":"Prům. průtok","tr":"Ort. debi"},"No cylinder charging":{"nl":"Geen boilerlading","fr":"Pas de charge du ballon","es":"Sin carga del acumulador","it":"Nessuna carica accumulo","pt":"Sem carga do depósito","pl":"Brak ładowania zasobnika","cs":"Bez nabíjení zásobníku","tr":"Boyler şarjı yok"},"Heating circuit parameters · history":{"nl":"Circuitparameters · geschiedenis","fr":"Paramètres de circuit · historique","es":"Parámetros de circuito · historial","it":"Parametri circuito · storico","pt":"Parâmetros do circuito · histórico","pl":"Parametry obiegu · historia","cs":"Parametry okruhu · historie","tr":"Devre parametreleri · geçmiş"},"Room and heating surface details":{"nl":"Details kamers en verwarmingsoppervlakken","fr":"Détails des pièces et émetteurs","es":"Detalles de habitaciones y emisores","it":"Dettagli stanze ed emettitori","pt":"Detalhes de divisões e emissores","pl":"Szczegóły pomieszczeń i odbiorników","cs":"Podrobnosti místností a otopných ploch","tr":"Oda ve ısıtıcı ayrıntıları"},"Avg. delta: common valid actual/target pairs. Individual averages may differ.":{"nl":"Gem. verschil: gemeenschappelijke geldige werkelijk/gewenst-paren. Afzonderlijke gemiddelden kunnen afwijken.","fr":"Écart moy. : paires mesure/consigne valides communes. Les moyennes individuelles peuvent différer.","es":"Diferencia media: pares real/consigna válidos comunes. Las medias individuales pueden diferir.","it":"Scarto medio: coppie effettivo/obiettivo valide comuni. Le medie individuali possono differire.","pt":"Diferença média: pares real/definido válidos comuns. As médias individuais podem diferir.","pl":"Śr. różnica: wspólne poprawne pary wartości rzeczywistych/zadanych. Średnie pojedyncze mogą się różnić.","cs":"Prům. rozdíl: společné platné dvojice skutečná/žádaná. Samostatné průměry se mohou lišit.","tr":"Ort. fark: ortak geçerli gerçek/hedef çiftleri. Tekil ortalamalar farklı olabilir."},"Heating surfaces and sources":{"nl":"Verwarmingsoppervlakken en bronnen","fr":"Émetteurs et sources","es":"Emisores y fuentes","it":"Emettitori e fonti","pt":"Emissores e fontes","pl":"Odbiorniki i źródła","cs":"Otopné plochy a zdroje","tr":"Isıtıcılar ve kaynaklar"},"Target avg.":{"nl":"Gewenst gem.","fr":"Consigne moy.","es":"Consigna media","it":"Obiettivo medio","pt":"Definido médio","pl":"Zadana śr.","cs":"Žádaná prům.","tr":"Hedef ort."},"Below target":{"nl":"Onder streefwaarde","fr":"Sous la consigne","es":"Por debajo de consigna","it":"Sotto obiettivo","pt":"Abaixo do definido","pl":"Poniżej nastawy","cs":"Pod žádanou hodnotou","tr":"Hedefin altında"},"Paired measurement time":{"nl":"Gepaarde meettijd","fr":"Durée de mesures appariées","es":"Tiempo de medición emparejado","it":"Tempo misurato in coppia","pt":"Tempo de medição emparelhado","pl":"Czas wspólnych pomiarów","cs":"Doba párového měření","tr":"Eşleşen ölçüm süresi"},"Room / heating surface":{"nl":"Kamer / verwarmingsoppervlak","fr":"Pièce / émetteur","es":"Habitación / emisor","it":"Stanza / emettitore","pt":"Divisão / emissor","pl":"Pomieszczenie / odbiornik","cs":"Místnost / otopná plocha","tr":"Oda / ısıtıcı"},"Active":{"nl":"Actief","fr":"Actif","es":"Activo","it":"Attivo","pt":"Ativo","pl":"Aktywne","cs":"Aktivní","tr":"Etkin"},"Known":{"nl":"Bekend","fr":"Connu","es":"Conocido","it":"Noto","pt":"Conhecido","pl":"Znane","cs":"Známé","tr":"Bilinen"},"Energy and counter quality details":{"nl":"Details energie en tellerkwaliteit","fr":"Détails énergie et qualité des compteurs","es":"Detalles de energía y calidad de contadores","it":"Dettagli energia e qualità contatori","pt":"Detalhes de energia e qualidade dos contadores","pl":"Szczegóły energii i jakości liczników","cs":"Podrobnosti energie a kvality čítačů","tr":"Enerji ve sayaç kalitesi ayrıntıları"},"Positive daily counter changes ·":{"nl":"Positieve dagtellertoenames ·","fr":"Augmentations positives des compteurs journaliers ·","es":"Incrementos positivos de contadores diarios ·","it":"Incrementi positivi contatori giornalieri ·","pt":"Aumentos positivos dos contadores diários ·","pl":"Dodatnie przyrosty liczników dziennych ·","cs":"Kladné přírůstky denních čítačů ·","tr":"Pozitif günlük sayaç artışları ·"},"Electricity":{"nl":"Elektriciteit","fr":"Électricité","es":"Electricidad","it":"Elettricità","pt":"Eletricidade","pl":"Prąd","cs":"Elektřina","tr":"Elektrik"},"gaps detected":{"nl":"hiaten gedetecteerd","fr":"lacunes détectées","es":"huecos detectados","it":"lacune rilevate","pt":"lacunas detetadas","pl":"wykryto luki","cs":"zjištěny mezery","tr":"boşluklar algılandı"},"no valid pairs":{"nl":"geen geldige paren","fr":"aucune paire valide","es":"sin pares válidos","it":"nessuna coppia valida","pt":"sem pares válidos","pl":"brak poprawnych par","cs":"žádné platné dvojice","tr":"geçerli çift yok"},"Change journal":{"nl":"Wijzigingslogboek","fr":"Journal des modifications","es":"Registro de cambios","it":"Registro modifiche","pt":"Registo de alterações","pl":"Dziennik zmian","cs":"Deník změn","tr":"Değişiklik günlüğü"},"Close":{"nl":"Sluiten","fr":"Fermer","es":"Cerrar","it":"Chiudi","pt":"Fechar","pl":"Zamknij","cs":"Zavřít","tr":"Kapat"},"Open":{"nl":"Openen","fr":"Ouvrir","es":"Abrir","it":"Apri","pt":"Abrir","pl":"Otwórz","cs":"Otevřít","tr":"Aç"},"Period comparison":{"nl":"Periodevergelijking","fr":"Comparaison de périodes","es":"Comparación de períodos","it":"Confronto periodi","pt":"Comparação de períodos","pl":"Porównanie okresów","cs":"Porovnání období","tr":"Dönem karşılaştırması"},"Split time":{"nl":"Splitsmoment","fr":"Date de séparation","es":"Fecha de división","it":"Data di separazione","pt":"Data de separação","pl":"Moment podziału","cs":"Čas rozdělení","tr":"Ayırma zamanı"},"Middle of period":{"nl":"Midden van periode","fr":"Milieu de la période","es":"Mitad del período","it":"Metà del periodo","pt":"Meio do período","pl":"Środek okresu","cs":"Střed období","tr":"Dönem ortası"},"Data sources (":{"nl":"Gegevensbronnen (","fr":"Sources de données (","es":"Fuentes de datos (","it":"Fonti dati (","pt":"Fontes de dados (","pl":"Źródła danych (","cs":"Zdroje dat (","tr":"Veri kaynakları ("},"Hide":{"nl":"Verbergen","fr":"Masquer","es":"Ocultar","it":"Nascondi","pt":"Ocultar","pl":"Ukryj","cs":"Skrýt","tr":"Gizle"},"Show":{"nl":"Tonen","fr":"Afficher","es":"Mostrar","it":"Mostra","pt":"Mostrar","pl":"Pokaż","cs":"Zobrazit","tr":"Göster"},"sources omitted (limit or fetch error).":{"nl":"bronnen weggelaten (limiet of opvraagfout).","fr":"sources omises (limite ou erreur de lecture).","es":"fuentes omitidas (límite o error de lectura).","it":"fonti omesse (limite o errore di lettura).","pt":"fontes omitidas (limite ou erro de leitura).","pl":"źródeł pominięto (limit lub błąd odczytu).","cs":"zdrojů vynecháno (limit nebo chyba načtení).","tr":"kaynak atlandı (sınır veya okuma hatası)."},"Entity":{"nl":"Entiteit","fr":"Entité","es":"Entidad","it":"Entità","pt":"Entidade","pl":"Encja","cs":"Entita","tr":"Varlık"},"Assignment":{"nl":"Toewijzing","fr":"Affectation","es":"Asignación","it":"Assegnazione","pt":"Atribuição","pl":"Przypisanie","cs":"Přiřazení","tr":"Atama"},"Last state":{"nl":"Laatste status","fr":"Dernier état","es":"Último estado","it":"Ultimo stato","pt":"Último estado","pl":"Ostatni stan","cs":"Poslední stav","tr":"Son durum"},"Local browser storage unavailable or invalid. Existing data will not be overwritten.":{"nl":"Lokale browseropslag niet beschikbaar of ongeldig. Bestaande gegevens worden niet overschreven.","fr":"Stockage local du navigateur indisponible ou invalide. Les données existantes ne sont pas écrasées.","es":"Almacenamiento local del navegador no disponible o inválido. No se sobrescriben los datos existentes.","it":"Memoria locale browser non disponibile o non valida. I dati esistenti non vengono sovrascritti.","pt":"Armazenamento local do navegador indisponível ou inválido. Os dados existentes não são substituídos.","pl":"Pamięć przeglądarki niedostępna lub nieprawidłowa. Istniejące dane nie zostaną nadpisane.","cs":"Místní úložiště prohlížeče nedostupné nebo neplatné. Stávající data se nepřepíší.","tr":"Tarayıcı yerel depolaması kullanılamıyor veya geçersiz. Mevcut verilerin üzerine yazılmaz."},"Change time (empty = now)":{"nl":"Wijzigingstijd (leeg = nu)","fr":"Date de modification (vide = maintenant)","es":"Fecha del cambio (vacío = ahora)","it":"Data modifica (vuoto = ora)","pt":"Data da alteração (vazio = agora)","pl":"Czas zmiany (puste = teraz)","cs":"Čas změny (prázdné = nyní)","tr":"Değişiklik zamanı (boş = şimdi)"},"Parameter / event":{"nl":"Parameter / gebeurtenis","fr":"Paramètre / événement","es":"Parámetro / evento","it":"Parametro / evento","pt":"Parâmetro / evento","pl":"Parametr / zdarzenie","cs":"Parametr / událost","tr":"Parametre / olay"},"e.g. heating curve offset":{"nl":"bijv. stooklijnverschuiving","fr":"p. ex. décalage de courbe de chauffe","es":"p. ej. desplazamiento de curva","it":"es. offset curva climatica","pt":"p. ex. deslocamento da curva","pl":"np. przesunięcie krzywej grzewczej","cs":"např. posun topné křivky","tr":"örn. ısıtma eğrisi kaydırması"},"Note (optional)":{"nl":"Notitie (optioneel)","fr":"Note (facultative)","es":"Nota (opcional)","it":"Nota (facoltativa)","pt":"Nota (opcional)","pl":"Notatka (opcjonalna)","cs":"Poznámka (volitelné)","tr":"Not (isteğe bağlı)"},"Save entry":{"nl":"Vermelding opslaan","fr":"Enregistrer l’entrée","es":"Guardar entrada","it":"Salva voce","pt":"Guardar registo","pl":"Zapisz wpis","cs":"Uložit záznam","tr":"Kaydı kaydet"},"Before / after":{"nl":"Voor / na","fr":"Avant / après","es":"Antes / después","it":"Prima / dopo","pt":"Antes / depois","pl":"Przed / po","cs":"Před / po","tr":"Önce / sonra"},"No changes recorded yet.":{"nl":"Nog geen wijzigingen vastgelegd.","fr":"Aucune modification enregistrée.","es":"Sin cambios registrados.","it":"Nessuna modifica registrata.","pt":"Sem alterações registadas.","pl":"Nie zapisano jeszcze zmian.","cs":"Zatím žádné zaznamenané změny.","tr":"Henüz değişiklik kaydedilmedi."},"Heating · temperatures":{"nl":"Verwarming · temperaturen","fr":"Chauffage · températures","es":"Calefacción · temperaturas","it":"Riscaldamento · temperature","pt":"Aquecimento · temperaturas","pl":"Ogrzewanie · temperatury","cs":"Vytápění · teploty","tr":"Isıtma · sıcaklıklar"},"Hydraulics · flow rate":{"nl":"Hydrauliek · volumestroom","fr":"Hydraulique · débit","es":"Hidráulica · caudal","it":"Idraulica · portata","pt":"Hidráulica · caudal","pl":"Hydraulika · przepływ","cs":"Hydraulika · průtok","tr":"Hidrolik · debi"},"Heating · temperatures and flow rate":{"nl":"Verwarming · temperaturen en volumestroom","fr":"Chauffage · températures et débit","es":"Calefacción · temperaturas y caudal","it":"Riscaldamento · temperature e portata","pt":"Aquecimento · temperaturas e caudal","pl":"Ogrzewanie · temperatury i przepływ","cs":"Vytápění · teploty a průtok","tr":"Isıtma · sıcaklıklar ve debi"},"Modulation and pump reading":{"nl":"Modulatie en pompwaarde","fr":"Modulation et indication pompe","es":"Modulación e indicación de bomba","it":"Modulazione e indicazione pompa","pt":"Modulação e indicação da bomba","pl":"Modulacja i wskazanie pompy","cs":"Modulace a údaj čerpadla","tr":"Modülasyon ve pompa göstergesi"},"operating state":{"nl":"bedrijfstoestand","fr":"état de fonctionnement","es":"estado de funcionamiento","it":"stato operativo","pt":"estado de funcionamento","pl":"stan pracy","cs":"provozní stav","tr":"çalışma durumu"},"Hot water · temperatures":{"nl":"Warm water · temperaturen","fr":"Eau chaude · températures","es":"ACS · temperaturas","it":"ACS · temperature","pt":"Água quente · temperaturas","pl":"C.w.u. · temperatury","cs":"Teplá voda · teploty","tr":"Sıcak su · sıcaklıklar"},"Cylinder target":{"nl":"Gewenste vattemperatuur","fr":"Consigne ballon","es":"Consigna acumulador","it":"Setpoint accumulo","pt":"Temperatura definida do depósito","pl":"Nastawa zasobnika","cs":"Žádaná teplota zásobníku","tr":"Boyler hedefi"},"Hot water · recorded charging state":{"nl":"Warm water · geregistreerde laadstatus","fr":"Eau chaude · état de charge enregistré","es":"ACS · estado de carga registrado","it":"ACS · stato carica registrato","pt":"Água quente · estado de carga registado","pl":"C.w.u. · zarejestrowany stan ładowania","cs":"Teplá voda · zaznamenaný stav nabíjení","tr":"Sıcak su · kaydedilen şarj durumu"},"Electrical power · sensor":{"nl":"Elektrisch vermogen · sensor","fr":"Puissance électrique · capteur","es":"Potencia eléctrica · sensor","it":"Potenza elettrica · sensore","pt":"Potência elétrica · sensor","pl":"Moc elektryczna · czujnik","cs":"Elektrický příkon · čidlo","tr":"Elektrik gücü · sensör"},"Power":{"nl":"Vermogen","fr":"Puissance","es":"Potencia","it":"Potenza","pt":"Potência","pl":"Moc","cs":"Výkon","tr":"Güç"},"daily counter":{"nl":"dagteller","fr":"compteur journalier","es":"contador diario","it":"contatore giornaliero","pt":"contador diário","pl":"licznik dzienny","cs":"denní čítač","tr":"günlük sayaç"},"Electricity · daily counter":{"nl":"Stroom · dagteller","fr":"Électricité · compteur journalier","es":"Electricidad · contador diario","it":"Elettricità · contatore giornaliero","pt":"Eletricidade · contador diário","pl":"Prąd · licznik dzienny","cs":"Elektřina · denní čítač","tr":"Elektrik · günlük sayaç"},"Electricity counter":{"nl":"Stroomteller","fr":"Compteur électrique","es":"Contador eléctrico","it":"Contatore elettrico","pt":"Contador elétrico","pl":"Licznik prądu","cs":"Elektroměr","tr":"Elektrik sayacı"},"Electrical power · hourly mean from energy counter":{"nl":"Elektrisch vermogen · uurgemiddelde uit energieteller","fr":"Puissance électrique · moyenne horaire issue du compteur","es":"Potencia eléctrica · media horaria del contador","it":"Potenza elettrica · media oraria da contatore","pt":"Potência elétrica · média horária do contador","pl":"Moc elektryczna · średnia godzinowa z licznika","cs":"Elektrický příkon · hodinový průměr z čítače","tr":"Elektrik gücü · sayaçtan saatlik ortalama"},"Hourly mean (calculated)":{"nl":"Uurgemiddelde (berekend)","fr":"Moyenne horaire (calculée)","es":"Media horaria (calculada)","it":"Media oraria (calcolata)","pt":"Média horária (calculada)","pl":"Średnia godzinowa (obliczona)","cs":"Hodinový průměr (vypočtený)","tr":"Saatlik ortalama (hesaplanan)"},"On":{"nl":"Aan","fr":"Marche","es":"Encendido","it":"Acceso","pt":"Ligado","pl":"Wł.","cs":"Zap.","tr":"Açık"},"Off":{"nl":"Uit","fr":"Arrêt","es":"Apagado","it":"Spento","pt":"Desligado","pl":"Wył.","cs":"Vyp.","tr":"Kapalı"},"Use the mouse or arrow keys for values.":{"nl":"Gebruik muis of pijltjestoetsen voor waarden.","fr":"Utilisez la souris ou les flèches pour les valeurs.","es":"Use el ratón o las flechas para ver valores.","it":"Usa mouse o frecce per i valori.","pt":"Use o rato ou as setas para os valores.","pl":"Użyj myszy lub strzałek, aby odczytać wartości.","cs":"Hodnoty zobrazíte myší nebo šipkami.","tr":"Değerler için fareyi veya ok tuşlarını kullanın."},"State":{"nl":"Status","fr":"État","es":"Estado","it":"Stato","pt":"Estado","pl":"Stan","cs":"Stav","tr":"Durum"},"State at timestamp":{"nl":"Status op tijdstip","fr":"État à l’instant","es":"Estado en el instante","it":"Stato al momento","pt":"Estado no instante","pl":"Stan w chwili","cs":"Stav v čase","tr":"Zamanındaki durum"},"Historical sample":{"nl":"Historische steekproef","fr":"Échantillon historique","es":"Muestra histórica","it":"Campione storico","pt":"Amostra histórica","pl":"Próbka historyczna","cs":"Historický vzorek","tr":"Geçmiş örnek"},"Heating and hydraulics":{"nl":"Verwarming en hydrauliek","fr":"Chauffage et hydraulique","es":"Calefacción e hidráulica","it":"Riscaldamento e idraulica","pt":"Aquecimento e hidráulica","pl":"Ogrzewanie i hydraulika","cs":"Vytápění a hydraulika","tr":"Isıtma ve hidrolik"},"Hot water":{"nl":"Warm water","fr":"Eau chaude","es":"Agua caliente","it":"Acqua calda","pt":"Água quente","pl":"Ciepła woda","cs":"Teplá voda","tr":"Sıcak su"},"Energy and electrical power":{"nl":"Energie en elektrisch vermogen","fr":"Énergie et puissance électrique","es":"Energía y potencia eléctrica","it":"Energia e potenza elettrica","pt":"Energia e potência elétrica","pl":"Energia i moc elektryczna","cs":"Energie a elektrický příkon","tr":"Enerji ve elektrik gücü"},"Room temperatures · actual and target":{"nl":"Kamertemperaturen · werkelijk en gewenst","fr":"Températures ambiantes · mesure et consigne","es":"Temperaturas ambiente · real y consigna","it":"Temperature ambiente · effettivo e obiettivo","pt":"Temperaturas ambiente · real e definido","pl":"Temperatury pomieszczeń · rzeczywiste i zadane","cs":"Pokojové teploty · skutečné a žádané","tr":"Oda sıcaklıkları · gerçek ve hedef"},"No historical temperature readings":{"nl":"Geen historische temperatuurwaarden","fr":"Aucune température historique","es":"Sin temperaturas históricas","it":"Nessuna temperatura storica","pt":"Sem temperaturas históricas","pl":"Brak historycznych temperatur","cs":"Žádné historické teploty","tr":"Geçmiş sıcaklık ölçümü yok"},"Chart data":{"nl":"Diagramgegevens","fr":"Données du graphique","es":"Datos de gráfico","it":"Dati grafico","pt":"Dados do gráfico","pl":"Dane wykresu","cs":"Data grafu","tr":"Grafik verileri"},"Local time · state changes or samples (approx.":{"nl":"Lokale tijd · statuswisselingen of steekproeven (ca.","fr":"Heure locale · changements d’état ou échantillons (env.","es":"Hora local · cambios de estado o muestras (aprox.","it":"Ora locale · cambi di stato o campioni (circa","pt":"Hora local · mudanças de estado ou amostras (aprox.","pl":"Czas lokalny · zmiany stanów lub próbki (ok.","cs":"Místní čas · změny stavů nebo vzorky (cca","tr":"Yerel saat · durum değişimleri veya örnekler (yaklaşık"},") · short events between samples may be missed.":{"nl":") · korte gebeurtenissen tussen steekproeven kunnen ontbreken.","fr":") · des événements courts peuvent manquer entre les échantillons.","es":") · pueden faltar eventos breves entre muestras.","it":") · eventi brevi tra campioni possono mancare.","pt":") · podem faltar eventos curtos entre amostras.","pl":") · krótkie zdarzenia między próbkami mogą być pominięte.","cs":") · krátké události mezi vzorky mohou chybět.","tr":") · örnekler arasındaki kısa olaylar eksik olabilir."},"No rooms configured.":{"nl":"Geen kamers geconfigureerd.","fr":"Aucune pièce configurée.","es":"Sin habitaciones configuradas.","it":"Nessuna stanza configurata.","pt":"Nenhuma divisão configurada.","pl":"Brak skonfigurowanych pomieszczeń.","cs":"Žádné nakonfigurované místnosti.","tr":"Oda yapılandırılmadı."},"No usable historical chart values.":{"nl":"Geen bruikbare historische diagramwaarden.","fr":"Aucune donnée historique exploitable.","es":"Sin valores históricos utilizables para gráficos.","it":"Nessun dato storico utilizzabile per grafici.","pt":"Sem dados históricos utilizáveis para gráficos.","pl":"Brak użytecznych historycznych danych wykresu.","cs":"Žádné využitelné historické hodnoty grafu.","tr":"Kullanılabilir geçmiş grafik değeri yok."},"Summary":{"nl":"Samenvatting","fr":"Résumé","es":"Resumen","it":"Riepilogo","pt":"Resumo","pl":"Podsumowanie","cs":"Souhrn","tr":"Özet"},"Chart":{"nl":"Diagram","fr":"Graphique","es":"Gráfico","it":"Grafico","pt":"Gráfico","pl":"Wykres","cs":"Graf","tr":"Grafik"},"Heating Analysis | Operational analysis":{"nl":"Verwarmingsanalyse – bedrijfsanalyse","fr":"Analyse du chauffage – fonctionnement","es":"Análisis de calefacción – funcionamiento","it":"Analisi del riscaldamento – funzionamento","pt":"Análise do aquecimento – funcionamento","pl":"Analiza ogrzewania – praca","cs":"Analýza vytápění – provoz","tr":"Isıtma analizi – çalışma"},"Period (UTC)":{"nl":"Periode (UTC)","fr":"Période (UTC)","es":"Período (UTC)","it":"Periodo (UTC)","pt":"Período (UTC)","pl":"Okres (UTC)","cs":"Období (UTC)","tr":"Dönem (UTC)"},"Analysis created (UTC)":{"nl":"Analyse gemaakt (UTC)","fr":"Analyse créée (UTC)","es":"Análisis creado (UTC)","it":"Analisi creata (UTC)","pt":"Análise criada (UTC)","pl":"Analiza utworzona (UTC)","cs":"Analýza vytvořena (UTC)","tr":"Analiz oluşturuldu (UTC)"},"Data rows":{"nl":"Gegevensrijen","fr":"Lignes de données","es":"Filas de datos","it":"Righe dati","pt":"Linhas de dados","pl":"Wiersze danych","cs":"Řádky dat","tr":"Veri satırları"},"Sources":{"nl":"Bronnen","fr":"Sources","es":"Fuentes","it":"Fonti","pt":"Fontes","pl":"Źródła","cs":"Zdroje","tr":"Kaynaklar"},"Card snapshot · UTC · missing values stay blank. No device settings or assessment.":{"nl":"Momentopname van de kaart · UTC · ontbrekende waarden blijven leeg. Geen apparaatinstellingen of beoordeling.","fr":"Instantané de la carte · UTC · valeurs manquantes laissées vides. Aucun réglage ni évaluation des appareils.","es":"Captura de la tarjeta · UTC · valores ausentes en blanco. Sin ajustes ni evaluación de dispositivos.","it":"Istantanea della scheda · UTC · valori mancanti vuoti. Nessuna impostazione o valutazione dei dispositivi.","pt":"Instantâneo do cartão · UTC · valores em falta ficam vazios. Sem ajustes ou avaliação de dispositivos.","pl":"Migawka karty · UTC · brakujące wartości pozostają puste. Bez ustawień urządzeń ani ocen.","cs":"Snímek karty · UTC · chybějící hodnoty zůstávají prázdné. Bez nastavení či hodnocení zařízení.","tr":"Kart anlık görüntüsü · UTC · eksik değerler boş kalır. Cihaz ayarı veya değerlendirmesi yok."},"Overview":{"nl":"Overzicht","fr":"Vue d’ensemble","es":"Vista general","it":"Panoramica","pt":"Visão geral","pl":"Przegląd","cs":"Přehled","tr":"Genel bakış"},"Cylinder avg.":{"nl":"Vat gem.","fr":"Ballon moy.","es":"Acumulador medio","it":"Accumulo medio","pt":"Depósito médio","pl":"Zasobnik śr.","cs":"Zásobník prům.","tr":"Boyler ort."},"Energy: observed counter increases; see details for resets and gaps. Time series as in the card; more details on the Charts sheet.":{"nl":"Energie: waargenomen tellertoenames; zie details voor resets en hiaten. Tijdreeksen als op de kaart; meer details op het blad Diagrammen.","fr":"Énergie : augmentations observées des compteurs ; voir détails des réinitialisations et lacunes. Séries comme sur la carte ; détails dans l’onglet Graphiques.","es":"Energía: incrementos observados; consulte detalles de reinicios y huecos. Series como en la tarjeta; más detalles en la hoja Gráficos.","it":"Energia: incrementi osservati dei contatori; dettagli su azzeramenti e lacune. Serie come nella scheda; dettagli nel foglio Grafici.","pt":"Energia: aumentos observados dos contadores; ver detalhes de reinícios e lacunas. Séries como no cartão; detalhes na folha Gráficos.","pl":"Energia: zaobserwowane przyrosty liczników; szczegóły resetów i luk. Serie jak na karcie; więcej w arkuszu Wykresy.","cs":"Energie: pozorované přírůstky čítačů; resety a mezery viz detaily. Průběhy jako na kartě; více na listu Grafy.","tr":"Enerji: gözlenen sayaç artışları; sıfırlama ve boşluk ayrıntılarına bakın. Karttaki zaman serileri; ayrıntılar Grafikler sayfasında."},"Charts · native Excel objects":{"nl":"Diagrammen · native Excel-objecten","fr":"Graphiques · objets Excel natifs","es":"Gráficos · objetos nativos de Excel","it":"Grafici · oggetti Excel nativi","pt":"Gráficos · objetos nativos do Excel","pl":"Wykresy · natywne obiekty Excela","cs":"Grafy · nativní objekty Excelu","tr":"Grafikler · yerel Excel nesneleri"},"No usable chart data.":{"nl":"Geen bruikbare diagramgegevens.","fr":"Aucune donnée de graphique exploitable.","es":"Sin datos utilizables para gráficos.","it":"Nessun dato grafico utilizzabile.","pt":"Sem dados utilizáveis para gráficos.","pl":"Brak użytecznych danych wykresu.","cs":"Žádná využitelná data grafu.","tr":"Kullanılabilir grafik verisi yok."},"Detailed statistics":{"nl":"Gedetailleerde statistieken","fr":"Statistiques détaillées","es":"Estadísticas detalladas","it":"Statistiche dettagliate","pt":"Estatísticas detalhadas","pl":"Szczegółowe statystyki","cs":"Podrobné statistiky","tr":"Ayrıntılı istatistikler"},"Value":{"nl":"Waarde","fr":"Valeur","es":"Valor","it":"Valore","pt":"Valor","pl":"Wartość","cs":"Hodnota","tr":"Değer"},"Unit":{"nl":"Eenheid","fr":"Unité","es":"Unidad","it":"Unità","pt":"Unidade","pl":"Jednostka","cs":"Jednotka","tr":"Birim"},"Observed off→on transitions; boundary and interrupted phases are excluded from runtime distribution. Includes hot water.":{"nl":"Waargenomen uit→aan-overgangen; randfasen en onderbroken fasen tellen niet mee voor de duurverdeling. Inclusief warm water.","fr":"Transitions arrêt→marche observées ; phases de bord et interrompues exclues de la distribution. Eau chaude comprise.","es":"Transiciones apagado→encendido observadas; las fases de borde e interrumpidas se excluyen de la distribución. Incluye ACS.","it":"Transizioni spento→acceso osservate; fasi ai margini e interrotte escluse dalla distribuzione. Include ACS.","pt":"Transições desligado→ligado observadas; fases de limite e interrompidas excluídas da distribuição. Inclui água quente.","pl":"Zaobserwowane przejścia wył.→wł.; fazy brzegowe i przerwane nie wchodzą do rozkładu czasu. Z c.w.u.","cs":"Pozorované přechody vyp→zap; okrajové a přerušené fáze se do rozdělení dob nezapočítávají. Včetně teplé vody.","tr":"Gözlenen kapalı→açık geçişleri; sınırdaki ve kesintili aşamalar süre dağılımına dahil edilmez. Sıcak su dahil."},"Runtime distribution":{"nl":"Verdeling bedrijfstijd","fr":"Distribution des durées","es":"Distribución de duraciones","it":"Distribuzione durate","pt":"Distribuição de durações","pl":"Rozkład czasu pracy","cs":"Rozdělení dob chodu","tr":"Çalışma süresi dağılımı"},"Hydraulics and temperatures":{"nl":"Hydrauliek en temperaturen","fr":"Hydraulique et températures","es":"Hidráulica y temperaturas","it":"Idraulica e temperature","pt":"Hidráulica e temperaturas","pl":"Hydraulika i temperatury","cs":"Hydraulika a teploty","tr":"Hidrolik ve sıcaklıklar"},"Time-weighted values. Pump reading = assigned entity; no automatic target/actual distinction. Thermal power requires valid supply, return and flow; not efficiency.":{"nl":"Tijdgewogen waarden. Pompwaarde = toegewezen entiteit, geen automatisch onderscheid gewenst/werkelijk. Thermisch vermogen vereist geldige aanvoer, retour en doorstroming; geen rendement.","fr":"Valeurs pondérées dans le temps. Indication pompe = entité attribuée, pas de distinction automatique consigne/mesure. Puissance thermique : départ, retour et débit valides requis ; pas de rendement.","es":"Valores ponderados por tiempo. Indicación bomba = entidad asignada, sin distinción automática consigna/real. Potencia térmica requiere impulsión, retorno y caudal válidos; no es eficiencia.","it":"Valori ponderati nel tempo. Indicazione pompa = entità assegnata, senza distinzione automatica setpoint/reale. Potenza termica richiede mandata, ritorno e portata validi; non rendimento.","pt":"Valores ponderados no tempo. Indicação bomba = entidade atribuída, sem distinguir automaticamente definido/real. Potência térmica requer ida, retorno e caudal válidos; não rendimento.","pl":"Wartości ważone czasem. Wskazanie pompy = przypisana encja, bez automatycznego rozróżnienia nastawy i wartości rzeczywistej. Moc cieplna wymaga poprawnego zasilania, powrotu i przepływu; nie sprawność.","cs":"Časově vážené hodnoty. Údaj čerpadla = přiřazená entita, bez automatického rozlišení žádané/skutečné. Tepelný výkon vyžaduje platný přívod, zpátečku a průtok; nejde o účinnost.","tr":"Zaman ağırlıklı değerler. Pompa göstergesi = atanmış varlık, otomatik hedef/gerçek ayrımı yok. Isıl güç için geçerli gidiş, dönüş ve debi gerekir; verimlilik değildir."},"No cylinder charging does not necessarily mean active heating. Unknown charging states are kept separate.":{"nl":"Geen boilerlading betekent niet noodzakelijk actieve verwarming. Onbekende laadstatussen blijven apart.","fr":"L’absence de charge du ballon ne signifie pas forcément chauffage actif. Les états de charge inconnus restent séparés.","es":"Sin carga del acumulador no implica calefacción activa. Los estados de carga desconocidos se mantienen separados.","it":"Nessuna carica accumulo non implica riscaldamento attivo. Gli stati di carica sconosciuti restano separati.","pt":"Sem carga do depósito não significa necessariamente aquecimento ativo. Estados de carga desconhecidos ficam separados.","pl":"Brak ładowania zasobnika nie musi oznaczać aktywnego ogrzewania. Nieznane stany ładowania są oddzielne.","cs":"Bez nabíjení zásobníku nemusí znamenat aktivní vytápění. Neznámé stavy nabíjení zůstávají oddělené.","tr":"Boyler şarjı olmaması etkin ısıtma anlamına gelmez. Bilinmeyen şarj durumları ayrı tutulur."},"Rooms and heating surfaces":{"nl":"Kamers en verwarmingsoppervlakken","fr":"Pièces et émetteurs","es":"Habitaciones y emisores","it":"Stanze ed emettitori","pt":"Divisões e emissores","pl":"Pomieszczenia i odbiorniki","cs":"Místnosti a otopné plochy","tr":"Odalar ve ısıtıcılar"},"Paired time":{"nl":"Gepaarde tijd","fr":"Durée appariée","es":"Tiempo emparejado","it":"Tempo in coppia","pt":"Tempo emparelhado","pl":"Czas wspólny","cs":"Párová doba","tr":"Eşleşen süre"},"Actual and target averages may cover different periods; avg. delta is based only on valid pairs. Ventilation, shutdowns and external heat gains are not excluded.":{"nl":"Werkelijke en gewenste gemiddelden kunnen verschillende perioden beslaan; het gem. verschil gebruikt alleen geldige paren. Ventilatie, uitschakeling en externe warmtewinsten worden niet uitgesloten.","fr":"Les moyennes mesure et consigne peuvent couvrir des périodes différentes ; l’écart moyen utilise seulement les paires valides. Aération, arrêts et apports externes ne sont pas exclus.","es":"Las medias real y consigna pueden cubrir períodos distintos; la diferencia media usa solo pares válidos. No se excluyen ventilación, paradas ni aportes externos.","it":"Le medie effettivo e obiettivo possono coprire periodi diversi; lo scarto medio usa solo coppie valide. Ventilazione, arresti e apporti esterni non sono esclusi.","pt":"As médias real e definido podem abranger períodos diferentes; a diferença média usa apenas pares válidos. Ventilação, paragens e ganhos externos não são excluídos.","pl":"Średnie rzeczywiste i zadane mogą dotyczyć różnych okresów; średnia różnica opiera się tylko na poprawnych parach. Nie wyklucza się wietrzenia, wyłączeń i zysków zewnętrznych.","cs":"Skutečné a žádané průměry mohou pokrývat různá období; prům. rozdíl vychází jen z platných dvojic. Větrání, odstávky a vnější tepelné zisky se nevylučují.","tr":"Gerçek ve hedef ortalamaları farklı dönemleri kapsayabilir; ort. fark yalnız geçerli çiftlere dayanır. Havalandırma, kapanmalar ve dış ısı kazançları çıkarılmaz."},"Energy":{"nl":"Energie","fr":"Énergie","es":"Energía","it":"Energia","pt":"Energia","pl":"Energia","cs":"Energie","tr":"Enerji"},"Daily counter":{"nl":"Dagteller","fr":"Compteur journalier","es":"Contador diario","it":"Contatore giornaliero","pt":"Contador diário","pl":"Licznik dzienny","cs":"Denní čítač","tr":"Günlük sayaç"},"Counter increase":{"nl":"Tellertoename","fr":"Augmentation du compteur","es":"Incremento del contador","it":"Incremento contatore","pt":"Aumento do contador","pl":"Przyrost licznika","cs":"Přírůstek čítače","tr":"Sayaç artışı"},"Gaps":{"nl":"Hiaten","fr":"Lacunes","es":"Huecos","it":"Lacune","pt":"Lacunas","pl":"Luki","cs":"Mezery","tr":"Boşluklar"},"Valid increase pairs":{"nl":"Geldige toenameparen","fr":"Paires d’augmentation valides","es":"Pares de incremento válidos","it":"Coppie di incremento valide","pt":"Pares de aumento válidos","pl":"Poprawne pary przyrostów","cs":"Platné dvojice přírůstků","tr":"Geçerli artış çiftleri"},"Yes":{"nl":"Ja","fr":"Oui","es":"Sí","it":"Sì","pt":"Sim","pl":"Tak","cs":"Ano","tr":"Evet"},"No":{"nl":"Nee","fr":"Non","es":"No","it":"No","pt":"Não","pl":"Nie","cs":"Ne","tr":"Hayır"},"Sum of observed positive daily counter changes. Reset differences are excluded and gaps are not bridged. Not proof of savings.":{"nl":"Som van waargenomen positieve dagtellertoenames. Resetverschillen worden uitgesloten en hiaten niet overbrugd. Geen bewijs van besparing.","fr":"Somme des augmentations positives observées des compteurs journaliers. Réinitialisations exclues et lacunes non comblées. Ne prouve pas d’économies.","es":"Suma de incrementos positivos observados de contadores diarios. Se excluyen reinicios y no se cubren huecos. No demuestra ahorros.","it":"Somma degli incrementi positivi osservati dei contatori giornalieri. Azzeramenti esclusi e lacune non colmate. Non prova risparmi.","pt":"Soma dos aumentos positivos observados dos contadores diários. Reinícios excluídos e lacunas não preenchidas. Não comprova poupança.","pl":"Suma zaobserwowanych dodatnich przyrostów liczników dziennych. Różnice resetów wykluczone, luki nieuzupełniane. Nie dowodzi oszczędności.","cs":"Součet pozorovaných kladných přírůstků denních čítačů. Rozdíly při resetu vyloučeny, mezery nepřeklenuty. Neprokazuje úspory.","tr":"Gözlenen pozitif günlük sayaç artışları toplamı. Sıfırlama farkları hariç, boşluklar köprülenmez. Tasarruf kanıtı değildir."},"Change journal · locally recorded":{"nl":"Wijzigingslogboek · lokaal vastgelegd","fr":"Journal des modifications · enregistré localement","es":"Registro de cambios · local","it":"Registro modifiche · locale","pt":"Registo de alterações · local","pl":"Dziennik zmian · lokalny","cs":"Deník změn · místní","tr":"Değişiklik günlüğü · yerel kayıt"},"Time":{"nl":"Tijd","fr":"Heure","es":"Hora","it":"Ora","pt":"Hora","pl":"Czas","cs":"Čas","tr":"Zaman"},"Note":{"nl":"Notitie","fr":"Note","es":"Nota","it":"Nota","pt":"Nota","pl":"Notatka","cs":"Poznámka","tr":"Not"},"Period comparison · equal-length windows":{"nl":"Periodevergelijking · even lange vensters","fr":"Comparaison · fenêtres de durée égale","es":"Comparación · períodos de igual duración","it":"Confronto · finestre di uguale durata","pt":"Comparação · períodos de igual duração","pl":"Porównanie · równe przedziały","cs":"Porovnání · stejně dlouhá okna","tr":"Dönem karşılaştırması · eşit süreler"},"Start":{"nl":"Begin","fr":"Début","es":"Inicio","it":"Inizio","pt":"Início","pl":"Początek","cs":"Začátek","tr":"Başlangıç"},"End":{"nl":"Einde","fr":"Fin","es":"Fin","it":"Fine","pt":"Fim","pl":"Koniec","cs":"Konec","tr":"Bitiş"},"unit":{"nl":"eenheid","fr":"unité","es":"unidad","it":"unità","pt":"unidade","pl":"jednostka","cs":"jednotka","tr":"birim"},"Electricity unit":{"nl":"Stroomeenheid","fr":"Unité électrique","es":"Unidad eléctrica","it":"Unità elettricità","pt":"Unidade elétrica","pl":"Jednostka prądu","cs":"Jednotka elektřiny","tr":"Elektrik birimi"},"No weather correction or causal assessment. Check differing data coverage and counter gaps.":{"nl":"Geen weerscorrectie of causale beoordeling. Let op verschillende gegevensdekking en tellerhiaten.","fr":"Pas de correction météo ni d’évaluation causale. Attention aux couvertures différentes et aux lacunes de compteur.","es":"Sin corrección meteorológica ni evaluación causal. Revise las diferencias de cobertura y huecos del contador.","it":"Nessuna correzione meteo o valutazione causale. Verificare copertura diversa e lacune contatori.","pt":"Sem correção meteorológica ou avaliação causal. Verifique coberturas diferentes e lacunas dos contadores.","pl":"Bez korekty pogodowej i oceny przyczynowej. Uwzględnij różne pokrycie danych i luki liczników.","cs":"Bez korekce počasí a hodnocení příčinnosti. Pozor na rozdílné pokrytí dat a mezery čítačů.","tr":"Hava düzeltmesi veya nedensellik değerlendirmesi yok. Farklı veri kapsamı ve sayaç boşluklarını kontrol edin."},"Data sources":{"nl":"Gegevensbronnen","fr":"Sources de données","es":"Fuentes de datos","it":"Fonti dati","pt":"Fontes de dados","pl":"Źródła danych","cs":"Zdroje dat","tr":"Veri kaynakları"},"Omitted sources":{"nl":"Weggelaten bronnen","fr":"Sources omises","es":"Fuentes omitidas","it":"Fonti omesse","pt":"Fontes omitidas","pl":"Pominięte źródła","cs":"Vynechané zdroje","tr":"Atlanan kaynaklar"},"State rows":{"nl":"Statusrijen","fr":"Lignes d’état","es":"Filas de estado","it":"Righe di stato","pt":"Linhas de estado","pl":"Wiersze stanów","cs":"Řádky stavů","tr":"Durum satırları"},"Time series · chart data":{"nl":"Tijdreeksen · diagramgegevens","fr":"Séries temporelles · données de graphique","es":"Series temporales · datos de gráficos","it":"Serie temporali · dati grafico","pt":"Séries temporais · dados de gráficos","pl":"Serie czasowe · dane wykresów","cs":"Časové řady · data grafu","tr":"Zaman serileri · grafik verileri"},"Same evenly spaced state samples as in the card. Short events may be missed. All loaded state records are on the Data sheet.":{"nl":"Dezelfde gelijkmatig verdeelde statussteekproeven als op de kaart. Korte gebeurtenissen kunnen ontbreken. Alle geladen statusgegevens staan op het blad Gegevens.","fr":"Mêmes échantillons d’état régulièrement espacés que sur la carte. Des événements courts peuvent manquer. Toutes les données d’état chargées figurent dans l’onglet Données.","es":"Mismas muestras de estado equidistantes que en la tarjeta. Pueden faltar eventos breves. Todos los estados cargados están en la hoja Datos.","it":"Stessi campioni di stato equidistanti della scheda. Eventi brevi possono mancare. Tutti gli stati caricati sono nel foglio Dati.","pt":"Mesmas amostras de estado equidistantes do cartão. Podem faltar eventos curtos. Todos os estados carregados estão na folha Dados.","pl":"Te same równomierne próbki stanów co na karcie. Krótkie zdarzenia mogą być pominięte. Wszystkie wczytane stany są w arkuszu Dane.","cs":"Stejné rovnoměrné vzorky stavů jako na kartě. Krátké události mohou chybět. Všechny načtené stavy jsou na listu Data.","tr":"Karttaki eşit aralıklı durum örnekleri. Kısa olaylar eksik olabilir. Yüklenen tüm durum kayıtları Veriler sayfasındadır."},"Room deviation · actual − target":{"nl":"Kamerafwijking · werkelijk − gewenst","fr":"Écart ambiant · mesure − consigne","es":"Desviación ambiente · real − consigna","it":"Scarto ambiente · effettivo − obiettivo","pt":"Desvio ambiente · real − definido","pl":"Odchylenie pomieszczenia · rzeczywista − zadana","cs":"Odchylka místnosti · skutečná − žádaná","tr":"Oda sapması · gerçek − hedef"},"Heating Analysis | Time series":{"nl":"Verwarmingsanalyse – tijdreeksen","fr":"Analyse du chauffage – séries temporelles","es":"Análisis de calefacción – series temporales","it":"Analisi del riscaldamento – serie temporali","pt":"Análise do aquecimento – séries temporais","pl":"Analiza ogrzewania – serie czasowe","cs":"Analýza vytápění – časové řady","tr":"Isıtma analizi – zaman serileri"},"Measurement series · common time base (UTC) · separate scales by unit · room actual and target.":{"nl":"Meetreeksen · gemeenschappelijke tijdas (UTC) · aparte schalen per eenheid · werkelijk en gewenst per kamer.","fr":"Séries de mesures · base de temps commune (UTC) · échelles par unité · mesure et consigne par pièce.","es":"Series de medidas · base temporal común (UTC) · escalas por unidad · real y consigna por habitación.","it":"Serie misure · base temporale comune (UTC) · scale per unità · effettivo e obiettivo per stanza.","pt":"Séries de medições · base temporal comum (UTC) · escalas por unidade · real e definido por divisão.","pl":"Serie pomiarowe · wspólny czas (UTC) · skale według jednostek · rzeczywiste i zadane dla pomieszczeń.","cs":"Řady měření · společná časová osa (UTC) · stupnice podle jednotek · skutečná a žádaná pro místnosti.","tr":"Ölçüm serileri · ortak zaman tabanı (UTC) · birim başına ayrı ölçekler · oda gerçek ve hedef değerleri."},"Series: sampling interval":{"nl":"Reeksen: steekproefinterval","fr":"Séries : intervalle d’échantillonnage","es":"Series: intervalo de muestreo","it":"Serie: intervallo campionamento","pt":"Séries: intervalo de amostragem","pl":"Serie: odstęp próbkowania","cs":"Řady: interval vzorkování","tr":"Seriler: örnekleme aralığı"},"min. State changes and room series use steps where data volume allows. Missing values stay blank.":{"nl":"min. Statuswisselingen en kamerreeksen in stappen als de hoeveelheid gegevens dit toelaat. Ontbrekende waarden blijven leeg.","fr":"min. États et séries ambiantes en paliers si le volume le permet. Valeurs manquantes laissées vides.","es":"min. Estados y series ambiente escalonados si el volumen lo permite. Valores ausentes en blanco.","it":"min. Stati e serie ambiente a gradini se il volume lo consente. Valori mancanti vuoti.","pt":"min. Estados e séries ambiente em degraus se o volume permitir. Valores em falta ficam vazios.","pl":"min. Stany i serie pomieszczeń schodkowo, jeśli ilość danych pozwala. Brakujące wartości puste.","cs":"min. Stavy a průběhy místností schodově, pokud objem dat dovolí. Chybějící hodnoty zůstávají prázdné.","tr":"dk. Veri miktarı uygunsa durumlar ve oda serileri basamaklıdır. Eksik değerler boş kalır."},"Hourly mean (W) = counter increase in Wh / 1 h. Not instantaneous power; windows with resets, gaps or changed units stay blank.":{"nl":"Uurgemiddelde (W) = tellertoename in Wh / 1 h. Geen momentaan vermogen; vensters met reset, hiaat of eenheidswijziging blijven leeg.","fr":"Moyenne horaire (W) = augmentation en Wh / 1 h. Pas de puissance instantanée ; fenêtres avec reset, lacune ou changement d’unité laissées vides.","es":"Media horaria (W) = incremento en Wh / 1 h. No es potencia instantánea; ventanas con reinicio, hueco o cambio de unidad en blanco.","it":"Media oraria (W) = incremento in Wh / 1 h. Non potenza istantanea; finestre con reset, lacune o cambi unità vuote.","pt":"Média horária (W) = aumento em Wh / 1 h. Não é potência instantânea; janelas com reinício, lacuna ou mudança de unidade ficam vazias.","pl":"Średnia godzinowa (W) = przyrost w Wh / 1 h. Nie moc chwilowa; okna z resetem, luką lub zmianą jednostki puste.","cs":"Hodinový průměr (W) = přírůstek v Wh / 1 h. Ne okamžitý příkon; okna s resetem, mezerou či změnou jednotky prázdná.","tr":"Saatlik ortalama (W) = Wh sayaç artışı / 1 h. Anlık güç değil; sıfırlama, boşluk veya birim değişimi olan aralıklar boş kalır."},"No valid instantaneous power (W/kW) in this analysis. Optionally assign the electrical power sensor in the editor and run a new analysis.":{"nl":"Geen geldig momentaan vermogen (W/kW) in deze analyse. Wijs eventueel de elektrische vermogenssensor toe in de editor en analyseer opnieuw.","fr":"Aucune puissance instantanée valide (W/kW). Associez éventuellement le capteur de puissance électrique dans l’éditeur et relancez l’analyse.","es":"Sin potencia instantánea válida (W/kW). Puede asignar el sensor de potencia eléctrica en el editor y repetir el análisis.","it":"Nessuna potenza istantanea valida (W/kW). Assegnare eventualmente il sensore di potenza elettrica nell’editor e ripetere l’analisi.","pt":"Sem potência instantânea válida (W/kW). Pode atribuir o sensor de potência elétrica no editor e repetir a análise.","pl":"Brak poprawnej mocy chwilowej (W/kW). Opcjonalnie przypisz czujnik mocy w edytorze i ponów analizę.","cs":"Žádný platný okamžitý příkon (W/kW). Volitelně přiřaďte čidlo příkonu v editoru a spusťte analýzu znovu.","tr":"Bu analizde geçerli anlık güç (W/kW) yok. İsteğe bağlı olarak düzenleyicide güç sensörünü atayıp analizi tekrarlayın."},"Time series · native, editable Excel charts":{"nl":"Tijdreeksen · native bewerkbare Excel-diagrammen","fr":"Séries temporelles · graphiques Excel natifs modifiables","es":"Series temporales · gráficos nativos editables de Excel","it":"Serie temporali · grafici Excel nativi modificabili","pt":"Séries temporais · gráficos nativos editáveis do Excel","pl":"Serie czasowe · natywne edytowalne wykresy Excela","cs":"Časové řady · nativní upravitelné grafy Excelu","tr":"Zaman serileri · yerel düzenlenebilir Excel grafikleri"},"No usable time series.":{"nl":"Geen bruikbare tijdreeksen.","fr":"Aucune série temporelle exploitable.","es":"Sin series temporales utilizables.","it":"Nessuna serie temporale utilizzabile.","pt":"Sem séries temporais utilizáveis.","pl":"Brak użytecznych serii czasowych.","cs":"Žádné využitelné časové řady.","tr":"Kullanılabilir zaman serisi yok."},"Chart sources and time series":{"nl":"Diagrambronnen en tijdreeksen","fr":"Sources des graphiques et séries temporelles","es":"Fuentes de gráficos y series temporales","it":"Fonti grafici e serie temporali","pt":"Fontes de gráficos e séries temporais","pl":"Źródła wykresów i serie czasowe","cs":"Zdroje grafů a časové řady","tr":"Grafik kaynakları ve zaman serileri"},"State changes / hourly windows as steps.":{"nl":"Statuswisselingen / uurvensters in stappen.","fr":"Changements d’état / fenêtres horaires en paliers.","es":"Cambios de estado / ventanas horarias escalonados.","it":"Cambi di stato / finestre orarie a gradini.","pt":"Mudanças de estado / janelas horárias em degraus.","pl":"Zmiany stanów / okna godzinowe schodkowo.","cs":"Změny stavů / hodinová okna schodově.","tr":"Durum değişimleri / saatlik aralıklar basamaklı."},"Evenly spaced state samples; short events may be missed.":{"nl":"Gelijkmatig verdeelde statussteekproeven; korte gebeurtenissen kunnen ontbreken.","fr":"Échantillons d’état régulièrement espacés ; des événements courts peuvent manquer.","es":"Muestras de estado equidistantes; pueden faltar eventos breves.","it":"Campioni di stato equidistanti; eventi brevi possono mancare.","pt":"Amostras de estado equidistantes; podem faltar eventos curtos.","pl":"Równomierne próbki stanów; krótkie zdarzenia mogą być pominięte.","cs":"Rovnoměrné vzorky stavů; krátké události mohou chybět.","tr":"Eşit aralıklı durum örnekleri; kısa olaylar eksik olabilir."},"Charts":{"nl":"Diagrammen","fr":"Graphiques","es":"Gráficos","it":"Grafici","pt":"Gráficos","pl":"Wykresy","cs":"Grafy","tr":"Grafikler"},"Excel row limit exceeded.":{"nl":"Excel-rijlimiet overschreden.","fr":"Limite de lignes Excel dépassée.","es":"Límite de filas de Excel superado.","it":"Limite righe Excel superato.","pt":"Limite de linhas do Excel excedido.","pl":"Przekroczono limit wierszy Excela.","cs":"Překročen limit řádků Excelu.","tr":"Excel satır sınırı aşıldı."},"ISO time UTC":{"nl":"ISO-tijd UTC","fr":"Heure ISO UTC","es":"Hora ISO UTC","it":"Ora ISO UTC","pt":"Hora ISO UTC","pl":"Czas ISO UTC","cs":"Čas ISO UTC","tr":"ISO zaman UTC"},"State (original)":{"nl":"Status (origineel)","fr":"État (original)","es":"Estado (original)","it":"Stato (originale)","pt":"Estado (original)","pl":"Stan (oryginalny)","cs":"Stav (původní)","tr":"Durum (özgün)"},"Numeric state":{"nl":"Numerieke status","fr":"État numérique","es":"Estado numérico","it":"Stato numerico","pt":"Estado numérico","pl":"Stan liczbowy","cs":"Číselný stav","tr":"Sayısal durum"},"Room actual":{"nl":"Kamer werkelijk","fr":"Pièce mesurée","es":"Habitación real","it":"Stanza effettiva","pt":"Divisão real","pl":"Pomieszczenie rzeczywista","cs":"Místnost skutečná","tr":"Oda gerçek"},"HVAC action":{"nl":"HVAC-actie","fr":"Action HVAC","es":"Acción HVAC","it":"Azione HVAC","pt":"Ação HVAC","pl":"Akcja HVAC","cs":"Akce HVAC","tr":"HVAC eylemi"},"Temperature unit":{"nl":"Temperatuureenheid","fr":"Unité de température","es":"Unidad de temperatura","it":"Unità di temperatura","pt":"Unidade de temperatura","pl":"Jednostka temperatury","cs":"Jednotka teploty","tr":"Sıcaklık birimi"},"Synthetic gap":{"nl":"Synthetisch hiaat","fr":"Lacune synthétique","es":"Hueco sintético","it":"Lacuna sintetica","pt":"Lacuna sintética","pl":"Luka syntetyczna","cs":"Syntetická mezera","tr":"Yapay boşluk"},"No matching analysis loaded.":{"nl":"Geen passende analyse geladen.","fr":"Aucune analyse correspondante chargée.","es":"No hay análisis correspondiente cargado.","it":"Nessuna analisi corrispondente caricata.","pt":"Sem análise correspondente carregada.","pl":"Nie wczytano pasującej analizy.","cs":"Není načtena odpovídající analýza.","tr":"Eşleşen analiz yüklenmedi."},"Data":{"nl":"Gegevens","fr":"Données","es":"Datos","it":"Dati","pt":"Dados","pl":"Dane","cs":"Data","tr":"Veriler"},"New room":{"nl":"Nieuwe kamer","fr":"Nouvelle pièce","es":"Nueva habitación","it":"Nuova stanza","pt":"Nova divisão","pl":"Nowe pomieszczenie","cs":"Nová místnost","tr":"Yeni oda"},"Hot water cylinder":{"nl":"Warmwatervat","fr":"Ballon d’eau chaude","es":"Acumulador de ACS","it":"Bollitore ACS","pt":"Depósito de água quente","pl":"Zasobnik c.w.u.","cs":"Zásobník teplé vody","tr":"Sıcak su boyleri"},"Living room":{"nl":"Woonkamer","fr":"Salon","es":"Salón","it":"Soggiorno","pt":"Sala de estar","pl":"Salon","cs":"Obývací pokoj","tr":"Oturma odası"},"Main bathroom":{"nl":"Grote badkamer","fr":"Salle de bains principale","es":"Baño principal","it":"Bagno principale","pt":"Casa de banho principal","pl":"Główna łazienka","cs":"Hlavní koupelna","tr":"Ana banyo"},"Level":{"nl":"Niveau","fr":"Niveau","es":"Nivel","it":"Livello","pt":"Nível","pl":"Poziom","cs":"Úroveň","tr":"Seviye"},"Heating":{"nl":"Verwarming","fr":"Chauffage","es":"Calefacción","it":"Riscaldamento","pt":"Aquecimento","pl":"Ogrzewanie","cs":"Vytápění","tr":"Isıtma"},"Rooms":{"nl":"Kamers","fr":"Pièces","es":"Habitaciones","it":"Stanze","pt":"Divisões","pl":"Pomieszczenia","cs":"Místnosti","tr":"Odalar"},"Invalid history response":{"nl":"Ongeldig geschiedenisantwoord","fr":"Réponse d’historique invalide","es":"Respuesta de historial no válida","it":"Risposta storico non valida","pt":"Resposta de histórico inválida","pl":"Nieprawidłowa odpowiedź historii","cs":"Neplatná odpověď historie","tr":"Geçersiz geçmiş yanıtı"},"No assigned data sources or HA history access available.":{"nl":"Geen toegewezen gegevensbronnen of geen toegang tot HA-geschiedenis.","fr":"Aucune source attribuée ou aucun accès à l’historique HA.","es":"Sin fuentes asignadas o sin acceso al historial HA.","it":"Nessuna fonte assegnata o accesso allo storico HA non disponibile.","pt":"Sem fontes atribuídas ou sem acesso ao histórico HA.","pl":"Brak przypisanych źródeł lub dostępu do historii HA.","cs":"Žádné přiřazené zdroje nebo přístup k historii HA.","tr":"Atanmış veri kaynağı veya HA geçmişi erişimi yok."},"Data limit reached. Select a shorter period.":{"nl":"Gegevenslimiet bereikt. Kies een kortere periode.","fr":"Limite de données atteinte. Choisissez une période plus courte.","es":"Límite de datos alcanzado. Elija un período más corto.","it":"Limite dati raggiunto. Selezionare un periodo più breve.","pt":"Limite de dados atingido. Selecione um período mais curto.","pl":"Osiągnięto limit danych. Wybierz krótszy okres.","cs":"Dosažen limit dat. Vyberte kratší období.","tr":"Veri sınırına ulaşıldı. Daha kısa dönem seçin."},"Could not read all HA history. Check access, recorder and period.":{"nl":"HA-geschiedenis kon niet volledig worden gelezen. Controleer toegang, Recorder en periode.","fr":"L’historique HA n’a pas pu être lu intégralement. Vérifiez l’accès, Recorder et la période.","es":"No se pudo leer todo el historial HA. Compruebe acceso, Recorder y período.","it":"Impossibile leggere tutto lo storico HA. Controllare accesso, Recorder e periodo.","pt":"Não foi possível ler todo o histórico HA. Verifique acesso, Recorder e período.","pl":"Nie udało się odczytać całej historii HA. Sprawdź dostęp, Recorder i okres.","cs":"Historii HA se nepodařilo načíst celou. Zkontrolujte přístup, Recorder a období.","tr":"HA geçmişi tamamen okunamadı. Erişimi, Recorder'ı ve dönemi kontrol edin."},"Three-way changeover valve (charging state)":{"nl":"Driewegomschakelklep (laadstatus)","fr":"Vanne trois voies (état de charge)","es":"Válvula desviadora de tres vías (estado de carga)","it":"Valvola deviatrice a tre vie (stato carica)","pt":"Válvula de três vias (estado de carga)","pl":"Zawór trójdrogowy przełączający (stan ładowania)","cs":"Třícestný přepínací ventil (stav nabíjení)","tr":"Üç yollu yönlendirme vanası (şarj durumu)"},"Open (derived)":{"nl":"Open (afgeleid)","fr":"Ouvert (déduit)","es":"Abierto (derivado)","it":"Aperto (derivato)","pt":"Aberto (derivado)","pl":"Otwarty (wywnioskowany)","cs":"Otevřený (odvozený)","tr":"Açık (türetilmiş)"},"Closed (derived)":{"nl":"Dicht (afgeleid)","fr":"Fermé (déduit)","es":"Cerrado (derivado)","it":"Chiuso (derivato)","pt":"Fechado (derivado)","pl":"Zamknięty (wywnioskowany)","cs":"Zavřený (odvozený)","tr":"Kapalı (türetilmiş)"},"Heating circuit 1":{"nl":"Verwarmingscircuit 1","fr":"Circuit de chauffage 1","es":"Circuito de calefacción 1","it":"Circuito di riscaldamento 1","pt":"Circuito de aquecimento 1","pl":"Obieg grzewczy 1","cs":"Topný okruh 1","tr":"Isıtma devresi 1"},"Room 3":{"nl":"Kamer 3","fr":"Pièce 3","es":"Habitación 3","it":"Stanza 3","pt":"Divisão 3","pl":"Pomieszczenie 3","cs":"Místnost 3","tr":"Oda 3"},"Room 4":{"nl":"Kamer 4","fr":"Pièce 4","es":"Habitación 4","it":"Stanza 4","pt":"Divisão 4","pl":"Pomieszczenie 4","cs":"Místnost 4","tr":"Oda 4"},"Room 5":{"nl":"Kamer 5","fr":"Pièce 5","es":"Habitación 5","it":"Stanza 5","pt":"Divisão 5","pl":"Pomieszczenie 5","cs":"Místnost 5","tr":"Oda 5"},"Room 6":{"nl":"Kamer 6","fr":"Pièce 6","es":"Habitación 6","it":"Stanza 6","pt":"Divisão 6","pl":"Pomieszczenie 6","cs":"Místnost 6","tr":"Oda 6"},"Name":{"nl":"Naam","fr":"Nom","es":"Nombre","it":"Nome","pt":"Nome","pl":"Nazwa","cs":"Název","tr":"Ad"},"Parameter":{"nl":"Parameter","fr":"Paramètre","es":"Parámetro","it":"Parametro","pt":"Parâmetro","pl":"Parametr","cs":"Parametr","tr":"Parametre"},"Median":{"nl":"Mediaan","fr":"Médiane","es":"Mediana","it":"Mediana","pt":"Mediana","pl":"Mediana","cs":"Medián","tr":"Medyan"},"Reset(s)":{"nl":"Reset(s)","fr":"Réinit.","es":"Reinicio(s)","it":"Reset","pt":"Reinício(s)","pl":"Reset(y)","cs":"Reset(y)","tr":"Sıfırlama"},"Resets":{"nl":"Resets","fr":"Réinitialisations","es":"Reinicios","it":"Azzeramenti","pt":"Reinícios","pl":"Resety","cs":"Resety","tr":"Sıfırlamalar"},"Gas heating":{"nl":"Gasverwarming","fr":"Chauffage au gaz","es":"Calefacción de gas","it":"Riscaldamento a gas","pt":"Aquecimento a gás","pl":"Ogrzewanie gazowe","cs":"Plynové vytápění","tr":"Gazlı ısıtma"},"Gas":{"nl":"Gas","fr":"Gaz","es":"Gas","it":"Gas","pt":"Gás","pl":"Gaz","cs":"Plyn","tr":"Gaz"},"Burner":{"nl":"Brander","fr":"Brûleur","es":"Quemador","it":"Bruciatore","pt":"Queimador","pl":"Palnik","cs":"Hořák","tr":"Brülör"},"Gas consumption":{"nl":"Gasverbruik","fr":"Consommation de gaz","es":"Consumo de gas","it":"Consumo di gas","pt":"Consumo de gás","pl":"Zużycie gazu","cs":"Spotřeba plynu","tr":"Gaz tüketimi"},"Burner modulation":{"nl":"Brandermodulatie","fr":"Modulation du brûleur","es":"Modulación del quemador","it":"Modulazione bruciatore","pt":"Modulação do queimador","pl":"Modulacja palnika","cs":"Modulace hořáku","tr":"Brülör modülasyonu"},"Burner starts":{"nl":"Branderstarts","fr":"Démarrages du brûleur","es":"Arranques del quemador","it":"Avvii bruciatore","pt":"Arranques do queimador","pl":"Uruchomienia palnika","cs":"Starty hořáku","tr":"Brülör başlatmaları"},"Burner runtime":{"nl":"Branderlooptijd","fr":"Durée de marche du brûleur","es":"Tiempo de marcha del quemador","it":"Tempo di marcia bruciatore","pt":"Tempo de funcionamento do queimador","pl":"Czas pracy palnika","cs":"Doba chodu hořáku","tr":"Brülör çalışma süresi"},"Burner data coverage":{"nl":"Gegevensdekking brander","fr":"Couverture des données du brûleur","es":"Cobertura de datos del quemador","it":"Copertura dati bruciatore","pt":"Cobertura de dados do queimador","pl":"Pokrycie danych palnika","cs":"Pokrytí dat hořáku","tr":"Brülör veri kapsamı"},"Burner operation":{"nl":"Branderbedrijf","fr":"Fonctionnement du brûleur","es":"Funcionamiento del quemador","it":"Funzionamento bruciatore","pt":"Funcionamento do queimador","pl":"Praca palnika","cs":"Provoz hořáku","tr":"Brülör çalışması"},"Burner source":{"nl":"Bron brander","fr":"Source du brûleur","es":"Fuente del quemador","it":"Fonte bruciatore","pt":"Fonte do queimador","pl":"Źródło palnika","cs":"Zdroj hořáku","tr":"Brülör kaynağı"},"Gas counter":{"nl":"Gasteller","fr":"Compteur de gaz","es":"Contador de gas","it":"Contatore gas","pt":"Contador de gás","pl":"Licznik gazu","cs":"Plynoměr","tr":"Gaz sayacı"},"Complete burner runtimes":{"nl":"Volledige branderlooptijden","fr":"Durées complètes du brûleur","es":"Duraciones completas del quemador","it":"Durate complete bruciatore","pt":"Durações completas do queimador","pl":"Pełne czasy pracy palnika","cs":"Úplné doby chodu hořáku","tr":"Tam brülör çalışma süreleri"},"Oil heating":{"nl":"Olieverwarming","fr":"Chauffage au fioul","es":"Calefacción de gasóleo","it":"Riscaldamento a gasolio","pt":"Aquecimento a gasóleo","pl":"Ogrzewanie olejowe","cs":"Olejové vytápění","tr":"Fuel oil ısıtma"},"Oil":{"nl":"Stookolie","fr":"Fioul","es":"Gasóleo","it":"Gasolio","pt":"Gasóleo","pl":"Olej opałowy","cs":"Topný olej","tr":"Fuel oil"},"Oil burner":{"nl":"Oliebrander","fr":"Brûleur fioul","es":"Quemador de gasóleo","it":"Bruciatore a gasolio","pt":"Queimador a gasóleo","pl":"Palnik olejowy","cs":"Olejový hořák","tr":"Fuel oil brülörü"},"Oil consumption":{"nl":"Olieverbruik","fr":"Consommation de fioul","es":"Consumo de gasóleo","it":"Consumo di gasolio","pt":"Consumo de gasóleo","pl":"Zużycie oleju","cs":"Spotřeba oleje","tr":"Fuel oil tüketimi"},"Oil burner modulation":{"nl":"Oliebrandermodulatie","fr":"Modulation du brûleur fioul","es":"Modulación del quemador de gasóleo","it":"Modulazione bruciatore a gasolio","pt":"Modulação do queimador a gasóleo","pl":"Modulacja palnika olejowego","cs":"Modulace olejového hořáku","tr":"Fuel oil brülör modülasyonu"},"Oil burner starts":{"nl":"Oliebranderstarts","fr":"Démarrages du brûleur fioul","es":"Arranques del quemador de gasóleo","it":"Avvii bruciatore a gasolio","pt":"Arranques do queimador a gasóleo","pl":"Uruchomienia palnika olejowego","cs":"Starty olejového hořáku","tr":"Fuel oil brülör başlatmaları"},"Oil burner runtime":{"nl":"Oliebranderlooptijd","fr":"Durée de marche du brûleur fioul","es":"Tiempo de marcha del quemador de gasóleo","it":"Tempo di marcia bruciatore a gasolio","pt":"Tempo de funcionamento do queimador a gasóleo","pl":"Czas pracy palnika olejowego","cs":"Doba chodu olejového hořáku","tr":"Fuel oil brülör çalışma süresi"},"Oil burner data coverage":{"nl":"Gegevensdekking oliebrander","fr":"Couverture des données du brûleur fioul","es":"Cobertura de datos del quemador de gasóleo","it":"Copertura dati bruciatore a gasolio","pt":"Cobertura de dados do queimador a gasóleo","pl":"Pokrycie danych palnika olejowego","cs":"Pokrytí dat olejového hořáku","tr":"Fuel oil brülör veri kapsamı"},"Oil burner operation":{"nl":"Oliebranderbedrijf","fr":"Fonctionnement du brûleur fioul","es":"Funcionamiento del quemador de gasóleo","it":"Funzionamento bruciatore a gasolio","pt":"Funcionamento do queimador a gasóleo","pl":"Praca palnika olejowego","cs":"Provoz olejového hořáku","tr":"Fuel oil brülör çalışması"},"Oil burner source":{"nl":"Bron oliebrander","fr":"Source du brûleur fioul","es":"Fuente del quemador de gasóleo","it":"Fonte bruciatore a gasolio","pt":"Fonte do queimador a gasóleo","pl":"Źródło palnika olejowego","cs":"Zdroj olejového hořáku","tr":"Fuel oil brülör kaynağı"},"Oil counter":{"nl":"Olieteller","fr":"Compteur de fioul","es":"Contador de gasóleo","it":"Contatore gasolio","pt":"Contador de gasóleo","pl":"Licznik oleju","cs":"Čítač oleje","tr":"Fuel oil sayacı"},"Complete oil burner runtimes":{"nl":"Volledige oliebranderlooptijden","fr":"Durées complètes du brûleur fioul","es":"Duraciones completas del quemador de gasóleo","it":"Durate complete bruciatore a gasolio","pt":"Durações completas do queimador a gasóleo","pl":"Pełne czasy pracy palnika olejowego","cs":"Úplné doby chodu olejového hořáku","tr":"Tam fuel oil brülör çalışma süreleri"},"Pellet heating":{"nl":"Pelletverwarming","fr":"Chauffage aux granulés","es":"Calefacción de pellets","it":"Riscaldamento a pellet","pt":"Aquecimento a pellets","pl":"Ogrzewanie pelletem","cs":"Vytápění peletami","tr":"Peletli ısıtma"},"Pellets":{"nl":"Pellets","fr":"Granulés","es":"Pellets","it":"Pellet","pt":"Pellets","pl":"Pellet","cs":"Pelety","tr":"Pelet"},"Pellet burner":{"nl":"Pelletbrander","fr":"Brûleur à granulés","es":"Quemador de pellets","it":"Bruciatore a pellet","pt":"Queimador a pellets","pl":"Palnik pelletowy","cs":"Hořák na pelety","tr":"Pelet brülörü"},"Pellet consumption":{"nl":"Pelletverbruik","fr":"Consommation de granulés","es":"Consumo de pellets","it":"Consumo di pellet","pt":"Consumo de pellets","pl":"Zużycie pelletu","cs":"Spotřeba pelet","tr":"Pelet tüketimi"},"Pellet burner modulation":{"nl":"Pelletbrandermodulatie","fr":"Modulation du brûleur à granulés","es":"Modulación del quemador de pellets","it":"Modulazione bruciatore a pellet","pt":"Modulação do queimador a pellets","pl":"Modulacja palnika pelletowego","cs":"Modulace hořáku na pelety","tr":"Pelet brülör modülasyonu"},"Pellet burner starts":{"nl":"Pelletbranderstarts","fr":"Démarrages du brûleur à granulés","es":"Arranques del quemador de pellets","it":"Avvii bruciatore a pellet","pt":"Arranques do queimador a pellets","pl":"Uruchomienia palnika pelletowego","cs":"Starty hořáku na pelety","tr":"Pelet brülör başlatmaları"},"Pellet burner runtime":{"nl":"Pelletbranderlooptijd","fr":"Durée de marche du brûleur à granulés","es":"Tiempo de marcha del quemador de pellets","it":"Tempo di marcia bruciatore a pellet","pt":"Tempo de funcionamento do queimador a pellets","pl":"Czas pracy palnika pelletowego","cs":"Doba chodu hořáku na pelety","tr":"Pelet brülör çalışma süresi"},"Pellet burner data coverage":{"nl":"Gegevensdekking pelletbrander","fr":"Couverture des données du brûleur à granulés","es":"Cobertura de datos del quemador de pellets","it":"Copertura dati bruciatore a pellet","pt":"Cobertura de dados do queimador a pellets","pl":"Pokrycie danych palnika pelletowego","cs":"Pokrytí dat hořáku na pelety","tr":"Pelet brülör veri kapsamı"},"Pellet burner operation":{"nl":"Pelletbranderbedrijf","fr":"Fonctionnement du brûleur à granulés","es":"Funcionamiento del quemador de pellets","it":"Funzionamento bruciatore a pellet","pt":"Funcionamento do queimador a pellets","pl":"Praca palnika pelletowego","cs":"Provoz hořáku na pelety","tr":"Pelet brülör çalışması"},"Pellet burner source":{"nl":"Bron pelletbrander","fr":"Source du brûleur à granulés","es":"Fuente del quemador de pellets","it":"Fonte bruciatore a pellet","pt":"Fonte do queimador a pellets","pl":"Źródło palnika pelletowego","cs":"Zdroj hořáku na pelety","tr":"Pelet brülör kaynağı"},"Pellets counter":{"nl":"Pelletteller","fr":"Compteur de granulés","es":"Contador de pellets","it":"Contatore pellet","pt":"Contador de pellets","pl":"Licznik pelletu","cs":"Čítač pelet","tr":"Pelet sayacı"},"Complete pellet burner runtimes":{"nl":"Volledige pelletbranderlooptijden","fr":"Durées complètes du brûleur à granulés","es":"Duraciones completas del quemador de pellets","it":"Durate complete bruciatore a pellet","pt":"Durações completas do queimador a pellets","pl":"Pełne czasy pracy palnika pelletowego","cs":"Úplné doby chodu hořáku na pelety","tr":"Tam pelet brülör çalışma süreleri"},"Wood heating":{"nl":"Houtverwarming","fr":"Chauffage au bois","es":"Calefacción de leña","it":"Riscaldamento a legna","pt":"Aquecimento a lenha","pl":"Ogrzewanie drewnem","cs":"Vytápění dřevem","tr":"Odunlu ısıtma"},"Wood":{"nl":"Hout","fr":"Bois","es":"Leña","it":"Legna","pt":"Lenha","pl":"Drewno","cs":"Dřevo","tr":"Odun"},"Combustion":{"nl":"Verbranding","fr":"Combustion","es":"Combustión","it":"Combustione","pt":"Combustão","pl":"Spalanie","cs":"Spalování","tr":"Yanma"},"Wood consumption":{"nl":"Houtverbruik","fr":"Consommation de bois","es":"Consumo de leña","it":"Consumo di legna","pt":"Consumo de lenha","pl":"Zużycie drewna","cs":"Spotřeba dřeva","tr":"Odun tüketimi"},"Combustion modulation":{"nl":"Verbrandingsmodulatie","fr":"Modulation de combustion","es":"Modulación de combustión","it":"Modulazione combustione","pt":"Modulação da combustão","pl":"Modulacja spalania","cs":"Modulace spalování","tr":"Yanma modülasyonu"},"Combustion starts":{"nl":"Verbrandingsstarts","fr":"Démarrages de combustion","es":"Arranques de combustión","it":"Avvii combustione","pt":"Arranques de combustão","pl":"Rozpoczęcia spalania","cs":"Starty spalování","tr":"Yanma başlatmaları"},"Combustion runtime":{"nl":"Verbrandingsduur","fr":"Durée de combustion","es":"Tiempo de combustión","it":"Tempo di combustione","pt":"Tempo de combustão","pl":"Czas spalania","cs":"Doba spalování","tr":"Yanma süresi"},"Combustion data coverage":{"nl":"Gegevensdekking verbranding","fr":"Couverture des données de combustion","es":"Cobertura de datos de combustión","it":"Copertura dati combustione","pt":"Cobertura de dados de combustão","pl":"Pokrycie danych spalania","cs":"Pokrytí dat spalování","tr":"Yanma veri kapsamı"},"Combustion operation":{"nl":"Verbrandingsbedrijf","fr":"Fonctionnement de combustion","es":"Funcionamiento de combustión","it":"Funzionamento combustione","pt":"Funcionamento da combustão","pl":"Praca układu spalania","cs":"Provoz spalování","tr":"Yanma çalışması"},"Combustion source":{"nl":"Bron verbranding","fr":"Source de combustion","es":"Fuente de combustión","it":"Fonte combustione","pt":"Fonte da combustão","pl":"Źródło spalania","cs":"Zdroj spalování","tr":"Yanma kaynağı"},"Wood counter":{"nl":"Houtteller","fr":"Compteur de bois","es":"Contador de leña","it":"Contatore legna","pt":"Contador de lenha","pl":"Licznik drewna","cs":"Čítač dřeva","tr":"Odun sayacı"},"Complete combustion runtimes":{"nl":"Volledige verbrandingsduur","fr":"Durées complètes de combustion","es":"Duraciones completas de combustión","it":"Durate complete combustione","pt":"Durações completas de combustão","pl":"Pełne czasy spalania","cs":"Úplné doby spalování","tr":"Tam yanma süreleri"},"Other combustion heating":{"nl":"Andere verbrandingsverwarming","fr":"Autre chauffage à combustion","es":"Otra calefacción por combustión","it":"Altro riscaldamento a combustione","pt":"Outro aquecimento por combustão","pl":"Inne ogrzewanie spalinowe","cs":"Jiné spalovací vytápění","tr":"Diğer yanmalı ısıtma"},"Fuel":{"nl":"Brandstof","fr":"Combustible","es":"Combustible","it":"Combustibile","pt":"Combustível","pl":"Paliwo","cs":"Palivo","tr":"Yakıt"},"Fuel consumption":{"nl":"Brandstofverbruik","fr":"Consommation de combustible","es":"Consumo de combustible","it":"Consumo di combustibile","pt":"Consumo de combustível","pl":"Zużycie paliwa","cs":"Spotřeba paliva","tr":"Yakıt tüketimi"},"Fuel counter":{"nl":"Brandstofteller","fr":"Compteur de combustible","es":"Contador de combustible","it":"Contatore combustibile","pt":"Contador de combustível","pl":"Licznik paliwa","cs":"Čítač paliva","tr":"Yakıt sayacı"}};
+const HT_FRAGMENTS = {"Sprache":[{"message":"Language"}],"Automatisch (Home Assistant)":[{"message":"Automatic (Home Assistant)"}],"Anzahl Stränge":[{"message":"Number of branches"}],"Automatisch (3 Räume pro Zeile)":[{"message":"Automatic (3 rooms per row)"}],"1 Strang":[{"message":"1 branch"}],"2 Stränge":[{"message":"2 branches"}],"3 Stränge":[{"message":"3 branches"}],"<p class=\"sub-label\">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>":["<p class=\"sub-label\">",{"message":"Select 1–3 branches for manual assignment. The existing order is retained as a starting point."},"</p>"]," in Strang verschieben\"><option value=\"\" selected>":[" ",{"message":"move to branch"},"\"><option value=\"\" selected>"],"Raum verschieben …":[{"message":"Move room …"}],"Zielstrang …":[{"message":"Target branch …"}],"Raum ":[{"message":"Room"}," "]," nach ":[" ",{"message":"to the"}," "],"vorne":[{"message":"front"}],"hinten":[{"message":"back"}]," title=\"Ganzen Raum mit allen Heizflächen ziehen\" aria-label=\"":[" title=\"",{"message":"Drag the entire room with all heating surfaces"},"\" aria-label=\""]," komplett ziehen\">⠿ ":[" ",{"message":"drag entire room"},"\">⠿ "],"Heizfläche ":[{"message":"Heating surface"}," "],"\" title=\"Nur diese Heizfläche ziehen\" aria-label=\"":["\" title=\"",{"message":"Drag this heating surface only"},"\" aria-label=\""]," ziehen\">⠿ ":[" ",{"message":"drag"},"\">⠿ "],"><div class=\"strand-heading\"><label><span>Strang ":["><div class=\"strand-heading\"><label><span>",{"message":"Branch"}," "],"\" placeholder=\"Strang ":["\" placeholder=\"",{"message":"Branch"}," "],">＋ Am Ende dieses Strangs ablegen</div></div></section>":[">",{"message":"＋ Drop at the end of this branch"},"</div></div></section>"],"Raumgruppe":[{"message":"Room group"}],"Raumgruppen":[{"message":"Room groups"}],"<span class=\"strand-empty\">Leer – Raum oder Heizfläche hier ablegen</span>":["<span class=\"strand-empty\">",{"message":"Empty – drop a room or heating surface here"},"</span>"],"<p class=\"sub-label\">Einfachste Bedienung: Zielstrang im Auswahlfeld wählen. Zum Sortieren die Pfeile nutzen. Alternativ den Raum am Namensgriff oder eine einzelne Heizfläche am eigenen Griff ziehen; auf einer Raumkarte ablegen = davor einfügen, am Strangende = anhängen. Beim Reduzieren der Anzahl werden entfallende Zuordnungen in den letzten verbleibenden Strang verschoben. Leere Stränge erscheinen nur hier.</p><div class=\"strand-board\">":["<p class=\"sub-label\">",{"message":"Select a destination branch, or use the arrows to reorder. Drag a room or individual heating surface onto a room to insert it before that room, or onto the branch end to append. Reducing the branch count moves displaced items into the last remaining branch. Empty branches appear only here."},"</p><div class=\"strand-board\">"],"Kartentitel":[{"message":"Card title"}],"Name des Wärmeerzeugers":[{"message":"Heat generator name"}],"Heizungstyp":[{"message":"Heating type"}],"Darstellung":[{"message":"Theme"}],"Automatisch":[{"message":"Automatic"}],"Hell":[{"message":"Light"}],"Dunkel":[{"message":"Dark"}],"Animationen aktivieren":[{"message":"Enable animations"}],"Legende anzeigen":[{"message":"Show legend"}],"/Strom: Vergleich zum Vortag anzeigen":["/",{"message":"electricity: show previous-day comparison"}],"<p class=\"sub-label\">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>":["<p class=\"sub-label\">",{"message":"Comparison at the same time of day in the HA time zone, if recorder history is available for the daily consumption sensors."},"</p>"],"Heating Analysis anzeigen":[{"message":"Show Heating Analysis"}],"Analyse: zusätzliche relevante Entitäten automatisch erkennen":[{"message":"Analysis: automatically discover additional relevant entities"}],"Analyse: weitere Entitäts-IDs (kommagetrennt, optional)":[{"message":"Analysis: extra entity IDs (comma-separated, optional)"}],"<p class=\"sub-label\">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>":["<p class=\"sub-label\">",{"message":"History is read only after starting an analysis. No setting recommendations or automatic setpoint changes."},"</p>"],"Sollwerte über Plus/Minus verändern (optional)":[{"message":"Adjust setpoints using plus/minus (optional)"}],"<p class=\"sub-label\">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>":["<p class=\"sub-label\">",{"message":"Read-only by default. When enabled, only assigned setpoint entities are changed via HA services if valid limits and steps are available."},"</p>"],"Hintergrundfarbe":[{"message":"Background colour"}],"Hintergrunddeckkraft (%)":[{"message":"Background opacity"}," (%)"],"Rahmenfarbe":[{"message":"Border colour"}],"Rahmendeckkraft (%)":[{"message":"Border opacity"}," (%)"],"Rahmenstärke (px, 0 = aus)":[{"message":"Border width (px, 0 = off)"}],"Eckenradius (px)":[{"message":"Corner radius"}," (px)"],"Schatten anzeigen":[{"message":"Show shadow"}],"Schattenfarbe":[{"message":"Shadow colour"}],"Schattendeckkraft (%)":[{"message":"Shadow opacity"}," (%)"],"Schattenunschärfe (px)":[{"message":"Shadow blur"}," (px)"],"Schattenausdehnung (px)":[{"message":"Shadow spread"}," (px)"],"Schatten X (px)":[{"message":"Shadow X"}," (px)"],"Schatten Y (px)":[{"message":"Shadow Y"}," (px)"],"<p class=\"sub-label\">0 % = transparent, leere Farben = automatisch. Die Außenkarte und die folgenden Anlagenflächen lassen sich unabhängig gestalten.</p>":["<p class=\"sub-label\">",{"message":"0% = transparent, empty colours = automatic. The card and schematic surfaces can be styled independently."},"</p>"],"<h4>Flächen im Anlagenschema</h4>":["<h4>",{"message":"Schematic surfaces"},"</h4>"],"Heizkreisfläche: Farbe":[{"message":"Heating circuit: colour"}],"Heizkreisfläche: Deckkraft (%)":[{"message":"Heating circuit: opacity"}," (%)"],"Raumflächen: Farbe":[{"message":"Room surfaces: colour"}],"Raumflächen: Deckkraft (%)":[{"message":"Room surfaces: opacity"}," (%)"],"Einstellpanel: Farbe":[{"message":"Settings panel: colour"}],"Einstellpanel: Deckkraft (%)":[{"message":"Settings panel: opacity"}," (%)"],"Messinstrumente: Farbe":[{"message":"Instrument faces: colour"}],"Messinstrumente: Deckkraft (%)":[{"message":"Instrument faces: opacity"}," (%)"],"<p class=\"sub-label\">Standardmäßig transparente Flächen mit dezenten Konturen. Wärmeerzeuger, Speicher, Bedientasten und Prozesssymbole behalten ihre eigene Darstellung.</p>":["<p class=\"sub-label\">",{"message":"Transparent surfaces with subtle outlines by default. The heat generator, storage tank, controls and process symbols retain their own styling."},"</p>"],"Standard-Kartenstil wiederherstellen":[{"message":"Restore default card style"}],"Raumheizung freigegeben (Climate oder Ein/Aus, optional)":[{"message":"Space heating enabled (climate or on/off, optional)"}]," Ein/Aus":[" ",{"message":"on/off"}],"Pumpe Ein/Aus":[{"message":"Pump on/off"}],"Pumpenmodulation":[{"message":"Pump modulation"}],"Volumenstrom":[{"message":"Flow rate"}],"Vorlauftemperatur":[{"message":"Supply temperature"}],"Rücklauftemperatur (optional)":[{"message":"Return temperature (optional)"}],"Anlagendruck":[{"message":"System pressure"}],"Außentemperatur":[{"message":"Outdoor temperature"}]," heute":[" ",{"message":"today"}],"Stromverbrauch heute":[{"message":"Electricity consumption today"}],"Elektrische Leistung der Anlage (W/kW, optional)":[{"message":"Electrical power (W/kW, optional)"}],"Pumpe":[{"message":"Pump"}],"Speicherladung":[{"message":"Cylinder charging"}],"Raumheizung freigegeben":[{"message":"Space heating enabled"}],": EIN-Zustand (optional)":[": ",{"message":"ON state (optional)"}],": AUS-Zustand (optional)":[": ",{"message":"OFF state (optional)"}],"Warmwasserspeicher darstellen":[{"message":"Show hot water cylinder"}],"Name des Speichers":[{"message":"Cylinder name"}],"Warmwasserladung aktiv/inaktiv":[{"message":"Hot water charging active/inactive"}],"Speichertemperatur (optional)":[{"message":"Cylinder temperature (optional)"}],"Speicher-Solltemperatur (optional)":[{"message":"Cylinder target temperature (optional)"}],"<p class=\"sub-label\">Das Schema nimmt eine Anlage mit Umschaltung zwischen Heizkreis und Speicherladung an. Die Ladeentität muss die tatsächliche Ladephase abbilden.</p>":["<p class=\"sub-label\">",{"message":"The schematic assumes a system that switches between space heating and cylinder charging. The charging entity must represent the actual charging phase."},"</p>"],"Eigene Kreispumpe (optional)":[{"message":"Dedicated circuit pump (optional)"}],"Kreispumpe: EIN-Zustand (optional)":[{"message":"Circuit pump: ON state (optional)"}],"Kreispumpe: AUS-Zustand (optional)":[{"message":"Circuit pump: OFF state (optional)"}],"Volumenstrom des Kreises (optional)":[{"message":"Circuit flow rate (optional)"}],"Vorlauf des Kreises (optional)":[{"message":"Circuit supply temperature (optional)"}],"Rücklauf des Kreises (optional)":[{"message":"Circuit return temperature (optional)"}],"Raum-Solltemperatur des Heizkreises":[{"message":"Circuit room temperature target"}],"Heizkennlinie: Verschiebung / Niveau":[{"message":"Heating curve: offset / level"}],"Heizkennlinie: Neigung":[{"message":"Heating curve: slope"}],"Raumname":[{"message":"Room name"}],"Raumtemperatur (optional, sonst bevorzugt Heizkörperthermostat)":[{"message":"Room temperature (optional; otherwise radiator thermostat preferred)"}],"Raum-Sollwert (optional, sonst bevorzugt Heizkörperthermostat)":[{"message":"Room target (optional; otherwise radiator thermostat preferred)"}],"Heizfläche":[{"message":"Heating surface"}],"Heizkörper":[{"message":"Radiator"}],"Fußbodenheizung":[{"message":"Underfloor heating"}],"Bezeichnung":[{"message":"Label"}],"Fußbodenheizung: Climate oder Schaltausgang":[{"message":"Underfloor heating: climate or switching output"}],"Heizkörperthermostat":[{"message":"Radiator thermostat"}],"Zusätzlicher Schaltausgang (optional)":[{"message":"Additional switching output (optional)"}],"EIN-Zustand (optional)":[{"message":"ON state (optional)"}],"AUS-Zustand (optional)":[{"message":"OFF state (optional)"}],"<p class=\"sub-label\">Ist/Soll und hvac_action; ohne Heizanforderung wird der Bedarf nur geschätzt.</p>":["<p class=\"sub-label\">",{"message":"Actual/target and hvac_action; without a demand signal, demand is only estimated."},"</p>"],"Heizfläche entfernen":[{"message":"Remove heating surface"}],"+ Heizkörper":[{"message":"+ Radiator"}],"+ Fußbodenheizung":[{"message":"+ Underfloor heating"}],"Raum entfernen":[{"message":"Remove room"}],"Heizkreis ":[{"message":"Heating circuit"}," "],"Strangzuordnung und Reihenfolge":[{"message":"Branch assignment and order"}],"+ Raum hinzufügen":[{"message":"+ Add room"}],"Heizkreis entfernen":[{"message":"Remove heating circuit"}],"</small></div><p class=\"intro\">Beta · hydraulisches Schema · Sollwertbedienung optional. EIN/AUS und Ventile sind Funktionsanzeigen; Teilströme werden schematisch aus Heizanforderung und gemessenem Kreisfluss abgeleitet.</p><datalist id=\"entity-ids\">":["</small></div><p class=\"intro\">",{"message":"Beta · hydraulic schematic · optional setpoint controls. ON/OFF and valves indicate functional states; branch flows are schematic, derived from heat demand and measured circuit flow."},"</p><datalist id=\"entity-ids\">"],"Allgemein":[{"message":"General"}],"Hintergrund und Rahmen":[{"message":"Background and border"}],"Wärmeerzeuger, Hydraulik und Energie":[{"message":"Heat generator, hydraulics and energy"}],"Abweichende Zustandswerte (optional)":[{"message":"Custom state values (optional)"}],"<p class=\"sub-label\">Standard: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unbekannte Zustände bleiben unbekannt.</p>":["<p class=\"sub-label\">",{"message":"Default: on/off, ein/aus, aktiv/inaktiv, in Betrieb/nicht in Betrieb. Unknown states remain unknown."},"</p>"],"Warmwasserbereitung":[{"message":"Domestic hot water"}],"Heizkreise und Räume":[{"message":"Heating circuits and rooms"}],"+ Heizkreis hinzufügen":[{"message":"+ Add heating circuit"}]," auswählen\" value=\"":[" ",{"message":"select"},"\" value=\""]," Hex-Wert\" value=\"":[" ",{"message":"hex value"},"\" value=\""],"\" placeholder=\"Automatisch (#RRGGBB)\" maxlength=\"7\"/></div></label>":["\" placeholder=\"",{"message":"Automatic (#RRGGBB)"},"\" maxlength=\"7\"/></div></label>"],"Excel-Datei wird erstellt …":[{"message":"Creating Excel file …"}],"Excel-Datei erstellt.":[{"message":"Excel file created."}],"Excel-Export fehlgeschlagen: ":[{"message":"Excel export failed"},": "],"Unbekannter Fehler":[{"message":"Unknown error"}],"Zeitpunkt, Bezeichnung, Vorher und Nachher prüfen.":[{"message":"Check the date, label, before and after values."}],"Eintrag gespeichert.":[{"message":"Entry saved."}],"Speichern nicht möglich.":[{"message":"Unable to save."}],"Keine Bestätigung von Home Assistant erhalten.":[{"message":"No confirmation received from Home Assistant."}],"Home Assistant hat die Änderung abgelehnt.":[{"message":"Home Assistant rejected the change."}],"><small>Außentemperatur</small><span class=\"outdoor-value\">":["><small>",{"message":"Outdoor temperature"},"</small><span class=\"outdoor-value\">"],"</div>\n\t\t\t<div class=\"diagram-scroll\" tabindex=\"0\" aria-label=\"Anlagenschema\">":["</div>\n\t\t\t<div class=\"diagram-scroll\" tabindex=\"0\" aria-label=\"",{"message":"System schematic"},"\">"],"Heizungsanlage":[{"message":"Heating system"}],"<div class=\"legend\"><span><i class=\"supply-key\"></i>Vorlauf</span><span><i class=\"return-key\"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>":["<div class=\"legend\"><span><i class=\"supply-key\"></i>",{"message":"Supply"},"</span><span><i class=\"return-key\"></i>",{"message":"Return"},"</span><span><i></i>",{"message":"Inactive pipes"},"</span><span>",{"message":"Coloured symbols: active; grey: inactive or unmonitored; yellow ?: unknown. Heating surfaces and valves indicate local demand or switching state; branch flows are schematic and require confirmed circuit flow."},"</span></div>"],"Anlagendaten fehlen":[{"message":"System data missing"}],"Anlagendaten unvollständig":[{"message":"System data incomplete"}],"Nicht verfügbar: ":[{"message":"Unavailable"},": "],"\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\">\n\t\t<title>Wärmetauscher: Rücklauf unten, Vorlauf oben. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>\n\t\t<path class=\"boiler-coil-edge\" d=\"":["\" data-primary-inlet=\"lower-return\" data-primary-outlet=\"upper-supply\">\n\t\t<title>",{"message":"Heat exchanger: return at bottom, supply at top. Schematic colour gradient; not a measured temperature distribution."},"</title>\n\t\t<path class=\"boiler-coil-edge\" d=\""]," · Wärmeerzeuger</title></g>":[" · ",{"message":"Heat generator"},"</title></g>"],"Wärmeerzeuger":[{"message":"Heat generator"}],"Unbekannt":[{"message":"Unknown"}],"Raumheizung: ":[{"message":"Space heating"},": "]," (Freigabe, nicht Heizanforderung)":[" ",{"message":"(enabled, not heat demand)"}],"Raumheizung":[{"message":"Space heating"}],"Strom heute":[{"message":"Electricity today"}]," (kein Durchflussnachweis)":[" ",{"message":"(flow not verified)"}]," · schematisch</title>":[" · ",{"message":"schematic"},"</title>"],"Rücklauf: ":[{"message":"Return"},": "],"Rücklauf":[{"message":"Return"}],"verringern":[{"message":"decrease"}],"erhöhen":[{"message":"increase"}],"Warte auf Bestätigung von Home Assistant":[{"message":"Waiting for confirmation from Home Assistant"}],"Soll ":[{"message":"Target"}," "],"Raum-Soll":[{"message":"Room target"}],"Verschiebung":[{"message":"Offset"}],"Neigung":[{"message":"Slope"}]," · Heizkurve":[" · ",{"message":"Heating curve"}],"Umwälzpumpe: ":[{"message":"Circulation pump"},": "],"Ladung aktiv":[{"message":"Charging active"}],"Keine Ladung":[{"message":"Not charging"}],"Ladezustand unbekannt":[{"message":"Charging state unknown"}],"\" data-primary-inlet=\"lower\" data-primary-outlet=\"upper\">\n\t\t\t<title>Interner Wärmetauscher: Vorlauf unten hinein, Rücklauf oben heraus. Farbverlauf schematisch; keine gemessene Temperaturverteilung.</title>\n\t\t\t<g class=\"coil-inlet\">":["\" data-primary-inlet=\"lower\" data-primary-outlet=\"upper\">\n\t\t\t<title>",{"message":"Internal heat exchanger: supply enters at bottom, return exits at top. Schematic gradient; not a measured temperature distribution."},"</title>\n\t\t\t<g class=\"coil-inlet\">"],"Speichertemperatur":[{"message":"Cylinder temperature"}],"Warmwasser-Soll":[{"message":"Hot water target"}],"Speicher-Sollwert":[{"message":"Cylinder setpoint"}],"Warmwasserladung: ":[{"message":"Hot water charging"},": "],": Entitätsdetails\" data-entity=\"":[": ",{"message":"Entity details"},"\" data-entity=\""],"EIN":[{"message":"ON"}],"AUS":[{"message":"OFF"}],")\"><title>Ventilstellung nicht überwacht</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/></g>":[")\"><title>",{"message":"Valve position not monitored"},"</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/></g>"],"Stellung unbekannt":[{"message":"Position unknown"}],"; keine Stellungsrückmeldung</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/><path class=\"valve-actuator-stem\" d=\"M0 0 H-9\"/><rect class=\"valve-actuator\" x=\"-15\" y=\"-4\" width=\"6\" height=\"8\"/><path class=\"valve-indicator\" d=\"":["; ",{"message":"no position feedback"},"</title><path class=\"valve-port\" d=\"M-7 -9 H7 L0 0 Z M-7 9 H7 L0 0 Z\"/><path class=\"valve-actuator-stem\" d=\"M0 0 H-9\"/><rect class=\"valve-actuator\" x=\"-15\" y=\"-4\" width=\"6\" height=\"8\"/><path class=\"valve-indicator\" d=\""],"Vorlauf":[{"message":"Supply"}],"Pumpe ":[{"message":"Pump"}," "],"Durchfluss ":[{"message":"Flow"}," "],"Noch keine Räume konfiguriert":[{"message":"No rooms configured yet"}],"Ist ":[{"message":"Actual"}," "],"Raumtemperatur und Sollwert":[{"message":"Room temperature and setpoint"}],"Raumtemperatur":[{"message":"Room temperature"}],"\"><title>Schematischer Teilstrom, nicht gemessen</title>":["\"><title>",{"message":"Schematic branch flow, not measured"},"</title>"],"Noch keine Heizkreise oder Heizflächen konfiguriert":[{"message":"No heating circuits or heating surfaces configured yet"}],"\" role=\"group\" aria-label=\"Hydraulisches Anlagenbild\" style=\"--ht-diagram-min-width:":["\" role=\"group\" aria-label=\"",{"message":"Hydraulic schematic"},"\" style=\"--ht-diagram-min-width:"],"Strang ":[{"message":"Branch"}," "],"Nicht überwacht":[{"message":"Not monitored"}],"Schaltausgang EIN":[{"message":"Switching output ON"}],"Schaltausgang AUS":[{"message":"Switching output OFF"}],"Stromverbrauch":[{"message":"Electricity consumption"}],"Betriebszustand unbekannt":[{"message":"Operating state unknown"}],"WW-Ladung · kein Durchfluss":[{"message":"Hot water charging · no flow"}],"Warmwasserladung":[{"message":"Hot water charging"}],"Durchfluss · Ziel unbekannt":[{"message":"Flow · destination unknown"}],"Heizkreislauf aktiv":[{"message":"Heating circuit active"}],"Kein gemessener Durchfluss":[{"message":"No measured flow"}],"Pumpe läuft · Durchfluss unbekannt":[{"message":"Pump running · flow unknown"}],"Aggregate aus · Durchfluss unbekannt":[{"message":"Equipment off · flow unknown"}],"Keine Anforderung":[{"message":"No demand"}],"Heizanforderung":[{"message":"Heat demand"}],"Bedarf (geschätzt)":[{"message":"Demand (estimated)"}],"Kein Bedarf (geschätzt)":[{"message":"No demand (estimated)"}],"Ungültiger HA-Verlauf":[{"message":"Invalid HA history"}],"Vortag: —":[{"message":"Previous day: —"}],"Kein gültiger Vergleichswert zur gleichen Uhrzeit am Vortag verfügbar.":[{"message":"No valid comparison value at the same time yesterday."}],"Gestern bis ":[{"message":"Yesterday until"}," "]," Uhr: ":[": "]," · Heute minus gestern: ":[" · ",{"message":"Today minus yesterday"},": "]," · Prozent bei Referenzwert 0 nicht definiert":[" · ",{"message":"Percentage undefined for zero reference"}],"<p class=\"advisor-period\">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>":["<p class=\"advisor-period\">",{"message":"No equal-length windows within the loaded history."},"</p>"],"Zeitraum":[{"message":"Period"}],"Außen Ø":[{"message":"Outdoor avg."}],"Vorlauf Ø":[{"message":"Supply avg."}],"Volumenstrom Ø":[{"message":"Flow avg."}],"Pumpenanzeige Ø":[{"message":"Pump reading avg."}],"Vollständige Zyklen Ø":[{"message":"Complete cycles avg."}]," (erfasste Zunahme)":[" ",{"message":"(recorded increase)"}],"Strom (erfasste Zunahme)":[{"message":"Electricity (recorded increase)"}],": Ist Ø":[": ",{"message":"Actual avg."}],"<p class=\"advisor-period\">Vorher: ":["<p class=\"advisor-period\">",{"message":"Before"},": "],"<br>Nachher: ":["<br>",{"message":"After"},": "],"<small>Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.</small>":["<small>",{"message":"Equal-length windows · not weather-adjusted · check counter gaps."},"</small>"],"Kennzahl":[{"message":"Metric"}],"Vorher":[{"message":"Before"}],"Nachher":[{"message":"After"}],"\" aria-label=\"Heating Analysis – Betriebsanalyse\" title=\"Heating Analysis – Betriebsanalyse\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v18h18M7 15l4-5 4 3 6-7\"/>":["\" aria-label=\"",{"message":"Heating Analysis"},"\" title=\"",{"message":"Heating Analysis"},"\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v18h18M7 15l4-5 4 3 6-7\"/>"],"<div class=\"advisor-heading\"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><div class=\"advisor-toolbar\"><div class=\"advisor-ranges\" role=\"group\" aria-label=\"Zeitraum für die nächste Analyse\"><small class=\"analysis-range-label\">Nächste Analyse</small>":["<div class=\"advisor-heading\"><h3>",{"message":"Heating Analysis"},"</h3><small>",{"message":"Operational analysis · read-only"},"</small></div><div class=\"advisor-toolbar\"><div class=\"advisor-ranges\" role=\"group\" aria-label=\"",{"message":"Period for next analysis"},"\"><small class=\"analysis-range-label\">",{"message":"Next analysis"},"</small>"]," Tage":[" ",{"message":"days"}],"Abbrechen":[{"message":"Cancel"}],"Neue Analyse starten":[{"message":"Start new analysis"}],"Analyse starten":[{"message":"Start analysis"}],"Excel wird erstellt …":[{"message":"Creating Excel …"}],"Excel exportieren":[{"message":"Export to Excel"}],"<div class=\"analysis-tabs\" role=\"tablist\" aria-label=\"Betriebsanalyse\">":["<div class=\"analysis-tabs\" role=\"tablist\" aria-label=\"",{"message":"Operational analysis"},"\">"],"<div class=\"analysis-loading\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"><div class=\"analysis-loading-heading\"><span class=\"analysis-spinner\" aria-hidden=\"true\"></span><strong>Analyse läuft …</strong></div><div class=\"analysis-loading-track\" aria-hidden=\"true\"><i></i></div><small>":["<div class=\"analysis-loading\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"><div class=\"analysis-loading-heading\"><span class=\"analysis-spinner\" aria-hidden=\"true\"></span><strong>",{"message":"Analysis running …"},"</strong></div><div class=\"analysis-loading-track\" aria-hidden=\"true\"><i></i></div><small>"],"Messwerte werden ausgewertet …":[{"message":"Processing measurements …"}],"Historie wird geladen · ":[{"message":"Loading history ·"}," "]," Abfragen":[" ",{"message":"requests"}],"<p role=\"status\">Analyse wird geladen …</p>":["<p role=\"status\">",{"message":"Restoring analysis …"},"</p>"],"<p role=\"status\">Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>":["<p role=\"status\">",{"message":"Local storage unavailable. Export before leaving the dashboard."},"</p>"]," · Letzte erfolgreiche Analyse angezeigt.":[" · ",{"message":"Showing last successful analysis."}]," Datenquellen":[" ",{"message":"data sources"}]," nicht enthalten":[" ",{"message":"omitted"}]," · gespeicherter Stand":[" · ",{"message":"saved snapshot"}]," · erstellt ":[" · ",{"message":"created"}," "]," · lokal gespeichert":[" · ",{"message":"saved locally"}]," · wird gespeichert":[" · ",{"message":"saving"}],"</div></section><section class=\"advisor-section\"><div class=\"analysis-chart\"><strong>Laufzeitverteilung · vollständige Zyklen</strong>":["</div></section><section class=\"advisor-section\"><div class=\"analysis-chart\"><strong>",{"message":"Runtime distribution · complete cycles"},"</strong>"],"</div><details class=\"advisor-missing analysis-detail\"><summary>Details zum ":["</div><details class=\"advisor-missing analysis-detail\"><summary>",{"message":"Details for"}," "],"<small>Vollständige Phasen inkl. Warmwasser. Quelle: ":["<small>",{"message":"Complete phases incl. hot water. Source"},": "],"Laufzeit gesamt":[{"message":"Total runtime"}],"Pause gesamt":[{"message":"Total downtime"}],"Ø vollständige Laufzeit":[{"message":"Avg. complete runtime"}],"Ø vollständige Pause":[{"message":"Avg. complete pause"}],"Datenabdeckung":[{"message":"Data coverage"}],"Ø Volumenstrom":[{"message":"Avg. flow rate"}],"Ø Vorlauf":[{"message":"Avg. supply"}],"Ø Außen":[{"message":"Avg. outdoor"}]," · Zählerzunahme":[" · ",{"message":"counter increase"}],"Strom · Zählerzunahme":[{"message":"Electricity · counter increase"}],"Ø Speicher":[{"message":"Avg. cylinder"}],"Vollständige Phasen":[{"message":"Complete phases"}],"Anzahl":[{"message":"Count"}]," an":[" ",{"message":"on"}]," aus":[" ",{"message":"off"}],"nicht zugeordnet":[{"message":"not assigned"}],"<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>":["<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>",{"message":"Hydraulics, temperatures and charging details"},"</summary>"],"<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>":["<small>",{"message":"Time-weighted · pump reading: target/actual not distinguished · thermal power: water, 1.163 Wh/l·K."},"</small>"],"Messgröße":[{"message":"Measurement"}],"Messzeit":[{"message":"Measured time"}],"Pumpenanzeige":[{"message":"Pump reading"}],"Spreizung":[{"message":"Temperature difference"}],"Außen":[{"message":"Outdoor"}]," (an)":[" ",{"message":"(on)"}],"Speicher":[{"message":"Cylinder"}],"Wasser-Wärmeleistung (berechnet)":[{"message":"Water thermal power (calculated)"}],"Ladezustand":[{"message":"Charging state"}],"Dauer":[{"message":"Duration"}],"Ø Durchfluss":[{"message":"Avg. flow"}],"Keine Speicherladung":[{"message":"No cylinder charging"}],"<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Heizkreisparameter · Historie</summary>":["<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>",{"message":"Heating circuit parameters · history"},"</summary>"],"<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Räumen und Heizflächen</summary>":["<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>",{"message":"Room and heating surface details"},"</summary>"],"<small>Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.</small><details class=\"advisor-missing\"><summary>Heizflächen und Quellen</summary>":["<small>",{"message":"Avg. delta: common valid actual/target pairs. Individual averages may differ."},"</small><details class=\"advisor-missing\"><summary>",{"message":"Heating surfaces and sources"},"</summary>"],"Raum":[{"message":"Room"}],"Ist Ø":[{"message":"Actual avg."}],"Soll Ø":[{"message":"Target avg."}],"Unter Soll":[{"message":"Below target"}],"Paar-Messzeit":[{"message":"Paired measurement time"}],"Raum / Heizfläche":[{"message":"Room / heating surface"}],"Aktiv":[{"message":"Active"}],"Bekannt":[{"message":"Known"}],"<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · ":["<section class=\"advisor-section\"><details class=\"advisor-missing analysis-detail\"><summary>",{"message":"Energy and counter quality details"},"</summary><small>",{"message":"Positive daily counter changes ·"}," "],"; Strom: ":["; ",{"message":"Electricity"},": "]," · Lücken erkannt":[" · ",{"message":"gaps detected"}],"keine auswertbaren Paare":[{"message":"no valid pairs"}],"<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Änderungsprotokoll</h4>":["<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>",{"message":"Change journal"},"</h4>"],"Schließen":[{"message":"Close"}],"Öffnen":[{"message":"Open"}],"<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Zeitraumvergleich</h4>":["<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>",{"message":"Period comparison"},"</h4>"],"<p>Trennzeitpunkt: ":["<p>",{"message":"Split time"},": "],"Mitte des Zeitraums":[{"message":"Middle of period"}],"<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>Datenquellen (":["<section class=\"advisor-section\"><div class=\"advisor-heading\"><h4>",{"message":"Data sources ("}],"Ausblenden":[{"message":"Hide"}],"Anzeigen":[{"message":"Show"}]," Quellen nicht enthalten (Limit oder Abruffehler).</p>":[" ",{"message":"sources omitted (limit or fetch error)."},"</p>"],"Entität":[{"message":"Entity"}],"Zuordnung":[{"message":"Assignment"}],"Letzter Zustand":[{"message":"Last state"}],"<p>Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.</p>":["<p>",{"message":"Local browser storage unavailable or invalid. Existing data will not be overwritten."},"</p>"],"<div class=\"advisor-inputs\"><label>Änderungszeit (leer = jetzt)<input type=\"datetime-local\" data-analysis-input=\"time\"></label><label>Parameter / Ereignis<input maxlength=\"120\" data-analysis-input=\"label\" placeholder=\"z. B. Heizkurvenniveau\"></label><label>Vorher<input maxlength=\"120\" data-analysis-input=\"before\"></label><label>Nachher<input maxlength=\"120\" data-analysis-input=\"after\"></label><label class=\"analysis-note\">Notiz (optional)<input maxlength=\"500\" data-analysis-input=\"note\"></label></div>":["<div class=\"advisor-inputs\"><label>",{"message":"Change time (empty = now)"},"<input type=\"datetime-local\" data-analysis-input=\"time\"></label><label>",{"message":"Parameter / event"},"<input maxlength=\"120\" data-analysis-input=\"label\" placeholder=\"",{"message":"e.g. heating curve offset"},"\"></label><label>",{"message":"Before"},"<input maxlength=\"120\" data-analysis-input=\"before\"></label><label>",{"message":"After"},"<input maxlength=\"120\" data-analysis-input=\"after\"></label><label class=\"analysis-note\">",{"message":"Note (optional)"},"<input maxlength=\"500\" data-analysis-input=\"note\"></label></div>"],"Eintrag speichern":[{"message":"Save entry"}],"Vorher / Nachher":[{"message":"Before / after"}],"<small>Noch keine Änderungen dokumentiert.</small>":["<small>",{"message":"No changes recorded yet."},"</small>"],"Heizbetrieb · Temperaturen":[{"message":"Heating · temperatures"}],"Hydraulik · Volumenstrom":[{"message":"Hydraulics · flow rate"}],"Durchfluss":[{"message":"Flow"}],"Heizbetrieb · Temperaturen und Volumenstrom":[{"message":"Heating · temperatures and flow rate"}],"Modulation und Pumpenanzeige":[{"message":"Modulation and pump reading"}]," · Betriebszustand (0/1)":[" · ",{"message":"operating state"}," (0/1)"],"Warmwasser · Temperaturen":[{"message":"Hot water · temperatures"}],"Speicher-Soll":[{"message":"Cylinder target"}],"Warmwasser · erfasster Ladezustand (0/1)":[{"message":"Hot water · recorded charging state"}," (0/1)"],"Elektrische Leistung · Sensor":[{"message":"Electrical power · sensor"}],"Leistung":[{"message":"Power"}]," · Tageszähler":[" · ",{"message":"daily counter"}],"Strom · Tageszähler":[{"message":"Electricity · daily counter"}],"Stromzähler":[{"message":"Electricity counter"}],"Elektrische Leistung · Stundenmittel aus Energiezähler":[{"message":"Electrical power · hourly mean from energy counter"}],"Stundenmittel (berechnet)":[{"message":"Hourly mean (calculated)"}],"Ist":[{"message":"Actual"}],"Soll":[{"message":"Target"}],"An":[{"message":"On"}],"Aus":[{"message":"Off"}],". Maus oder Pfeiltasten für Messwerte.\"><g class=\"analysis-plot-axis\">":[". ",{"message":"Use the mouse or arrow keys for values."},"\"><g class=\"analysis-plot-axis\">"],"Zustand":[{"message":"State"}],"Zustand zum Zeitpunkt":[{"message":"State at timestamp"}],"Historische Stichprobe":[{"message":"Historical sample"}],"Heizbetrieb und Hydraulik":[{"message":"Heating and hydraulics"}],"Warmwasser":[{"message":"Hot water"}],"Energie und elektrische Leistung":[{"message":"Energy and electrical power"}],"Raumtemperaturen · Ist und Soll":[{"message":"Room temperatures · actual and target"}],"</strong><small>Keine historischen Temperaturwerte</small></article>":["</strong><small>",{"message":"No historical temperature readings"},"</small></article>"],"<details class=\"advisor-missing analysis-detail analysis-chart-quality\"><summary>Diagrammdaten</summary><small>Ortszeit · Zustandswechsel oder Stichproben (ca. ":["<details class=\"advisor-missing analysis-detail analysis-chart-quality\"><summary>",{"message":"Chart data"},"</summary><small>",{"message":"Local time · state changes or samples (approx."}," "],") · kurze Ereignisse zwischen Stichproben können fehlen.</small></details>":[{"message":") · short events between samples may be missed."},"</small></details>"],"Keine Räume konfiguriert.":[{"message":"No rooms configured."}],"Keine auswertbaren historischen Diagrammwerte.":[{"message":"No usable historical chart values."}],"Anzeige":[{"message":"Summary"}],"\" name=\"Diagramm ":["\" name=\"",{"message":"Chart"}," "],"Heating Analysis | Betriebsanalyse":[{"message":"Heating Analysis | Operational analysis"}],"Zeitraum (UTC): ":[{"message":"Period (UTC)"},": "],"Analyse erstellt (UTC): ":[{"message":"Analysis created (UTC)"},": "],"Dauer (h)":[{"message":"Duration"}," (h)"],"Datenzeilen":[{"message":"Data rows"}],"Quellen":[{"message":"Sources"}],"Momentaufnahme der Card · UTC · fehlende Werte bleiben leer. Keine Geräteeinstellung oder Bewertung.":[{"message":"Card snapshot · UTC · missing values stay blank. No device settings or assessment."}],"Übersicht":[{"message":"Overview"}],"Speicher Ø":[{"message":"Cylinder avg."}],"Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe hier wie in der Card; mehr Details im Blatt Diagramme.":[{"message":"Energy: observed counter increases; see details for resets and gaps. Time series as in the card; more details on the Charts sheet."}],"Volumenstrom (l/h)":[{"message":"Flow rate"}," (l/h)"],"Vorlauf (°C)":[{"message":"Supply"}," (°C)"],"Pumpenanzeige (%)":[{"message":"Pump reading"}," (%)"],"Speichertemperatur (°C)":[{"message":"Cylinder temperature"}," (°C)"],"Außentemperatur (°C)":[{"message":"Outdoor temperature"}," (°C)"],"Diagramme · native Excel-Objekte":[{"message":"Charts · native Excel objects"}],"Keine auswertbaren Diagrammdaten vorhanden.":[{"message":"No usable chart data."}],"Detailauswertung":[{"message":"Detailed statistics"}],"Wert":[{"message":"Value"}],"Einheit":[{"message":"Unit"}],"Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser.":[{"message":"Observed off→on transitions; boundary and interrupted phases are excluded from runtime distribution. Includes hot water."}],"Laufzeitverteilung (min)":[{"message":"Runtime distribution"}," (min)"],"Hydraulik und Temperaturen":[{"message":"Hydraulics and temperatures"}],"Messzeit (h)":[{"message":"Measured time"}," (h)"],"Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Soll/Ist-Unterscheidung. Wärmeleistung nur aus gültigem Vorlauf, Rücklauf und Durchfluss; kein Wirkungsgrad.":[{"message":"Time-weighted values. Pump reading = assigned entity; no automatic target/actual distinction. Thermal power requires valid supply, return and flow; not efficiency."}]," an (h)":[" ",{"message":"on"}," (h)"],"Ø Durchfluss (l/h)":[{"message":"Avg. flow"}," (l/h)"],"Ø Vorlauf (°C)":[{"message":"Avg. supply"}," (°C)"],"Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände bleiben getrennt.":[{"message":"No cylinder charging does not necessarily mean active heating. Unknown charging states are kept separate."}],"Heizkreisparameter · Historie":[{"message":"Heating circuit parameters · history"}],"Räume und Heizflächen":[{"message":"Rooms and heating surfaces"}],"Ist Ø (°C)":[{"message":"Actual avg."}," (°C)"],"Soll Ø (°C)":[{"message":"Target avg."}," (°C)"],"Unter Soll (h)":[{"message":"Below target"}," (h)"],"Paar-Messzeit (h)":[{"message":"Paired time"}," (h)"],"Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø wird nur aus gemeinsamen gültigen Paaren berechnet. Lüften, Abschaltung und Fremdwärme werden nicht herausgerechnet.":[{"message":"Actual and target averages may cover different periods; avg. delta is based only on valid pairs. Ventilation, shutdowns and external heat gains are not excluded."}],"Aktiv (h)":[{"message":"Active"}," (h)"],"Bekannt (h)":[{"message":"Known"}," (h)"],"Energie":[{"message":"Energy"}],"Tageszähler":[{"message":"Daily counter"}],"Zählerzunahme":[{"message":"Counter increase"}],"Lücken":[{"message":"Gaps"}],"Gültige Zunahmepaare":[{"message":"Valid increase pairs"}],"Strom":[{"message":"Electricity"}],"Ja":[{"message":"Yes"}],"Nein":[{"message":"No"}],"Summe beobachteter positiver Tageszähleränderungen. Reset-Differenzen werden nicht addiert, Datenlücken nicht überbrückt. Kein Nachweis von Einsparungen.":[{"message":"Sum of observed positive daily counter changes. Reset differences are excluded and gaps are not bridged. Not proof of savings."}],"Änderungsprotokoll · lokal dokumentiert":[{"message":"Change journal · locally recorded"}],"Zeit (UTC)":[{"message":"Time"}," (UTC)"],"Parameter / Ereignis":[{"message":"Parameter / event"}],"Notiz":[{"message":"Note"}],"Zeitraumvergleich · gleich lange Fenster":[{"message":"Period comparison · equal-length windows"}],"Beginn (UTC)":[{"message":"Start"}," (UTC)"],"Ende (UTC)":[{"message":"End"}," (UTC)"],"Außen Ø (°C)":[{"message":"Outdoor avg."}," (°C)"],"Vorlauf Ø (°C)":[{"message":"Supply avg."}," (°C)"],"Volumenstrom Ø (l/h)":[{"message":"Flow avg."}," (l/h)"],"Pumpenanzeige Ø (%)":[{"message":"Pump reading avg."}," (%)"],"Vollständige Zyklen Ø (min)":[{"message":"Complete cycles avg."}," (min)"]," Einheit":[" ",{"message":"unit"}],"Strom Einheit":[{"message":"Electricity unit"}],": Ist Ø (°C)":[": ",{"message":"Actual avg."}," (°C)"],"Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.":[{"message":"No weather correction or causal assessment. Check differing data coverage and counter gaps."}],"Datenquellen":[{"message":"Data sources"}],"Nicht enthaltene Quellen":[{"message":"Omitted sources"}],"Zustandszeilen":[{"message":"State rows"}],"Verläufe · Diagrammdaten":[{"message":"Time series · chart data"}],"Gleiche gleichmäßig verteilte Zustandsstichproben wie in der Card. Kurze Ereignisse können fehlen. Vollständige geladene Zustandsdaten stehen im Blatt Daten.":[{"message":"Same evenly spaced state samples as in the card. Short events may be missed. All loaded state records are on the Data sheet."}],"Speicher (°C)":[{"message":"Cylinder"}," (°C)"],"Außen (°C)":[{"message":"Outdoor"}," (°C)"]," · Anzahl":[" · ",{"message":"Count"}],"Raumabweichung · Ist − Soll (K)":[{"message":"Room deviation · actual − target"}," (K)"],"Heating Analysis | Zeitverläufe":[{"message":"Heating Analysis | Time series"}],"Messwertverläufe · gleiche Zeitbasis (UTC) · getrennte Skalen nach Einheit · Ist und Soll je Raum.":[{"message":"Measurement series · common time base (UTC) · separate scales by unit · room actual and target."}],"Messreihen: Stichprobenabstand ":[{"message":"Series: sampling interval"}," "]," min. Zustandswechsel und Raumverläufe als Stufen, sofern Datenmenge es zulässt. Fehlende Werte bleiben leer.":[" ",{"message":"min. State changes and room series use steps where data volume allows. Missing values stay blank."}],"Stundenmittel (W) = Zählerzunahme in Wh / 1 h. Keine Momentanleistung; Fenster mit Reset, Datenlücke oder Einheitenwechsel bleiben leer.":[{"message":"Hourly mean (W) = counter increase in Wh / 1 h. Not instantaneous power; windows with resets, gaps or changed units stay blank."}],"Keine gültige Momentanleistung (W/kW) in dieser Analyse. Optional im Karteneditor „Elektrische Leistung der Anlage“ zuordnen und neu analysieren.":[{"message":"No valid instantaneous power (W/kW) in this analysis. Optionally assign the electrical power sensor in the editor and run a new analysis."}],"Zeitverläufe · native, bearbeitbare Excel-Diagramme":[{"message":"Time series · native, editable Excel charts"}],"Keine auswertbaren Verlaufsdaten vorhanden.":[{"message":"No usable time series."}],"Diagrammquellen und Zeitreihen":[{"message":"Chart sources and time series"}],"Zustandswechsel / Stundenfenster als Stufen.":[{"message":"State changes / hourly windows as steps."}],"Gleichmäßig verteilte Zustandsstichproben; kurze Ereignisse können fehlen.":[{"message":"Evenly spaced state samples; short events may be missed."}],"Diagramme":[{"message":"Charts"}],"Excel-Zeilenlimit überschritten.":[{"message":"Excel row limit exceeded."}],"Zeit ISO UTC":[{"message":"ISO time UTC"}],"Zustand (Original)":[{"message":"State (original)"}],"Zustand numerisch":[{"message":"Numeric state"}],"Raum Ist":[{"message":"Room actual"}],"Raum Soll":[{"message":"Room target"}],"HVAC-Aktion":[{"message":"HVAC action"}],"Temperatureinheit":[{"message":"Temperature unit"}],"Synthetische Lücke":[{"message":"Synthetic gap"}],"Keine passende Analyse geladen.":[{"message":"No matching analysis loaded."}],"\"><bookViews><workbookView activeTab=\"0\"/></bookViews><sheets><sheet name=\"Anzeige\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Diagramme\" sheetId=\"3\" r:id=\"rId3\"/><sheet name=\"Daten\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>":["\"><bookViews><workbookView activeTab=\"0\"/></bookViews><sheets><sheet name=\"",{"message":"Summary"},"\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"",{"message":"Charts"},"\" sheetId=\"3\" r:id=\"rId3\"/><sheet name=\"",{"message":"Data"},"\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>"],"Neuer Raum":[{"message":"New room"}],"Warmwasserspeicher":[{"message":"Hot water cylinder"}],"Wohnzimmer":[{"message":"Living room"}],"Bad-groß":[{"message":"Main bathroom"}],"Niveau":[{"message":"Level"}],"Heizung":[{"message":"Heating"}],"Räume":[{"message":"Rooms"}],"Ungültige History-Antwort":[{"message":"Invalid history response"}],"Keine zugeordneten Datenquellen oder kein HA-History-Zugriff verfügbar.":[{"message":"No assigned data sources or HA history access available."}],"Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.":[{"message":"Data limit reached. Select a shorter period."}],"HA-Historie konnte nicht vollständig gelesen werden. Zugriff, Recorder und Zeitraum prüfen.":[{"message":"Could not read all HA history. Check access, recorder and period."}],"Dreiwege-Umschaltventil (Ladezustand)":[{"message":"Three-way changeover valve (charging state)"}],"Auf (abgeleitet)":[{"message":"Open (derived)"}],"Zu (abgeleitet)":[{"message":"Closed (derived)"}],"Heizkreis 1":[{"message":"Heating circuit 1"}],"Raum 3":[{"message":"Room 3"}],"Raum 4":[{"message":"Room 4"}],"Raum 5":[{"message":"Room 5"}],"Raum 6":[{"message":"Room 6"}],"Name":[{"message":"Name"}],"Parameter":[{"message":"Parameter"}],"Median":[{"message":"Median"}],"Median (min)":[{"message":"Median"}," (min)"],"Reset(s)":[{"message":"Reset(s)"}],"Resets":[{"message":"Resets"}],"Gasheizung":[{"message":"Gas heating"}],"Gas":[{"message":"Gas"}],"Brenner":[{"message":"Burner"}],"Gasverbrauch":[{"message":"Gas consumption"}],"Brennermodulation":[{"message":"Burner modulation"}],"Brennerstarts":[{"message":"Burner starts"}],"Brennerlaufzeit":[{"message":"Burner runtime"}],"Brenner-Datenabdeckung":[{"message":"Burner data coverage"}],"Brennerbetrieb":[{"message":"Burner operation"}],"Brennerquelle":[{"message":"Burner source"}],"Gaszähler":[{"message":"Gas counter"}],"Vollständige Brennerlaufzeiten":[{"message":"Complete burner runtimes"}],"Ölheizung":[{"message":"Oil heating"}],"Öl":[{"message":"Oil"}],"Ölbrenner":[{"message":"Oil burner"}],"Ölverbrauch":[{"message":"Oil consumption"}],"Ölbrennermodulation":[{"message":"Oil burner modulation"}],"Ölbrennerstarts":[{"message":"Oil burner starts"}],"Ölbrennerlaufzeit":[{"message":"Oil burner runtime"}],"Ölbrenner-Datenabdeckung":[{"message":"Oil burner data coverage"}],"Ölbrennerbetrieb":[{"message":"Oil burner operation"}],"Ölbrennerquelle":[{"message":"Oil burner source"}],"Ölzähler":[{"message":"Oil counter"}],"Vollständige Ölbrennerlaufzeiten":[{"message":"Complete oil burner runtimes"}],"Pelletheizung":[{"message":"Pellet heating"}],"Pellets":[{"message":"Pellets"}],"Pelletbrenner":[{"message":"Pellet burner"}],"Pelletverbrauch":[{"message":"Pellet consumption"}],"Pelletbrennermodulation":[{"message":"Pellet burner modulation"}],"Pelletbrennerstarts":[{"message":"Pellet burner starts"}],"Pelletbrennerlaufzeit":[{"message":"Pellet burner runtime"}],"Pelletbrenner-Datenabdeckung":[{"message":"Pellet burner data coverage"}],"Pelletbrennerbetrieb":[{"message":"Pellet burner operation"}],"Pelletbrennerquelle":[{"message":"Pellet burner source"}],"Pelletzähler":[{"message":"Pellets counter"}],"Vollständige Pelletbrennerlaufzeiten":[{"message":"Complete pellet burner runtimes"}],"Holzheizung":[{"message":"Wood heating"}],"Holz":[{"message":"Wood"}],"Feuerung":[{"message":"Combustion"}],"Holzverbrauch":[{"message":"Wood consumption"}],"Feuerungsmodulation":[{"message":"Combustion modulation"}],"Feuerungsstarts":[{"message":"Combustion starts"}],"Feuerungslaufzeit":[{"message":"Combustion runtime"}],"Feuerung-Datenabdeckung":[{"message":"Combustion data coverage"}],"Feuerungsbetrieb":[{"message":"Combustion operation"}],"Quelle Feuerung":[{"message":"Combustion source"}],"Holzzähler":[{"message":"Wood counter"}],"Vollständige Feuerungslaufzeiten":[{"message":"Complete combustion runtimes"}],"Sonstige Verbrennungsheizung":[{"message":"Other combustion heating"}],"Brennstoff":[{"message":"Fuel"}],"Brennstoffverbrauch":[{"message":"Fuel consumption"}],"Brennstoffzähler":[{"message":"Fuel counter"}]," · Name</span><input type=\"text\" data-path=\"circuits.":[" · ",{"message":"Name"},"</span><input type=\"text\" data-path=\"circuits."]};
 
 // --- src/localization/i18n.js ---
-// Locale is scoped to one synchronous render/export assembly. No locale is
-// retained across an await, so multiple cards can use different languages.
+// Locale names are self-identifying in the editor. Technical values never
+// enter the translation catalogue, and unsupported HA locales use English.
+const HT_LANGUAGES = Object.freeze([
+	['de', 'Deutsch', 'de-DE'], ['en', 'English', 'en-GB'],
+	['nl', 'Nederlands', 'nl-NL'], ['fr', 'Français', 'fr-FR'],
+	['es', 'Español', 'es-ES'], ['it', 'Italiano', 'it-IT'],
+	['pt', 'Português', 'pt-PT'], ['pl', 'Polski', 'pl-PL'],
+	['cs', 'Čeština', 'cs-CZ'], ['tr', 'Türkçe', 'tr-TR'],
+]);
+const oHtLocales = new Map(HT_LANGUAGES.map(([sId, , sLocale]) => [sId, sLocale]));
+const oHtTextCache = new Map();
 let sUiLanguage = 'de';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htNormalizeLanguage
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Preserve explicit supported choices and legacy auto behaviour.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function htNormalizeLanguage(vValue)
 {
-	return ['de', 'en', 'auto'].includes(vValue) ? vValue : 'auto';
+	return oHtLocales.has(vValue) ? vValue : 'auto';
 }
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htResolveLanguage
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Resolve the HA language including regional locale variants.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function htResolveLanguage(oConfig, oHass)
 {
 	const sSetting = htNormalizeLanguage(oConfig?.language);
-	if (sSetting !== 'auto') return sSetting;
+	if (sSetting !== 'auto')
+	{
+		return sSetting;
+	}
 	const sHa = oHass?.locale?.language || oHass?.language;
-	return !sHa || /^de(?:[-_]|$)/i.test(sHa) ? 'de' : 'en';
+	if (!sHa)
+	{
+		return 'de';
+	}
+	const sBase = String(sHa).toLowerCase().split(/[-_]/)[0];
+	return oHtLocales.has(sBase) ? sBase : 'en';
 }
-function htLanguage() { return sUiLanguage; }
-function htLocale() { return sUiLanguage === 'de' ? 'de-DE' : 'en-GB'; }
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htLanguage
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Return the active synchronous rendering language identifier.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function htLanguage()
+{
+	return sUiLanguage;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htLocale
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Return the locale tag used for number and date formatting.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function htLocale()
+{
+	return oHtLocales.get(sUiLanguage);
+}
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htWithLanguage
+// Date:         2026-12-29
+// Return Value: any
+// Comments:     Scope synchronous rendering and export assembly to one card.
+//               No global locale is retained over an await.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function htWithLanguage(sLanguage, fnRender)
 {
 	const sPrevious = sUiLanguage;
-	sUiLanguage = sLanguage === 'en' ? 'en' : 'de';
-	try { return fnRender(); }
-	finally { sUiLanguage = sPrevious; }
+	sUiLanguage = oHtLocales.has(sLanguage) ? sLanguage : 'de';
+	try
+	{
+		return fnRender();
+	}
+	finally
+	{
+		sUiLanguage = sPrevious;
+	}
 }
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htText
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Translate static UI keys. Shared messages are composed into
+//               unchanged HTML/XML scaffolding and cached per locale on demand.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function htText(sText)
 {
-	return sUiLanguage === 'en' && Object.hasOwn(EN_TEXT, sText) ? EN_TEXT[sText] : sText;
+	if (sUiLanguage === 'de' || !Object.hasOwn(HT_FRAGMENTS, sText))
+	{
+		return sText;
+	}
+	if (!oHtTextCache.has(sUiLanguage))
+	{
+		oHtTextCache.set(sUiLanguage, new Map());
+	}
+	const oCache = oHtTextCache.get(sUiLanguage);
+	if (!oCache.has(sText))
+	{
+		const sValue = HT_FRAGMENTS[sText].map(vPart => typeof vPart === 'string' ? vPart :
+			sUiLanguage === 'en' ? vPart.message : HT_MESSAGES[vPart.message][sUiLanguage]).join('');
+		oCache.set(sText, sValue);
+	}
+	return oCache.get(sText);
+}
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htMessage
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Register a literal stable message key at its source. Statuses
+//               and cached report suffixes must not depend on the active UI.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function htMessage(sKey)
+{
+	return sKey;
+}
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htStatusText
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render a registered status key. External technical errors are
+//               returned as provided; the caller escapes them for HTML.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function htStatusText(sKey)
+{
+	return htText(sKey);
 }
 // Only static template fragments are translated; interpolations are kept
 // byte-for-byte, including user-entered names and escaped entity IDs.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htTemplate
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Translate static template fragments without changing their runtime interpolations.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function htTemplate(aParts, ...aValues)
 {
 	let sText = htText(aParts[0]);
-	for (let i = 0; i < aValues.length; i++) sText += String(aValues[i]) + htText(aParts[i + 1]);
+	for (let iIndex = 0; iIndex < aValues.length; iIndex++)
+	{
+		sText += String(aValues[iIndex]) + htText(aParts[iIndex + 1]);
+	}
 	return sText;
 }
 // Cached reports created before 0.5.0 contain German parameter suffixes.
 // Translate only the fixed suffix, leaving the circuit name unmodified.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     htSettingName
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Translate the fixed parameter suffix of a stored report name only.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function htSettingName(sName)
 {
-	const i = sName.lastIndexOf(' · ');
-	return i < 0 ? sName : sName.slice(0, i + 3) + htText(sName.slice(i + 3));
+	const iIndex = sName.lastIndexOf(' · ');
+	return iIndex < 0 ? sName : sName.slice(0, iIndex + 3) + htStatusText(sName.slice(iIndex + 3));
 }
 
 // --- src/core/helpers.js ---
@@ -614,10 +191,10 @@ function htSettingName(sName)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function escapeHtml(vValue)
 {
-	return String(vValue ?? '').replace(/[&<>"']/g, (sChar) =>
-	({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[sChar]));
+	return String(vValue ?? '').replace(/[&<>"']/g, (sChar) => ({
+		'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+	}[sChar]));
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     finiteNumber
 // Date:         2026-12-23
@@ -637,7 +214,6 @@ function finiteNumber(vValue)
 	const dValue = Number(vValue);
 	return Number.isFinite(dValue) ? dValue : null;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     clamp
 // Date:         2026-12-23
@@ -648,12 +224,11 @@ function clamp(dValue, dMinimum, dMaximum)
 {
 	return Math.min(dMaximum, Math.max(dMinimum, dValue));
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     formatValue
 // Date:         2026-12-23
 // Return Value: string
-// Comments:     Format a measurement in German, including its original unit.
+// Comments:     Format a measurement in the active locale, including its original unit.
 //               Optional minimum digits retain trailing zeros for modulation.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function formatValue(oValue, iDigits = 1, iMinimumDigits = 0)
@@ -662,14 +237,12 @@ function formatValue(oValue, iDigits = 1, iMinimumDigits = 0)
 	{
 		return '—';
 	}
-	const sNumber = new Intl.NumberFormat(htLocale(),
-	{
+	const sNumber = new Intl.NumberFormat(htLocale(), {
 		minimumFractionDigits: Math.min(iDigits, iMinimumDigits),
 		maximumFractionDigits: iDigits,
 	}).format(oValue.value);
 	return `${sNumber}${oValue.unit ? ` ${oValue.unit}` : ''}`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     shortLabel
 // Date:         2026-12-23
@@ -699,14 +272,23 @@ function updateNode(oCurrent, oNext)
 	}
 	if (oCurrent.nodeType !== 1)
 	{
-		if (oCurrent.nodeValue !== oNext.nodeValue) oCurrent.nodeValue = oNext.nodeValue;
+		if (oCurrent.nodeValue !== oNext.nodeValue)
+		{
+			oCurrent.nodeValue = oNext.nodeValue;
+		}
 		return;
 	}
 	for (const oAttribute of [...oCurrent.attributes])
 	{
 		// Preserve user-opened Advisor disclosures across live HA state updates.
-		if (oAttribute.localName === 'open' && oCurrent.localName === 'details' && oCurrent.classList.contains('advisor-missing') && oNext.classList.contains('advisor-missing')) continue;
-		if (!oNext.hasAttributeNS(oAttribute.namespaceURI, oAttribute.localName)) oCurrent.removeAttributeNS(oAttribute.namespaceURI, oAttribute.localName);
+		if (oAttribute.localName === 'open' && oCurrent.localName === 'details' && oCurrent.classList.contains('advisor-missing') && oNext.classList.contains('advisor-missing'))
+		{
+			continue;
+		}
+		if (!oNext.hasAttributeNS(oAttribute.namespaceURI, oAttribute.localName))
+		{
+			oCurrent.removeAttributeNS(oAttribute.namespaceURI, oAttribute.localName);
+		}
 	}
 	for (const oAttribute of oNext.attributes)
 	{
@@ -716,10 +298,12 @@ function updateNode(oCurrent, oNext)
 		}
 	}
 	// The chart host owns its children and interactive cursor state.
-	if (oCurrent.hasAttribute('data-analysis-visual-host') && oNext.hasAttribute('data-analysis-visual-host')) return;
+	if (oCurrent.hasAttribute('data-analysis-visual-host') && oNext.hasAttribute('data-analysis-visual-host'))
+	{
+		return;
+	}
 	updateChildren(oCurrent, oNext);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     updateChildren
 // Date:         2026-12-23
@@ -733,12 +317,20 @@ function updateChildren(oCurrent, oNext)
 	const aNext = [...oNext.childNodes];
 	for (let iIndex = 0; iIndex < aNext.length; iIndex++)
 	{
-		if (aCurrent[iIndex]) updateNode(aCurrent[iIndex], aNext[iIndex]);
-		else oCurrent.appendChild(aNext[iIndex].cloneNode(true));
+		if (aCurrent[iIndex])
+		{
+			updateNode(aCurrent[iIndex], aNext[iIndex]);
+		}
+		else
+		{
+			oCurrent.appendChild(aNext[iIndex].cloneNode(true));
+		}
 	}
-	for (let iIndex = aNext.length; iIndex < aCurrent.length; iIndex++) aCurrent[iIndex].remove();
+	for (let iIndex = aNext.length; iIndex < aCurrent.length; iIndex++)
+	{
+		aCurrent[iIndex].remove();
+	}
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     updateMarkup
 // Date:         2026-12-23
@@ -772,7 +364,6 @@ function createEmitter(sType = 'radiator')
 		inactive_value: '',
 	};
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     createRoom
 // Date:         2026-12-23
@@ -789,7 +380,6 @@ function createRoom(sName = htText('Neuer Raum'), bFloor = false)
 		emitters: bFloor ? [createEmitter(), createEmitter('floor')] : [createEmitter()],
 	};
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     createCircuit
 // Date:         2026-12-23
@@ -814,7 +404,6 @@ function createCircuit(sName = htText('Heizkreis 1'), aRooms = [createRoom()])
 		rooms: aRooms,
 	};
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     createDefaultConfig
 // Date:         2026-12-23
@@ -887,9 +476,10 @@ const FUEL_TYPES = Object.freeze([
 	['wood', 'Holzheizung', 'Holz', 'Feuerung'],
 	['other', 'Sonstige Verbrennungsheizung', 'Brennstoff', 'Brenner'],
 ]);
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     normalizeFuelType
+// Date:         2026-12-29
+// Return Value: string
 // Comments:     Legacy configurations are gas; unsupported values do not
 //               activate a different plant model.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -897,48 +487,132 @@ function normalizeFuelType(vType)
 {
 	return FUEL_TYPES.some(([sId]) => sId === vType) ? vType : 'gas';
 }
-
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     fuelLabels
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Translate complete labels, not grammatical fragments. The fuel
+//               type and underlying HA sensor bindings remain unchanged.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function fuelLabels(vType)
 {
-	const [id, name, short, burner] = FUEL_TYPES.find(([sId]) => sId === normalizeFuelType(vType));
-	if (htLanguage() === 'en')
+	const sFuelType = normalizeFuelType(vType);
+	switch (sFuelType)
 	{
-		const [name, short, burner, consumption] = {
-			gas: ['Gas heating', 'Gas', 'Burner', 'Gas consumption'],
-			oil: ['Oil heating', 'Oil', 'Oil burner', 'Oil consumption'],
-			pellets: ['Pellet heating', 'Pellets', 'Pellet burner', 'Pellet consumption'],
-			wood: ['Wood heating', 'Wood', 'Combustion', 'Wood consumption'],
-			other: ['Other combustion heating', 'Fuel', 'Burner', 'Fuel consumption'],
-		}[id];
-		return {id,name,short,burner,consumption,modulation:`${burner} modulation`,starts:`${burner} starts`,runtime:`${burner} runtime`,coverage:`${burner} data coverage`,operation:`${burner} operation`,source:`${burner} source`,counter:`${short} counter`,runDistribution:`Complete ${burner.toLowerCase()} runtimes`};
+		case 'gas': return {
+			id: sFuelType,
+			name: htText("Gasheizung"),
+			short: htText("Gas"),
+			burner: htText("Brenner"),
+			consumption: htText("Gasverbrauch"),
+			modulation: htText("Brennermodulation"),
+			starts: htText("Brennerstarts"),
+			runtime: htText("Brennerlaufzeit"),
+			coverage: htText("Brenner-Datenabdeckung"),
+			operation: htText("Brennerbetrieb"),
+			source: htText("Brennerquelle"),
+			counter: htText("Gaszähler"),
+			runDistribution: htText("Vollständige Brennerlaufzeiten"),
+		};
+		case 'oil': return {
+			id: sFuelType,
+			name: htText("Ölheizung"),
+			short: htText("Öl"),
+			burner: htText("Ölbrenner"),
+			consumption: htText("Ölverbrauch"),
+			modulation: htText("Ölbrennermodulation"),
+			starts: htText("Ölbrennerstarts"),
+			runtime: htText("Ölbrennerlaufzeit"),
+			coverage: htText("Ölbrenner-Datenabdeckung"),
+			operation: htText("Ölbrennerbetrieb"),
+			source: htText("Ölbrennerquelle"),
+			counter: htText("Ölzähler"),
+			runDistribution: htText("Vollständige Ölbrennerlaufzeiten"),
+		};
+		case 'pellets': return {
+			id: sFuelType,
+			name: htText("Pelletheizung"),
+			short: htText("Pellets"),
+			burner: htText("Pelletbrenner"),
+			consumption: htText("Pelletverbrauch"),
+			modulation: htText("Pelletbrennermodulation"),
+			starts: htText("Pelletbrennerstarts"),
+			runtime: htText("Pelletbrennerlaufzeit"),
+			coverage: htText("Pelletbrenner-Datenabdeckung"),
+			operation: htText("Pelletbrennerbetrieb"),
+			source: htText("Pelletbrennerquelle"),
+			counter: htText("Pelletzähler"),
+			runDistribution: htText("Vollständige Pelletbrennerlaufzeiten"),
+		};
+		case 'wood': return {
+			id: sFuelType,
+			name: htText("Holzheizung"),
+			short: htText("Holz"),
+			burner: htText("Feuerung"),
+			consumption: htText("Holzverbrauch"),
+			modulation: htText("Feuerungsmodulation"),
+			starts: htText("Feuerungsstarts"),
+			runtime: htText("Feuerungslaufzeit"),
+			coverage: htText("Feuerung-Datenabdeckung"),
+			operation: htText("Feuerungsbetrieb"),
+			source: htText("Quelle Feuerung"),
+			counter: htText("Holzzähler"),
+			runDistribution: htText("Vollständige Feuerungslaufzeiten"),
+		};
+		case 'other': return {
+			id: sFuelType,
+			name: htText("Sonstige Verbrennungsheizung"),
+			short: htText("Brennstoff"),
+			burner: htText("Brenner"),
+			consumption: htText("Brennstoffverbrauch"),
+			modulation: htText("Brennermodulation"),
+			starts: htText("Brennerstarts"),
+			runtime: htText("Brennerlaufzeit"),
+			coverage: htText("Brenner-Datenabdeckung"),
+			operation: htText("Brennerbetrieb"),
+			source: htText("Brennerquelle"),
+			counter: htText("Brennstoffzähler"),
+			runDistribution: htText("Vollständige Brennerlaufzeiten"),
+		};
 	}
-	const consumption = id === 'pellets' ? 'Pelletverbrauch' : `${short}verbrauch`;
-	const stem = id === 'wood' ? 'Feuerungs' : burner;
-	return { id, name, short, consumption, burner, modulation: `${stem}modulation`,
-		starts: `${stem}starts`, runtime: `${stem}laufzeit`, coverage: `${burner}-Datenabdeckung`,
-		operation: id === 'wood' ? 'Feuerungsbetrieb' : `${burner}betrieb`,
-		source: id === 'wood' ? 'Quelle Feuerung' : `${burner}quelle`,
-		counter: id === 'pellets' ? 'Pelletzähler' : `${short}zähler`,
-		runDistribution: id === 'wood' ? 'Vollständige Feuerungslaufzeiten' : `Vollständige ${burner}laufzeiten` };
 }
 
 // --- src/configuration/appearance.js ---
 // Only explicit hexadecimal colors enter inline CSS. Empty means theme default.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     appearanceColor
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Normalize supported colour values without injecting arbitrary CSS.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function appearanceColor(vValue)
 {
 	const sValue = typeof vValue === 'string' ? vValue.trim() : '';
 	return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(sValue) ? sValue.toLowerCase() : '';
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     normalizeAppearance
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Normalize card and component appearance options within their supported ranges.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function normalizeAppearance(oConfig)
 {
 	const oDefaults = createDefaultConfig();
-	for (const sKey of ['background_color', 'border_color', 'shadow_color', 'circuit_background_color', 'room_background_color', 'settings_background_color', 'instrument_background_color']) oConfig[sKey] = appearanceColor(oConfig[sKey]);
-	const oBounds = { background_opacity: [0, 100], circuit_background_opacity: [0, 100], room_background_opacity: [0, 100], settings_background_opacity: [0, 100], instrument_background_opacity: [0, 100], border_opacity: [0, 100], border_width: [0, 8], border_radius: [0, 50], shadow_opacity: [0, 100], shadow_blur: [0, 40], shadow_spread: [-10, 20], shadow_x: [-20, 20], shadow_y: [-20, 20] };
-	for (const [sKey, aRange] of Object.entries(oBounds)) oConfig[sKey] = clamp(finiteNumber(oConfig[sKey]) ?? oDefaults[sKey], ...aRange);
+	for (const sKey of ['background_color', 'border_color', 'shadow_color', 'circuit_background_color', 'room_background_color', 'settings_background_color', 'instrument_background_color'])
+	{
+		oConfig[sKey] = appearanceColor(oConfig[sKey]);
+	}
+	const oBounds = {
+		background_opacity: [0, 100], circuit_background_opacity: [0, 100], room_background_opacity: [0, 100], settings_background_opacity: [0, 100], instrument_background_opacity: [0, 100], border_opacity: [0, 100], border_width: [0, 8], border_radius: [0, 50], shadow_opacity: [0, 100], shadow_blur: [0, 40], shadow_spread: [-10, 20], shadow_x: [-20, 20], shadow_y: [-20, 20]
+	};
+	for (const [sKey, aRange] of Object.entries(oBounds))
+	{
+		oConfig[sKey] = clamp(finiteNumber(oConfig[sKey]) ?? oDefaults[sKey], ...aRange);
+	}
 	oConfig.show_shadow = oConfig.show_shadow === true;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     cardAppearance
 // Date:         2026-12-23
@@ -970,19 +644,33 @@ function strandCount(vCount)
 	return ['number', 'string'].includes(typeof vCount) && ['1', '2', '3'].includes(String(vCount)) ? Number(vCount) : null;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     strandNumber
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Clamp a strand assignment to the valid configured range.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function strandNumber(vStrand, iCount = 3)
 {
-	if (!['1', '2', '3'].includes(String(vStrand)) || !['number', 'string'].includes(typeof vStrand)) return null;
+	if (!['1', '2', '3'].includes(String(vStrand)) || !['number', 'string'].includes(typeof vStrand))
+	{
+		return null;
+	}
 	const iStrand = Number(vStrand);
 	return Number.isInteger(iStrand) && iStrand >= 1 && iStrand <= 3 ? Math.min(iStrand, iCount) : null;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     strandName
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Return the configured strand name or its generated default.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function strandName(oCircuit, iNumber)
 {
 	const sName = Array.isArray(oCircuit.strand_names) ? oCircuit.strand_names[iNumber - 1] : '';
 	return (typeof sName === 'string' ? sName.trim() : '') || htTemplate`Strang ${iNumber}`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     groupStrands
 // Date:         2026-12-23
@@ -1003,15 +691,23 @@ function groupStrands(oCircuit)
 		oRoom.emitters.forEach((oEmitter, iEmitter) =>
 		{
 			const iStrand = iCount === null ? iRoomStrand : strandNumber(oEmitter.strand, iCount) ?? iRoomStrand;
-			if (!aGroups.has(iStrand)) aGroups.set(iStrand, []);
+			if (!aGroups.has(iStrand))
+			{
+				aGroups.set(iStrand, []);
+			}
 			aGroups.get(iStrand).push(iEmitter);
 		});
-		if (!aGroups.size) aGroups.set(iRoomStrand, []);
-		for (const [iStrand, aEmitters] of aGroups) aStrands[iStrand - 1].rooms.push({ index: iRoom, emitters: aEmitters });
+		if (!aGroups.size)
+		{
+			aGroups.set(iRoomStrand, []);
+		}
+		for (const [iStrand, aEmitters] of aGroups)
+		{
+			aStrands[iStrand - 1].rooms.push({ index: iRoom, emitters: aEmitters });
+		}
 	});
 	return aStrands;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     moveStrandItem
 // Date:         2026-12-23
@@ -1023,37 +719,66 @@ function groupStrands(oCircuit)
 function moveStrandItem(oCircuit, oSource, iDestination, iBefore = null)
 {
 	const iCount = strandCount(oCircuit?.strand_count);
-	if (!oCircuit || iCount === null || !Number.isInteger(iDestination) || iDestination < 1 || iDestination > iCount) return false;
+	if (!oCircuit || iCount === null || !Number.isInteger(iDestination) || iDestination < 1 || iDestination > iCount)
+	{
+		return false;
+	}
 	const iRoom = oSource?.room;
-	if (!Number.isInteger(iRoom) || iRoom < 0 || iRoom >= oCircuit.rooms.length) return false;
+	if (!Number.isInteger(iRoom) || iRoom < 0 || iRoom >= oCircuit.rooms.length)
+	{
+		return false;
+	}
 	const oRoom = oCircuit.rooms[iRoom];
 	if (oSource.kind === 'emitter')
 	{
 		const iEmitter = oSource.emitter;
-		if (!Number.isInteger(iEmitter) || iEmitter < 0 || iEmitter >= oRoom.emitters.length) return false;
+		if (!Number.isInteger(iEmitter) || iEmitter < 0 || iEmitter >= oRoom.emitters.length)
+		{
+			return false;
+		}
 		const oEmitter = oRoom.emitters[iEmitter];
 		const iRoomStrand = strandNumber(oRoom.strand, iCount) ?? Math.min(iCount, Math.floor(iRoom / 3) + 1);
 		const iCurrent = strandNumber(oEmitter.strand, iCount) ?? iRoomStrand;
-		if (iCurrent === iDestination) return false;
+		if (iCurrent === iDestination)
+		{
+			return false;
+		}
 		oEmitter.strand = iDestination === iRoomStrand ? null : iDestination;
 		return true;
 	}
-	if (oSource.kind !== 'room') return false;
-	if (iBefore !== null && (!Number.isInteger(iBefore) || iBefore < 0 || iBefore >= oCircuit.rooms.length)) return false;
+	if (oSource.kind !== 'room')
+	{
+		return false;
+	}
+	if (iBefore !== null && (!Number.isInteger(iBefore) || iBefore < 0 || iBefore >= oCircuit.rooms.length))
+	{
+		return false;
+	}
 	// Assign all formerly implicit positions before changing array order.
-	oCircuit.rooms.forEach((oEntry, iIndex) => { oEntry.strand = strandNumber(oEntry.strand, iCount) ?? Math.min(iCount, Math.floor(iIndex / 3) + 1); });
+	oCircuit.rooms.forEach((oEntry, iIndex) =>
+	{
+		oEntry.strand = strandNumber(oEntry.strand, iCount) ?? Math.min(iCount, Math.floor(iIndex / 3) + 1);
+	});
 	const bSplit = oRoom.emitters.some((oEmitter) => strandNumber(oEmitter.strand, iCount) !== null && strandNumber(oEmitter.strand, iCount) !== oRoom.strand);
-	if (iBefore === iRoom && oRoom.strand === iDestination && !bSplit) return false;
+	if (iBefore === iRoom && oRoom.strand === iDestination && !bSplit)
+	{
+		return false;
+	}
 	oRoom.strand = iDestination;
-	for (const oEmitter of oRoom.emitters) oEmitter.strand = null;
-	if (iBefore === iRoom) return true;
+	for (const oEmitter of oRoom.emitters)
+	{
+		oEmitter.strand = null;
+	}
+	if (iBefore === iRoom)
+	{
+		return true;
+	}
 	const oBefore = iBefore === null ? null : oCircuit.rooms[iBefore];
 	oCircuit.rooms.splice(iRoom, 1);
 	const iInsert = oBefore === null ? oCircuit.rooms.length : oCircuit.rooms.indexOf(oBefore);
 	oCircuit.rooms.splice(iInsert, 0, oRoom);
 	return true;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     reorderStrandRoom
 // Date:         2026-12-23
@@ -1063,13 +788,22 @@ function moveStrandItem(oCircuit, oSource, iDestination, iBefore = null)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function reorderStrandRoom(oCircuit, iStrand, iRoom, iDirection)
 {
-	if (!oCircuit || strandCount(oCircuit.strand_count) === null || ![-1, 1].includes(iDirection)) return false;
+	if (!oCircuit || strandCount(oCircuit.strand_count) === null || ![-1, 1].includes(iDirection))
+	{
+		return false;
+	}
 	const aGroups = groupStrands(oCircuit).find((oStrand) => oStrand.number === iStrand)?.rooms;
 	const iPosition = aGroups?.findIndex((oGroup) => oGroup.index === iRoom) ?? -1;
-	if (iPosition < 0 || !aGroups[iPosition + iDirection]) return false;
+	if (iPosition < 0 || !aGroups[iPosition + iDirection])
+	{
+		return false;
+	}
 	const iOther = aGroups[iPosition + iDirection].index;
 	const iCount = strandCount(oCircuit.strand_count);
-	oCircuit.rooms.forEach((oEntry, iIndex) => { oEntry.strand = strandNumber(oEntry.strand, iCount) ?? Math.min(iCount, Math.floor(iIndex / 3) + 1); });
+	oCircuit.rooms.forEach((oEntry, iIndex) =>
+	{
+		oEntry.strand = strandNumber(oEntry.strand, iCount) ?? Math.min(iCount, Math.floor(iIndex / 3) + 1);
+	});
 	const oRoom = oCircuit.rooms[iRoom];
 	const oOther = oCircuit.rooms[iOther];
 	oCircuit.rooms.splice(iRoom, 1);
@@ -1161,7 +895,6 @@ function getEntity(oHass, sEntity)
 	const oEntity = oHass?.states?.[sEntity];
 	return oEntity && !['unknown', 'unavailable'].includes(String(oEntity.state).toLowerCase()) ? oEntity : null;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readMeasurement
 // Date:         2026-12-23
@@ -1177,7 +910,6 @@ function readMeasurement(oHass, sEntity, sUnit = '')
 		entity: sEntity || '',
 	};
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     parseBinary
 // Date:         2026-12-23
@@ -1197,13 +929,24 @@ function parseBinary(vState, sActive = '', sInactive = '')
 	{
 		return null;
 	}
-	if (sOn && sState === sOn) return true;
-	if (sOff && sState === sOff) return false;
-	if (!sOn && ['on', 'true', '1', 'ein', 'an', 'aktiv', 'in betrieb', 'running', 'active', 'heating'].includes(sState)) return true;
-	if (!sOff && ['off', 'false', '0', 'aus', 'inaktiv', 'nicht in betrieb', 'außer betrieb', 'inactive', 'stopped', 'idle'].includes(sState)) return false;
+	if (sOn && sState === sOn)
+	{
+		return true;
+	}
+	if (sOff && sState === sOff)
+	{
+		return false;
+	}
+	if (!sOn && ['on', 'true', '1', 'ein', 'an', 'aktiv', 'in betrieb', 'running', 'active', 'heating'].includes(sState))
+	{
+		return true;
+	}
+	if (!sOff && ['off', 'false', '0', 'aus', 'inaktiv', 'nicht in betrieb', 'außer betrieb', 'inactive', 'stopped', 'idle'].includes(sState))
+	{
+		return false;
+	}
 	return null;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readBinary
 // Date:         2026-12-23
@@ -1214,7 +957,6 @@ function readBinary(oHass, sEntity, sActive = '', sInactive = '')
 {
 	return parseBinary(getEntity(oHass, sEntity)?.state, sActive, sInactive);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readHeatingEnabled
 // Date:         2026-12-23
@@ -1227,23 +969,40 @@ function readHeatingEnabled(oHass, sEntity, sActive = '', sInactive = '')
 	const oEntity = getEntity(oHass, sEntity);
 	const sState = String(oEntity?.state ?? '').trim().toLowerCase();
 	const bBinary = parseBinary(sState, sActive, sInactive);
-	if (bBinary !== null || !String(sEntity).startsWith('climate.')) return bBinary;
+	if (bBinary !== null || !String(sEntity).startsWith('climate.'))
+	{
+		return bBinary;
+	}
 	const sOn = String(sActive ?? '').trim().toLowerCase();
 	const sOff = String(sInactive ?? '').trim().toLowerCase();
-	if (sOn && sOff && sOn === sOff) return null;
+	if (sOn && sOff && sOn === sOff)
+	{
+		return null;
+	}
 	// ViCare exposes auto/off as HVAC modes and the heating permission as
 	// active_vicare_mode. Never use a stale attribute on an unavailable entity.
 	if (!sOn && !sOff && ['auto', 'heat', 'heat_cool'].includes(sState))
 	{
 		const sViCareMode = String(oEntity?.attributes?.active_vicare_mode ?? '').trim().toLowerCase();
-		if (sViCareMode === 'heating') return true;
-		if (sViCareMode === 'standby') return false;
+		if (sViCareMode === 'heating')
+		{
+			return true;
+		}
+		if (sViCareMode === 'standby')
+		{
+			return false;
+		}
 	}
-	if (!sOn && ['heat', 'heat_cool'].includes(sState)) return true;
-	if (!sOff && ['cool', 'dry', 'fan_only'].includes(sState)) return false;
+	if (!sOn && ['heat', 'heat_cool'].includes(sState))
+	{
+		return true;
+	}
+	if (!sOff && ['cool', 'dry', 'fan_only'].includes(sState))
+	{
+		return false;
+	}
 	return null;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     flowLitresPerHour
 // Date:         2026-12-23
@@ -1257,7 +1016,9 @@ function flowLitresPerHour(oMeasurement)
 		return null;
 	}
 	const sUnit = String(oMeasurement.unit).toLowerCase().replace(/\s/g, '').replace(/³/g, '3').replace(/ℓ/g, 'l');
-	const oFactors = { 'l/h': 1, 'l/min': 60, 'l/s': 3600, 'm3/h': 1000, 'm3/min': 60000, 'm3/s': 3600000, 'ml/s': 3.6 };
+	const oFactors = {
+		'l/h': 1, 'l/min': 60, 'l/s': 3600, 'm3/h': 1000, 'm3/min': 60000, 'm3/s': 3600000, 'ml/s': 3.6
+	};
 	return Object.hasOwn(oFactors, sUnit) ? oMeasurement.value * oFactors[sUnit] : null;
 }
 
@@ -1266,14 +1027,25 @@ function flowLitresPerHour(oMeasurement)
 // Daily consumption history. HA's configured time zone determines calendar
 // days; a wall-clock comparison is not a fixed 24-hour subtraction.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     energyClock
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Map a timestamp to its wall-clock fields in the configured time zone.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function energyClock(iTime, oFormat)
 {
 	const oParts = Object.fromEntries(oFormat.formatToParts(iTime).filter(oPart => oPart.type !== 'literal').map(oPart => [oPart.type, Number(oPart.value)]));
 	return Date.UTC(oParts.year, oParts.month - 1, oParts.day, oParts.hour, oParts.minute, oParts.second);
 }
-
 // Find exact local time, using the earlier occurrence in a repeated hour.
 // A nonexistent clock time (spring transition) is deliberately unavailable.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     energyLocalTime
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Resolve a local time with daylight-saving handling and reject nonexistent times.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function energyLocalTime(iWall, oFormat)
 {
 	const aOffsets = new Set([-36, -12, 0, 12, 36].map(iHour =>
@@ -1285,16 +1057,27 @@ function energyLocalTime(iWall, oFormat)
 	return aMatches.length ? Math.min(...aMatches) : null;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     energyDay
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Determine today, yesterday and the matching prior wall-clock cutoff.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function energyDay(iNow, sZone)
 {
 	try
 	{
-		const oFormat = new Intl.DateTimeFormat('en-GB', { timeZone: sZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+		const oFormat = new Intl.DateTimeFormat('en-GB', {
+			timeZone: sZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+		});
 		const iWall = energyClock(iNow, oFormat);
 		const iMidnight = Math.floor(iWall / 86400000) * 86400000;
 		const iToday = energyLocalTime(iMidnight, oFormat);
 		const iYesterday = energyLocalTime(iMidnight - 86400000, oFormat);
-		if (iToday === null || iYesterday === null) return null;
+		if (iToday === null || iYesterday === null)
+		{
+			return null;
+		}
 		const iCutoff = energyLocalTime(iWall - 86400000, oFormat);
 		const sTime = new Date(iWall).toISOString().slice(11, 16);
 		return { today: iToday, yesterday: iYesterday, cutoff: iCutoff, time: sTime };
@@ -1305,6 +1088,12 @@ function energyDay(iNow, sZone)
 	}
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     energyHistoryPath
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build the daily counter history request including the opening boundary.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function energyHistoryPath(aEntities, oDay)
 {
 	// Include a small interval before midnight so a synthetic opening state
@@ -1314,34 +1103,58 @@ function energyHistoryPath(aEntities, oDay)
 	return `history/period/${encodeURIComponent(sStart)}?filter_entity_id=${encodeURIComponent(aEntities.join(','))}&end_time=${encodeURIComponent(sEnd)}`;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     parseEnergyHistory
+// Date:         2026-12-29
+// Return Value: Map
+// Comments:     Extract and sort the relevant prior-day counter states from Recorder history.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function parseEnergyHistory(vHistory, aEntities, oDay)
 {
-	if (!Array.isArray(vHistory) || vHistory.some(vRow => !Array.isArray(vRow))) throw new Error(htText('Ungültiger HA-Verlauf'));
+	if (!Array.isArray(vHistory) || vHistory.some(vRow => !Array.isArray(vRow)))
+	{
+		throw new Error(htText('Ungültiger HA-Verlauf'));
+	}
 	const oHistory = new Map(aEntities.map(sId => [sId, []]));
 	for (const aRows of vHistory)
 	{
 		for (const oRow of aRows)
 		{
-			if (!oHistory.has(oRow?.entity_id)) continue;
+			if (!oHistory.has(oRow?.entity_id))
+			{
+				continue;
+			}
 			const iTime = Date.parse(oRow.last_updated || oRow.last_changed);
-			if (!Number.isFinite(iTime) || iTime < oDay.yesterday || iTime >= oDay.today) continue;
+			if (!Number.isFinite(iTime) || iTime < oDay.yesterday || iTime >= oDay.today)
+			{
+				continue;
+			}
 			oHistory.get(oRow.entity_id).push({ time: iTime, value: finiteNumber(oRow.state), unit: String(oRow.attributes?.unit_of_measurement ?? '') });
 		}
 	}
-	for (const aRows of oHistory.values()) aRows.sort((oA, oB) => oA.time - oB.time);
+	for (const aRows of oHistory.values())
+	{
+		aRows.sort((oA, oB) => oA.time - oB.time);
+	}
 	return oHistory;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// Function:     energyDeltaDigits / roundEnergy
-// Comments:     Keep small electricity differences visible; round signed
-//               values symmetrically and suppress negative zero.
+// Function:     energyDeltaDigits
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Select consumption delta precision from the measured unit.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function energyDeltaDigits(sUnit)
 {
 	return String(sUnit).trim().toLowerCase() === 'kwh' ? 3 : 2;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     roundEnergy
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Round a signed energy delta symmetrically and suppress negative zero.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function roundEnergy(dValue, iDigits)
 {
 	const iScale = 10 ** iDigits;
@@ -1349,30 +1162,58 @@ function roundEnergy(dValue, iDigits)
 	return dRounded === 0 ? 0 : Math.sign(dValue) * dRounded;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     compareEnergy
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Compare the live daily counter against a valid prior-day sample at the same local time.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function compareEnergy(oMeasurement, oState, aHistory, oDay)
 {
-	if (!oDay || oDay.cutoff === null || !Array.isArray(aHistory) || !Number.isFinite(oMeasurement?.value) || oMeasurement.value < 0 || !oMeasurement.unit) return null;
+	if (!oDay || oDay.cutoff === null || !Array.isArray(aHistory) || !Number.isFinite(oMeasurement?.value) || oMeasurement.value < 0 || !oMeasurement.unit)
+	{
+		return null;
+	}
 	const iCurrent = Date.parse(oState?.last_updated || oState?.last_changed);
-	if (!Number.isFinite(iCurrent) || iCurrent < oDay.today) return null;
+	if (!Number.isFinite(iCurrent) || iCurrent < oDay.today)
+	{
+		return null;
+	}
 	const oPrevious = aHistory.findLast(oRow => oRow.time <= oDay.cutoff);
-	if (!oPrevious || !Number.isFinite(oPrevious.value) || oPrevious.value < 0 || oPrevious.unit !== oMeasurement.unit) return null;
+	if (!oPrevious || !Number.isFinite(oPrevious.value) || oPrevious.value < 0 || oPrevious.unit !== oMeasurement.unit)
+	{
+		return null;
+	}
 	const dDelta = oMeasurement.value - oPrevious.value;
-	if (!Number.isFinite(dDelta)) return null;
+	if (!Number.isFinite(dDelta))
+	{
+		return null;
+	}
 	const dRounded = roundEnergy(dDelta, energyDeltaDigits(oMeasurement.unit));
 	const dPercent = oPrevious.value === 0 ? null : dDelta / oPrevious.value * 100;
-	return { previous: oPrevious.value, delta: dRounded, percent: Number.isFinite(dPercent) ? roundEnergy(dPercent, 1) : null, unit: oMeasurement.unit, time: oDay.time, sample: oPrevious.time };
+	return {
+		previous: oPrevious.value, delta: dRounded, percent: Number.isFinite(dPercent) ? roundEnergy(dPercent, 1) : null, unit: oMeasurement.unit, time: oDay.time, sample: oPrevious.time
+	};
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     energyComparisonLabel
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Format daily comparison text, direction and explanation for display.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function energyComparisonLabel(oComparison)
 {
-	if (!oComparison) return { text: htText('Vortag: —'), kind: 'neutral', title: htText('Kein gültiger Vergleichswert zur gleichen Uhrzeit am Vortag verfügbar.') };
+	if (!oComparison)
+	{
+		return { text: htText('Vortag: —'), kind: 'neutral', title: htText('Kein gültiger Vergleichswert zur gleichen Uhrzeit am Vortag verfügbar.') };
+	}
 	const fnSigned = (dValue, iDigits) => `${dValue > 0 ? '+' : dValue < 0 ? '−' : ''}${new Intl.NumberFormat(htLocale(), { maximumFractionDigits: iDigits }).format(Math.abs(dValue))}`;
 	const iDigits = energyDeltaDigits(oComparison.unit);
 	const sDelta = `${fnSigned(oComparison.delta, iDigits)} ${oComparison.unit}`;
 	const sPercent = oComparison.percent === null ? '— %' : `${fnSigned(oComparison.percent, 1)} %`;
 	return { text: `${sDelta} (${sPercent})`, kind: (oComparison.delta || oComparison.percent) > 0 ? 'more' : (oComparison.delta || oComparison.percent) < 0 ? 'less' : 'neutral', title: htTemplate`Gestern bis ${oComparison.time} Uhr: ${formatValue({ value: oComparison.previous, unit: oComparison.unit }, iDigits)} · Heute minus gestern: ${sDelta} (${sPercent})${oComparison.percent === null ? htText(' · Prozent bei Referenzwert 0 nicht definiert') : ''}` };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // One in-flight request per card, both sensors batched. Daily snapshots are
 // refreshed hourly (retry failures/empty history after five minutes), while
@@ -1380,6 +1221,12 @@ function energyComparisonLabel(oComparison)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 class EnergyHistory
 {
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     constructor
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Initialize the daily counter cache with its callback and clock.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	constructor(fnChanged, fnNow = Date.now)
 	{
 		this._fnChanged = fnChanged;
@@ -1387,6 +1234,12 @@ class EnergyHistory
 		this.clear();
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     clear
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Invalidate active requests and reset cached daily history.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	clear()
 	{
 		this._sKey = '';
@@ -1397,6 +1250,12 @@ class EnergyHistory
 		this._oDay = null;
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     update
+	// Date:         2026-12-29
+	// Return Value: object|null
+	// Comments:     Maintain bounded daily counter history and return the current comparison context.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	update(oConfig, oHass, bEnabled)
 	{
 		if (!bEnabled || !oConfig.show_energy_comparison || typeof oHass?.callApi !== 'function')
@@ -1435,17 +1294,26 @@ class EnergyHistory
 			// Store the token before starting the async call, including sync errors.
 			Promise.resolve().then(() => this._oRequest === oRequest ? oHass.callApi('GET', energyHistoryPath(aEntities, oDay)) : null).then(vResult =>
 			{
-				if (this._oRequest !== oRequest) return;
+				if (this._oRequest !== oRequest)
+				{
+					return;
+				}
 				this._oHistory = parseEnergyHistory(vResult, aEntities, oDay);
 				this._iRetry = this._fnNow() + ([...this._oHistory.values()].some(aRows => !aRows.length) ? 300000 : 3600000);
 			}).catch(() =>
 			{
-				if (this._oRequest !== oRequest) return;
+				if (this._oRequest !== oRequest)
+				{
+					return;
+				}
 				this._oHistory = null;
 				this._iRetry = this._fnNow() + 300000;
 			}).finally(() =>
 			{
-				if (this._oRequest !== oRequest) return;
+				if (this._oRequest !== oRequest)
+				{
+					return;
+				}
 				this._oRequest = null;
 				this._fnChanged();
 			});
@@ -1489,7 +1357,9 @@ function readThermostat(oHass, sEntity)
 		sStatus = bDemand ? htText('Bedarf (geschätzt)') : htText('Kein Bedarf (geschätzt)');
 		sKind = bDemand ? 'estimate' : 'off';
 	}
-	return { actual: { value: dActual, unit: sUnit, entity: sEntity }, target: { value: dTarget, unit: sUnit, entity: sEntity }, status: sStatus, kind: sKind, entity: sEntity };
+	return {
+		actual: { value: dActual, unit: sUnit, entity: sEntity }, target: { value: dTarget, unit: sUnit, entity: sEntity }, status: sStatus, kind: sKind, entity: sEntity
+	};
 }
 
 // --- src/controls/parameters.js ---
@@ -1508,20 +1378,33 @@ function readParameter(oHass, sEntity, sUnit = '', sKind = 'number', bEnabled = 
 	const bTemperature = (sKind === 'room' && sDomain === 'climate') || (sKind === 'storage' && sDomain === 'water_heater');
 	const dValue = finiteNumber(bTemperature ? oAttributes.temperature : oEntity?.state);
 	const oResult = { entity: sEntity || '', value: dValue, unit: String(oAttributes.unit_of_measurement ?? sUnit), write: null };
-	if (!bEnabled || !oEntity || dValue === null || typeof oHass?.callService !== 'function') return oResult;
+	if (!bEnabled || !oEntity || dValue === null || typeof oHass?.callService !== 'function')
+	{
+		return oResult;
+	}
 	const bNumber = ['number', 'input_number'].includes(sDomain);
 	// Never change HVAC mode or attempt to edit a dual setpoint climate entity.
-	if (!bNumber && (!bTemperature || !(Number(oAttributes.supported_features) & 1) || oEntity.state === 'heat_cool')) return oResult;
+	if (!bNumber && (!bTemperature || !(Number(oAttributes.supported_features) & 1) || oEntity.state === 'heat_cool'))
+	{
+		return oResult;
+	}
 	const sService = bNumber ? 'set_value' : 'set_temperature';
-	if (!oHass.services?.[sDomain]?.[sService]) return oResult;
+	if (!oHass.services?.[sDomain]?.[sService])
+	{
+		return oResult;
+	}
 	const dMin = finiteNumber(bNumber ? oAttributes.min : oAttributes.min_temp);
 	const dMax = finiteNumber(bNumber ? oAttributes.max : oAttributes.max_temp);
 	const dStep = finiteNumber(bNumber ? oAttributes.step : oAttributes.target_temp_step);
-	if ([dMin, dMax, dStep].some((dNumber) => dNumber === null) || dStep <= 0 || dMin >= dMax || dValue < dMin || dValue > dMax) return oResult;
-	oResult.write = { domain: sDomain, service: sService, field: bNumber ? 'value' : 'temperature', min: dMin, max: dMax, step: dStep };
+	if ([dMin, dMax, dStep].some((dNumber) => dNumber === null) || dStep <= 0 || dMin >= dMax || dValue < dMin || dValue > dMax)
+	{
+		return oResult;
+	}
+	oResult.write = {
+		domain: sDomain, service: sService, field: bNumber ? 'value' : 'temperature', min: dMin, max: dMax, step: dStep
+	};
 	return oResult;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     parameterChange
 // Date:         2026-12-23
@@ -1532,11 +1415,17 @@ function readParameter(oHass, sEntity, sUnit = '', sKind = 'number', bEnabled = 
 function parameterChange(oParameter, iDirection)
 {
 	const oWrite = oParameter?.write;
-	if (!oWrite || oParameter.pending || ![-1, 1].includes(iDirection) || !Number.isFinite(oParameter.value)) return null;
+	if (!oWrite || oParameter.pending || ![-1, 1].includes(iDirection) || !Number.isFinite(oParameter.value))
+	{
+		return null;
+	}
 	const dIndex = (oParameter.value - oWrite.min) / oWrite.step;
 	const iNext = iDirection > 0 ? Math.floor(dIndex + 1e-8) + 1 : Math.ceil(dIndex - 1e-8) - 1;
 	const dValue = Number((oWrite.min + iNext * oWrite.step).toFixed(10));
-	if (dValue < oWrite.min || dValue > oWrite.max || dValue === oParameter.value) return null;
+	if (dValue < oWrite.min || dValue > oWrite.max || dValue === oParameter.value)
+	{
+		return null;
+	}
 	return { domain: oWrite.domain, service: oWrite.service, data: { entity_id: oParameter.entity, [oWrite.field]: dValue }, value: dValue };
 }
 
@@ -1567,7 +1456,6 @@ function deriveEmitter(oEmitter, oHass)
 	}
 	return oResult;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     selectRoomMeasurement
 // Date:         2026-12-23
@@ -1579,7 +1467,6 @@ function selectRoomMeasurement(aEmitters, sKey)
 	const fnValid = (oEmitter) => Number.isFinite(oEmitter[sKey]?.value);
 	return (aEmitters.find((oEmitter) => oEmitter.type === 'radiator' && fnValid(oEmitter)) || aEmitters.find(fnValid))?.[sKey];
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     readPlantAvailability
 // Date:         2026-12-23
@@ -1597,13 +1484,15 @@ function readPlantAvailability(oConfig, oHass)
 		supply: htText('Vorlauf'), return: htText('Rücklauf'), pressure: htText('Anlagendruck'),
 		outdoor: htText('Außentemperatur'), gas_today: oFuel.consumption, electricity_today: htText('Stromverbrauch'),
 	};
-	if (oConfig.show_storage) Object.assign(oLabels, { charge: htText('Speicherladung'), storage_temperature: htText('Speichertemperatur'), storage_target: htText('Speicher-Sollwert') });
+	if (oConfig.show_storage)
+	{
+		Object.assign(oLabels, { charge: htText('Speicherladung'), storage_temperature: htText('Speichertemperatur'), storage_target: htText('Speicher-Sollwert') });
+	}
 	const aConfigured = Object.entries(oLabels).filter(([sKey]) => oConfig.entities[sKey]);
 	const aMissing = aConfigured.filter(([sKey]) => !getEntity(oHass, oConfig.entities[sKey])).map(([, sLabel]) => sLabel);
 	const sState = !aConfigured.length ? 'unconfigured' : !aMissing.length ? 'ok' : aMissing.length === aConfigured.length ? 'unavailable' : 'partial';
 	return { state: sState, missing: aMissing };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     deriveProcessData
 // Date:         2026-12-23
@@ -1626,12 +1515,30 @@ function deriveProcessData(oConfig, oHass)
 	const bFlow = dFlow === null ? null : dFlow > FLOW_THRESHOLD;
 	const sRoute = bCharge === true ? 'storage' : bCharge === false ? 'heating' : 'unknown';
 	let sStatus = htText('Betriebszustand unbekannt');
-	if (bCharge === true) sStatus = bFlow === false ? htText('WW-Ladung · kein Durchfluss') : htText('Warmwasserladung');
-	else if (bCharge === null && bFlow === true) sStatus = htText('Durchfluss · Ziel unbekannt');
-	else if (bFlow === true && bCharge === false) sStatus = htText('Heizkreislauf aktiv');
-	else if (bFlow === false) sStatus = htText('Kein gemessener Durchfluss');
-	else if (bPump === true) sStatus = htText('Pumpe läuft · Durchfluss unbekannt');
-	else if (bPump === false && bBurner === false) sStatus = htText('Aggregate aus · Durchfluss unbekannt');
+	if (bCharge === true)
+	{
+		sStatus = bFlow === false ? htText('WW-Ladung · kein Durchfluss') : htText('Warmwasserladung');
+	}
+	else if (bCharge === null && bFlow === true)
+	{
+		sStatus = htText('Durchfluss · Ziel unbekannt');
+	}
+	else if (bFlow === true && bCharge === false)
+	{
+		sStatus = htText('Heizkreislauf aktiv');
+	}
+	else if (bFlow === false)
+	{
+		sStatus = htText('Kein gemessener Durchfluss');
+	}
+	else if (bPump === true)
+	{
+		sStatus = htText('Pumpe läuft · Durchfluss unbekannt');
+	}
+	else if (bPump === false && bBurner === false)
+	{
+		sStatus = htText('Aggregate aus · Durchfluss unbekannt');
+	}
 	const aCircuits = oConfig.circuits.map((oCircuit) =>
 	{
 		const oCircuitFlow = readMeasurement(oHass, oCircuit.flow_entity, 'l/h');
@@ -1682,40 +1589,84 @@ function deriveProcessData(oConfig, oHass)
 // Heating Analysis: bounded, read-only Recorder access using the logged-in
 // HA session. Discover relevant live entities, without guessing their roles.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-const ADVISOR_DAY = 86400000;
-const ADVISOR_LIMIT = 300;
-const iAdvisorRowsLimit = 350000;
-
-function advisorDiscoveryRole(sId, oState)
+const ANALYSIS_DAY_MS = 86400000;
+const ANALYSIS_SOURCE_LIMIT = 300;
+const ANALYSIS_ROW_LIMIT = 350000;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisDiscoveryRole
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Classify relevant context entities by domain and metadata without assigning measured roles.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisDiscoveryRole(sId, oState)
 {
 	const oAttr = oState?.attributes || {};
 	const sClass = String(oAttr.device_class || '').toLowerCase();
 	const sLabel = `${sId} ${oAttr.friendly_name || ''}`.toLowerCase();
 	const sDomain = sId.split('.')[0];
-	if (sDomain === 'binary_sensor' && (sClass === 'window' || /fenster|window/.test(sLabel))) return 'window';
-	if (sDomain === 'sensor' && (sClass === 'irradiance' || /solarstrahlung|sonneneinstrahlung|irradiance/.test(sLabel))) return 'solar';
-	if (sDomain === 'sensor' && sClass === 'humidity') return 'humidity';
-	if (sDomain === 'sensor' && sClass === 'temperature') return 'temperature';
-	if (sDomain === 'climate') return 'climate';
-	if (['sensor', 'binary_sensor', 'number', 'input_number', 'switch', 'water_heater'].includes(sDomain) && /heiz|heating|vitodens|vicare|viessmann|boiler|brenner|burner|radiator|thermostat|vorlauf|rücklauf|ruecklauf|warmwasser|hot.?water|dhw|hydraul|volumenstrom|circulation|pumpen|heizkurve|heating.?curve|gasverbrauch|gas_consumption|ölverbrauch|oelverbrauch|oil_consumption|pelletverbrauch|pellet_consumption|holzverbrauch|wood_consumption|brennstoffverbrauch|fuel_consumption/.test(sLabel)) return 'context';
+	if (sDomain === 'binary_sensor' && (sClass === 'window' || /fenster|window/.test(sLabel)))
+	{
+		return 'window';
+	}
+	if (sDomain === 'sensor' && (sClass === 'irradiance' || /solarstrahlung|sonneneinstrahlung|irradiance/.test(sLabel)))
+	{
+		return 'solar';
+	}
+	if (sDomain === 'sensor' && sClass === 'humidity')
+	{
+		return 'humidity';
+	}
+	if (sDomain === 'sensor' && sClass === 'temperature')
+	{
+		return 'temperature';
+	}
+	if (sDomain === 'climate')
+	{
+		return 'climate';
+	}
+	if (['sensor', 'binary_sensor', 'number', 'input_number', 'switch', 'water_heater'].includes(sDomain) && /heiz|heating|vitodens|vicare|viessmann|boiler|brenner|burner|radiator|thermostat|vorlauf|rücklauf|ruecklauf|warmwasser|hot.?water|dhw|hydraul|volumenstrom|circulation|pumpen|heizkurve|heating.?curve|gasverbrauch|gas_consumption|ölverbrauch|oelverbrauch|oil_consumption|pelletverbrauch|pellet_consumption|holzverbrauch|wood_consumption|brennstoffverbrauch|fuel_consumption/.test(sLabel))
+	{
+		return 'context';
+	}
 	return '';
 }
 
-function advisorInventory(oConfig, oHass)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisInventory
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Collect configured sources first and prioritize optional context within the source limit.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisInventory(oConfig, oHass)
 {
 	const oStates = oHass?.states || {};
 	const oEntries = new Map();
 	const fnAdd = (sId, sRole, bConfigured) =>
 	{
-		if (typeof sId !== 'string' || !/^[a-z_]+\.[a-z0-9_]+$/.test(sId)) return;
-		if (!oEntries.has(sId)) oEntries.set(sId, { id: sId, name: String(oStates[sId]?.attributes?.friendly_name || sId), roles: [], configured: bConfigured });
+		if (typeof sId !== 'string' || !/^[a-z_]+\.[a-z0-9_]+$/.test(sId))
+		{
+			return;
+		}
+		if (!oEntries.has(sId))
+		{
+			oEntries.set(sId, { id: sId, name: String(oStates[sId]?.attributes?.friendly_name || sId), roles: [], configured: bConfigured });
+		}
 		const oEntry = oEntries.get(sId);
-		if (!oEntry.roles.includes(sRole)) oEntry.roles.push(sRole);
+		if (!oEntry.roles.includes(sRole))
+		{
+			oEntry.roles.push(sRole);
+		}
 	};
-	for (const [sKey, sId] of Object.entries(oConfig.entities || {})) fnAdd(sId, sKey, true);
+	for (const [sKey, sId] of Object.entries(oConfig.entities || {}))
+	{
+		fnAdd(sId, sKey, true);
+	}
 	for (const oCircuit of oConfig.circuits || [])
 	{
-		for (const sKey of ['pump_entity', 'flow_entity', 'supply_entity', 'return_entity', 'room_target_entity', 'level_entity', 'slope_entity']) fnAdd(oCircuit[sKey], sKey, true);
+		for (const sKey of ['pump_entity', 'flow_entity', 'supply_entity', 'return_entity', 'room_target_entity', 'level_entity', 'slope_entity'])
+		{
+			fnAdd(oCircuit[sKey], sKey, true);
+		}
 		for (const oRoom of oCircuit.rooms || [])
 		{
 			fnAdd(oRoom.temperature_entity, 'room_temperature', true);
@@ -1727,80 +1678,134 @@ function advisorInventory(oConfig, oHass)
 			}
 		}
 	}
-	for (const sId of String(oConfig.advisor_extra_entities || '').split(/[\s,;]+/)) fnAdd(sId, 'manual_context', true);
+	for (const sId of String(oConfig.advisor_extra_entities || '').split(/[\s,;]+/))
+	{
+		fnAdd(sId, 'manual_context', true);
+	}
 	if (oConfig.advisor_discovery !== false)
 	{
 		for (const [sId, oState] of Object.entries(oStates).sort(([sA], [sB]) => sA.localeCompare(sB)))
 		{
-			const sRole = advisorDiscoveryRole(sId, oState);
-			if (sRole) fnAdd(sId, sRole, false);
+			const sRole = analysisDiscoveryRole(sId, oState);
+			if (sRole)
+			{
+				fnAdd(sId, sRole, false);
+			}
 		}
 	}
 	const aAll = [...oEntries.values()];
 	// Prioritize explicitly assigned entities and context needed by the engine.
-	const fnPriority = oEntry => oEntry.configured ? 0 : oEntry.roles.some(sRole => ['window','solar'].includes(sRole)) ? 1 : 2;
+	const fnPriority = oEntry => oEntry.configured ? 0 : oEntry.roles.some(sRole => ['window', 'solar'].includes(sRole)) ? 1 : 2;
 	aAll.sort((oA, oB) => fnPriority(oA) - fnPriority(oB));
-	return { entries: aAll.slice(0, ADVISOR_LIMIT), omitted: Math.max(0, aAll.length - ADVISOR_LIMIT), criticalOmitted: aAll.slice(ADVISOR_LIMIT).filter(o => fnPriority(o) < 2).length }; 
+	return { entries: aAll.slice(0, ANALYSIS_SOURCE_LIMIT), omitted: Math.max(0, aAll.length - ANALYSIS_SOURCE_LIMIT), criticalOmitted: aAll.slice(ANALYSIS_SOURCE_LIMIT).filter(oSource => fnPriority(oSource) < 2).length };
 }
 
-function advisorHistoryPath(aIds, iStart, iEnd)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisHistoryPath
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build a bounded read-only Recorder history URL retaining climate attributes.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisHistoryPath(aIds, iStart, iEnd)
 {
 	// Do not request minimal_response or no_attributes: climate actual/target
 	// temperatures and HVAC mode are historical attributes, not current values.
 	return `history/period/${encodeURIComponent(new Date(iStart).toISOString())}?filter_entity_id=${encodeURIComponent(aIds.join(','))}&end_time=${encodeURIComponent(new Date(iEnd).toISOString())}`;
 }
 
-function advisorAppendHistory(oMap, vRows, aIds, iStart, iEnd)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisAppendHistory
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Append permitted history points and explicit missing markers for each independent window.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisAppendHistory(oMap, vRows, aIds, iStart, iEnd)
 {
-	if (!Array.isArray(vRows) || vRows.some(vRow => !Array.isArray(vRow))) throw new Error('Ungültige History-Antwort');
+	if (!Array.isArray(vRows) || vRows.some(vRow => !Array.isArray(vRow)))
+	{
+		throw new Error(htMessage('Ungültige History-Antwort'));
+	}
 	const oAllowed = new Set(aIds);
 	let iCount = 0;
 	// Each independently fetched window needs its own opening state. Missing
 	// windows must not inherit values from older recorder chunks.
-	for (const sId of aIds) oMap.get(sId).push({ time: iStart, state: 'unknown', unit: '', synthetic: true });
+	for (const sId of aIds)
+	{
+		oMap.get(sId).push({ time: iStart, state: 'unknown', unit: '', synthetic: true });
+	}
 	for (const aRows of vRows)
 	{
 		for (const oRow of aRows)
 		{
-			if (!oAllowed.has(oRow?.entity_id)) continue;
+			if (!oAllowed.has(oRow?.entity_id))
+			{
+				continue;
+			}
 			const iTime = Date.parse(oRow.last_updated || oRow.last_changed);
-			if (!Number.isFinite(iTime) || iTime >= iEnd) continue;
+			if (!Number.isFinite(iTime) || iTime >= iEnd)
+			{
+				continue;
+			}
 			const oAttrs = oRow.attributes || {};
 			// Store only the analysis attributes, never arbitrary HA metadata.
-			const oPoint = { time: Math.max(iTime, iStart), state: String(oRow.state ?? ''), unit: String(oAttrs.unit_of_measurement ?? ''), actual: finiteNumber(oAttrs.current_temperature), target: finiteNumber(oAttrs.temperature), action: String(oAttrs.hvac_action ?? ''), tempUnit: String(oAttrs.temperature_unit ?? ''), vicareMode: String(oAttrs.active_vicare_mode ?? '') };
+			const oPoint = {
+				time: Math.max(iTime, iStart), state: String(oRow.state ?? ''), unit: String(oAttrs.unit_of_measurement ?? ''), actual: finiteNumber(oAttrs.current_temperature), target: finiteNumber(oAttrs.temperature), action: String(oAttrs.hvac_action ?? ''), tempUnit: String(oAttrs.temperature_unit ?? ''), vicareMode: String(oAttrs.active_vicare_mode ?? '')
+			};
 			oMap.get(oRow.entity_id).push(oPoint);
 			iCount++;
 		}
 	}
 	return iCount;
 }
-
 // Return the last recorded state at or before the timestamp; unknown states
 // remain unknown. Recorder histories are change-driven, not sample-driven.
-function advisorAt(aPoints, iTime)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisPointAt
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Find the last recorded state at or before a timestamp by binary search.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisPointAt(aPoints, iTime)
 {
 	let iLow = 0, iHigh = aPoints?.length || 0;
 	while (iLow < iHigh)
 	{
 		const iMid = (iLow + iHigh) >>> 1;
-		if (aPoints[iMid].time <= iTime) iLow = iMid + 1;
-		else iHigh = iMid;
+		if (aPoints[iMid].time <= iTime)
+		{
+			iLow = iMid + 1;
+		}
+		else
+		{
+			iHigh = iMid;
+		}
 	}
 	return iLow ? aPoints[iLow - 1] : null;
 }
 
-function advisorValid(oPoint)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisPointValid
+// Date:         2026-12-29
+// Return Value: boolean
+// Comments:     Reject empty, unknown and unavailable recorded states.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisPointValid(oPoint)
 {
 	return !!oPoint && !['', 'unknown', 'unavailable'].includes(oPoint.state.toLowerCase());
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // One in-flight analysis per card. Batches of 20 IDs and one day. Explicit
 // requests only, Preserve the previous complete report until a new request succeeds.
 // Limits fail closed: never silently analyze a truncated core load.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-class AdvisorHistory
+class AnalysisHistory
 {
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     constructor
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Initialize the history loader with its change callback and clock.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	constructor(fnChanged, fnNow = Date.now)
 	{
 		this._fnChanged = fnChanged;
@@ -1808,6 +1813,12 @@ class AdvisorHistory
 		this.clear();
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     clear
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Invalidate active requests and reset history and progress state.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	clear()
 	{
 		this._oToken = null;
@@ -1818,32 +1829,68 @@ class AdvisorHistory
 		this.error = '';
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     cancel
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Cancel the active request while retaining the last successful snapshot.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	cancel()
 	{
-		if (this.status === 'loading') { this._oToken=null;this.status=this.result?'ready':'idle';this.progress='';this.phase='';this.error=''; }
+		if (this.status === 'loading')
+		{
+			this._oToken = null;
+			this.status = this.result ? 'ready' : 'idle';
+			this.progress = '';
+			this.phase = '';
+			this.error = '';
+		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _fetch
+	// Date:         2026-12-29
+	// Return Value: Promise<any>
+	// Comments:     Read the HA history endpoint with a bounded timeout.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	async _fetch(oHass, sPath)
 	{
 		let iTimer;
 		try
 		{
-			return await Promise.race([Promise.resolve().then(() => oHass.callApi('GET', sPath)), new Promise((_, fnReject) => { iTimer = setTimeout(() => fnReject(new Error('History timeout')), 45000); })]);
+			return await Promise.race([Promise.resolve().then(() => oHass.callApi('GET', sPath)), new Promise((_, fnReject) =>
+			{
+				iTimer = setTimeout(() => fnReject(new Error('History timeout')), 45000);
+			})]);
 		}
-		finally { clearTimeout(iTimer); }
+		finally
+		{
+			clearTimeout(iTimer);
+		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     load
+	// Date:         2026-12-29
+	// Return Value: Promise<void>
+	// Comments:     Read configured and optional context in bounded batches; commit only a complete result.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	async load(oConfig, oHass, iDays)
 	{
-		if (this.status === 'loading') return;
-		const oInventory = advisorInventory(oConfig, oHass);
+		if (this.status === 'loading')
+		{
+			return;
+		}
+		const oInventory = analysisInventory(oConfig, oHass);
 		const aIds = oInventory.entries.map(oEntry => oEntry.id);
 		const iNow = this._fnNow();
-		this.error='';this.progress='';this.phase='';
+		this.error = '';
+		this.progress = '';
+		this.phase = '';
 		if (![1, 7, 30].includes(iDays) || typeof oHass?.callApi !== 'function' || !aIds.length)
 		{
 			this.status = 'error';
-			this.error = 'Keine zugeordneten Datenquellen oder kein HA-History-Zugriff verfügbar.';
+			this.error = htMessage('Keine zugeordneten Datenquellen oder kein HA-History-Zugriff verfügbar.');
 			this._fnChanged();
 			return;
 		}
@@ -1852,9 +1899,9 @@ class AdvisorHistory
 		this.status = 'loading';
 		this.phase = 'reading';
 		const iEnd = iNow;
-		const iStart = iEnd - iDays * ADVISOR_DAY;
+		const iStart = iEnd - iDays * ANALYSIS_DAY_MS;
 		const oMap = new Map(aIds.map(sId => [sId, []]));
-		const iTotal = iDays * (Math.ceil(oInventory.entries.filter(o => o.configured || o.roles.some(s => ['window','solar'].includes(s))).length / 20) + Math.ceil(oInventory.entries.filter(o => !o.configured && !o.roles.some(s => ['window','solar'].includes(s))).length / 20));
+		const iTotal = iDays * (Math.ceil(oInventory.entries.filter(oSource => oSource.configured || oSource.roles.some(sSourceRole => ['window', 'solar'].includes(sSourceRole))).length / 20) + Math.ceil(oInventory.entries.filter(oSource => !oSource.configured && !oSource.roles.some(sSourceRole => ['window', 'solar'].includes(sSourceRole))).length / 20));
 		let iDone = 0, iRows = 0;
 		this.progress = `0 / ${iTotal}`;
 		this._fnChanged();
@@ -1863,29 +1910,49 @@ class AdvisorHistory
 			// Complete all essential signals before fetching optional context. If a
 			// context-only batch hits the budget or is unavailable, discard that
 			// entire batch (all days); never discard essential data silently.
-			const fnCore = o => o.configured || o.roles.some(s => ['window','solar'].includes(s));
-			const aCore = oInventory.entries.filter(fnCore).map(o => o.id);
-			const aExtra = oInventory.entries.filter(o => !fnCore(o)).map(o => o.id);
+			const fnCore = oSource => oSource.configured || oSource.roles.some(sSourceRole => ['window', 'solar'].includes(sSourceRole));
+			const aCore = oInventory.entries.filter(fnCore).map(oSource => oSource.id);
+			const aExtra = oInventory.entries.filter(oSource => !fnCore(oSource)).map(oSource => oSource.id);
 			const aBatches = [];
-			for (const [aGroup,bCore] of [[aCore,true],[aExtra,false]])
-				for (let i = 0; i < aGroup.length; i += 20) aBatches.push({ ids: aGroup.slice(i,i+20), core:bCore });
+			for (const [aGroup, bCore] of [[aCore, true], [aExtra, false]])
+			{
+				for (let iBatchStart = 0; iBatchStart < aGroup.length; iBatchStart += 20)
+				{
+					aBatches.push({ ids: aGroup.slice(iBatchStart, iBatchStart + 20), core: bCore });
+				}
+			}
 			const iPackages = aBatches.length * iDays;
 			let bSkipContext = false;
 			for (const oBatch of aBatches)
 			{
-				if (this._oToken !== oToken) return;
+				if (this._oToken !== oToken)
+				{
+					return;
+				}
 				let iBatchRows = 0;
 				try
 				{
-					if (bSkipContext && !oBatch.core) throw new Error('Context limit');
-					for (let iFrom = iStart; iFrom < iEnd; iFrom += ADVISOR_DAY)
+					if (bSkipContext && !oBatch.core)
 					{
-						if (this._oToken !== oToken) return;
-						const iTo = Math.min(iFrom + ADVISOR_DAY, iEnd);
-						const vResult = await this._fetch(oHass, advisorHistoryPath(oBatch.ids, iFrom, iTo));
-						if (this._oToken !== oToken) return;
-						iBatchRows += advisorAppendHistory(oMap, vResult, oBatch.ids, iFrom, iTo);
-						if (iRows + iBatchRows > iAdvisorRowsLimit) throw new Error('Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.');
+						throw new Error('Context limit');
+					}
+					for (let iFrom = iStart; iFrom < iEnd; iFrom += ANALYSIS_DAY_MS)
+					{
+						if (this._oToken !== oToken)
+						{
+							return;
+						}
+						const iTo = Math.min(iFrom + ANALYSIS_DAY_MS, iEnd);
+						const vResult = await this._fetch(oHass, analysisHistoryPath(oBatch.ids, iFrom, iTo));
+						if (this._oToken !== oToken)
+						{
+							return;
+						}
+						iBatchRows += analysisAppendHistory(oMap, vResult, oBatch.ids, iFrom, iTo);
+						if (iRows + iBatchRows > ANALYSIS_ROW_LIMIT)
+						{
+							throw new Error(htMessage('Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.'));
+						}
 						this.progress = `${++iDone} / ${iPackages}`;
 						this._fnChanged();
 					}
@@ -1893,10 +1960,19 @@ class AdvisorHistory
 				}
 				catch (oError)
 				{
-					if (this._oToken !== oToken) return;
-					if (oBatch.core) throw oError;
+					if (this._oToken !== oToken)
+					{
+						return;
+					}
+					if (oBatch.core)
+					{
+						throw oError;
+					}
 					bSkipContext = true;
-					for (const sId of oBatch.ids) oMap.delete(sId);
+					for (const sId of oBatch.ids)
+					{
+						oMap.delete(sId);
+					}
 					oInventory.omitted += oBatch.ids.length;
 				}
 			}
@@ -1904,22 +1980,30 @@ class AdvisorHistory
 			this.phase = 'processing';
 			this._fnChanged();
 			await new Promise(fnResolve => setTimeout(fnResolve, 40));
-			if (this._oToken !== oToken) return;
-			oInventory.entries = oInventory.entries.filter(o => oMap.has(o.id));
+			if (this._oToken !== oToken)
+			{
+				return;
+			}
+			oInventory.entries = oInventory.entries.filter(oSource => oMap.has(oSource.id));
 			for (const [sId, aPoints] of oMap)
 			{
 				aPoints.sort((oA, oB) => oA.time - oB.time);
 				// The actual opening state supersedes the same-time missing marker.
 				oMap.set(sId, aPoints.filter((oPoint, iIndex) => aPoints[iIndex + 1]?.time !== oPoint.time));
 			}
-			this.result = { start: iStart, end: iEnd, inventory: oInventory, history: oMap, rows: iRows };
+			this.result = {
+				start: iStart, end: iEnd, inventory: oInventory, history: oMap, rows: iRows
+			};
 			this.status = 'ready';
 		}
 		catch (oError)
 		{
-			if (this._oToken !== oToken) return;
+			if (this._oToken !== oToken)
+			{
+				return;
+			}
 			this.status = 'error';
-			this.error = oError?.message === 'Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.' ? oError.message : 'HA-Historie konnte nicht vollständig gelesen werden. Zugriff, Recorder und Zeitraum prüfen.';
+			this.error = oError?.message === htMessage('Datenlimit erreicht. Bitte kürzeren Zeitraum wählen.') ? oError.message : htMessage('HA-Historie konnte nicht vollständig gelesen werden. Zugriff, Recorder und Zeitraum prüfen.');
 		}
 		finally
 		{
@@ -1935,265 +2019,1077 @@ class AdvisorHistory
 }
 
 // --- src/analysis/metrics.js ---
-// Read-only change-driven statistics. Never interpolate through unknown states.
+// Change-driven statistics: unknown states are never interpolated.
 const HOUR = 3600000;
 const MINUTE = 60000;
-const analysisNum = p => advisorValid(p) ? finiteNumber(p.state) : null;
-const analysisRound = (v, n=2) => Number.isFinite(v) ? Number(v.toFixed(n)) : null;
-const analysisPercent = p => { const v=analysisNum(p); return p?.unit==='%' && v>=0 && v<=100 && v!==null ? v:null; };
-const analysisFlow = p => flowLitresPerHour({value:analysisNum(p),unit:p?.unit});
-function analysisTemp(p, field, fallback)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisNum
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Read a finite numeric value from a valid historical state.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisNum(oPoint)
 {
-	if(!advisorValid(p)) return null;
-	const v=field ? p[field] : analysisNum(p);
-	const u=(field?p.tempUnit:p.unit)||fallback;
-	return Number.isFinite(v) ? (['°C','C'].includes(u)?v:['°F','F'].includes(u)?(v-32)/1.8:null):null;
+	return analysisPointValid(oPoint) ? finiteNumber(oPoint.state) : null;
 }
-function analysisBinary(p, config, key)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisRound
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Round finite statistics while retaining missing values as null.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisRound(dValue, iDigits = 2)
 {
-	return advisorValid(p)?parseBinary(p.state,config.states?.[key+'_active'],config.states?.[key+'_inactive']):null;
+	return Number.isFinite(dValue) ? Number(dValue.toFixed(iDigits)) : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisPercent
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Accept a valid percentage only in the measured zero-to-one-hundred range.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisPercent(oPoint)
+{
+	const dValue = analysisNum(oPoint);
+	return oPoint?.unit === '%' && dValue >= 0 && dValue <= 100 && dValue !== null ? dValue : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisFlow
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Convert the recorded flow value to litres per hour using its original unit.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisFlow(oPoint)
+{
+	return flowLitresPerHour({ value: analysisNum(oPoint), unit: oPoint?.unit });
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisTemp
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Read a historical temperature and convert supported Fahrenheit values to Celsius.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisTemp(oPoint, sField, sFallbackUnit)
+{
+	if (!analysisPointValid(oPoint))
+	{
+		return null;
+	}
+	const dValue = sField ? oPoint[sField] : analysisNum(oPoint);
+	const sUnit = (sField ? oPoint.tempUnit : oPoint.unit) || sFallbackUnit;
+	return Number.isFinite(dValue) ? (['°C', 'C'].includes(sUnit) ? dValue : ['°F', 'F'].includes(sUnit) ? (dValue - 32) / 1.8 : null) : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisBinary
+// Date:         2026-12-29
+// Return Value: boolean|null
+// Comments:     Decode a historical binary state with the configured active and inactive values.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisBinary(oPoint, oConfig, sKey)
+{
+	return analysisPointValid(oPoint) ? parseBinary(oPoint.state, oConfig.states?.[sKey + '_active'], oConfig.states?.[sKey + '_inactive']) : null;
 }
 // All changes in participating signals define intervals. Initial value is
 // evaluated at the requested boundary, not the beginning of the loaded history.
-function analysisSegments(result, ids, from, to, fn)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisSegments
+// Date:         2026-12-29
+// Return Value: void
+// Comments:     Visit intervals bounded by changes in participating signals within the requested window.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisSegments(oResult, aIds, iFrom, iTo, fnVisit)
 {
-	const a=[...new Set(ids.filter(Boolean))];
-	const times=new Set([from,to]);
-	for(const id of a) for(const p of result.history.get(id)||[]) if(p.time>from&&p.time<to) times.add(p.time);
-	const t=[...times].sort((a,b)=>a-b);
-	for(let i=0;i<t.length-1;i++) fn(id=>advisorAt(result.history.get(id),t[i]),t[i+1]-t[i],t[i]);
-}
-function analysisAccumulator()
-{
-	let ms=0,sum=0,min=Infinity,max=-Infinity;
-	return {add(v,d){if(Number.isFinite(v)&&d>0){ms+=d;sum+=v*d;min=Math.min(min,v);max=Math.max(max,v);}}, result(){return {mean:analysisRound(ms?sum/ms:null),min:analysisRound(ms?min:null),max:analysisRound(ms?max:null),hours:analysisRound(ms/HOUR,3)};}};
-}
-function analysisDurationStats(a)
-{
-	const b=a.map(v=>v/MINUTE).sort((a,b)=>a-b);
-	const n=b.length;
-	return {count:n,mean:analysisRound(n?b.reduce((a,v)=>a+v,0)/n:null,1),min:analysisRound(b[0],1),max:analysisRound(b.at(-1),1),median:analysisRound(n?(b[(n-1)>>1]+b[n>>1])/2:null,1),histogram:[['0–10',0,10],['10–30',10,30],['30–60',30,60],['60–90',60,90],['90+',90,Infinity]].map(([label,lo,hi])=>({label,count:b.filter(v=>v>=lo&&v<hi).length}))};
-}
-function analysisCounter(result,id,from,to)
-{
-	const a=result.history.get(id)||[];
-	let prev=advisorAt(a,from), sum=0,pairs=0,resets=0,unit='',gap=false;
-	for(const p of a){if(p.time<=from||p.time>to)continue;const v=analysisNum(p),old=analysisNum(prev);if(v===null||v<0||!p.unit){gap=true;prev=p;continue;}if(unit&&unit!==p.unit)return null;unit=p.unit;if(old!==null&&old>=0&&prev.unit===unit){if(v>=old){sum+=v-old;pairs++;}else resets++;}else gap=true;prev=p;}
-	return pairs||resets?{increase:analysisRound(sum,3),unit,resets,gap,pairs}:null;
-}
-function analysisRoomSources(room, kind)
-{
-	const id=kind==='actual'?room.temperature_entity:room.target_entity;
-	if(id)return {id,field:id.startsWith('climate.')?kind:''};
-	const a=room.emitters.filter(e=>e.entity?.startsWith('climate.'));
-	const e=a.find(e=>e.type==='radiator')||a[0];
-	return e?{id:e.entity,field:kind}:null;
-}
-function analysisRoom(result,room,from,to,tempUnit)
-{
-	const a=analysisRoomSources(room,'actual'),b=analysisRoomSources(room,'target');
-	const actual=analysisAccumulator(),target=analysisAccumulator(),delta=analysisAccumulator();
-	let below=0,above=0;
-	analysisSegments(result,[a?.id,b?.id],from,to,(at,d)=>{
-		const x=analysisTemp(at(a?.id),a?.field,tempUnit),y=analysisTemp(at(b?.id),b?.field,tempUnit);
-		actual.add(x,d);target.add(y,d);
-		if(Number.isFinite(x)&&Number.isFinite(y)){delta.add(x-y,d);if(x<y)below+=d;if(x>y)above+=d;}
-	});
-	const emitters=room.emitters.map(e=>{let known=0,active=0;const id=e.switch_entity||e.entity;analysisSegments(result,[id],from,to,(at,d)=>{const p=at(id);if(!advisorValid(p))return;let on=null;if(e.switch_entity||!id?.startsWith('climate.'))on=parseBinary(p.state,e.active_value,e.inactive_value);else if(p.state==='off')on=false;else if(p.action==='heating')on=true;else if(['idle','off'].includes(p.action))on=false;if(on!==null){known+=d;if(on)active+=d;}});return {name:e.name,id,activeHours:known?analysisRound(active/HOUR):null,knownHours:analysisRound(known/HOUR)};});
-	return {name:room.name,actual:actual.result(),target:target.result(),delta:delta.result(),actualId:a?.id||'',targetId:b?.id||'',belowHours:analysisRound(below/HOUR),aboveHours:analysisRound(above/HOUR),emitters};
-}
-function analyzeHistory(result,config,hass,from=result.start,to=result.end)
-{
-	if(from<result.start||to>result.end||from>=to)return null;
-	const e=config.entities,unit=hass?.config?.unit_system?.temperature||'°C';
-	const defs={outdoor:[e.outdoor,p=>analysisTemp(p,'',unit)],supply:[e.supply,p=>analysisTemp(p,'',unit)],return:[e.return,p=>analysisTemp(p,'',unit)],flow:[e.flow,analysisFlow],pump:[e.pump_modulation,analysisPercent],modulation:[e.burner_modulation,analysisPercent],storage:[e.storage_temperature,p=>analysisTemp(p,'',unit)]};
-	const acc=Object.fromEntries(Object.keys(defs).map(k=>[k,analysisAccumulator()]));
-	const modes=Object.fromEntries(['heating','storage','unknown'].map(k=>[k,{hours:0,burner:0,burnerKnown:0,flow:analysisAccumulator(),supply:analysisAccumulator()}]));
-	const spread=analysisAccumulator(),thermal=analysisAccumulator(),activeMod=analysisAccumulator();
-	const runs=[],pauses=[];let starts=0,known=0,onMs=0,last=null,lastStart=null;
-	const burnerId=e.burner||e.burner_modulation;
-	const allIds=[...Object.values(defs).map(v=>v[0]),burnerId,e.charge];
-	analysisSegments(result,allIds,from,to,(at,d,t)=>{
-		const v=Object.fromEntries(Object.entries(defs).map(([k,[id,fn]])=>[k,fn(at(id))]));
-		for(const k of Object.keys(v))acc[k].add(v[k],d);
-		const charge=analysisBinary(at(e.charge),config,'charge');
-		const mode=charge===true?'storage':charge===false?'heating':'unknown';
-		const m=modes[mode];m.hours+=d;m.flow.add(v.flow,d);m.supply.add(v.supply,d);
-		// "heating" here denotes confirmed non-storage route, not heat demand.
-		if(Number.isFinite(v.supply)&&Number.isFinite(v.return)){const dt=v.supply-v.return;spread.add(dt,d);if(Number.isFinite(v.flow))thermal.add(1.163*v.flow/1000*dt,d);}
-		const b=e.burner?analysisBinary(at(burnerId),config,'burner'):v.modulation===null?null:v.modulation>0;
-		if(b!==null){known+=d;m.burnerKnown+=d;if(b){onMs+=d;m.burner+=d;activeMod.add(v.modulation,d);}}
-		if(b!==last){if(last!==null&&b!==null){if(b){starts++;if(lastStart!==null)pauses.push(t-lastStart);}else if(lastStart!==null)runs.push(t-lastStart);lastStart=t;}else lastStart=null;last=b;}
-	});
-	const sources=result.inventory.entries.map(s=>{const a=(result.history.get(s.id)||[]).filter(p=>p.time>=from&&p.time<=to&&!p.synthetic);let hours=0;analysisSegments(result,[s.id],from,to,(at,d)=>{if(advisorValid(at(s.id)))hours+=d/HOUR;});return {...s,points:a.length,hours:analysisRound(hours),last:advisorAt(result.history.get(s.id),to)};});
-	const settings=config.circuits.flatMap(c=>[[c.room_target_entity,'Raum-Soll', '°C'],[c.level_entity,'Niveau','K'],[c.slope_entity,'Neigung','']].filter(v=>v[0]).map(([id,label,unitLabel])=>{
-		const a=analysisAccumulator();analysisSegments(result,[id],from,to,(at,d)=>{const p=at(id);a.add(label==='Raum-Soll'?analysisTemp(p,id.startsWith('climate.')?'target':'',unit):analysisNum(p),d);});return {name:c.name+' · '+label,unit:unitLabel,stats:a.result()};
-	}));
-	const series=Object.fromEntries(Object.keys(defs).map(k=>[k,[]]));
-	const n=Math.min(240,Math.max(2,Math.ceil((to-from)/900000)));
-	for(let i=0;i<=n;i++){const t=from+(to-from)*i/n;for(const [k,[id,fn]] of Object.entries(defs))series[k].push(fn(advisorAt(result.history.get(id),t)));}
-	return {fuelType:normalizeFuelType(config.fuel_type),boilerName:config.boiler_name||'Wärmeerzeuger',start:from,end:to,hours:(to-from)/HOUR,metrics:Object.fromEntries(Object.entries(acc).map(([k,a])=>[k,a.result()])),spread:spread.result(),thermal:thermal.result(),activeMod:activeMod.result(),burner:{source:burnerId,starts:known?starts:null,runtime:known?analysisRound(onMs/HOUR):null,off:known?analysisRound((known-onMs)/HOUR):null,coverage:analysisRound(100*known/(to-from),1),runs:analysisDurationStats(runs),pauses:analysisDurationStats(pauses)},modes:Object.fromEntries(Object.entries(modes).map(([k,m])=>[k,{hours:analysisRound(m.hours/HOUR),burner:m.burnerKnown?analysisRound(m.burner/HOUR):null,flow:m.flow.result(),supply:m.supply.result()}])),gas:analysisCounter(result,e.gas_today,from,to),electricity:analysisCounter(result,e.electricity_today,from,to),rooms:config.circuits.flatMap(c=>c.rooms.map(r=>({...analysisRoom(result,r,from,to,unit),circuit:c.name}))),sources,omitted:result.inventory.omitted,settings,series};
+	const aEntityIds = [...new Set(aIds.filter(Boolean))];
+	const oTimes = new Set([iFrom, iTo]);
+	for (const sId of aEntityIds)
+	{
+		for (const oPoint of oResult.history.get(sId) || [])
+		{
+			if (oPoint.time > iFrom && oPoint.time < iTo)
+			{
+				oTimes.add(oPoint.time);
+			}
+		}
+	}
+	const aTimes = [...oTimes].sort((iA, iB) => iA - iB);
+	for (let iIndex = 0; iIndex < aTimes.length - 1; iIndex++)
+	{
+		fnVisit(sId => analysisPointAt(oResult.history.get(sId), aTimes[iIndex]), aTimes[iIndex + 1] - aTimes[iIndex], aTimes[iIndex]);
+	}
 }
 
-// Equal-length raw windows. No inferred causal effect or weather correction.
-function compareHistory(result,config,hass,split)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisAccumulator
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Create a time-weighted accumulator for finite samples and covered duration.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisAccumulator()
 {
-	const duration=Math.min(split-result.start,result.end-split);
-	if(!Number.isFinite(duration)||duration<60000)return null;
-	return {before:analyzeHistory(result,config,hass,split-duration,split),after:analyzeHistory(result,config,hass,split,split+duration)};
+	let iDurationMs = 0;
+	let dWeightedSum = 0;
+	let dMinimum = Infinity;
+	let dMaximum = -Infinity;
+	return {
+		//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+		// Function:     add
+		// Date:         2026-12-29
+		// Return Value: void
+		// Comments:     Accumulate a finite measurement for a positive interval and update extrema.
+		//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+		add(dValue, iIntervalMs)
+		{
+			if (Number.isFinite(dValue) && iIntervalMs > 0)
+			{
+				iDurationMs += iIntervalMs;
+				dWeightedSum += dValue * iIntervalMs;
+				dMinimum = Math.min(dMinimum, dValue);
+				dMaximum = Math.max(dMaximum, dValue);
+			}
+		},
+		//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+		// Function:     result
+		// Date:         2026-12-29
+		// Return Value: object
+		// Comments:     Return rounded weighted mean, extrema and valid measurement hours.
+		//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+		result()
+		{
+			return {
+				mean: analysisRound(iDurationMs ? dWeightedSum / iDurationMs : null),
+				min: analysisRound(iDurationMs ? dMinimum : null),
+				max: analysisRound(iDurationMs ? dMaximum : null),
+				hours: analysisRound(iDurationMs / HOUR, 3),
+			};
+		},
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisDurationStats
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Summarize complete phases in minutes and count them in duration buckets.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisDurationStats(aDurationsMs)
+{
+	const aMinutes = aDurationsMs.map(iDuration => iDuration / MINUTE).sort((dA, dB) => dA - dB);
+	const iCount = aMinutes.length;
+	const aBuckets = [['0–10', 0, 10], ['10–30', 10, 30], ['30–60', 30, 60], ['60–90', 60, 90], ['90+', 90, Infinity]];
+	return {
+		count: iCount,
+		mean: analysisRound(iCount ? aMinutes.reduce((dSum, dValue) => dSum + dValue, 0) / iCount : null, 1),
+		min: analysisRound(aMinutes[0], 1),
+		max: analysisRound(aMinutes.at(-1), 1),
+		median: analysisRound(iCount ? (aMinutes[(iCount - 1) >> 1] + aMinutes[iCount >> 1]) / 2 : null, 1),
+		histogram: aBuckets.map(([sLabel, dLow, dHigh]) => ({ label: sLabel, count: aMinutes.filter(dValue => dValue >= dLow && dValue < dHigh).length })),
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCounter
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Sum observed positive counter changes without bridging unknown states or resets.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisCounter(oResult, sId, iFrom, iTo)
+{
+	const aPoints = oResult.history.get(sId) || [];
+	let oPrevious = analysisPointAt(aPoints, iFrom);
+	let dIncrease = 0;
+	let iPairs = 0;
+	let iResets = 0;
+	let sUnit = '';
+	let bGap = false;
+	for (const oPoint of aPoints)
+	{
+		if (oPoint.time <= iFrom || oPoint.time > iTo)
+		{
+			continue;
+		}
+		const dCurrent = analysisNum(oPoint);
+		const dPrevious = analysisNum(oPrevious);
+		if (dCurrent === null || dCurrent < 0 || !oPoint.unit)
+		{
+			bGap = true;
+			oPrevious = oPoint;
+			continue;
+		}
+		if (sUnit && sUnit !== oPoint.unit)
+		{
+			return null;
+		}
+		sUnit = oPoint.unit;
+		if (dPrevious !== null && dPrevious >= 0 && oPrevious.unit === sUnit)
+		{
+			if (dCurrent >= dPrevious)
+			{
+				dIncrease += dCurrent - dPrevious;
+				iPairs++;
+			}
+			else
+			{
+				iResets++;
+			}
+		}
+		else
+		{
+			bGap = true;
+		}
+		oPrevious = oPoint;
+	}
+	return iPairs || iResets ? {
+		increase: analysisRound(dIncrease, 3), unit: sUnit, resets: iResets, gap: bGap, pairs: iPairs
+	} : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisRoomSources
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Resolve the configured room measurement or an available climate emitter attribute.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisRoomSources(oRoom, sKind)
+{
+	const sId = sKind === 'actual' ? oRoom.temperature_entity : oRoom.target_entity;
+	if (sId)
+	{
+		return { id: sId, field: sId.startsWith('climate.') ? sKind : '' };
+	}
+	const aClimateEmitters = oRoom.emitters.filter(oEmitter => oEmitter.entity?.startsWith('climate.'));
+	const oEmitter = aClimateEmitters.find(oEmitter => oEmitter.type === 'radiator') || aClimateEmitters[0];
+	return oEmitter ? { id: oEmitter.entity, field: sKind } : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisEmitter
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Calculate known and active heating-surface time from recorded switch or HVAC states.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisEmitter(oResult, oEmitter, iFrom, iTo)
+{
+	let iKnownMs = 0;
+	let iActiveMs = 0;
+	const sId = oEmitter.switch_entity || oEmitter.entity;
+	analysisSegments(oResult, [sId], iFrom, iTo, (fnAt, iIntervalMs) =>
+	{
+		const oPoint = fnAt(sId);
+		if (!analysisPointValid(oPoint))
+		{
+			return;
+		}
+		let bOn = null;
+		if (oEmitter.switch_entity || !sId?.startsWith('climate.'))
+		{
+			bOn = parseBinary(oPoint.state, oEmitter.active_value, oEmitter.inactive_value);
+		}
+		else if (oPoint.state === 'off')
+		{
+			bOn = false;
+		}
+		else if (oPoint.action === 'heating')
+		{
+			bOn = true;
+		}
+		else if (['idle', 'off'].includes(oPoint.action))
+		{
+			bOn = false;
+		}
+		if (bOn !== null)
+		{
+			iKnownMs += iIntervalMs;
+			if (bOn)
+			{
+				iActiveMs += iIntervalMs;
+			}
+		}
+	});
+	return { name: oEmitter.name, id: sId, activeHours: iKnownMs ? analysisRound(iActiveMs / HOUR) : null, knownHours: analysisRound(iKnownMs / HOUR) };
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisRoom
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Calculate actual, target and paired room temperature statistics and heating-surface times.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisRoom(oResult, oRoom, iFrom, iTo, sTemperatureUnit)
+{
+	const oActualSource = analysisRoomSources(oRoom, 'actual');
+	const oTargetSource = analysisRoomSources(oRoom, 'target');
+	const oActual = analysisAccumulator();
+	const oTarget = analysisAccumulator();
+	const oDelta = analysisAccumulator();
+	let iBelowMs = 0;
+	let iAboveMs = 0;
+	analysisSegments(oResult, [oActualSource?.id, oTargetSource?.id], iFrom, iTo, (fnAt, iIntervalMs) =>
+	{
+		const dActual = analysisTemp(fnAt(oActualSource?.id), oActualSource?.field, sTemperatureUnit);
+		const dTarget = analysisTemp(fnAt(oTargetSource?.id), oTargetSource?.field, sTemperatureUnit);
+		oActual.add(dActual, iIntervalMs);
+		oTarget.add(dTarget, iIntervalMs);
+		if (Number.isFinite(dActual) && Number.isFinite(dTarget))
+		{
+			oDelta.add(dActual - dTarget, iIntervalMs);
+			if (dActual < dTarget)
+			{
+				iBelowMs += iIntervalMs;
+			}
+			if (dActual > dTarget)
+			{
+				iAboveMs += iIntervalMs;
+			}
+		}
+	});
+	const aEmitters = oRoom.emitters.map(oEmitter => analysisEmitter(oResult, oEmitter, iFrom, iTo));
+	return {
+		name: oRoom.name,
+		actual: oActual.result(),
+		target: oTarget.result(),
+		delta: oDelta.result(),
+		actualId: oActualSource?.id || '',
+		targetId: oTargetSource?.id || '',
+		belowHours: analysisRound(iBelowMs / HOUR),
+		aboveHours: analysisRound(iAboveMs / HOUR),
+		emitters: aEmitters,
+	};
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisSourceCoverage
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Count recorded points and valid hours for one data source.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisSourceCoverage(oResult, oSource, iFrom, iTo)
+{
+	const aPoints = (oResult.history.get(oSource.id) || []).filter(oPoint => oPoint.time >= iFrom && oPoint.time <= iTo && !oPoint.synthetic);
+	let dHours = 0;
+	analysisSegments(oResult, [oSource.id], iFrom, iTo, (fnAt, iIntervalMs) =>
+	{
+		if (analysisPointValid(fnAt(oSource.id)))
+		{
+			dHours += iIntervalMs / HOUR;
+		}
+	});
+	return { ...oSource, points: aPoints.length, hours: analysisRound(dHours), last: analysisPointAt(oResult.history.get(oSource.id), iTo) };
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCircuitSettings
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Calculate time-weighted historical heating circuit parameters.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisCircuitSettings(oResult, oConfig, iFrom, iTo, sUnit)
+{
+	return oConfig.circuits.flatMap(oCircuit => [
+		[oCircuit.room_target_entity, htMessage('Raum-Soll'), '°C'],
+		[oCircuit.level_entity, htMessage('Niveau'), 'K'],
+		[oCircuit.slope_entity, htMessage('Neigung'), ''],
+	].filter(aDefinition => aDefinition[0]).map(([sId, sLabel, sUnitLabel]) =>
+	{
+		const oAccumulator = analysisAccumulator();
+		analysisSegments(oResult, [sId], iFrom, iTo, (fnAt, iIntervalMs) =>
+		{
+			const oPoint = fnAt(sId);
+			oAccumulator.add(sLabel === 'Raum-Soll' ? analysisTemp(oPoint, sId.startsWith('climate.') ? 'target' : '', sUnit) : analysisNum(oPoint), iIntervalMs);
+		});
+		return { name: oCircuit.name + ' · ' + sLabel, unit: sUnitLabel, stats: oAccumulator.result() };
+	}));
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisSampleSeries
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Sample historical state values on the existing bounded overview time grid.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisSampleSeries(oResult, oDefinitions, iFrom, iTo)
+{
+	const oSeries = Object.fromEntries(Object.keys(oDefinitions).map(sKey => [sKey, []]));
+	const iSamples = Math.min(240, Math.max(2, Math.ceil((iTo - iFrom) / 900000)));
+	for (let iIndex = 0; iIndex <= iSamples; iIndex++)
+	{
+		const iTime = iFrom + (iTo - iFrom) * iIndex / iSamples;
+		for (const [sKey, [sId, fnRead]] of Object.entries(oDefinitions))
+		{
+			oSeries[sKey].push(fnRead(analysisPointAt(oResult.history.get(sId), iTime)));
+		}
+	}
+	return oSeries;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analyzeHistory
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Aggregate one history window into the stable analysis report schema.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analyzeHistory(oResult, oConfig, oHass, iFrom = oResult.start, iTo = oResult.end)
+{
+	if (iFrom < oResult.start || iTo > oResult.end || iFrom >= iTo)
+	{
+		return null;
+	}
+	const oEntities = oConfig.entities;
+	const sUnit = oHass?.config?.unit_system?.temperature || '°C';
+	const oDefinitions = {
+		outdoor: [oEntities.outdoor, oPoint => analysisTemp(oPoint, '', sUnit)],
+		supply: [oEntities.supply, oPoint => analysisTemp(oPoint, '', sUnit)],
+		return: [oEntities.return, oPoint => analysisTemp(oPoint, '', sUnit)],
+		flow: [oEntities.flow, analysisFlow],
+		pump: [oEntities.pump_modulation, analysisPercent],
+		modulation: [oEntities.burner_modulation, analysisPercent],
+		storage: [oEntities.storage_temperature, oPoint => analysisTemp(oPoint, '', sUnit)],
+	};
+	const oAccumulators = Object.fromEntries(Object.keys(oDefinitions).map(sKey => [sKey, analysisAccumulator()]));
+	const oModes = Object.fromEntries(['heating', 'storage', 'unknown'].map(sKey => [sKey, {
+		hours: 0, burner: 0, burnerKnown: 0, flow: analysisAccumulator(), supply: analysisAccumulator()
+	}]));
+	const oSpread = analysisAccumulator();
+	const oThermal = analysisAccumulator();
+	const oActiveModulation = analysisAccumulator();
+	const aRuns = [];
+	const aPauses = [];
+	let iStarts = 0;
+	let iKnownMs = 0;
+	let iOnMs = 0;
+	let bPreviousBurner = null;
+	let iLastStart = null;
+	const sBurnerId = oEntities.burner || oEntities.burner_modulation;
+	const aAllIds = [...Object.values(oDefinitions).map(aDefinition => aDefinition[0]), sBurnerId, oEntities.charge];
+	analysisSegments(oResult, aAllIds, iFrom, iTo, (fnAt, iIntervalMs, iTime) =>
+	{
+		const oValues = Object.fromEntries(Object.entries(oDefinitions).map(([sKey, [sId, fnRead]]) => [sKey, fnRead(fnAt(sId))]));
+		for (const sKey of Object.keys(oValues))
+		{
+			oAccumulators[sKey].add(oValues[sKey], iIntervalMs);
+		}
+		const bCharge = analysisBinary(fnAt(oEntities.charge), oConfig, 'charge');
+		const sMode = bCharge === true ? 'storage' : bCharge === false ? 'heating' : 'unknown';
+		const oMode = oModes[sMode];
+		oMode.hours += iIntervalMs;
+		oMode.flow.add(oValues.flow, iIntervalMs);
+		oMode.supply.add(oValues.supply, iIntervalMs);
+		// "heating" denotes confirmed non-storage route, not heat demand.
+		if (Number.isFinite(oValues.supply) && Number.isFinite(oValues.return))
+		{
+			const dDifference = oValues.supply - oValues.return;
+			oSpread.add(dDifference, iIntervalMs);
+			if (Number.isFinite(oValues.flow))
+			{
+				oThermal.add(1.163 * oValues.flow / 1000 * dDifference, iIntervalMs);
+			}
+		}
+		const bBurner = oEntities.burner ? analysisBinary(fnAt(sBurnerId), oConfig, 'burner') : oValues.modulation === null ? null : oValues.modulation > 0;
+		if (bBurner !== null)
+		{
+			iKnownMs += iIntervalMs;
+			oMode.burnerKnown += iIntervalMs;
+			if (bBurner)
+			{
+				iOnMs += iIntervalMs;
+				oMode.burner += iIntervalMs;
+				oActiveModulation.add(oValues.modulation, iIntervalMs);
+			}
+		}
+		if (bBurner !== bPreviousBurner)
+		{
+			if (bPreviousBurner !== null && bBurner !== null)
+			{
+				if (bBurner)
+				{
+					iStarts++;
+					if (iLastStart !== null)
+					{
+						aPauses.push(iTime - iLastStart);
+					}
+				}
+				else if (iLastStart !== null)
+				{
+					aRuns.push(iTime - iLastStart);
+				}
+				iLastStart = iTime;
+			}
+			else
+			{
+				iLastStart = null;
+			}
+			bPreviousBurner = bBurner;
+		}
+	});
+	const aSources = oResult.inventory.entries.map(oSource => analysisSourceCoverage(oResult, oSource, iFrom, iTo));
+	const aSettings = analysisCircuitSettings(oResult, oConfig, iFrom, iTo, sUnit);
+	const oSeries = analysisSampleSeries(oResult, oDefinitions, iFrom, iTo);
+	return {
+		fuelType: normalizeFuelType(oConfig.fuel_type),
+		boilerName: oConfig.boiler_name || 'Wärmeerzeuger',
+		start: iFrom,
+		end: iTo,
+		hours: (iTo - iFrom) / HOUR,
+		metrics: Object.fromEntries(Object.entries(oAccumulators).map(([sKey, oAccumulator]) => [sKey, oAccumulator.result()])),
+		spread: oSpread.result(),
+		thermal: oThermal.result(),
+		activeMod: oActiveModulation.result(),
+		burner: {
+			source: sBurnerId,
+			starts: iKnownMs ? iStarts : null,
+			runtime: iKnownMs ? analysisRound(iOnMs / HOUR) : null,
+			off: iKnownMs ? analysisRound((iKnownMs - iOnMs) / HOUR) : null,
+			coverage: analysisRound(100 * iKnownMs / (iTo - iFrom), 1),
+			runs: analysisDurationStats(aRuns),
+			pauses: analysisDurationStats(aPauses),
+		},
+		modes: Object.fromEntries(Object.entries(oModes).map(([sKey, oMode]) => [sKey, { hours: analysisRound(oMode.hours / HOUR), burner: oMode.burnerKnown ? analysisRound(oMode.burner / HOUR) : null, flow: oMode.flow.result(), supply: oMode.supply.result() }])),
+		gas: analysisCounter(oResult, oEntities.gas_today, iFrom, iTo),
+		electricity: analysisCounter(oResult, oEntities.electricity_today, iFrom, iTo),
+		rooms: oConfig.circuits.flatMap(oCircuit => oCircuit.rooms.map(oRoom => ({ ...analysisRoom(oResult, oRoom, iFrom, iTo, sUnit), circuit: oCircuit.name }))),
+		sources: aSources,
+		omitted: oResult.inventory.omitted,
+		settings: aSettings,
+		series: oSeries,
+	};
+}
+// Equal-length raw windows. No inferred causal effect or weather correction.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     compareHistory
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Compare equal-length windows within the snapshot without inferring causality.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function compareHistory(oResult, oConfig, oHass, iSplit)
+{
+	const iDuration = Math.min(iSplit - oResult.start, oResult.end - iSplit);
+	if (!Number.isFinite(iDuration) || iDuration < 60000)
+	{
+		return null;
+	}
+	return { before: analyzeHistory(oResult, oConfig, oHass, iSplit - iDuration, iSplit), after: analyzeHistory(oResult, oConfig, oHass, iSplit, iSplit + iDuration) };
 }
 
 // --- src/analysis/journal.js ---
 // A new journal namespace preserves the old Alpha 32 data without executing
 // or displaying its recommendations. Confirmed old changes can be imported.
-function analysisLegacyKey(config,hass)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisLegacyKey
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Recreate the original advisor journal identity for compatible migration.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisLegacyKey(oConfig, oHass)
 {
-	const ids=[Object.entries(config.entities||{}).filter(([k,v])=>k!=='electricity_power'&&v).map(([,v])=>v).sort(),(config.circuits||[]).map(c=>[c.level_entity,c.slope_entity,c.room_target_entity,c.rooms.map(r=>[r.temperature_entity,r.target_entity,r.emitters.map(e=>[e.entity,e.switch_entity])])])];
-	return 'heating-topology-advisor:v1:'+JSON.stringify([hass?.user?.id||'local',ids]);
+	const aIds = [Object.entries(oConfig.entities || {}).filter(([sKey, vValue]) => sKey !== 'electricity_power' && vValue).map(([, vValue]) => vValue).sort(), (oConfig.circuits || []).map(oCircuit => [oCircuit.level_entity, oCircuit.slope_entity, oCircuit.room_target_entity, oCircuit.rooms.map(oRoom => [oRoom.temperature_entity, oRoom.target_entity, oRoom.emitters.map(oEntry => [oEntry.entity, oEntry.switch_entity])])])];
+	return 'heating-topology-advisor:v1:' + JSON.stringify([oHass?.user?.id || 'local', aIds]);
 }
-function analysisJournalKey(config,hass){return analysisLegacyKey(config,hass).replace('heating-topology-advisor:v1:','heating-topology-analysis:v1:');}
-function analysisReadJournal(storage,config,hass)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisJournalKey
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Derive the analysis journal key from the legacy configuration identity.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisJournalKey(oConfig, oHass)
 {
-	try{
-		const key=analysisJournalKey(config,hass);if(!storage)throw Error();
-		const raw=storage.getItem(key);
-		if(raw!==null){const entries=JSON.parse(raw);if(!Array.isArray(entries)||entries.some(e=>!Number.isFinite(e.time)||typeof e.label!=='string'||typeof e.before!=='string'||typeof e.after!=='string'))throw Error();return {available:true,entries};}
-		let old={};try{old=JSON.parse(storage.getItem(analysisLegacyKey(config,hass))||'{}');}catch{}
-		const entries=[...(Array.isArray(old.log)?old.log:[]),...(old.active?[old.active]:[])].filter(e=>Number.isFinite(e?.confirmed)&&typeof e.label==='string').map(e=>({time:e.confirmed,label:e.label,before:`${e.from} ${e.unit||''}`.trim(),after:`${e.to} ${e.unit||''}`.trim(),note:'Aus Alpha 32 importiert (bestätigter Versuch).'})).sort((a,b)=>b.time-a.time);
-		return {available:true,entries};
-	}catch{return {available:false,entries:[]};}
+	return analysisLegacyKey(oConfig, oHass).replace('heating-topology-advisor:v1:', 'heating-topology-analysis:v1:');
 }
-function analysisWriteJournal(storage,key,entries){try{storage.setItem(key,JSON.stringify(entries));return true;}catch{return false;}}
-function analysisNewEntry(time,label,before,after,note='')
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisReadJournal
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Read validated local journal entries or import previously confirmed changes.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisReadJournal(oStorage, oConfig, oHass)
 {
-	if(!Number.isFinite(time)||time>Date.now()||typeof label!=='string'||!label.trim()||typeof before!=='string'||typeof after!=='string'||!before.trim()||!after.trim())return null;
-	return {time,label:label.trim().slice(0,120),before:before.trim().slice(0,120),after:after.trim().slice(0,120),note:String(note).trim().slice(0,500)};
+	try
+	{
+		const sJournalKey = analysisJournalKey(oConfig, oHass);
+		if (!oStorage)
+		{
+			throw Error();
+		}
+		const sRaw = oStorage.getItem(sJournalKey);
+		if (sRaw !== null)
+		{
+			const aEntries = JSON.parse(sRaw);
+			if (!Array.isArray(aEntries) || aEntries.some(oEntry => !Number.isFinite(oEntry.time) || typeof oEntry.label !== 'string' || typeof oEntry.before !== 'string' || typeof oEntry.after !== 'string'))
+			{
+				throw Error();
+			}
+			return { available: true, entries: aEntries };
+		}
+		let oLegacy = {};
+		try
+		{
+			oLegacy = JSON.parse(oStorage.getItem(analysisLegacyKey(oConfig, oHass)) || '{}');
+		}
+		catch
+		{
+		}
+		const aEntries = [...(Array.isArray(oLegacy.log) ? oLegacy.log : []), ...(oLegacy.active ? [oLegacy.active] : [])].filter(oEntry => Number.isFinite(oEntry?.confirmed) && typeof oEntry.label === 'string').map(oEntry => ({
+			time: oEntry.confirmed, label: oEntry.label, before: `${oEntry.from} ${oEntry.unit || ''}`.trim(), after: `${oEntry.to} ${oEntry.unit || ''}`.trim(), note: 'Aus Alpha 32 importiert (bestätigter Versuch).'
+		})).sort((oEntryA, oEntryB) => oEntryB.time - oEntryA.time);
+		return { available: true, entries: aEntries };
+	}
+	catch
+	{
+		return { available: false, entries: [] };
+	}
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisWriteJournal
+// Date:         2026-12-29
+// Return Value: boolean
+// Comments:     Persist user-entered journal entries and report whether storage succeeded.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisWriteJournal(oStorage, sJournalKey, aEntries)
+{
+	try
+	{
+		oStorage.setItem(sJournalKey, JSON.stringify(aEntries));
+		return true;
+	}
+	catch
+	{
+		return false;
+	}
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisNewEntry
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Validate timestamps and required text before constructing a bounded journal entry.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisNewEntry(iTime, sLabel, sBefore, sAfter, sNote = '')
+{
+	if (!Number.isFinite(iTime) || iTime > Date.now() || typeof sLabel !== 'string' || !sLabel.trim() || typeof sBefore !== 'string' || typeof sAfter !== 'string' || !sBefore.trim() || !sAfter.trim())
+	{
+		return null;
+	}
+	return {
+		time: iTime, label: sLabel.trim().slice(0, 120), before: sBefore.trim().slice(0, 120), after: sAfter.trim().slice(0, 120), note: String(sNote).trim().slice(0, 500)
+	};
 }
 
 // --- src/analysis/cache.js ---
 // Persist complete analysis snapshots, scoped to the logged-in user and card configuration.
 // Maps survive IndexedDB structured cloning; never serialize history into localStorage.
-function analysisCacheKey(config,hass)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheKey
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build the user/configuration snapshot identity without presentation language.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisCacheKey(oConfig, oHass)
 {
 	// Preserve Alpha 35 cache keys when the new optional source is unset.
-	const entities={...config.entities};if(!entities.electricity_power)delete entities.electricity_power;
-	const normalized={...config,entities};delete normalized.language;if(!normalized.fuel_type||normalized.fuel_type==='gas')delete normalized.fuel_type;
-	return JSON.stringify([1,hass?.user?.id||'local',normalized]);
+	const oEntities = { ...oConfig.entities };
+	if (!oEntities.electricity_power)
+	{
+		delete oEntities.electricity_power;
+	}
+	const oNormalized = { ...oConfig, entities: oEntities };
+	delete oNormalized.language;
+	if (!oNormalized.fuel_type || oNormalized.fuel_type === 'gas')
+	{
+		delete oNormalized.fuel_type;
+	}
+	return JSON.stringify([1, oHass?.user?.id || 'local', oNormalized]);
 }
-const analysisCachePending=new Map();
+const oAnalysisCachePending = new Map();
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheOpen
+// Date:         2026-12-29
+// Return Value: Promise<IDBDatabase>
+// Comments:     Open the versioned snapshot store, creating it only on upgrade.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function analysisCacheOpen()
 {
-	return new Promise((resolve,reject)=>{
-		let req;try{req=indexedDB.open('heating-topology-analysis',1);}catch(e){reject(e);return;}
-		req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('snapshots'))req.result.createObjectStore('snapshots');};
-		req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Lokaler Speicher blockiert'));
+	return new Promise((fnResolve, fnReject) =>
+	{
+		let oRequest;
+		try
+		{
+			oRequest = indexedDB.open('heating-topology-analysis', 1);
+		}
+		catch (oError)
+		{
+			fnReject(oError);
+			return;
+		}
+		oRequest.onupgradeneeded = () =>
+		{
+			if (!oRequest.result.objectStoreNames.contains('snapshots'))
+			{
+				oRequest.result.createObjectStore('snapshots');
+			}
+		};
+		oRequest.onsuccess = () => fnResolve(oRequest.result);
+		oRequest.onerror = () => fnReject(oRequest.error);
+		oRequest.onblocked = () => fnReject(Error('Lokaler Speicher blockiert'));
 	});
 }
-async function analysisCacheRead(key)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheRead
+// Date:         2026-12-29
+// Return Value: Promise<object
+// Comments:     null>|Wait for pending writes and read the last committed analysis snapshot.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+async function analysisCacheRead(sKey)
 {
-	const pending=analysisCachePending.get(key);if(pending)try{await pending;}catch{/* A previous committed report may still exist. */}
-	const db=await analysisCacheOpen();
-	try{return await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readonly'),req=tx.objectStore('snapshots').get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+	const oPending = oAnalysisCachePending.get(sKey);
+	if (oPending)
+	{
+		try
+		{
+			await oPending;
+		}
+		catch
+		{ /* A previous committed report may still exist. */
+		}
+	}
+	const oDatabase = await analysisCacheOpen();
+	try
+	{
+		return await new Promise((fnResolve, fnReject) =>
+		{
+			const oTransaction = oDatabase.transaction('snapshots', 'readonly'), oRequest = oTransaction.objectStore('snapshots').get(sKey);
+			oRequest.onsuccess = () => fnResolve(oRequest.result || null);
+			oRequest.onerror = () => fnReject(oRequest.error);
+			oTransaction.onabort = () => fnReject(oTransaction.error);
+		});
+	}
+	finally
+	{
+		oDatabase.close();
+	}
 }
-async function analysisCacheWriteTransaction(key,snapshot)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheWriteTransaction
+// Date:         2026-12-29
+// Return Value: Promise<void>
+// Comments:     Commit a snapshot only if it is not older than the stored report.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+async function analysisCacheWriteTransaction(sKey, oSnapshot)
 {
-	const db=await analysisCacheOpen();
-	try{await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);const store=tx.objectStore('snapshots');const req=store.get(key);req.onsuccess=()=>{if(!req.result||req.result.result?.end<=snapshot.result.end)store.put(snapshot,key);};});}finally{db.close();}
+	const oDatabase = await analysisCacheOpen();
+	try
+	{
+		await new Promise((fnResolve, fnReject) =>
+		{
+			const oTransaction = oDatabase.transaction('snapshots', 'readwrite');
+			oTransaction.oncomplete = fnResolve;
+			oTransaction.onerror = () => fnReject(oTransaction.error);
+			oTransaction.onabort = () => fnReject(oTransaction.error);
+			const oStore = oTransaction.objectStore('snapshots');
+			const oRequest = oStore.get(sKey);
+			oRequest.onsuccess = () =>
+			{
+				if (!oRequest.result || oRequest.result.result?.end <= oSnapshot.result.end)
+				{
+					oStore.put(oSnapshot, sKey);
+				}
+			};
+		});
+	}
+	finally
+	{
+		oDatabase.close();
+	}
 }
-function analysisCacheWrite(key,snapshot)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheWrite
+// Date:         2026-12-29
+// Return Value: Promise<void>
+// Comments:     Serialize writes per snapshot key and clear completed pending entries.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisCacheWrite(sKey, oSnapshot)
 {
 	// Serialize writes per configuration; a remounted card waits for the save
 	// already in flight rather than racing an older snapshot from IndexedDB.
-	const previous=analysisCachePending.get(key);
-	const pending=(previous?previous.catch(()=>{}):Promise.resolve()).then(()=>analysisCacheWriteTransaction(key,snapshot));
-	analysisCachePending.set(key,pending);
-	const clear=()=>{if(analysisCachePending.get(key)===pending)analysisCachePending.delete(key);};
-	pending.then(clear,clear);
-	return pending;
+	const oPrevious = oAnalysisCachePending.get(sKey);
+	const oPending = (oPrevious ? oPrevious.catch(() =>
+	{
+	}) : Promise.resolve()).then(() => analysisCacheWriteTransaction(sKey, oSnapshot));
+	oAnalysisCachePending.set(sKey, oPending);
+	const fnClear = () =>
+	{
+		if (oAnalysisCachePending.get(sKey) === oPending)
+		{
+			oAnalysisCachePending.delete(sKey);
+		}
+	};
+	oPending.then(fnClear, fnClear);
+	return oPending;
 }
-function analysisCacheValid(snapshot)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCacheValid
+// Date:         2026-12-29
+// Return Value: boolean
+// Comments:     Validate schema, timestamps, history map and required report fields before restore.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisCacheValid(oSnapshot)
 {
-	const r=snapshot?.result,p=snapshot?.report;
-	return snapshot?.schema===1&&[1,7,30].includes(snapshot.days)&&Number.isFinite(snapshot.created)&&r?.history instanceof Map&&Array.isArray(r.inventory?.entries)&&Number.isFinite(r.start)&&r.end>r.start&&p?.start===r.start&&p?.end===r.end&&!!p.burner&&!!p.metrics&&Array.isArray(p.rooms)&&Array.isArray(p.sources)&&!!p.series;
+	const oResult = oSnapshot?.result, oReport = oSnapshot?.report;
+	return oSnapshot?.schema === 1 && [1, 7, 30].includes(oSnapshot.days) && Number.isFinite(oSnapshot.created) && oResult?.history instanceof Map && Array.isArray(oResult.inventory?.entries) && Number.isFinite(oResult.start) && oResult.end > oResult.start && oReport?.start === oResult.start && oReport?.end === oResult.end && !!oReport.burner && !!oReport.metrics && Array.isArray(oReport.rooms) && Array.isArray(oReport.sources) && !!oReport.series;
 }
 
 // --- src/analysis/visual-series.js ---
 // Shared dashboard and export series. Read the stored snapshot, not live HA values. All x
 // coordinates are real UTC timestamps. No interpolated or invented sensors.
-const VIS_HOUR=3600000;
-function visualNumber(p){return advisorValid(p)&&!p.synthetic?finiteNumber(p.state):null;}
-function visualTemp(p,field,unit){
-	if(!advisorValid(p)||p.synthetic)return null;
-	const v=field?finiteNumber(p[field]):visualNumber(p),u=(field?p.tempUnit:p.unit)||unit;
-	return Number.isFinite(v)?(['°C','C'].includes(u)?v:['°F','F'].includes(u)?(v-32)/1.8:null):null;
+const VIS_HOUR = 3600000;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     visualNumber
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Read a finite non-synthetic historical numeric sample.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function visualNumber(oPoint)
+{
+	return analysisPointValid(oPoint) && !oPoint.synthetic ? finiteNumber(oPoint.state) : null;
 }
-function visualPercent(p){const v=visualNumber(p);return p?.unit==='%'&&Number.isFinite(v)&&v>=0&&v<=100?v:null;}
-function visualPower(p){const v=visualNumber(p);return Number.isFinite(v)&&v>=0?(p.unit==='W'?v:p.unit==='kW'?v*1000:p.unit==='mW'?v/1000:null):null;}
-function visualCounter(p,unit){const v=visualNumber(p);return p?.unit===unit&&Number.isFinite(v)&&v>=0?v:null;}
-function visualBinary(p,cfg,key){if(!advisorValid(p)||p.synthetic)return null;const v=parseBinary(p.state,cfg.states?.[key+'_active'],cfg.states?.[key+'_inactive']);return v===null?null:Number(v);}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     visualTemp
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Read valid historical temperatures in Celsius for chart data.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function visualTemp(oPoint, sField, sUnit)
+{
+	if (!analysisPointValid(oPoint) || oPoint.synthetic)
+	{
+		return null;
+	}
+	const vValue = sField ? finiteNumber(oPoint[sField]) : visualNumber(oPoint), sSourceUnit = (sField ? oPoint.tempUnit : oPoint.unit) || sUnit;
+	return Number.isFinite(vValue) ? (['°C', 'C'].includes(sSourceUnit) ? vValue : ['°F', 'F'].includes(sSourceUnit) ? (vValue - 32) / 1.8 : null) : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     visualPercent
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Read valid non-synthetic percentage samples for chart data.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function visualPercent(oPoint)
+{
+	const vValue = visualNumber(oPoint);
+	return oPoint?.unit === '%' && Number.isFinite(vValue) && vValue >= 0 && vValue <= 100 ? vValue : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     visualPower
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Normalize valid measured electrical power to watts.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function visualPower(oPoint)
+{
+	const vValue = visualNumber(oPoint);
+	return Number.isFinite(vValue) && vValue >= 0 ? (oPoint.unit === 'W' ? vValue : oPoint.unit === 'kW' ? vValue * 1000 : oPoint.unit === 'mW' ? vValue / 1000 : null) : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     visualCounter
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Read a nonnegative counter only if its recorded unit matches the expected unit.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function visualCounter(oPoint, sUnit)
+{
+	const vValue = visualNumber(oPoint);
+	return oPoint?.unit === sUnit && Number.isFinite(vValue) && vValue >= 0 ? vValue : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     visualBinary
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Represent a known binary state as zero or one; retain unknown states as gaps.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function visualBinary(oPoint, oConfig, sKey)
+{
+	if (!analysisPointValid(oPoint) || oPoint.synthetic)
+	{
+		return null;
+	}
+	const vValue = parseBinary(oPoint.state, oConfig.states?.[sKey + '_active'], oConfig.states?.[sKey + '_inactive']);
+	return vValue === null ? null : Number(vValue);
+}
 // A complete hourly window with a valid opening/closing state, consistent
 // units and no resets or unknown intervals. This is measured energy divided
 // by elapsed time, not an instantaneous power sensor or interpolated power.
-function visualHourlyPower(points,from,to){
-	const times=[],values=[];let index=0;
-	for(let t=from;t+VIS_HOUR<=to;t+=VIS_HOUR){
-		const end=t+VIS_HOUR,first=advisorAt(points,t),last=advisorAt(points,end);
-		let prev=first,ok=!!first&&['Wh','kWh'].includes(first.unit)&&visualCounter(first,first.unit)!==null;
-		while(index<(points?.length||0)&&points[index].time<=t)index++;
-		while(index<(points?.length||0)&&points[index].time<=end){const p=points[index++];if(!prev||visualCounter(p,first?.unit)===null||visualCounter(prev,first?.unit)===null||visualNumber(p)<visualNumber(prev))ok=false;prev=p;}
-		let v=null;if(ok&&visualCounter(last,first.unit)!==null){const d=visualNumber(last)-visualNumber(first);if(d>=0)v=Number((d*(first.unit==='kWh'?1000:1)).toFixed(3));}
-		times.push(t,end);values.push(v,v);
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     visualHourlyPower
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Derive hourly mean watts only from complete, consistent counter windows.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function visualHourlyPower(aPoints, iFrom, iTo)
+{
+	const aTimes = [], aValues = [];
+	let iIndex = 0;
+	for (let vTime = iFrom; vTime + VIS_HOUR <= iTo; vTime += VIS_HOUR)
+	{
+		const iEnd = vTime + VIS_HOUR, oFirst = analysisPointAt(aPoints, vTime), oLastPoint = analysisPointAt(aPoints, iEnd);
+		let oPreviousPoint = oFirst, bValid = !!oFirst && ['Wh', 'kWh'].includes(oFirst.unit) && visualCounter(oFirst, oFirst.unit) !== null;
+		while (iIndex < (aPoints?.length || 0) && aPoints[iIndex].time <= vTime)
+		{
+			iIndex++;
+		}
+		while (iIndex < (aPoints?.length || 0) && aPoints[iIndex].time <= iEnd)
+		{
+			const oPoint = aPoints[iIndex++];
+			if (!oPreviousPoint || visualCounter(oPoint, oFirst?.unit) === null || visualCounter(oPreviousPoint, oFirst?.unit) === null || visualNumber(oPoint) < visualNumber(oPreviousPoint))
+			{
+				bValid = false;
+			}
+			oPreviousPoint = oPoint;
+		}
+		let vValue = null;
+		if (bValid && visualCounter(oLastPoint, oFirst.unit) !== null)
+		{
+			const oDefinition = visualNumber(oLastPoint) - visualNumber(oFirst);
+			if (oDefinition >= 0)
+			{
+				vValue = Number((oDefinition * (oFirst.unit === 'kWh' ? 1000 : 1)).toFixed(3));
+			}
+		}
+		aTimes.push(vTime, iEnd);
+		aValues.push(vValue, vValue);
 	}
-	return {times,values};
+	return { times: aTimes, values: aValues };
 }
-function analysisVisualSeries(result,report,options={}){
-	const cfg=options.config||{},unit=options.temperatureUnit||'°C',fuel=fuelLabels(report.fuelType??cfg.fuel_type);
-	const role=k=>cfg.entities?.[k]||report.sources?.find(s=>s.roles?.includes(k))?.id||'';
-	const from=result.start,to=result.end;
-	const gridCount=Math.min(4320,Math.max(1,Math.ceil((to-from)/300000)));
-	const grid=Array.from({length:gridCount+1},(_,i)=>from+(to-from)*i/gridCount);
-	const gridMinutes=(to-from)/gridCount/60000;
-	const source=(id,fn,label,color,dash=false)=>({id,fn,label,color,dash});
-	const t=(id,label,color,field='',dash=false)=>source(id,p=>visualTemp(p,field,unit),label,color,dash);
-	const number=(id,label,color,fn,dash=false)=>source(id,fn,label,color,dash);
-	const groups=[];
-	const build=(title,axis,defs,step=false,section='heating')=>{
-		defs=defs.filter(d=>d.id&&result.history.has(d.id));if(!defs.length)return;
-		let times=grid,evalTimes=grid,exact=false;
-		if(step){const events=new Set([from,to]);for(const d of defs)for(const p of result.history.get(d.id)||[])if(p.time>from&&p.time<to)events.add(p.time);
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisVisualSeries
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Build bounded historical chart series shared by HA and the Excel export.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisVisualSeries(oResult, oReport, oOptions = {})
+{
+	const oConfig = oOptions.config || {}, sUnit = oOptions.temperatureUnit || '°C', oFuel = fuelLabels(oReport.fuelType ?? oConfig.fuel_type);
+	const fnRole = sRoleKey => oConfig.entities?.[sRoleKey] || oReport.sources?.find(oSource => oSource.roles?.includes(sRoleKey))?.id || '';
+	const iFrom = oResult.start, iTo = oResult.end;
+	const iGridCount = Math.min(4320, Math.max(1, Math.ceil((iTo - iFrom) / 300000)));
+	const aGrid = Array.from({ length: iGridCount + 1 }, (_, iSampleIndex) => iFrom + (iTo - iFrom) * iSampleIndex / iGridCount);
+	const dGridMinutes = (iTo - iFrom) / iGridCount / 60000;
+	const fnSource = (sId, fnValue, sLabel, sColor, bDashed = false) => ({
+		id: sId, fn: fnValue, label: sLabel, color: sColor, dash: bDashed
+	});
+	const vTime = (sId, sLabel, sColor, sField = '', bDashed = false) => fnSource(sId, oPoint => visualTemp(oPoint, sField, sUnit), sLabel, sColor, bDashed);
+	const fnNumber = (sId, sLabel, sColor, fnValue, bDashed = false) => fnSource(sId, fnValue, sLabel, sColor, bDashed);
+	const aGroups = [];
+	const fnBuild = (sTitle, sAxis, aDefinitions, bStep = false, sSection = 'heating') =>
+	{
+		aDefinitions = aDefinitions.filter(oDefinition => oDefinition.id && oResult.history.has(oDefinition.id));
+		if (!aDefinitions.length)
+		{
+			return;
+		}
+		let aTimes = aGrid, aEvaluationTimes = aGrid, bExact = false;
+		if (bStep)
+		{
+			const oEvents = new Set([iFrom, iTo]);
+			for (const oDefinition of aDefinitions)
+			{
+				for (const oPoint of oResult.history.get(oDefinition.id) || [])
+				{
+					if (oPoint.time > iFrom && oPoint.time < iTo)
+					{
+						oEvents.add(oPoint.time);
+					}
+				}
+			}
 			// Exact change-driven plots for binary and thermostat data, bounded
 			// to avoid generating enormous charts from attribute-only updates.
-			const ordered=[...events].sort((a,b)=>a-b).filter((v,i)=>i===0||v===to||defs.some(d=>{const a=result.history.get(d.id);return d.fn(advisorAt(a,v))!==d.fn(advisorAt(a,v-0.001));}));
-			if(ordered.length<=6000){times=[from];evalTimes=[from];for(const v of ordered.slice(1)){times.push(v,v);evalTimes.push(v-0.001,v);}exact=true;}
+			const aOrderedTimes = [...oEvents].sort((iTimeA, iTimeB) => iTimeA - iTimeB).filter((vValue, iSampleIndex) => iSampleIndex === 0 || vValue === iTo || aDefinitions.some(oDefinition =>
+			{
+				const aSourcePoints = oResult.history.get(oDefinition.id);
+				return oDefinition.fn(analysisPointAt(aSourcePoints, vValue)) !== oDefinition.fn(analysisPointAt(aSourcePoints, vValue - 0.001));
+			}));
+			if (aOrderedTimes.length <= 6000)
+			{
+				aTimes = [iFrom];
+				aEvaluationTimes = [iFrom];
+				for (const vValue of aOrderedTimes.slice(1))
+				{
+					aTimes.push(vValue, vValue);
+					aEvaluationTimes.push(vValue - 0.001, vValue);
+				}
+				bExact = true;
+			}
 		}
-		const series=defs.map(d=>({...d,values:evalTimes.map(v=>d.fn(advisorAt(result.history.get(d.id),v)))})).filter(d=>d.values.some(Number.isFinite));
-		if(series.length)groups.push({title,axis,times,series,exact,section});
+		const aSeries = aDefinitions.map(oDefinition => ({ ...oDefinition, values: aEvaluationTimes.map(vValue => oDefinition.fn(analysisPointAt(oResult.history.get(oDefinition.id), vValue))) })).filter(oDefinition => oDefinition.values.some(Number.isFinite));
+		if (aSeries.length)
+		{
+			aGroups.push({
+				title: sTitle, axis: sAxis, times: aTimes, series: aSeries, exact: bExact, section: sSection
+			});
+		}
 	};
-	const tempDefs=[t(role('supply'),htText('Vorlauf'),'D97732'),t(role('return'),htText('Rücklauf'),'277BB1'),t(role('outdoor'),htText('Außen'),'64748B')];
-	build(htText('Heizbetrieb · Temperaturen'),'°C',tempDefs);
-	build(htText('Hydraulik · Volumenstrom'),'l/h',[number(role('flow'),htText('Durchfluss'),'278A9C',p=>flowLitresPerHour({value:visualNumber(p),unit:p?.unit}))]);
-	const temperatures=groups.find(g=>g.title===htText('Heizbetrieb · Temperaturen')),flow=groups.find(g=>g.title===htText('Hydraulik · Volumenstrom'));
-	if(temperatures&&flow){groups.unshift({title:htText('Heizbetrieb · Temperaturen und Volumenstrom'),axis:'°C',secondaryAxis:'l/h',times:grid,series:[...temperatures.series.map(v=>({...v,label:v.label+' (°C)'})),...flow.series.map(v=>({...v,label:v.label+' (l/h)',secondary:true}))],exact:false});}
-
-	build(htText('Modulation und Pumpenanzeige'),'%',[number(role('burner_modulation'),fuel.modulation,'D97732',visualPercent),number(role('pump_modulation'),htText('Pumpenanzeige'),'278A9C',visualPercent)]);
-	const burner=role('burner'),mod=role('burner_modulation');
-	build(htTemplate`${fuel.burner} · Betriebszustand (0/1)`,'0 / 1',[number(burner||mod,fuel.burner,'D97732',burner?p=>visualBinary(p,cfg,'burner'):p=>{const v=visualPercent(p);return v===null?null:Number(v>0);})],true);
-	build(htText('Warmwasser · Temperaturen'),'°C',[t(role('storage_temperature'),htText('Speicher'),'277BB1'),t(role('supply'),htText('Vorlauf'),'D97732'),t(role('storage_target'),htText('Speicher-Soll'),'64748B',role('storage_target').startsWith('water_heater.')?'target':'',true)],false,'storage');
-	build(htText('Warmwasser · erfasster Ladezustand (0/1)'),'0 / 1',[number(role('charge'),htText('Ladezustand'),'277BB1',p=>visualBinary(p,cfg,'charge'))],true,'storage');
-	const powerId=role('electricity_power');
-	build(htText('Elektrische Leistung · Sensor'),'W',[number(powerId,htText('Leistung'),'278A9C',visualPower)],false,'energy');
-	const gasId=role('gas_today'),electricId=role('electricity_today'),gasUnit=report.gas?.unit,elUnit=report.electricity?.unit;
-	if(gasUnit)build(htTemplate`${fuel.short} · Tageszähler`,gasUnit,[number(gasId,fuel.counter,'537A5A',p=>visualCounter(p,gasUnit))],false,'energy');
-	if(elUnit)build(htText('Strom · Tageszähler'),elUnit,[number(electricId,htText('Stromzähler'),'537A5A',p=>visualCounter(p,elUnit))],false,'energy');
-	const avg=visualHourlyPower(result.history.get(electricId)||[],from,to);
-	if(avg.values.some(Number.isFinite))groups.push({title:htText('Elektrische Leistung · Stundenmittel aus Energiezähler'),axis:'W',times:avg.times,series:[{id:electricId,label:htText('Stundenmittel (berechnet)'),color:'537A5A',values:avg.values}],exact:true,section:'energy'});
-	for(const [roomIndex,room] of (report.rooms||[]).entries()){
-		const previousCount=groups.length;
-		const actualId=room.actualId||'',targetId=room.targetId||'';
-		build(`${room.circuit} · ${room.name}`,'°C',[t(actualId,htText('Ist'),'278A9C',actualId.startsWith('climate.')?'actual':''),t(targetId,htText('Soll'),'D97732',targetId.startsWith('climate.')?'target':'',true)],true,'rooms');
-		if(groups.length>previousCount)groups.at(-1).roomIndex=roomIndex;
+	const aTemperatureDefinitions = [vTime(fnRole('supply'), htText('Vorlauf'), 'D97732'), vTime(fnRole('return'), htText('Rücklauf'), '277BB1'), vTime(fnRole('outdoor'), htText('Außen'), '64748B')];
+	fnBuild(htText('Heizbetrieb · Temperaturen'), '°C', aTemperatureDefinitions);
+	fnBuild(htText('Hydraulik · Volumenstrom'), 'l/h', [fnNumber(fnRole('flow'), htText('Durchfluss'), '278A9C', oPoint => flowLitresPerHour({ value: visualNumber(oPoint), unit: oPoint?.unit }))]);
+	const aTemperatures = aGroups.find(oGroup => oGroup.title === htText('Heizbetrieb · Temperaturen')), oFlow = aGroups.find(oGroup => oGroup.title === htText('Hydraulik · Volumenstrom'));
+	if (aTemperatures && oFlow)
+	{
+		aGroups.unshift({
+			title: htText('Heizbetrieb · Temperaturen und Volumenstrom'), axis: '°C', secondaryAxis: 'l/h', times: aGrid, series: [...aTemperatures.series.map(vValue => ({ ...vValue, label: vValue.label + ' (°C)' })), ...oFlow.series.map(vValue => ({ ...vValue, label: vValue.label + ' (l/h)', secondary: true }))], exact: false
+		});
 	}
-	return {groups,gridMinutes,powerId,hasPower:groups.some(g=>g.title===htText('Elektrische Leistung · Sensor'))};
+	fnBuild(htText('Modulation und Pumpenanzeige'), '%', [fnNumber(fnRole('burner_modulation'), oFuel.modulation, 'D97732', visualPercent), fnNumber(fnRole('pump_modulation'), htText('Pumpenanzeige'), '278A9C', visualPercent)]);
+	const oBurner = fnRole('burner'), oModulation = fnRole('burner_modulation');
+	fnBuild(htTemplate`${oFuel.burner} · Betriebszustand (0/1)`, '0 / 1', [fnNumber(oBurner || oModulation, oFuel.burner, 'D97732', oBurner ? oPoint => visualBinary(oPoint, oConfig, 'burner') : oPoint =>
+	{
+		const vValue = visualPercent(oPoint);
+		return vValue === null ? null : Number(vValue > 0);
+	})], true);
+	fnBuild(htText('Warmwasser · Temperaturen'), '°C', [vTime(fnRole('storage_temperature'), htText('Speicher'), '277BB1'), vTime(fnRole('supply'), htText('Vorlauf'), 'D97732'), vTime(fnRole('storage_target'), htText('Speicher-Soll'), '64748B', fnRole('storage_target').startsWith('water_heater.') ? 'target' : '', true)], false, 'storage');
+	fnBuild(htText('Warmwasser · erfasster Ladezustand (0/1)'), '0 / 1', [fnNumber(fnRole('charge'), htText('Ladezustand'), '277BB1', oPoint => visualBinary(oPoint, oConfig, 'charge'))], true, 'storage');
+	const sPowerId = fnRole('electricity_power');
+	fnBuild(htText('Elektrische Leistung · Sensor'), 'W', [fnNumber(sPowerId, htText('Leistung'), '278A9C', visualPower)], false, 'energy');
+	const sGasId = fnRole('gas_today'), sElectricId = fnRole('electricity_today'), sGasUnit = oReport.gas?.unit, sElectricUnit = oReport.electricity?.unit;
+	if (sGasUnit)
+	{
+		fnBuild(htTemplate`${oFuel.short} · Tageszähler`, sGasUnit, [fnNumber(sGasId, oFuel.counter, '537A5A', oPoint => visualCounter(oPoint, sGasUnit))], false, 'energy');
+	}
+	if (sElectricUnit)
+	{
+		fnBuild(htText('Strom · Tageszähler'), sElectricUnit, [fnNumber(sElectricId, htText('Stromzähler'), '537A5A', oPoint => visualCounter(oPoint, sElectricUnit))], false, 'energy');
+	}
+	const oAverage = visualHourlyPower(oResult.history.get(sElectricId) || [], iFrom, iTo);
+	if (oAverage.values.some(Number.isFinite))
+	{
+		aGroups.push({
+			title: htText('Elektrische Leistung · Stundenmittel aus Energiezähler'), axis: 'W', times: oAverage.times, series: [{ id: sElectricId, label: htText('Stundenmittel (berechnet)'), color: '537A5A', values: oAverage.values }], exact: true, section: 'energy'
+		});
+	}
+	for (const [iRoomIndex, oRoom] of (oReport.rooms || []).entries())
+	{
+		const iPreviousCount = aGroups.length;
+		const sActualId = oRoom.actualId || '', sTargetId = oRoom.targetId || '';
+		fnBuild(`${oRoom.circuit} · ${oRoom.name}`, '°C', [vTime(sActualId, htText('Ist'), '278A9C', sActualId.startsWith('climate.') ? 'actual' : ''), vTime(sTargetId, htText('Soll'), 'D97732', sTargetId.startsWith('climate.') ? 'target' : '', true)], true, 'rooms');
+		if (aGroups.length > iPreviousCount)
+		{
+			aGroups.at(-1).roomIndex = iRoomIndex;
+		}
+	}
+	return { groups: aGroups, gridMinutes: dGridMinutes, powerId: sPowerId, hasPower: aGroups.some(oGroup => oGroup.title === htText('Elektrische Leistung · Sensor')) };
 }
 
 // --- src/analysis/charts.js ---
@@ -2205,460 +3101,1288 @@ const CHART_W = 480, CHART_H = 210, CHART_L = 62, CHART_R = 463, CHART_T = 12, C
 const oAnalysisChartHosts = new WeakMap();
 const oAnalysisVisualCache = new WeakMap();
 const oChartFormatters = new Map();
-function chartFormatters(){const locale=htLocale();if(!oChartFormatters.has(locale))oChartFormatters.set(locale,{number:new Intl.NumberFormat(locale,{maximumFractionDigits:2}),date:new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}),tick:new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})});return oChartFormatters.get(locale);}
-const chartFmt = (v, unit='') => Number.isFinite(v) ? chartFormatters().number.format(v)+(unit?' '+unit:'') : '—';
-const chartEsc = escapeHtml;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     chartFormatters
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Cache locale-specific number, time and date formatters.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function chartFormatters()
+{
+	const sLocale = htLocale();
+	if (!oChartFormatters.has(sLocale))
+	{
+		oChartFormatters.set(sLocale, {
+			number: new Intl.NumberFormat(sLocale, { maximumFractionDigits: 2 }), date: new Intl.DateTimeFormat(sLocale, {
+				day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+			}), tick: new Intl.DateTimeFormat(sLocale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+		});
+	}
+	return oChartFormatters.get(sLocale);
+}
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     fnChartFmt
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Format a finite chart measurement with its unit; display missing values as a dash.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const fnChartFmt = (dValue, sUnit = '') => Number.isFinite(dValue) ? chartFormatters().number.format(dValue) + (sUnit ? ' ' + sUnit : '') : '—';
+const fnChartEsc = escapeHtml;
 // The closest displayed sample for sampled series; the last known state at
 // the cursor timestamp for exact step plots. Equal timestamps choose the
 // post-change state, not the artificial pre-change vertex.
-function analysisCursorIndex(times,time,step=false)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCursorIndex
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Find the nearest plotted sample or the last change-driven state; prefer post-change values.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisCursorIndex(aTimes, iTime, vStep = false)
 {
-	if(!times.length||!Number.isFinite(time))return -1;
-	let low=0,high=times.length;
-	while(low<high){const mid=(low+high)>>>1;if(times[mid]<=time)low=mid+1;else high=mid;}
-	if(step||low===times.length)return Math.max(0,low-1);
-	if(low===0)return 0;
-	return time-times[low-1]<=times[low]-time?low-1:low;
+	if (!aTimes.length || !Number.isFinite(iTime))
+	{
+		return -1;
+	}
+	let dLow = 0, dHigh = aTimes.length;
+	while (dLow < dHigh)
+	{
+		const iMid = (dLow + dHigh) >>> 1;
+		if (aTimes[iMid] <= iTime)
+		{
+			dLow = iMid + 1;
+		}
+		else
+		{
+			dHigh = iMid;
+		}
+	}
+	if (vStep || dLow === aTimes.length)
+	{
+		return Math.max(0, dLow - 1);
+	}
+	if (dLow === 0)
+	{
+		return 0;
+	}
+	return iTime - aTimes[dLow - 1] <= aTimes[dLow] - iTime ? dLow - 1 : dLow;
 }
-
 // Shared axis for series with the same physical unit. A small padding prevents
 // constant traces from sitting against the frame; no fabricated data points.
-function analysisChartScale(group)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisChartScale
+// Date:         2026-12-29
+// Return Value: object|null
+// Comments:     Derive a unit-appropriate axis and ticks from finite measurements only.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisChartScale(oGroup)
 {
-	let min=Infinity,max=-Infinity;
-	for(const s of group.series)for(const v of s.values)if(Number.isFinite(v)){min=Math.min(min,v);max=Math.max(max,v);}
-	if(!Number.isFinite(min))return null;
-	const binary=group.axis==='0 / 1';
-	if(binary)return {min:0,max:1,ticks:[0,1]};
-	if(group.axis==='%')return {min:0,max:100,ticks:[0,25,50,75,100]};
-	const pad=Math.max((max-min)*.09,group.axis==='°C'?.25:Math.abs(max)*.025,.01);
-	let lo=min-pad,hi=max+pad;
-	if(['l/h','W','kWh','Wh','m³'].includes(group.axis))lo=Math.max(0,lo);
-	const raw=(hi-lo)/4,base=10**Math.floor(Math.log10(raw));
-	const step=([1,2,2.5,5,10].find(v=>v*base>=raw)||10)*base;
-	lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
-	if(hi<=lo)hi=lo+step;
-	const ticks=Array.from({length:Math.round((hi-lo)/step)+1},(_,i)=>Number((lo+i*step).toPrecision(12)));
-	return {min:lo,max:hi,ticks};
-}
-function chartX(group,time){return CHART_L+clamp((time-group.times[0])/(group.times.at(-1)-group.times[0]||1),0,1)*(CHART_R-CHART_L);}
-function chartY(scale,value){return CHART_B-(value-scale.min)/(scale.max-scale.min)*(CHART_B-CHART_T);}
-function chartColor(series){return /^[0-9A-Fa-f]{6}$/.test(series.color||'')?'#'+series.color:'#459cb8';}
-function chartPath(group,series,scale)
-{
-	let path='',previous=false;const dots=[];
-	for(let i=0;i<group.times.length;i++){
-		const v=series.values[i];
-		if(!Number.isFinite(v)){previous=false;continue;}
-		const x=chartX(group,group.times[i]).toFixed(2),y=chartY(scale,v).toFixed(2);
-		path+=`${previous?'L':'M'}${x} ${y} `;
-		if(!previous&&!Number.isFinite(series.values[i+1]))dots.push(`<circle cx="${x}" cy="${y}" r="2" fill="${chartColor(series)}"/>`);
-		previous=true;
-	}
-	return `<path d="${path}" fill="none" stroke="${chartColor(series)}" stroke-width="1.7" ${series.dash?'stroke-dasharray="5 3"':''} stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dots.join('')}`;
-}
-function renderAnalysisPlot(group,index)
-{
-	const scale=analysisChartScale(group);if(!scale)return '';
-	const binary=group.axis==='0 / 1';
-	const ticks=scale.ticks.map(v=>{const y=chartY(scale,v).toFixed(2);return `<path d="M${CHART_L} ${y}H${CHART_R}" class="analysis-grid-line"/><text x="${CHART_L-7}" y="${Number(y)+4}" text-anchor="end">${binary?(v?htText('An'):htText('Aus')):chartEsc(chartFmt(v))}</text>`;}).join('');
-	const from=group.times[0],to=group.times.at(-1);
-	const times=[from,(from+to)/2,to].map((t,i)=>`<text x="${chartX(group,t)}" y="${CHART_B+23}" text-anchor="${['start','middle','end'][i]}">${chartEsc(chartFormatters().tick.format(t))}</text>`).join('');
-	const legend=group.series.map(s=>`<span><i style="--analysis-series:${chartColor(s)}"${s.dash?' class="dashed"':''}></i>${chartEsc(s.label)}</span>`).join('');
-	const markers=group.series.map(s=>`<circle data-analysis-marker r="3.5" fill="${chartColor(s)}" stroke="var(--ht-room)" stroke-width="1.2" visibility="hidden"/>`).join('');
-	return htTemplate`<article class="analysis-chart analysis-plot" data-analysis-plot="${index}"><div class="analysis-plot-title"><strong>${chartEsc(group.title)}</strong><small>${chartEsc(binary?htText('Zustand'):group.axis)}</small></div><div class="analysis-plot-legend">${legend}</div><div class="analysis-plot-frame"><svg data-analysis-plot-svg viewBox="0 0 ${CHART_W} ${CHART_H}" tabindex="0" role="img" aria-label="${chartEsc(group.title)}. Maus oder Pfeiltasten für Messwerte."><g class="analysis-plot-axis">${ticks}${times}</g>${group.series.map(s=>chartPath(group,s,scale)).join('')}<g data-analysis-cursor visibility="hidden" pointer-events="none"><line data-analysis-cursor-line y1="${CHART_T}" y2="${CHART_B}" class="analysis-cursor-line"/>${markers}</g></svg><div class="analysis-cursor-tooltip" data-analysis-tooltip hidden><strong data-analysis-tooltip-time></strong><div data-analysis-tooltip-values></div><small>${group.exact?htText('Zustand zum Zeitpunkt'):htText('Historische Stichprobe')}</small></div></div></article>`;
-}
-function chartCursorHide(plot){plot.querySelector('[data-analysis-cursor]')?.setAttribute('visibility','hidden');const tip=plot.querySelector('[data-analysis-tooltip]');if(tip)tip.hidden=true;}
-function chartCursorShow(plot,group,time,index)
-{
-	return htWithLanguage(plot._analysisLanguage||'de',()=>chartCursorShowLocalized(plot,group,time,index));
-}
-function chartCursorShowLocalized(plot,group,time,index)
-{
-	const scale=plot._analysisScale;
-	const i=index??analysisCursorIndex(group.times,time,group.exact);
-	if(i<0||!scale)return;
-	const displayedTime=group.exact?clamp(time,group.times[0],group.times.at(-1)):group.times[i];
-	const x=chartX(group,displayedTime);
-	const cursor=plot.querySelector('[data-analysis-cursor]'),line=plot.querySelector('[data-analysis-cursor-line]');
-	cursor.setAttribute('visibility','visible');line.setAttribute('x1',x);line.setAttribute('x2',x);
-	const markers=cursor.querySelectorAll('[data-analysis-marker]'),tip=plot.querySelector('[data-analysis-tooltip]');
-	for(let n=0;n<markers.length;n++){
-		const v=group.series[n].values[i],m=markers[n];m.setAttribute('visibility',Number.isFinite(v)?'visible':'hidden');
-		if(Number.isFinite(v)){m.setAttribute('cx',x);m.setAttribute('cy',chartY(scale,v));}
-	}
-	tip.querySelector('[data-analysis-tooltip-time]').textContent=chartFormatters().date.format(displayedTime);
-	const vals=tip.querySelector('[data-analysis-tooltip-values]');
-	// Use textContent, including labels supplied by the HA card configuration.
-	if(!vals.children.length)for(const s of group.series){const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');label.textContent=s.label;label.style.setProperty('--analysis-series',chartColor(s));row.append(label,value);vals.append(row);}
-	for(let n=0;n<group.series.length;n++){const v=group.series[n].values[i];vals.children[n].lastElementChild.textContent=group.axis==='0 / 1'?(Number.isFinite(v)?(v?htText('An'):htText('Aus')):'—'):chartFmt(v,group.axis);}
-	tip.classList.toggle('analysis-tooltip-right',x<(CHART_L+CHART_R)/2);
-	tip.hidden=false;plot._analysisIndex=i;
-}
-function bindAnalysisPlot(plot,group)
-{
-	const svg=plot.querySelector('[data-analysis-plot-svg]');plot._analysisLanguage=htLanguage();plot._analysisScale=analysisChartScale(group);plot._analysisIndex=0;
-	const update=e=>{
-		const rect=svg.getBoundingClientRect();if(!rect.width)return;
-		const x=(e.clientX-rect.left)*CHART_W/rect.width;
-		const f=clamp((x-CHART_L)/(CHART_R-CHART_L),0,1);
-		chartCursorShow(plot,group,group.times[0]+f*(group.times.at(-1)-group.times[0]));
-	};
-	svg.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')update(e);});
-	svg.addEventListener('pointerleave',()=>chartCursorHide(plot));
-	svg.addEventListener('pointerup',e=>{if(e.pointerType==='touch')update(e);});
-	svg.addEventListener('focus',()=>chartCursorShow(plot,group,group.times[plot._analysisIndex]));
-	svg.addEventListener('blur',()=>chartCursorHide(plot));
-	svg.addEventListener('keydown',e=>{
-		if(e.key==='Escape'){chartCursorHide(plot);return;}
-		if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-		e.preventDefault();e.stopPropagation();
-		let i=clamp(e.key==='Home'?0:e.key==='End'?group.times.length-1:plot._analysisIndex+(e.key==='ArrowRight'?1:-1),0,group.times.length-1);
-		if(group.exact){
-			if(e.key==='ArrowLeft')while(i>0&&group.times[i]===group.times[plot._analysisIndex])i--;
-			i=analysisCursorIndex(group.times,group.times[i],true);
+	let dMinimum = Infinity, dMaximum = -Infinity;
+	for (const oSeries of oGroup.series)
+	{
+		for (const dValue of oSeries.values)
+		{
+			if (Number.isFinite(dValue))
+			{
+				dMinimum = Math.min(dMinimum, dValue);
+				dMaximum = Math.max(dMaximum, dValue);
+			}
 		}
-		chartCursorShow(plot,group,group.times[i],i);
-	});
+	}
+	if (!Number.isFinite(dMinimum))
+	{
+		return null;
+	}
+	const bBinary = oGroup.axis === '0 / 1';
+	if (bBinary)
+	{
+		return { min: 0, max: 1, ticks: [0, 1] };
+	}
+	if (oGroup.axis === '%')
+	{
+		return { min: 0, max: 100, ticks: [0, 25, 50, 75, 100] };
+	}
+	const dPadding = Math.max((dMaximum - dMinimum) * .09, oGroup.axis === '°C' ? .25 : Math.abs(dMaximum) * .025, .01);
+	let dAxisMin = dMinimum - dPadding, dAxisMax = dMaximum + dPadding;
+	if (['l/h', 'W', 'kWh', 'Wh', 'm³'].includes(oGroup.axis))
+	{
+		dAxisMin = Math.max(0, dAxisMin);
+	}
+	const dRawStep = (dAxisMax - dAxisMin) / 4, dBase = 10 ** Math.floor(Math.log10(dRawStep));
+	const vStep = ([1, 2, 2.5, 5, 10].find(dValue => dValue * dBase >= dRawStep) || 10) * dBase;
+	dAxisMin = Math.floor(dAxisMin / vStep) * vStep;
+	dAxisMax = Math.ceil(dAxisMax / vStep) * vStep;
+	if (dAxisMax <= dAxisMin)
+	{
+		dAxisMax = dAxisMin + vStep;
+	}
+	const aTicks = Array.from({ length: Math.round((dAxisMax - dAxisMin) / vStep) + 1 }, (_, iIndex) => Number((dAxisMin + iIndex * vStep).toPrecision(12)));
+	return { min: dAxisMin, max: dAxisMax, ticks: aTicks };
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     chartX
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Map the timestamp to a clamped horizontal SVG coordinate.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function chartX(oGroup, iTime)
+{
+	return CHART_L + clamp((iTime - oGroup.times[0]) / (oGroup.times.at(-1) - oGroup.times[0] || 1), 0, 1) * (CHART_R - CHART_L);
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     chartY
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Map a value on the selected axis to a vertical SVG coordinate.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function chartY(oScale, vValue)
+{
+	return CHART_B - (vValue - oScale.min) / (oScale.max - oScale.min) * (CHART_B - CHART_T);
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     chartColor
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Accept a six-digit series colour or use the neutral chart fallback.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function chartColor(oSeries)
+{
+	return /^[0-9A-Fa-f]{6}$/.test(oSeries.color || '') ? '#' + oSeries.color : '#459cb8';
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     chartPath
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build SVG trace segments without connecting across missing samples.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function chartPath(oGroup, oSeries, oScale)
+{
+	let sPath = '', bPrevious = false;
+	const aDots = [];
+	for (let iIndex = 0; iIndex < oGroup.times.length; iIndex++)
+	{
+		const dValue = oSeries.values[iIndex];
+		if (!Number.isFinite(dValue))
+		{
+			bPrevious = false;
+			continue;
+		}
+		const dX = chartX(oGroup, oGroup.times[iIndex]).toFixed(2), dY = chartY(oScale, dValue).toFixed(2);
+		sPath += `${bPrevious ? 'L' : 'M'}${dX} ${dY} `;
+		if (!bPrevious && !Number.isFinite(oSeries.values[iIndex + 1]))
+		{
+			aDots.push(`<circle cx="${dX}" cy="${dY}" r="2" fill="${chartColor(oSeries)}"/>`);
+		}
+		bPrevious = true;
+	}
+	return `<path d="${sPath}" fill="none" stroke="${chartColor(oSeries)}" stroke-width="1.7" ${oSeries.dash ? 'stroke-dasharray="5 3"' : ''} stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${aDots.join('')}`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderAnalysisPlot
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render an accessible SVG plot with legend, axis labels and hidden cursor.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function renderAnalysisPlot(oGroup, iSelectedIndex)
+{
+	const oScale = analysisChartScale(oGroup);
+	if (!oScale)
+	{
+		return '';
+	}
+	const bBinary = oGroup.axis === '0 / 1';
+	const aTicks = oScale.ticks.map(dValue =>
+	{
+		const dY = chartY(oScale, dValue).toFixed(2);
+		return `<path d="M${CHART_L} ${dY}H${CHART_R}" class="analysis-grid-line"/><text x="${CHART_L - 7}" y="${Number(dY) + 4}" text-anchor="end">${bBinary ? (dValue ? htText('An') : htText('Aus')) : fnChartEsc(fnChartFmt(dValue))}</text>`;
+	}).join('');
+	const iFrom = oGroup.times[0], iTo = oGroup.times.at(-1);
+	const aTimes = [iFrom, (iFrom + iTo) / 2, iTo].map((iTickTime, iIndex) => `<text x="${chartX(oGroup, iTickTime)}" y="${CHART_B + 23}" text-anchor="${['start', 'middle', 'end'][iIndex]}">${fnChartEsc(chartFormatters().tick.format(iTickTime))}</text>`).join('');
+	const sLegend = oGroup.series.map(oSeries => `<span><i style="--analysis-series:${chartColor(oSeries)}"${oSeries.dash ? ' class="dashed"' : ''}></i>${fnChartEsc(oSeries.label)}</span>`).join('');
+	const vMarkers = oGroup.series.map(oSeries => `<circle data-analysis-marker r="3.5" fill="${chartColor(oSeries)}" stroke="var(--ht-room)" stroke-width="1.2" visibility="hidden"/>`).join('');
+	return htTemplate`<article class="analysis-chart analysis-plot" data-analysis-plot="${iSelectedIndex}"><div class="analysis-plot-title"><strong>${fnChartEsc(oGroup.title)}</strong><small>${fnChartEsc(bBinary ? htText('Zustand') : oGroup.axis)}</small></div><div class="analysis-plot-legend">${sLegend}</div><div class="analysis-plot-frame"><svg data-analysis-plot-svg viewBox="0 0 ${CHART_W} ${CHART_H}" tabindex="0" role="img" aria-label="${fnChartEsc(oGroup.title)}. Maus oder Pfeiltasten für Messwerte."><g class="analysis-plot-axis">${aTicks}${aTimes}</g>${oGroup.series.map(oSeries => chartPath(oGroup, oSeries, oScale)).join('')}<g data-analysis-cursor visibility="hidden" pointer-events="none"><line data-analysis-cursor-line y1="${CHART_T}" y2="${CHART_B}" class="analysis-cursor-line"/>${vMarkers}</g></svg><div class="analysis-cursor-tooltip" data-analysis-tooltip hidden><strong data-analysis-tooltip-time></strong><div data-analysis-tooltip-values></div><small>${oGroup.exact ? htText('Zustand zum Zeitpunkt') : htText('Historische Stichprobe')}</small></div></div></article>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     chartCursorHide
+// Date:         2026-12-29
+// Return Value: void
+// Comments:     Hide the crosshair and tooltip when the pointer or focus leaves the plot.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function chartCursorHide(oPlot)
+{
+	oPlot.querySelector('[data-analysis-cursor]')?.setAttribute('visibility', 'hidden');
+	const oTooltip = oPlot.querySelector('[data-analysis-tooltip]');
+	if (oTooltip)
+	{
+		oTooltip.hidden = true;
+	}
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     chartCursorShow
+// Date:         2026-12-29
+// Return Value: void
+// Comments:     Render the cursor using the language captured when the plot was mounted.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function chartCursorShow(oPlot, oGroup, iTime, iSelectedIndex)
+{
+	return htWithLanguage(oPlot._analysisLanguage || 'de', () => chartCursorShowLocalized(oPlot, oGroup, iTime, iSelectedIndex));
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     chartCursorShowLocalized
+// Date:         2026-12-29
+// Return Value: void
+// Comments:     Move cursor and markers and update tooltip values without rebuilding the plot.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function chartCursorShowLocalized(oPlot, oGroup, iTime, iSelectedIndex)
+{
+	const oScale = oPlot._analysisScale;
+	const iIndex = iSelectedIndex ?? analysisCursorIndex(oGroup.times, iTime, oGroup.exact);
+	if (iIndex < 0 || !oScale)
+	{
+		return;
+	}
+	const iDisplayedTime = oGroup.exact ? clamp(iTime, oGroup.times[0], oGroup.times.at(-1)) : oGroup.times[iIndex];
+	const dX = chartX(oGroup, iDisplayedTime);
+	const oCursor = oPlot.querySelector('[data-analysis-cursor]'), oLine = oPlot.querySelector('[data-analysis-cursor-line]');
+	oCursor.setAttribute('visibility', 'visible');
+	oLine.setAttribute('x1', dX);
+	oLine.setAttribute('x2', dX);
+	const vMarkers = oCursor.querySelectorAll('[data-analysis-marker]'), oTooltip = oPlot.querySelector('[data-analysis-tooltip]');
+	for (let iSeriesIndex = 0; iSeriesIndex < vMarkers.length; iSeriesIndex++)
+	{
+		const dValue = oGroup.series[iSeriesIndex].values[iIndex], oMarker = vMarkers[iSeriesIndex];
+		oMarker.setAttribute('visibility', Number.isFinite(dValue) ? 'visible' : 'hidden');
+		if (Number.isFinite(dValue))
+		{
+			oMarker.setAttribute('cx', dX);
+			oMarker.setAttribute('cy', chartY(oScale, dValue));
+		}
+	}
+	oTooltip.querySelector('[data-analysis-tooltip-time]').textContent = chartFormatters().date.format(iDisplayedTime);
+	const oValues = oTooltip.querySelector('[data-analysis-tooltip-values]');
+	// Use textContent, including labels supplied by the HA card configuration.
+	if (!oValues.children.length)
+	{
+		for (const oSeries of oGroup.series)
+		{
+			const oRow = document.createElement('div'), oLabel = document.createElement('span'), vValue = document.createElement('b');
+			oLabel.textContent = oSeries.label;
+			oLabel.style.setProperty('--analysis-series', chartColor(oSeries));
+			oRow.append(oLabel, vValue);
+			oValues.append(oRow);
+		}
+	}
+	for (let iSeriesIndex = 0; iSeriesIndex < oGroup.series.length; iSeriesIndex++)
+	{
+		const dValue = oGroup.series[iSeriesIndex].values[iIndex];
+		oValues.children[iSeriesIndex].lastElementChild.textContent = oGroup.axis === '0 / 1' ? (Number.isFinite(dValue) ? (dValue ? htText('An') : htText('Aus')) : '—') : fnChartFmt(dValue, oGroup.axis);
+	}
+	oTooltip.classList.toggle('analysis-tooltip-right', dX < (CHART_L + CHART_R) / 2);
+	oTooltip.hidden = false;
+	oPlot._analysisIndex = iIndex;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     bindAnalysisPlot
+// Date:         2026-12-29
+// Return Value: void
+// Comments:     Bind mouse, touch and keyboard cursor navigation to an individual plot.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function bindAnalysisPlot(oPlot, oGroup)
+{
+	const oSvg = oPlot.querySelector('[data-analysis-plot-svg]');
+	oPlot._analysisLanguage = htLanguage();
+	oPlot._analysisScale = analysisChartScale(oGroup);
+	oPlot._analysisIndex = 0;
+	const fnUpdate = oEvent =>
+	{
+		const oRect = oSvg.getBoundingClientRect();
+		if (!oRect.width)
+		{
+			return;
+		}
+		const dX = (oEvent.clientX - oRect.left) * CHART_W / oRect.width;
+		const dFraction = clamp((dX - CHART_L) / (CHART_R - CHART_L), 0, 1);
+		chartCursorShow(oPlot, oGroup, oGroup.times[0] + dFraction * (oGroup.times.at(-1) - oGroup.times[0]));
+	};
+	oSvg.addEventListener('pointermove', oEvent =>
+	{
+		if (oEvent.pointerType !== 'touch')
+		{
+			fnUpdate(oEvent);
+		}
+	});
+	oSvg.addEventListener('pointerleave', () => chartCursorHide(oPlot));
+	oSvg.addEventListener('pointerup', oEvent =>
+	{
+		if (oEvent.pointerType === 'touch')
+		{
+			fnUpdate(oEvent);
+		}
+	});
+	oSvg.addEventListener('focus', () => chartCursorShow(oPlot, oGroup, oGroup.times[oPlot._analysisIndex]));
+	oSvg.addEventListener('blur', () => chartCursorHide(oPlot));
+	oSvg.addEventListener('keydown', oEvent =>
+	{
+		if (oEvent.key === 'Escape')
+		{
+			chartCursorHide(oPlot);
+			return;
+		}
+		if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(oEvent.key))
+		{
+			return;
+		}
+		oEvent.preventDefault();
+		oEvent.stopPropagation();
+		let iIndex = clamp(oEvent.key === 'Home' ? 0 : oEvent.key === 'End' ? oGroup.times.length - 1 : oPlot._analysisIndex + (oEvent.key === 'ArrowRight' ? 1 : -1), 0, oGroup.times.length - 1);
+		if (oGroup.exact)
+		{
+			if (oEvent.key === 'ArrowLeft')
+			{
+				while (iIndex > 0 && oGroup.times[iIndex] === oGroup.times[oPlot._analysisIndex])
+				{
+					iIndex--;
+				}
+			}
+			iIndex = analysisCursorIndex(oGroup.times, oGroup.times[iIndex], true);
+		}
+		chartCursorShow(oPlot, oGroup, oGroup.times[iIndex], iIndex);
+	});
+}
 // Keep the chart DOM stable across HA live state updates. Only a new analysis
 // snapshot (or remount) rebuilds charts; a mouse move never re-renders the card.
-function mountAnalysisCharts(host,result,report,options={})
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     mountAnalysisCharts
+// Date:         2026-12-29
+// Return Value: void
+// Comments:     Mount the selected report plots and retain their DOM across live state updates.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function mountAnalysisCharts(oHost, oResult, oReport, oOptions = {})
 {
-	const language=htLanguage();
-	const previous=host&&oAnalysisChartHosts.get(host);
-	if(!host||!result||!report||(previous?.report===report&&previous.language===language))return;
-	let cache=oAnalysisVisualCache.get(report);if(!cache){cache=new Map();oAnalysisVisualCache.set(report,cache);}
-	let visual=cache.get(language);if(!visual){visual=analysisVisualSeries(result,report,options);cache.set(language,visual);}
-	const tab=host.dataset.analysisVisualHost;
+	const sLanguage = htLanguage();
+	const bPrevious = oHost && oAnalysisChartHosts.get(oHost);
+	if (!oHost || !oResult || !oReport || (bPrevious?.report === oReport && bPrevious.language === sLanguage))
+	{
+		return;
+	}
+	let oCache = oAnalysisVisualCache.get(oReport);
+	if (!oCache)
+	{
+		oCache = new Map();
+		oAnalysisVisualCache.set(oReport, oCache);
+	}
+	let oVisual = oCache.get(sLanguage);
+	if (!oVisual)
+	{
+		oVisual = analysisVisualSeries(oResult, oReport, oOptions);
+		oCache.set(sLanguage, oVisual);
+	}
+	const sTab = oHost.dataset.analysisVisualHost;
 	// Use aligned single-unit plots in HA; retain dual axes in Excel.
-	const groups=visual.groups.filter(g=>!g.secondaryAxis);
-	const categories=[['heating',htText('Heizbetrieb und Hydraulik')],['storage',htText('Warmwasser')],['energy',htText('Energie und elektrische Leistung')],['rooms',htText('Raumtemperaturen · Ist und Soll')]];
-	const sectionFor=g=>g.section||'heating';
-	const sections=categories.filter(([id])=>tab==='rooms'?id==='rooms':id!=='rooms').map(([id,label])=>{
-		let plots=groups.map((g,i)=>sectionFor(g)===id?renderAnalysisPlot(g,i):'').join('');
-		if(id==='rooms'){
+	const aGroups = oVisual.groups.filter(oChartGroup => !oChartGroup.secondaryAxis);
+	const aCategories = [['heating', htText('Heizbetrieb und Hydraulik')], ['storage', htText('Warmwasser')], ['energy', htText('Energie und elektrische Leistung')], ['rooms', htText('Raumtemperaturen · Ist und Soll')]];
+	const fnSectionFor = oChartGroup => oChartGroup.section || 'heating';
+	const aSections = aCategories.filter(([sId]) => sTab === 'rooms' ? sId === 'rooms' : sId !== 'rooms').map(([sId, oLabel]) =>
+	{
+		let sPlots = aGroups.map((oChartGroup, iIndex) => fnSectionFor(oChartGroup) === sId ? renderAnalysisPlot(oChartGroup, iIndex) : '').join('');
+		if (sId === 'rooms')
+		{
 			// A configured room without usable history remains visible, without fabricated curves.
-			const remaining=groups.map((g,i)=>({g,i})).filter(({g})=>g.section==='rooms');
-			plots=(report.rooms||[]).map((r,roomIndex)=>{
-				const title=`${r.circuit} · ${r.name}`,index=remaining.findIndex(({g})=>g.roomIndex===roomIndex);
-				if(index>=0){const {g,i}=remaining.splice(index,1)[0];return renderAnalysisPlot(g,i);}
-				return htTemplate`<article class="analysis-chart analysis-room-empty"><strong>${chartEsc(title)}</strong><small>Keine historischen Temperaturwerte</small></article>`;
+			const aRemaining = aGroups.map((oChartGroup, iIndex) => ({ g: oChartGroup, i: iIndex })).filter(({ g: oChartGroup }) => oChartGroup.section === 'rooms');
+			sPlots = (oReport.rooms || []).map((oRoom, iRoomIndex) =>
+			{
+				const sTitle = `${oRoom.circuit} · ${oRoom.name}`, iSelectedIndex = aRemaining.findIndex(({ g: oChartGroup }) => oChartGroup.roomIndex === iRoomIndex);
+				if (iSelectedIndex >= 0)
+				{
+					const { g: oChartGroup, i: iIndex } = aRemaining.splice(iSelectedIndex, 1)[0];
+					return renderAnalysisPlot(oChartGroup, iIndex);
+				}
+				return htTemplate`<article class="analysis-chart analysis-room-empty"><strong>${fnChartEsc(sTitle)}</strong><small>Keine historischen Temperaturwerte</small></article>`;
 			}).join('');
 		}
-		return plots?`<section class="analysis-visual-section"><h4>${label}</h4><div class="analysis-charts">${plots}</div></section>`:'';
+		return sPlots ? `<section class="analysis-visual-section"><h4>${oLabel}</h4><div class="analysis-charts">${sPlots}</div></section>` : '';
 	}).join('');
-	host.innerHTML=sections?htTemplate`${sections}<details class="advisor-missing analysis-detail analysis-chart-quality"><summary>Diagrammdaten</summary><small>Ortszeit · Zustandswechsel oder Stichproben (ca. ${chartEsc(chartFmt(visual.gridMinutes,'min'))}) · kurze Ereignisse zwischen Stichproben können fehlen.</small></details>`:`<p class="advisor-period">${tab==='rooms'?htText('Keine Räume konfiguriert.'):htText('Keine auswertbaren historischen Diagrammwerte.')}</p>`;
-	for(const plot of host.querySelectorAll('[data-analysis-plot]'))bindAnalysisPlot(plot,groups[Number(plot.dataset.analysisPlot)]);
-	oAnalysisChartHosts.set(host,{report,language});
+	oHost.innerHTML = aSections ? htTemplate`${aSections}<details class="advisor-missing analysis-detail analysis-chart-quality"><summary>Diagrammdaten</summary><small>Ortszeit · Zustandswechsel oder Stichproben (ca. ${fnChartEsc(fnChartFmt(oVisual.gridMinutes, 'min'))}) · kurze Ereignisse zwischen Stichproben können fehlen.</small></details>` : `<p class="advisor-period">${sTab === 'rooms' ? htText('Keine Räume konfiguriert.') : htText('Keine auswertbaren historischen Diagrammwerte.')}</p>`;
+	for (const oPlot of oHost.querySelectorAll('[data-analysis-plot]'))
+	{
+		bindAnalysisPlot(oPlot, aGroups[Number(oPlot.dataset.analysisPlot)]);
+	}
+	oAnalysisChartHosts.set(oHost, { report: oReport, language: sLanguage });
+}
+
+// --- src/analysis/xlsx-xml.js ---
+// XML primitives and workbook styles. All dynamic text is escaped before writing cells.
+const XLSX_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const XLSX_REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const XLSX_PACKAGE_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const XLSX_XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxEscapeXml
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Escape XML text, Excel escape sequences and unsupported characters; limit cell length.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxEscapeXml(vValue)
+{
+	return String(vValue ?? '').slice(0, 32767).replace(/_x[0-9a-f]{4}_/gi, sMatch => '_x005F_' + sMatch.slice(1)).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '\uFFFD').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll('\r', '&#13;');
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxColumnName
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Convert a zero-based column index to an Excel column name.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxColumnName(iIndex)
+{
+	let sText = '';
+	for (iIndex++; iIndex; iIndex = Math.floor((iIndex - 1) / 26))
+	{
+		sText = String.fromCharCode(65 + (iIndex - 1) % 26) + sText;
+	}
+	return sText;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxSerialDate
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Convert a finite UTC timestamp to an Excel serial date.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxSerialDate(iTime)
+{
+	return Number.isFinite(iTime) ? iTime / 86400000 + 25569 : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxIsoDate
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Format a finite timestamp as ISO UTC for explicit raw data cells.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxIsoDate(iTime)
+{
+	return Number.isFinite(iTime) ? new Date(iTime).toISOString() : '';
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxNumericValue
+// Date:         2026-12-29
+// Return Value: number|null
+// Comments:     Convert only finite numeric states; leave other original states as text.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxNumericValue(sText)
+{
+	return typeof sText === 'number' && Number.isFinite(sText) ? sText : typeof sText === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(sText) && Number.isFinite(Number(sText)) ? Number(sText) : null;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxCell
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Write a numeric, blank or escaped inline text cell without formulas.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxCell(vCellValue, iRow, iColumn, vStyle = 0)
+{
+	const sReference = xlsxColumnName(iColumn) + iRow;
+	const sAttributes = `r="${sReference}"${vStyle ? ` s="${vStyle}"` : ''}`;
+	if (vCellValue === null || vCellValue === undefined || vCellValue === '')
+	{
+		return `<c ${sAttributes}/>`;
+	}
+	if (typeof vCellValue === 'number' && Number.isFinite(vCellValue))
+	{
+		return `<c ${sAttributes}><v>${vCellValue}</v></c>`;
+	}
+	return `<c ${sAttributes} t="inlineStr"><is><t xml:space="preserve">${xlsxEscapeXml(vCellValue)}</t></is></c>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxRow
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Write one worksheet row with optional per-cell style and height.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxRow(aValues, iRow, vStyle = 0, iHeight)
+{
+	return `<row r="${iRow}"${iHeight ? ` ht="${iHeight}" customHeight="1"` : ''}>${aValues.map((vCellValue, iIndex) => xlsxCell(vCellValue, iRow, iIndex, Array.isArray(vStyle) ? vStyle[iIndex] || 0 : vStyle)).join('')}</row>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxSheetHeader
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Write worksheet dimensions, freeze settings, column widths and the data opening.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxSheetHeader(aWidths, iFreezeRows, sDimension)
+{
+	return `${XLSX_XML_DECLARATION}<worksheet xmlns="${XLSX_NS}" xmlns:r="${XLSX_REL_NS}"><dimension ref="${sDimension}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0">${iFreezeRows ? `<pane ySplit="${iFreezeRows}" topLeftCell="A${iFreezeRows + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${iFreezeRows + 1}" sqref="A${iFreezeRows + 1}"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${aWidths.map((dWidth, iIndex) => `<col min="${iIndex + 1}" max="${iIndex + 1}" width="${dWidth}" customWidth="1"/>`).join('')}</cols><sheetData>`;
+}
+const XLSX_STYLES = [
+	`${XLSX_XML_DECLARATION}<styleSheet xmlns="${XLSX_NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss.000"/></numFmts>`,
+	`<fonts count="7"><font><sz val="11"/><color rgb="FF17232B"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF173C43"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF28624F"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF315962"/><name val="Calibri"/></font><font><b/><sz val="24"/><color rgb="FF146879"/><name val="Calibri"/></font></fonts>`,
+	`<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF173C43"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF27677A"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE0EEF0"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F6F7"/><bgColor indexed="64"/></patternFill></fill></fills>`,
+	`<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>`,
+	`<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`,
+	`<cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="3" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" fontId="4" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="5" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" horizontal="center" wrapText="1"/></xf><xf numFmtId="0" fontId="6" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf></cellXfs>`,
+	`<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`,
+	`</styleSheet>`,
+].join('');
+
+// --- src/analysis/xlsx-charts.js ---
+// Native Excel drawing and chart parts; series refer to real worksheet cells.
+const XLSX_CHART_NS = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
+const XLSX_DRAWING_NS = 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
+const XLSX_ART_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxChartTitle
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Write escaped chart title text using the current report locale.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxChartTitle(sTitle)
+{
+	return `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1250" b="1"/></a:pPr><a:r><a:rPr lang="${htLocale()}"/><a:t>${xlsxEscapeXml(sTitle)}</a:t></a:r></a:p></c:rich></c:tx><c:layout/><c:overlay val="0"/></c:title>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxChartReference
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Create an absolute reference to a range on the localized worksheet.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxChartReference(sColumn, iStart, iEnd, sSheet = htText('Anzeige'))
+{
+	return `'${sSheet}'!$${sColumn}$${iStart}:$${sColumn}$${iEnd}`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxChartNumericCache
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Write numeric chart cache values while omitting missing points.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxChartNumericCache(sReference, aValues, sFormat = 'General')
+{
+	return `<c:numRef><c:f>${xlsxEscapeXml(sReference)}</c:f><c:numCache><c:formatCode>${xlsxEscapeXml(sFormat)}</c:formatCode><c:ptCount val="${aValues.length}"/>${aValues.map((vValue, iIndex) => Number.isFinite(vValue) ? `<c:pt idx="${iIndex}"><c:v>${vValue}</c:v></c:pt>` : '').join('')}</c:numCache></c:numRef>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxChartStringCache
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Write escaped category labels and their worksheet reference.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxChartStringCache(sReference, aValues)
+{
+	return `<c:strRef><c:f>${xlsxEscapeXml(sReference)}</c:f><c:strCache><c:ptCount val="${aValues.length}"/>${aValues.map((vValue, iIndex) => `<c:pt idx="${iIndex}"><c:v>${xlsxEscapeXml(vValue)}</c:v></c:pt>`).join('')}</c:strCache></c:strRef>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxChartAxis
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build a native Excel category or value axis with its scale and crossing rules.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxChartAxis(iAxisId, iCrossAxis, sPosition, sFormat, bGrid, sBounds = '', bCategory = false, bReverse = false, oExtra = {})
+{
+	const sTag = bCategory ? 'catAx' : 'valAx';
+	return `<c:${sTag}><c:axId val="${iAxisId}"/><c:scaling><c:orientation val="${bReverse ? 'maxMin' : 'minMax'}"/>${sBounds}</c:scaling><c:delete val="${oExtra.hidden ? 1 : 0}"/><c:axPos val="${sPosition}"/>${bGrid ? '<c:majorGridlines/>' : ''}${oExtra.title ? xlsxChartTitle(oExtra.title) : ''}${sFormat ? `<c:numFmt formatCode="${sFormat}" sourceLinked="0"/>` : ''}<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${bCategory && bReverse ? 'low' : 'nextTo'}"/><c:crossAx val="${iCrossAxis}"/><c:crosses val="${oExtra.crosses || 'autoZero'}"/>${bCategory ? '<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/>' : '<c:crossBetween val="between"/>'}</c:${sTag}>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxChartXml
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build native scatter or bar chart XML, including optional secondary axes.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxChartXml(oSpec)
+{
+	const { title: sTitle, color: sColor, values: aValues, labels: aLabels, start: iStart, end: iEnd, col: sColumn, kind: sKind, sheet: sSheet = htText('Anzeige') } = oSpec;
+	const fnSeries = (sName, iIndex) => `<c:idx val="${iIndex}"/><c:order val="${iIndex}"/><c:tx><c:v>${xlsxEscapeXml(sName)}</c:v></c:tx>`;
+	const bIsLine = sKind === 'line', bHorizontal = sKind === 'horizontal';
+	let sPlot, sAxes, sLegend = '';
+	if (bIsLine)
+	{
+		const aTraces = oSpec.series || [{ label: sTitle, color: sColor, col: sColumn, values: aValues }];
+		const fnScatter = (aSubset, iXAxis, iYAxis) => `<c:scatterChart><c:scatterStyle val="line"/><c:varyColors val="0"/>${aSubset.map(vValue => `<c:ser>${fnSeries(vValue.label, aTraces.indexOf(vValue))}<c:spPr><a:ln w="22000"><a:solidFill><a:srgbClr val="${vValue.color}"/></a:solidFill>${vValue.dash ? '<a:prstDash val="dash"/>' : ''}</a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:xVal>${xlsxChartNumericCache(xlsxChartReference('A', iStart, iEnd, sSheet), aLabels, 'yyyy-mm-dd hh:mm')}</c:xVal><c:yVal>${xlsxChartNumericCache(xlsxChartReference(vValue.col, iStart, iEnd, sSheet), vValue.values)}</c:yVal><c:smooth val="0"/></c:ser>`).join('')}<c:axId val="${iXAxis}"/><c:axId val="${iYAxis}"/></c:scatterChart>`;
+		const aPrimary = aTraces.filter(vValue => !vValue.secondary), aSecondary = aTraces.filter(vValue => vValue.secondary);
+		sPlot = fnScatter(aPrimary, 10, 20) + (aSecondary.length ? fnScatter(aSecondary, 30, 40) : '');
+		const dLow = aLabels[0], dHigh = aLabels.at(-1), sTimeFormat = dHigh - dLow <= 1 ? 'hh:mm' : 'dd.mm', sBounds = `<c:max val="${dHigh}"/><c:min val="${dLow}"/>`;
+		sAxes = xlsxChartAxis(10, 20, 'b', sTimeFormat, false, sBounds, false, false, { crosses: 'min' }) + xlsxChartAxis(20, 10, 'l', oSpec.axis === '0 / 1' ? '0' : '0.##', true, oSpec.axis === '0 / 1' ? '<c:max val="1"/><c:min val="0"/>' : '', false, false, { crosses: 'min', title: aSecondary.length ? oSpec.axis : '' });
+		if (aSecondary.length)
+		{
+			sAxes += xlsxChartAxis(30, 40, 'b', sTimeFormat, false, sBounds, false, false, { hidden: true, crosses: 'min' }) + xlsxChartAxis(40, 30, 'r', '0', false, '', false, false, { crosses: 'max', title: oSpec.secondaryAxis });
+		}
+		if (aTraces.length > 1)
+		{
+			sLegend = '<c:legend><c:legendPos val="b"/><c:layout/><c:overlay val="0"/></c:legend>';
+		}
+	}
+	else
+	{
+		sPlot = `<c:barChart><c:barDir val="${bHorizontal ? 'bar' : 'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/><c:ser>${fnSeries(sTitle, 0)}<c:spPr><a:solidFill><a:srgbClr val="${sColor}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/><c:cat>${xlsxChartStringCache(xlsxChartReference('A', iStart, iEnd, sSheet), aLabels)}</c:cat><c:val>${xlsxChartNumericCache(xlsxChartReference(sColumn, iStart, iEnd, sSheet), aValues)}</c:val></c:ser><c:gapWidth val="55"/><c:axId val="10"/><c:axId val="20"/></c:barChart>`;
+		sAxes = xlsxChartAxis(10, 20, bHorizontal ? 'l' : 'b', '', false, '', true, bHorizontal) + xlsxChartAxis(20, 10, bHorizontal ? 'b' : 'l', bHorizontal ? '0.0' : '0', true, bHorizontal ? '' : '<c:min val="0"/>');
+	}
+	return `${XLSX_XML_DECLARATION}<c:chartSpace xmlns:c="${XLSX_CHART_NS}" xmlns:a="${XLSX_ART_NS}" xmlns:r="${XLSX_REL_NS}"><c:lang val="${htLocale()}"/><c:chart>${xlsxChartTitle(sTitle)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${sPlot}${sAxes}</c:plotArea>${sLegend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/><c:showDLblsOverMax val="0"/></c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="D8E4E7"/></a:solidFill></a:ln></c:spPr></c:chartSpace>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxChartEntries
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Create drawing anchors, relationship parts and chart XML for a worksheet.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxChartEntries(aSpecs, iFirstRow, sSheet = 1, iOffset = 0)
+{
+	if (!aSpecs.length)
+	{
+		return [];
+	}
+	const sAnchors = aSpecs.map((oChartSpec, iIndex) =>
+	{
+		const bLeft = iIndex % 2 === 0, iFrom = iFirstRow - 1 + Math.floor(iIndex / 2) * 17;
+		const oPosition = oChartSpec.position || { left: bLeft ? 0 : 3, right: bLeft ? 3 : 7, top: iFrom, height: 16 };
+		return htTemplate`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${oPosition.left}</xdr:col><xdr:colOff>38000</xdr:colOff><xdr:row>${oPosition.top}</xdr:row><xdr:rowOff>38000</xdr:rowOff></xdr:from><xdr:to><xdr:col>${oPosition.right}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${oPosition.top + oPosition.height}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame><xdr:nvGraphicFramePr><xdr:cNvPr id="${iIndex + 1}" name="Diagramm ${iIndex + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${XLSX_CHART_NS}"><c:chart xmlns:c="${XLSX_CHART_NS}" xmlns:r="${XLSX_REL_NS}" r:id="rId${iIndex + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;
+	}).join('');
+	const sDrawing = `${XLSX_XML_DECLARATION}<xdr:wsDr xmlns:xdr="${XLSX_DRAWING_NS}" xmlns:a="${XLSX_ART_NS}">${sAnchors}</xdr:wsDr>`;
+	return [[`xl/worksheets/_rels/sheet${sSheet}.xml.rels`, [`${XLSX_XML_DECLARATION}<Relationships xmlns="${XLSX_PACKAGE_NS}"><Relationship Id="rId1" Type="${XLSX_REL_NS}/drawing" Target="../drawings/drawing${sSheet}.xml"/></Relationships>`]], [`xl/drawings/drawing${sSheet}.xml`, [sDrawing]], [`xl/drawings/_rels/drawing${sSheet}.xml.rels`, [`${XLSX_XML_DECLARATION}<Relationships xmlns="${XLSX_PACKAGE_NS}">${aSpecs.map((oChartSpec, iIndex) => `<Relationship Id="rId${iIndex + 1}" Type="${XLSX_REL_NS}/chart" Target="../charts/chart${iOffset + iIndex + 1}.xml"/>`).join('')}</Relationships>`]], ...aSpecs.map((oChartSpec, iIndex) => [`xl/charts/chart${iOffset + iIndex + 1}.xml`, [xlsxChartXml(oChartSpec)]])];
+}
+
+// --- src/analysis/xlsx-sheets.js ---
+// Report summary, chart source tables and unmodified raw Recorder states.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxSummarySheet
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Build the summary worksheet, detail tables and overview chart specifications.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxSummarySheet(oReport, oResult, oOptions)
+{
+	const aRows = [], aMerges = [], aSpecs = [];
+	let iRowCount = 0;
+	let iHistogramStart, iRoomStart, iSeriesStart;
+	const fnRow = (aValues, vStyle = 0, iHeight) =>
+	{
+		aRows.push(xlsxRow(aValues, ++iRowCount, vStyle, iHeight));
+		return iRowCount;
+	};
+	const fnBand = (vItem, vStyle = 2, iHeight = 24) =>
+	{
+		const iIndex = fnRow([vItem, '', '', '', '', '', ''], vStyle, iHeight);
+		aMerges.push(`A${iIndex}:G${iIndex}`);
+	};
+	const fnNote = vItem => fnBand(vItem, 4, 32);
+	const fnGap = () => fnRow([], 0, 8);
+	const fnTable = (aHeadings, aItems) =>
+	{
+		const iHeaderRow = fnRow(aHeadings, 3, 28);
+		for (const vValue of aItems)
+		{
+			fnRow(vValue, 4, vValue.some(vCell => typeof vCell === 'string' && vCell.length > 35) ? 34 : 20);
+		}
+		return iHeaderRow + 1;
+	};
+	const fnStat = (sName, vItem, sUnit) => [sName, sUnit, vItem.min, vItem.mean, vItem.max, vItem.hours];
+	const oSummaryReport = oReport, oBurner = oSummaryReport.burner, oFuel = fuelLabels(oSummaryReport.fuelType ?? oOptions.config?.fuel_type);
+	fnBand(htText('Heating Analysis | Betriebsanalyse'), 1, 32);
+	fnRow(['Version', oOptions.version || '', htText('Wärmeerzeuger'), oSummaryReport.boilerName || oOptions.config?.boiler_name || '', htText('Heizungstyp'), oFuel.name], 0, 28);
+	fnBand(htTemplate`Zeitraum (UTC): ${xlsxIsoDate(oSummaryReport.start).slice(0, 16).replace('T', ' ')} – ${xlsxIsoDate(oSummaryReport.end).slice(0, 16).replace('T', ' ')}`, 4, 24);
+	if (oOptions.created)
+	{
+		fnBand(htTemplate`Analyse erstellt (UTC): ${xlsxIsoDate(oOptions.created).slice(0, 16).replace('T', ' ')}`, 4, 22);
+	}
+	fnRow([htText('Dauer (h)'), oSummaryReport.hours, htText('Datenzeilen'), Array.from(oResult.history.values()).reduce((oBefore, vValue) => oBefore + vValue.length, 0), htText('Quellen'), oSummaryReport.sources.length], 0, 20);
+	fnNote(htText('Momentaufnahme der Card · UTC · fehlende Werte bleiben leer. Keine Geräteeinstellung oder Bewertung.'));
+	const fnKpis = (aItems) =>
+	{
+		const aLabels = [], aValues = [], aStyles = [];
+		for (const [iIndex, [sLabel, vKpiValue, sKpiUnit]] of aItems.entries())
+		{
+			const iColumn = [0, 2, 4][iIndex], iEnd = [1, 3, 6][iIndex];
+			aLabels[iColumn] = `${sLabel}${sKpiUnit ? ' (' + sKpiUnit + ')' : ''}`;
+			aValues[iColumn] = vKpiValue;
+			for (let iColumnIndex = iColumn; iColumnIndex <= iEnd; iColumnIndex++)
+			{
+				aLabels[iColumnIndex] ??= '';
+				aValues[iColumnIndex] ??= '';
+				aStyles[iColumnIndex] = 7;
+			}
+			aMerges.push(`${xlsxColumnName(iColumn)}${iRowCount + 1}:${xlsxColumnName(iEnd)}${iRowCount + 1}`, `${xlsxColumnName(iColumn)}${iRowCount + 2}:${xlsxColumnName(iEnd)}${iRowCount + 2}`);
+		}
+		fnRow(aLabels, 7, 23);
+		fnRow(aValues, 8, 36);
+		fnGap();
+	};
+	fnBand(htText('Übersicht'), 2, 26);
+	fnKpis([[oFuel.starts, oBurner.starts, ''], [htText('Laufzeit gesamt'), oBurner.runtime, 'h'], [htText('Ø vollständige Laufzeit'), oBurner.runs.mean, 'min']]);
+	fnKpis([[htText('Pause gesamt'), oBurner.off, 'h'], [htText('Ø vollständige Pause'), oBurner.pauses.mean, 'min'], [oFuel.coverage, oBurner.coverage, '%']]);
+	fnKpis([[htText('Volumenstrom Ø'), oSummaryReport.metrics.flow.mean, 'l/h'], [htText('Vorlauf Ø'), oSummaryReport.metrics.supply.mean, '°C'], [htText('Außen Ø'), oSummaryReport.metrics.outdoor.mean, '°C']]);
+	fnKpis([[htTemplate`${oFuel.short} · Zählerzunahme`, oSummaryReport.gas?.increase, oSummaryReport.gas?.unit], [htText('Strom · Zählerzunahme'), oSummaryReport.electricity?.increase, oSummaryReport.electricity?.unit], [htText('Speicher Ø'), oSummaryReport.metrics.storage.mean, '°C']]);
+	fnNote(htText('Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe hier wie in der Card; mehr Details im Blatt Diagramme.'));
+	const aChartDefinitions = [['flow', htText('Volumenstrom (l/h)'), '278A9C', 'B'], ['supply', htText('Vorlauf (°C)'), 'D97732', 'C'], ['modulation', `${oFuel.modulation} (%)`, 'D97732', 'D'], ['pump', htText('Pumpenanzeige (%)'), '278A9C', 'G'], ['storage', htText('Speichertemperatur (°C)'), '277BB1', 'E'], ['outdoor', htText('Außentemperatur (°C)'), '687B92', 'F']].filter(([sKey]) => oSummaryReport.series[sKey]?.some(Number.isFinite));
+	const bHistogramAvailable = oBurner.runs.count > 0, bRoomsAvailable = oSummaryReport.rooms.some(vValue => Number.isFinite(vValue.delta.mean));
+	const iChartCount = aChartDefinitions.length + Number(bHistogramAvailable) + Number(bRoomsAvailable);
+	fnBand(htText('Diagramme · native Excel-Objekte'), 2, 26);
+	const iChartRow = iRowCount + 1;
+	if (!iChartCount)
+	{
+		fnNote(htText('Keine auswertbaren Diagrammdaten vorhanden.'));
+	}
+	else
+	{
+		for (let iIndex = 0; iIndex < Math.ceil(iChartCount / 2) * 17; iIndex++)
+		{
+			fnRow([], 0, 16);
+		}
+	}
+	fnGap();
+	fnBand(htText('Detailauswertung'), 1, 30);
+	if (oOptions.sourceNote)
+	{
+		fnNote(oOptions.sourceNote);
+	}
+	fnBand(oFuel.operation);
+	fnTable([htText('Kennzahl'), htText('Wert'), htText('Einheit')], [[oFuel.starts, oBurner.starts, ''], [htText('Laufzeit gesamt'), oBurner.runtime, 'h'], [htText('Pause gesamt'), oBurner.off, 'h'], [htText('Ø vollständige Laufzeit'), oBurner.runs.mean, 'min'], [htText('Ø vollständige Pause'), oBurner.pauses.mean, 'min'], [htText('Datenabdeckung'), oBurner.coverage, '%']]);
+	fnTable([htText('Vollständige Phasen'), htText('Anzahl'), 'Min. (min)', htText('Median (min)'), 'Max. (min)'], [[htTemplate`${oFuel.burner} an`, oBurner.runs.count, oBurner.runs.min, oBurner.runs.median, oBurner.runs.max], [htTemplate`${oFuel.burner} aus`, oBurner.pauses.count, oBurner.pauses.min, oBurner.pauses.median, oBurner.pauses.max]]);
+	fnNote(htText('Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser.'));
+	fnRow([oFuel.source, oBurner.source || htText('nicht zugeordnet')]);
+	iHistogramStart = fnTable([htText('Laufzeitverteilung (min)'), htText('Anzahl')], oBurner.runs.histogram.map(vValue => [vValue.label, vValue.count]));
+	fnBand(htText('Hydraulik und Temperaturen'));
+	fnTable([htText('Messgröße'), htText('Einheit'), 'Min.', 'Ø', 'Max.', htText('Messzeit (h)')], [fnStat(htText('Volumenstrom'), oSummaryReport.metrics.flow, 'l/h'), fnStat(htText('Pumpenanzeige'), oSummaryReport.metrics.pump, '%'), fnStat(htText('Vorlauf'), oSummaryReport.metrics.supply, '°C'), fnStat(htText('Rücklauf'), oSummaryReport.metrics.return, '°C'), fnStat(htText('Spreizung'), oSummaryReport.spread, 'K'), fnStat(htText('Außen'), oSummaryReport.metrics.outdoor, '°C'), fnStat(htTemplate`${oFuel.modulation} (an)`, oSummaryReport.activeMod, '%'), fnStat(htText('Speicher'), oSummaryReport.metrics.storage, '°C'), fnStat(htText('Wasser-Wärmeleistung (berechnet)'), oSummaryReport.thermal, 'kW')]);
+	fnNote(htText('Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Soll/Ist-Unterscheidung. Wärmeleistung nur aus gültigem Vorlauf, Rücklauf und Durchfluss; kein Wirkungsgrad.'));
+	fnTable([htText('Ladezustand'), htText('Dauer (h)'), htTemplate`${oFuel.burner} an (h)`, htText('Ø Durchfluss (l/h)'), htText('Ø Vorlauf (°C)')], [[htText('Keine Speicherladung'), oSummaryReport.modes.heating], [htText('Speicherladung'), oSummaryReport.modes.storage], [htText('Unbekannt'), oSummaryReport.modes.unknown]].map(([sLabel, oRouteMetrics]) => [sLabel, oRouteMetrics.hours, oRouteMetrics.burner, oRouteMetrics.flow.mean, oRouteMetrics.supply.mean]));
+	fnNote(htText('Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände bleiben getrennt.'));
+	fnBand(htText('Heizkreisparameter · Historie'));
+	fnTable([htText('Parameter'), htText('Einheit'), 'Min.', 'Ø', 'Max.', htText('Messzeit (h)')], oSummaryReport.settings.map(vValue => fnStat(htSettingName(vValue.name), vValue.stats, vValue.unit)));
+	fnBand(htText('Räume und Heizflächen'));
+	iRoomStart = fnTable([htText('Raum'), htText('Ist Ø (°C)'), htText('Soll Ø (°C)'), 'Δ Ø (K)', htText('Unter Soll (h)'), htText('Paar-Messzeit (h)')], oSummaryReport.rooms.map(vValue => [`${vValue.circuit} · ${vValue.name}`, vValue.actual.mean, vValue.target.mean, vValue.delta.mean, vValue.delta.hours ? vValue.belowHours : null, vValue.delta.hours]));
+	fnNote(htText('Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø wird nur aus gemeinsamen gültigen Paaren berechnet. Lüften, Abschaltung und Fremdwärme werden nicht herausgerechnet.'));
+	fnTable([htText('Raum / Heizfläche'), htText('Aktiv (h)'), htText('Bekannt (h)'), htText('Entität')], oSummaryReport.rooms.flatMap(vValue => vValue.emitters.map(oEmitter => [`${vValue.name} · ${oEmitter.name}`, oEmitter.activeHours, oEmitter.knownHours, oEmitter.id || htText('nicht zugeordnet')])));
+	fnBand(htText('Energie'));
+	fnTable([htText('Tageszähler'), htText('Zählerzunahme'), htText('Einheit'), htText('Resets'), htText('Lücken'), htText('Gültige Zunahmepaare')], [[oFuel.short, oSummaryReport.gas], [htText('Strom'), oSummaryReport.electricity]].map(([sName, vValue]) => [sName, vValue?.increase, vValue?.unit, vValue?.resets, vValue ? vValue.gap ? htText('Ja') : htText('Nein') : htText('Unbekannt'), vValue?.pairs]));
+	fnNote(htText('Summe beobachteter positiver Tageszähleränderungen. Reset-Differenzen werden nicht addiert, Datenlücken nicht überbrückt. Kein Nachweis von Einsparungen.'));
+	fnBand(htText('Änderungsprotokoll · lokal dokumentiert'));
+	fnTable([htText('Zeit (UTC)'), htText('Parameter / Ereignis'), htText('Vorher'), htText('Nachher'), htText('Notiz')], (oOptions.journal || []).map(oEmitter => [xlsxIsoDate(oEmitter.time), oEmitter.label, oEmitter.before, oEmitter.after, oEmitter.note]));
+	if (oOptions.comparison)
+	{
+		const oBefore = oOptions.comparison.before, oAfter = oOptions.comparison.after;
+		fnBand(htText('Zeitraumvergleich · gleich lange Fenster'));
+		const fnCompare = (sLabel, fnValue) => [sLabel, fnValue(oBefore), fnValue(oAfter)];
+		fnTable([htText('Kennzahl'), htText('Vorher'), htText('Nachher')], [fnCompare(htText('Beginn (UTC)'), vValue => xlsxIsoDate(vValue.start)), fnCompare(htText('Ende (UTC)'), vValue => xlsxIsoDate(vValue.end)), fnCompare(htText('Dauer (h)'), vValue => vValue.hours), fnCompare(htText('Außen Ø (°C)'), vValue => vValue.metrics.outdoor.mean), fnCompare(htText('Vorlauf Ø (°C)'), vValue => vValue.metrics.supply.mean), fnCompare(htText('Volumenstrom Ø (l/h)'), vValue => vValue.metrics.flow.mean), fnCompare(htText('Pumpenanzeige Ø (%)'), vValue => vValue.metrics.pump.mean), fnCompare(oFuel.starts, vValue => vValue.burner.starts), fnCompare(`${oFuel.runtime} (h)`, vValue => vValue.burner.runtime), fnCompare(htText('Vollständige Zyklen Ø (min)'), vValue => vValue.burner.runs.mean), fnCompare(`${oFuel.coverage} (%)`, vValue => vValue.burner.coverage), fnCompare(htTemplate`${oFuel.short} (erfasste Zunahme)`, vValue => vValue.gas?.increase), fnCompare(htTemplate`${oFuel.short} Einheit`, vValue => vValue.gas?.unit), fnCompare(htText('Strom (erfasste Zunahme)'), vValue => vValue.electricity?.increase), fnCompare(htText('Strom Einheit'), vValue => vValue.electricity?.unit), ...oBefore.rooms.map((vValue, iIndex) => fnCompare(htTemplate`${vValue.circuit} · ${vValue.name}: Ist Ø (°C)`, vItem => vItem.rooms[iIndex]?.actual.mean))]);
+		fnNote(htText('Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.'));
+	}
+	fnBand(htText('Datenquellen'));
+	fnRow([htText('Nicht enthaltene Quellen'), oSummaryReport.omitted || 0]);
+	fnTable([htText('Entität'), htText('Zuordnung'), htText('Messzeit (h)'), htText('Letzter Zustand'), htText('Einheit'), htText('Zustandszeilen')], oSummaryReport.sources.map(vItem => [vItem.id, vItem.roles.join(', '), vItem.hours, vItem.last && !vItem.last.synthetic ? vItem.last.state : null, vItem.last && !vItem.last.synthetic ? vItem.last.unit : null, vItem.points]));
+	fnBand(htText('Verläufe · Diagrammdaten'));
+	fnNote(htText('Gleiche gleichmäßig verteilte Zustandsstichproben wie in der Card. Kurze Ereignisse können fehlen. Vollständige geladene Zustandsdaten stehen im Blatt Daten.'));
+	fnRow([htText('Zeit (UTC)'), htText('Volumenstrom (l/h)'), htText('Vorlauf (°C)'), `${oFuel.modulation} (%)`, htText('Speicher (°C)'), htText('Außen (°C)'), htText('Pumpenanzeige (%)')], 3, 22);
+	const iCount = oSummaryReport.series.flow.length;
+	iSeriesStart = iRowCount + 1;
+	for (let iIndex = 0; iIndex < iCount; iIndex++)
+	{
+		fnRow([xlsxSerialDate(oSummaryReport.start + (oSummaryReport.end - oSummaryReport.start) * iIndex / Math.max(1, iCount - 1)), oSummaryReport.series.flow[iIndex], oSummaryReport.series.supply[iIndex], oSummaryReport.series.modulation[iIndex], oSummaryReport.series.storage[iIndex], oSummaryReport.series.outdoor[iIndex], oSummaryReport.series.pump[iIndex]], [5, 0, 0, 0, 0, 0, 0]);
+	}
+	const aTimes = Array.from({ length: iCount }, (_, iIndex) => xlsxSerialDate(oSummaryReport.start + (oSummaryReport.end - oSummaryReport.start) * iIndex / Math.max(1, iCount - 1)));
+	for (const [sKey, sTitle, sColor, sColumn] of aChartDefinitions)
+	{
+		aSpecs.push({
+			kind: 'line', title: sTitle, color: sColor, col: sColumn, values: oSummaryReport.series[sKey], labels: aTimes, start: iSeriesStart, end: iSeriesStart + iCount - 1
+		});
+	}
+	if (bHistogramAvailable)
+	{
+		aSpecs.push({
+			kind: 'column', title: htTemplate`${oFuel.runDistribution} · Anzahl`, color: 'D97732', col: 'B', labels: oBurner.runs.histogram.map(vValue => vValue.label), values: oBurner.runs.histogram.map(vValue => vValue.count), start: iHistogramStart, end: iHistogramStart + oBurner.runs.histogram.length - 1
+		});
+	}
+	if (bRoomsAvailable)
+	{
+		aSpecs.push({
+			kind: 'horizontal', title: htText('Raumabweichung · Ist − Soll (K)'), color: '278A9C', col: 'D', labels: oSummaryReport.rooms.map(vValue => `${vValue.circuit} · ${vValue.name}`), values: oSummaryReport.rooms.map(vValue => vValue.delta.mean), start: iRoomStart, end: iRoomStart + oSummaryReport.rooms.length - 1
+		});
+	}
+	return { specs: aSpecs, chartRow: iChartRow, parts: [xlsxSheetHeader([45, 21, 21, 22, 22, 22, 22], 0, `A1:G${iRowCount}`), ...aRows, `</sheetData><mergeCells count="${aMerges.length}">${aMerges.map(oRouteMetrics => `<mergeCell ref="${oRouteMetrics}"/>`).join('')}</mergeCells>${aSpecs.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`] };
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxVisualSheet
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Build detailed time-series tables and native chart specifications.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxVisualSheet(oResult, oReport, oOptions)
+{
+	const oVisual = analysisVisualSeries(oResult, oReport, oOptions), aRows = [], aMerges = [], aSpecs = [];
+	let iRowCount = 0;
+	const fnRow = (aValues, vStyle = 0, iHeight) =>
+	{
+		aRows.push(xlsxRow(aValues, ++iRowCount, vStyle, iHeight));
+		return iRowCount;
+	};
+	const fnBand = (sText, vStyle = 2, iHeight = 24) =>
+	{
+		const iIndex = fnRow([sText, '', '', '', '', '', ''], vStyle, iHeight);
+		aMerges.push(`A${iIndex}:G${iIndex}`);
+	};
+	fnBand(htText('Heating Analysis | Zeitverläufe'), 1, 32);
+	fnBand(htTemplate`Zeitraum (UTC): ${xlsxIsoDate(oResult.start).slice(0, 16).replace('T', ' ')} – ${xlsxIsoDate(oResult.end).slice(0, 16).replace('T', ' ')}`, 4, 24);
+	fnBand(htText('Messwertverläufe · gleiche Zeitbasis (UTC) · getrennte Skalen nach Einheit · Ist und Soll je Raum.'), 4, 27);
+	fnBand(htTemplate`Messreihen: Stichprobenabstand ${oVisual.gridMinutes.toFixed(1)} min. Zustandswechsel und Raumverläufe als Stufen, sofern Datenmenge es zulässt. Fehlende Werte bleiben leer.`, 4, 36);
+	fnBand(htText('Stundenmittel (W) = Zählerzunahme in Wh / 1 h. Keine Momentanleistung; Fenster mit Reset, Datenlücke oder Einheitenwechsel bleiben leer.'), 4, 32);
+	if (!oVisual.hasPower)
+	{
+		fnBand(htText('Keine gültige Momentanleistung (W/kW) in dieser Analyse. Optional im Karteneditor „Elektrische Leistung der Anlage“ zuordnen und neu analysieren.'), 4, 32);
+	}
+	if (oOptions.sourceNote)
+	{
+		fnBand(oOptions.sourceNote, 4, 36);
+	}
+	fnBand(htText('Zeitverläufe · native, bearbeitbare Excel-Diagramme'), 2, 26);
+	const iChartRow = iRowCount + 1, iWideCount = oVisual.groups[0]?.secondaryAxis ? 1 : 0;
+	if (!oVisual.groups.length)
+	{
+		fnBand(htText('Keine auswertbaren Verlaufsdaten vorhanden.'), 4, 24);
+	}
+	else
+	{
+		for (let iIndex = 0; iIndex < iWideCount * 22 + Math.ceil((oVisual.groups.length - iWideCount) / 2) * 17; iIndex++)
+		{
+			fnRow([], 0, 16);
+		}
+	}
+	fnRow([], 0, 8);
+	fnBand(htText('Diagrammquellen und Zeitreihen'), 1, 30);
+	for (const [iGroupIndex, oGroup] of oVisual.groups.entries())
+	{
+		fnBand(`${oGroup.title} (${oGroup.axis}${oGroup.secondaryAxis ? ' / ' + oGroup.secondaryAxis : ''})`, 2, 24);
+		fnBand(oGroup.series.map(vValue => `${vValue.label}: ${vValue.id}`).join(' · '), 4, 36);
+		fnBand(oGroup.exact ? htText('Zustandswechsel / Stundenfenster als Stufen.') : htText('Gleichmäßig verteilte Zustandsstichproben; kurze Ereignisse können fehlen.'), 4, 24);
+		fnRow([htText('Zeit (UTC)'), ...oGroup.series.map(vItem => `${vItem.label} (${vItem.secondary ? oGroup.secondaryAxis : oGroup.axis})`)], 3, 24);
+		const iStart = iRowCount + 1, aLabels = oGroup.times.map(xlsxSerialDate);
+		for (let iIndex = 0; iIndex < aLabels.length; iIndex++)
+		{
+			fnRow([aLabels[iIndex], ...oGroup.series.map(vItem => vItem.values[iIndex])], [5, 6, 6, 6, 6, 6, 6]);
+		}
+		const iColumnIndex = iGroupIndex - iWideCount;
+		const oPosition = iWideCount && iGroupIndex === 0 ? { left: 0, right: 7, top: iChartRow - 1, height: 21 } : { left: iColumnIndex % 2 === 0 ? 0 : 3, right: iColumnIndex % 2 === 0 ? 3 : 7, top: iChartRow - 1 + iWideCount * 22 + Math.floor(iColumnIndex / 2) * 17, height: 16 };
+		aSpecs.push({
+			kind: 'line', title: `${oGroup.title} (${oGroup.axis}${oGroup.secondaryAxis ? ' / ' + oGroup.secondaryAxis : ''})`, axis: oGroup.axis, secondaryAxis: oGroup.secondaryAxis, sheet: htText('Diagramme'), start: iStart, end: iRowCount, labels: aLabels, position: oPosition, series: oGroup.series.map((vItem, iIndex) => ({ ...vItem, col: xlsxColumnName(iIndex + 1) }))
+		});
+		fnRow([], 0, 8);
+	}
+	return { specs: aSpecs, chartRow: iChartRow, parts: [xlsxSheetHeader([37, 24, 24, 24, 24, 24, 24], 0, `A1:G${iRowCount}`), ...aRows, `</sheetData><mergeCells count="${aMerges.length}">${aMerges.map(oRouteMetrics => `<mergeCell ref="${oRouteMetrics}"/>`).join('')}</mergeCells>${aSpecs.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`] };
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxRawSheet
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Export original Recorder rows and explicit synthetic gap markers in bounded chunks.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxRawSheet(oResult)
+{
+	const iCount = Array.from(oResult.history.values()).reduce((oBefore, vValue) => oBefore + vValue.length, 0);
+	if (iCount >= 1048576)
+	{
+		throw Error(htText('Excel-Zeilenlimit überschritten.'));
+	}
+	const aParts = [xlsxSheetHeader([64, 26, 30, 22, 18, 14, 18, 18, 19, 18, 20], 1, `A1:K${iCount + 1}`), xlsxRow([htText('Entität'), htText('Zeit (UTC)'), htText('Zeit ISO UTC'), htText('Zustand (Original)'), htText('Zustand numerisch'), htText('Einheit'), htText('Raum Ist'), htText('Raum Soll'), htText('HVAC-Aktion'), htText('Temperatureinheit'), htText('Synthetische Lücke')], 1, 3, 26)];
+	let iRowNumber = 1, aChunk = [];
+	for (const [sId, aPoints] of oResult.history)
+	{
+		for (const oPoint of aPoints)
+		{
+			aChunk.push(xlsxRow([sId, xlsxSerialDate(oPoint.time), xlsxIsoDate(oPoint.time), String(oPoint.state ?? ''), xlsxNumericValue(oPoint.state), oPoint.unit, xlsxNumericValue(oPoint.actual), xlsxNumericValue(oPoint.target), oPoint.action, oPoint.tempUnit, oPoint.synthetic ? 1 : 0], ++iRowNumber, [6, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6]));
+			if (aChunk.length === 1024)
+			{
+				aParts.push(aChunk.join(''));
+				aChunk = [];
+			}
+		}
+	}
+	aParts.push(aChunk.join(''), `</sheetData><autoFilter ref="A1:K${iRowNumber}"/></worksheet>`);
+	return aParts;
+}
+
+// --- src/analysis/xlsx-zip.js ---
+// Standalone ZIP archive writer. Each member can use deflate-raw or stored compression.
+const oXlsxEncoder = new TextEncoder();
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const aXlsxCrcTable = Uint32Array.from({ length: 256 }, (_, iIndex) =>
+{
+	for (let iBit = 0; iBit < 8; iBit++)
+	{
+		iIndex = iIndex & 1 ? 0xedb88320 ^ (iIndex >>> 1) : iIndex >>> 1;
+	}
+	return iIndex >>> 0;
+});
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxCrc32
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Compute the ZIP CRC-32 checksum for uncompressed member bytes.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function xlsxCrc32(aBytes)
+{
+	let iCrc = 0xffffffff;
+	for (let iIndex = 0; iIndex < aBytes.length; iIndex++)
+	{
+		iCrc = aXlsxCrcTable[(iCrc ^ aBytes[iIndex]) & 255] ^ (iCrc >>> 8);
+	}
+	return (iCrc ^ 0xffffffff) >>> 0;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     xlsxArchive
+// Date:         2026-12-29
+// Return Value: Promise<Blob>
+// Comments:     Assemble ZIP headers and optional compressed member payloads into a workbook blob.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+async function xlsxArchive(aEntries, bCompress)
+{
+	let iOffset = 0, iCentralSize = 0;
+	const aLocal = [], aCentral = [];
+	for (const [sName, aParts] of aEntries)
+	{
+		const aFilename = oXlsxEncoder.encode(sName), aData = new Uint8Array(await new Blob(aParts).arrayBuffer());
+		let aPayload = aData, iMethod = 0;
+		if (bCompress && typeof CompressionStream !== 'undefined')
+		{
+			try
+			{
+				const aPacked = new Uint8Array(await new Response(new Blob([aData]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+				if (aPacked.length < aData.length)
+				{
+					aPayload = aPacked;
+					iMethod = 8;
+				}
+			}
+			catch
+			{ /* Stored ZIP entry remains a valid offline fallback. */
+			}
+		}
+		const iCrc = xlsxCrc32(aData), aHeader = new Uint8Array(30 + aFilename.length), oHeaderView = new DataView(aHeader.buffer), aDirectory = new Uint8Array(46 + aFilename.length), oDirectoryView = new DataView(aDirectory.buffer);
+		oHeaderView.setUint32(0, 0x04034b50, true);
+		oHeaderView.setUint16(4, 20, true);
+		oHeaderView.setUint16(8, iMethod, true);
+		oHeaderView.setUint16(12, 33, true);
+		oHeaderView.setUint32(14, iCrc, true);
+		oHeaderView.setUint32(18, aPayload.length, true);
+		oHeaderView.setUint32(22, aData.length, true);
+		oHeaderView.setUint16(26, aFilename.length, true);
+		aHeader.set(aFilename, 30);
+		oDirectoryView.setUint32(0, 0x02014b50, true);
+		oDirectoryView.setUint16(4, 20, true);
+		oDirectoryView.setUint16(6, 20, true);
+		oDirectoryView.setUint16(10, iMethod, true);
+		oDirectoryView.setUint16(14, 33, true);
+		oDirectoryView.setUint32(16, iCrc, true);
+		oDirectoryView.setUint32(20, aPayload.length, true);
+		oDirectoryView.setUint32(24, aData.length, true);
+		oDirectoryView.setUint16(28, aFilename.length, true);
+		oDirectoryView.setUint32(42, iOffset, true);
+		aDirectory.set(aFilename, 46);
+		aLocal.push(aHeader, aPayload);
+		aCentral.push(aDirectory);
+		iOffset += aHeader.length + aPayload.length;
+		iCentralSize += aDirectory.length;
+	}
+	const aEnd = new Uint8Array(22), oEndView = new DataView(aEnd.buffer);
+	oEndView.setUint32(0, 0x06054b50, true);
+	oEndView.setUint16(8, aEntries.length, true);
+	oEndView.setUint16(10, aEntries.length, true);
+	oEndView.setUint32(12, iCentralSize, true);
+	oEndView.setUint32(16, iOffset, true);
+	return new Blob([...aLocal, ...aCentral, aEnd], { type: XLSX_MIME });
 }
 
 // --- src/analysis/xlsx.js ---
-// Minimal local OOXML writer: numeric cells, explicit text, UTC dates,
-// no macros, external links, formulas, libraries or network requests.
-// ZIP members are compressed individually where the platform supports it.
-const xEncoder = new TextEncoder();
-const xMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const xNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-const xRel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-const xPkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
-const xDecl = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const xCrcTable = Uint32Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=i&1?0xedb88320^(i>>>1):i>>>1;return i>>>0;});
-function xCrc(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++)crc=xCrcTable[(crc^bytes[i])&255]^(crc>>>8);return (crc^0xffffffff)>>>0;}
-function xXml(value){return String(value??'').slice(0,32767).replace(/_x[0-9a-f]{4}_/gi,m=>'_x005F_'+m.slice(1)).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'\uFFFD').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll('\r','&#13;');}
-function xCol(i){let s='';for(i++;i;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s;}
-function xDate(t){return Number.isFinite(t)?t/86400000+25569:null;}
-function xIso(t){return Number.isFinite(t)?new Date(t).toISOString():'';}
-function xNumber(s){return typeof s==='number'&&Number.isFinite(s)?s:typeof s==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)&&Number.isFinite(Number(s))?Number(s):null;}
-function xCell(v,r,c,style=0){const ref=xCol(c)+r;const a=`r="${ref}"${style?` s="${style}"`:''}`;if(v===null||v===undefined||v==='')return `<c ${a}/>`;if(typeof v==='number'&&Number.isFinite(v))return `<c ${a}><v>${v}</v></c>`;return `<c ${a} t="inlineStr"><is><t xml:space="preserve">${xXml(v)}</t></is></c>`;}
-function xRow(values,r,style=0,height){return `<row r="${r}"${height?` ht="${height}" customHeight="1"`:''}>${values.map((v,i)=>xCell(v,r,i,Array.isArray(style)?style[i]||0:style)).join('')}</row>`;}
-function xSheetHeader(widths,freeze,dim){return `${xDecl}<worksheet xmlns="${xNs}" xmlns:r="${xRel}"><dimension ref="${dim}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0">${freeze?`<pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${freeze+1}" sqref="A${freeze+1}"/>`:''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>`;}
-// Native, editable Excel charts. All references target the visible analysis
-// tables on Anzeige. Missing values are gaps, not zeros. UTC is a real date axis.
-const xChartNs='http://schemas.openxmlformats.org/drawingml/2006/chart';
-const xDrawingNs='http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
-const xArtNs='http://schemas.openxmlformats.org/drawingml/2006/main';
-function xChartTitle(title){return `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1250" b="1"/></a:pPr><a:r><a:rPr lang="${htLocale()}"/><a:t>${xXml(title)}</a:t></a:r></a:p></c:rich></c:tx><c:layout/><c:overlay val="0"/></c:title>`;}
-function xChartRef(col,start,end,sheet=htText('Anzeige')){return `'${sheet}'!$${col}$${start}:$${col}$${end}`;}
-function xChartNum(ref,values,fmt='General'){
-	return `<c:numRef><c:f>${xXml(ref)}</c:f><c:numCache><c:formatCode>${xXml(fmt)}</c:formatCode><c:ptCount val="${values.length}"/>${values.map((v,i)=>Number.isFinite(v)?`<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`:'').join('')}</c:numCache></c:numRef>`;
-}
-function xChartStr(ref,values){return `<c:strRef><c:f>${xXml(ref)}</c:f><c:strCache><c:ptCount val="${values.length}"/>${values.map((v,i)=>`<c:pt idx="${i}"><c:v>${xXml(v)}</c:v></c:pt>`).join('')}</c:strCache></c:strRef>`;}
-function xChartAxis(id,cross,pos,fmt,grid,bounds='',cat=false,reverse=false,extra={}){
-	const tag=cat?'catAx':'valAx';return `<c:${tag}><c:axId val="${id}"/><c:scaling><c:orientation val="${reverse?'maxMin':'minMax'}"/>${bounds}</c:scaling><c:delete val="${extra.hidden?1:0}"/><c:axPos val="${pos}"/>${grid?'<c:majorGridlines/>':''}${extra.title?xChartTitle(extra.title):''}${fmt?`<c:numFmt formatCode="${fmt}" sourceLinked="0"/>`:''}<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${cat&&reverse?'low':'nextTo'}"/><c:crossAx val="${cross}"/><c:crosses val="${extra.crosses||'autoZero'}"/>${cat?'<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/>':'<c:crossBetween val="between"/>'}</c:${tag}>`;
-}
-function xChartXml(spec){
-	const {title,color,values,labels,start,end,col,kind,sheet=htText('Anzeige')}=spec;
-	const series=(name,i)=>`<c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:v>${xXml(name)}</c:v></c:tx>`;
-	const isLine=kind==='line',horizontal=kind==='horizontal';
-	let plot,axes,legend='';
-	if(isLine){
-		const traces=spec.series||[{label:title,color,col,values}];
-		const scatter=(subset,x,y)=>`<c:scatterChart><c:scatterStyle val="line"/><c:varyColors val="0"/>${subset.map(v=>`<c:ser>${series(v.label,traces.indexOf(v))}<c:spPr><a:ln w="22000"><a:solidFill><a:srgbClr val="${v.color}"/></a:solidFill>${v.dash?'<a:prstDash val="dash"/>':''}</a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:xVal>${xChartNum(xChartRef('A',start,end,sheet),labels,'yyyy-mm-dd hh:mm')}</c:xVal><c:yVal>${xChartNum(xChartRef(v.col,start,end,sheet),v.values)}</c:yVal><c:smooth val="0"/></c:ser>`).join('')}<c:axId val="${x}"/><c:axId val="${y}"/></c:scatterChart>`;
-		const primary=traces.filter(v=>!v.secondary),secondary=traces.filter(v=>v.secondary);
-		plot=scatter(primary,10,20)+(secondary.length?scatter(secondary,30,40):'');
-		const low=labels[0],high=labels.at(-1),format=high-low<=1?'hh:mm':'dd.mm',bounds=`<c:max val="${high}"/><c:min val="${low}"/>`;
-		axes=xChartAxis(10,20,'b',format,false,bounds,false,false,{crosses:'min'})+xChartAxis(20,10,'l',spec.axis==='0 / 1'?'0':'0.##',true,spec.axis==='0 / 1'?'<c:max val="1"/><c:min val="0"/>':'',false,false,{crosses:'min',title:secondary.length?spec.axis:''});
-		if(secondary.length)axes+=xChartAxis(30,40,'b',format,false,bounds,false,false,{hidden:true,crosses:'min'})+xChartAxis(40,30,'r','0',false,'',false,false,{crosses:'max',title:spec.secondaryAxis});
-		if(traces.length>1)legend='<c:legend><c:legendPos val="b"/><c:layout/><c:overlay val="0"/></c:legend>';
-	}else{
-		plot=`<c:barChart><c:barDir val="${horizontal?'bar':'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/><c:ser>${series(title,0)}<c:spPr><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/><c:cat>${xChartStr(xChartRef('A',start,end,sheet),labels)}</c:cat><c:val>${xChartNum(xChartRef(col,start,end,sheet),values)}</c:val></c:ser><c:gapWidth val="55"/><c:axId val="10"/><c:axId val="20"/></c:barChart>`;
-		axes=xChartAxis(10,20,horizontal?'l':'b','',false,'',true,horizontal)+xChartAxis(20,10,horizontal?'b':'l',horizontal?'0.0':'0',true,horizontal?'':'<c:min val="0"/>');
-	}
-	return `${xDecl}<c:chartSpace xmlns:c="${xChartNs}" xmlns:a="${xArtNs}" xmlns:r="${xRel}"><c:lang val="${htLocale()}"/><c:chart>${xChartTitle(title)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}${axes}</c:plotArea>${legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/><c:showDLblsOverMax val="0"/></c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="D8E4E7"/></a:solidFill></a:ln></c:spPr></c:chartSpace>`;
-}
-function xChartEntries(specs,firstRow,sheet=1,offset=0){
-	if(!specs.length)return [];
-	const anchors=specs.map((s,i)=>{const left=i%2===0,from=firstRow-1+Math.floor(i/2)*17;const p=s.position||{left:left?0:3,right:left?3:7,top:from,height:16};return htTemplate`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${p.left}</xdr:col><xdr:colOff>38000</xdr:colOff><xdr:row>${p.top}</xdr:row><xdr:rowOff>38000</xdr:rowOff></xdr:from><xdr:to><xdr:col>${p.right}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${p.top+p.height}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame><xdr:nvGraphicFramePr><xdr:cNvPr id="${i+1}" name="Diagramm ${i+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${xChartNs}"><c:chart xmlns:c="${xChartNs}" xmlns:r="${xRel}" r:id="rId${i+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;}).join('');
-	const drawing=`${xDecl}<xdr:wsDr xmlns:xdr="${xDrawingNs}" xmlns:a="${xArtNs}">${anchors}</xdr:wsDr>`;
-	return [[`xl/worksheets/_rels/sheet${sheet}.xml.rels`,[`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/drawing" Target="../drawings/drawing${sheet}.xml"/></Relationships>`]],[`xl/drawings/drawing${sheet}.xml`,[drawing]],[`xl/drawings/_rels/drawing${sheet}.xml.rels`,[`${xDecl}<Relationships xmlns="${xPkg}">${specs.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${xRel}/chart" Target="../charts/chart${offset+i+1}.xml"/>`).join('')}</Relationships>`]],...specs.map((s,i)=>[`xl/charts/chart${offset+i+1}.xml`,[xChartXml(s)]])];
+// Local OOXML package assembly. No external runtime dependencies or network.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisXlsx
+// Date:         2026-12-29
+// Return Value: Promise<Blob>
+// Comments:     Capture report language while assembling the independent workbook export.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisXlsx(oResult, oReport, oOptions = {})
+{
+	return htWithLanguage(oOptions.language || htLanguage(), () => analysisXlsxLocalized(oResult, oReport, oOptions));
 }
 
-function xSummary(report,result,options){
-	const rows=[],merges=[],specs=[];let n=0;
-	let histStart,roomStart,seriesStart;
-	const row=(values,style=0,height)=>{rows.push(xRow(values,++n,style,height));return n;};
-	const band=(s,style=2,height=24)=>{const i=row([s,'','','','','',''],style,height);merges.push(`A${i}:G${i}`);};
-	const note=s=>band(s,4,32);
-	const gap=()=>row([],0,8);
-	const table=(heads,items)=>{const head=row(heads,3,28);for(const v of items)row(v,4,v.some(x=>typeof x==='string'&&x.length>35)?34:20);return head+1;};
-	const stat=(name,s,u)=>[name,u,s.min,s.mean,s.max,s.hours];
-	const r=report,b=r.burner,fuel=fuelLabels(r.fuelType??options.config?.fuel_type);
-	band(htText('Heating Analysis | Betriebsanalyse'),1,32);
-	row(['Version',options.version||'',htText('Wärmeerzeuger'),r.boilerName||options.config?.boiler_name||'',htText('Heizungstyp'),fuel.name],0,28);
-	band(htTemplate`Zeitraum (UTC): ${xIso(r.start).slice(0,16).replace('T',' ')} – ${xIso(r.end).slice(0,16).replace('T',' ')}`,4,24);
-	if(options.created)band(htTemplate`Analyse erstellt (UTC): ${xIso(options.created).slice(0,16).replace('T',' ')}`,4,22);
-	row([htText('Dauer (h)'),r.hours,htText('Datenzeilen'),Array.from(result.history.values()).reduce((a,v)=>a+v.length,0),htText('Quellen'),r.sources.length],0,20);
-	note(htText('Momentaufnahme der Card · UTC · fehlende Werte bleiben leer. Keine Geräteeinstellung oder Bewertung.'));
-	const kpis=(items)=>{
-		const labels=[],values=[],styles=[];
-		for(const [i,[label,value,unit]] of items.entries()){
-			const c=[0,2,4][i],end=[1,3,6][i];labels[c]=`${label}${unit?' ('+unit+')':''}`;values[c]=value;for(let j=c;j<=end;j++){labels[j]??='';values[j]??='';styles[j]=7;}
-			merges.push(`${xCol(c)}${n+1}:${xCol(end)}${n+1}`,`${xCol(c)}${n+2}:${xCol(end)}${n+2}`);
-		}
-		row(labels,7,23);row(values,8,36);gap();
-	};
-	band(htText('Übersicht'),2,26);
-	kpis([[fuel.starts,b.starts,''],[htText('Laufzeit gesamt'),b.runtime,'h'],[htText('Ø vollständige Laufzeit'),b.runs.mean,'min']]);
-	kpis([[htText('Pause gesamt'),b.off,'h'],[htText('Ø vollständige Pause'),b.pauses.mean,'min'],[fuel.coverage,b.coverage,'%']]);
-	kpis([[htText('Volumenstrom Ø'),r.metrics.flow.mean,'l/h'],[htText('Vorlauf Ø'),r.metrics.supply.mean,'°C'],[htText('Außen Ø'),r.metrics.outdoor.mean,'°C']]);
-	kpis([[htTemplate`${fuel.short} · Zählerzunahme`,r.gas?.increase,r.gas?.unit],[htText('Strom · Zählerzunahme'),r.electricity?.increase,r.electricity?.unit],[htText('Speicher Ø'),r.metrics.storage.mean,'°C']]);
-	note(htText('Energie: beobachtete Zählerzunahmen; Resets und Lücken siehe Details. Zeitverläufe hier wie in der Card; mehr Details im Blatt Diagramme.'));
-	const chartDefs=[['flow',htText('Volumenstrom (l/h)'),'278A9C','B'],['supply',htText('Vorlauf (°C)'),'D97732','C'],['modulation',`${fuel.modulation} (%)`,'D97732','D'],['pump',htText('Pumpenanzeige (%)'),'278A9C','G'],['storage',htText('Speichertemperatur (°C)'),'277BB1','E'],['outdoor',htText('Außentemperatur (°C)'),'687B92','F']].filter(([key])=>r.series[key]?.some(Number.isFinite));
-	const histAvailable=b.runs.count>0,roomsAvailable=r.rooms.some(v=>Number.isFinite(v.delta.mean));
-	const chartCount=chartDefs.length+Number(histAvailable)+Number(roomsAvailable);
-	band(htText('Diagramme · native Excel-Objekte'),2,26);
-	const chartRow=n+1;
-	if(!chartCount)note(htText('Keine auswertbaren Diagrammdaten vorhanden.'));
-	else for(let i=0;i<Math.ceil(chartCount/2)*17;i++)row([],0,16);
-	gap();band(htText('Detailauswertung'),1,30);
-	if(options.sourceNote)note(options.sourceNote);
-	band(fuel.operation);
-	table([htText('Kennzahl'),htText('Wert'),htText('Einheit')],[[fuel.starts,b.starts,''],[htText('Laufzeit gesamt'),b.runtime,'h'],[htText('Pause gesamt'),b.off,'h'],[htText('Ø vollständige Laufzeit'),b.runs.mean,'min'],[htText('Ø vollständige Pause'),b.pauses.mean,'min'],[htText('Datenabdeckung'),b.coverage,'%']]);
-	table([htText('Vollständige Phasen'),htText('Anzahl'),'Min. (min)','Median (min)','Max. (min)'],[[htTemplate`${fuel.burner} an`,b.runs.count,b.runs.min,b.runs.median,b.runs.max],[htTemplate`${fuel.burner} aus`,b.pauses.count,b.pauses.min,b.pauses.median,b.pauses.max]]);
-	note(htText('Beobachtete Aus→An-Wechsel; Randphasen und unterbrochene Phasen zählen nicht zur Laufzeitverteilung. Einschließlich Warmwasser.'));
-	row([fuel.source,b.source||htText('nicht zugeordnet')]);
-	histStart=table([htText('Laufzeitverteilung (min)'),htText('Anzahl')],b.runs.histogram.map(v=>[v.label,v.count]));
-	band(htText('Hydraulik und Temperaturen'));
-	table([htText('Messgröße'),htText('Einheit'),'Min.','Ø','Max.',htText('Messzeit (h)')],[stat(htText('Volumenstrom'),r.metrics.flow,'l/h'),stat(htText('Pumpenanzeige'),r.metrics.pump,'%'),stat(htText('Vorlauf'),r.metrics.supply,'°C'),stat(htText('Rücklauf'),r.metrics.return,'°C'),stat(htText('Spreizung'),r.spread,'K'),stat(htText('Außen'),r.metrics.outdoor,'°C'),stat(htTemplate`${fuel.modulation} (an)`,r.activeMod,'%'),stat(htText('Speicher'),r.metrics.storage,'°C'),stat(htText('Wasser-Wärmeleistung (berechnet)'),r.thermal,'kW')]);
-	note(htText('Zeitgewichtete Werte. Pumpenanzeige = zugeordnete Entität, keine automatische Soll/Ist-Unterscheidung. Wärmeleistung nur aus gültigem Vorlauf, Rücklauf und Durchfluss; kein Wirkungsgrad.'));
-	table([htText('Ladezustand'),htText('Dauer (h)'),htTemplate`${fuel.burner} an (h)`,htText('Ø Durchfluss (l/h)'),htText('Ø Vorlauf (°C)')],[[htText('Keine Speicherladung'),r.modes.heating],[htText('Speicherladung'),r.modes.storage],[htText('Unbekannt'),r.modes.unknown]].map(([label,m])=>[label,m.hours,m.burner,m.flow.mean,m.supply.mean]));
-	note(htText('Keine Speicherladung bedeutet nicht zwingend aktiven Heizbetrieb. Unbekannte Ladezustände bleiben getrennt.'));
-	band(htText('Heizkreisparameter · Historie'));
-	table(['Parameter',htText('Einheit'),'Min.','Ø','Max.',htText('Messzeit (h)')],r.settings.map(v=>stat(htSettingName(v.name),v.stats,v.unit)));
-	band(htText('Räume und Heizflächen'));
-	roomStart=table([htText('Raum'),htText('Ist Ø (°C)'),htText('Soll Ø (°C)'),'Δ Ø (K)',htText('Unter Soll (h)'),htText('Paar-Messzeit (h)')],r.rooms.map(v=>[`${v.circuit} · ${v.name}`,v.actual.mean,v.target.mean,v.delta.mean,v.delta.hours?v.belowHours:null,v.delta.hours]));
-	note(htText('Ist- und Sollmittel können unterschiedliche Messzeiten haben; Δ Ø wird nur aus gemeinsamen gültigen Paaren berechnet. Lüften, Abschaltung und Fremdwärme werden nicht herausgerechnet.'));
-	table([htText('Raum / Heizfläche'),htText('Aktiv (h)'),htText('Bekannt (h)'),htText('Entität')],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name}`,e.activeHours,e.knownHours,e.id||htText('nicht zugeordnet')])));
-	band(htText('Energie'));
-	table([htText('Tageszähler'),htText('Zählerzunahme'),htText('Einheit'),'Resets',htText('Lücken'),htText('Gültige Zunahmepaare')],[[fuel.short,r.gas],[htText('Strom'),r.electricity]].map(([name,v])=>[name,v?.increase,v?.unit,v?.resets,v?v.gap?htText('Ja'):htText('Nein'):htText('Unbekannt'),v?.pairs]));
-	note(htText('Summe beobachteter positiver Tageszähleränderungen. Reset-Differenzen werden nicht addiert, Datenlücken nicht überbrückt. Kein Nachweis von Einsparungen.'));
-	band(htText('Änderungsprotokoll · lokal dokumentiert'));
-	table([htText('Zeit (UTC)'),htText('Parameter / Ereignis'),htText('Vorher'),htText('Nachher'),htText('Notiz')],(options.journal||[]).map(e=>[xIso(e.time),e.label,e.before,e.after,e.note]));
-	if(options.comparison){const a=options.comparison.before,z=options.comparison.after;band(htText('Zeitraumvergleich · gleich lange Fenster'));
-		const cmp=(label,fn)=>[label,fn(a),fn(z)];
-		table([htText('Kennzahl'),htText('Vorher'),htText('Nachher')],[cmp(htText('Beginn (UTC)'),v=>xIso(v.start)),cmp(htText('Ende (UTC)'),v=>xIso(v.end)),cmp(htText('Dauer (h)'),v=>v.hours),cmp(htText('Außen Ø (°C)'),v=>v.metrics.outdoor.mean),cmp(htText('Vorlauf Ø (°C)'),v=>v.metrics.supply.mean),cmp(htText('Volumenstrom Ø (l/h)'),v=>v.metrics.flow.mean),cmp(htText('Pumpenanzeige Ø (%)'),v=>v.metrics.pump.mean),cmp(fuel.starts,v=>v.burner.starts),cmp(`${fuel.runtime} (h)`,v=>v.burner.runtime),cmp(htText('Vollständige Zyklen Ø (min)'),v=>v.burner.runs.mean),cmp(`${fuel.coverage} (%)`,v=>v.burner.coverage),cmp(htTemplate`${fuel.short} (erfasste Zunahme)`,v=>v.gas?.increase),cmp(htTemplate`${fuel.short} Einheit`,v=>v.gas?.unit),cmp(htText('Strom (erfasste Zunahme)'),v=>v.electricity?.increase),cmp(htText('Strom Einheit'),v=>v.electricity?.unit),...a.rooms.map((v,i)=>cmp(htTemplate`${v.circuit} · ${v.name}: Ist Ø (°C)`,s=>s.rooms[i]?.actual.mean))]);note(htText('Keine Witterungsbereinigung oder Kausalitätsbewertung. Abweichende Datenabdeckung und Zählerlücken beachten.'));}
-	band(htText('Datenquellen'));
-	row([htText('Nicht enthaltene Quellen'),r.omitted||0]);
-	table([htText('Entität'),htText('Zuordnung'),htText('Messzeit (h)'),htText('Letzter Zustand'),htText('Einheit'),htText('Zustandszeilen')],r.sources.map(s=>[s.id,s.roles.join(', '),s.hours,s.last&&!s.last.synthetic?s.last.state:null,s.last&&!s.last.synthetic?s.last.unit:null,s.points]));
-	band(htText('Verläufe · Diagrammdaten'));
-	note(htText('Gleiche gleichmäßig verteilte Zustandsstichproben wie in der Card. Kurze Ereignisse können fehlen. Vollständige geladene Zustandsdaten stehen im Blatt Daten.'));
-	row([htText('Zeit (UTC)'),htText('Volumenstrom (l/h)'),htText('Vorlauf (°C)'),`${fuel.modulation} (%)`,htText('Speicher (°C)'),htText('Außen (°C)'),htText('Pumpenanzeige (%)')],3,22);
-	const count=r.series.flow.length;seriesStart=n+1;for(let i=0;i<count;i++)row([xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)),r.series.flow[i],r.series.supply[i],r.series.modulation[i],r.series.storage[i],r.series.outdoor[i],r.series.pump[i]],[5,0,0,0,0,0,0]);
-	const times=Array.from({length:count},(_,i)=>xDate(r.start+(r.end-r.start)*i/Math.max(1,count-1)));
-	for(const [key,title,color,col] of chartDefs)specs.push({kind:'line',title,color,col,values:r.series[key],labels:times,start:seriesStart,end:seriesStart+count-1});
-	if(histAvailable)specs.push({kind:'column',title:htTemplate`${fuel.runDistribution} · Anzahl`,color:'D97732',col:'B',labels:b.runs.histogram.map(v=>v.label),values:b.runs.histogram.map(v=>v.count),start:histStart,end:histStart+b.runs.histogram.length-1});
-	if(roomsAvailable)specs.push({kind:'horizontal',title:htText('Raumabweichung · Ist − Soll (K)'),color:'278A9C',col:'D',labels:r.rooms.map(v=>`${v.circuit} · ${v.name}`),values:r.rooms.map(v=>v.delta.mean),start:roomStart,end:roomStart+r.rooms.length-1});
-	return {specs,chartRow,parts:[xSheetHeader([45,21,21,22,22,22,22],0,`A1:G${n}`),...rows,`</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>${specs.length?'<drawing r:id="rId1"/>':''}</worksheet>`]};
-}
-function xVisualSheet(result,report,options){
-	const visual=analysisVisualSeries(result,report,options),rows=[],merges=[],specs=[];let n=0;
-	const row=(values,style=0,height)=>{rows.push(xRow(values,++n,style,height));return n;};
-	const band=(text,style=2,height=24)=>{const i=row([text,'','','','','',''],style,height);merges.push(`A${i}:G${i}`);};
-	band(htText('Heating Analysis | Zeitverläufe'),1,32);
-	band(htTemplate`Zeitraum (UTC): ${xIso(result.start).slice(0,16).replace('T',' ')} – ${xIso(result.end).slice(0,16).replace('T',' ')}`,4,24);
-	band(htText('Messwertverläufe · gleiche Zeitbasis (UTC) · getrennte Skalen nach Einheit · Ist und Soll je Raum.'),4,27);
-	band(htTemplate`Messreihen: Stichprobenabstand ${visual.gridMinutes.toFixed(1)} min. Zustandswechsel und Raumverläufe als Stufen, sofern Datenmenge es zulässt. Fehlende Werte bleiben leer.`,4,36);
-	band(htText('Stundenmittel (W) = Zählerzunahme in Wh / 1 h. Keine Momentanleistung; Fenster mit Reset, Datenlücke oder Einheitenwechsel bleiben leer.'),4,32);
-	if(!visual.hasPower)band(htText('Keine gültige Momentanleistung (W/kW) in dieser Analyse. Optional im Karteneditor „Elektrische Leistung der Anlage“ zuordnen und neu analysieren.'),4,32);
-	if(options.sourceNote)band(options.sourceNote,4,36);
-	band(htText('Zeitverläufe · native, bearbeitbare Excel-Diagramme'),2,26);
-	const chartRow=n+1,wide=visual.groups[0]?.secondaryAxis?1:0;
-	if(!visual.groups.length)band(htText('Keine auswertbaren Verlaufsdaten vorhanden.'),4,24);
-	else for(let i=0;i<wide*22+Math.ceil((visual.groups.length-wide)/2)*17;i++)row([],0,16);
-	row([],0,8);band(htText('Diagrammquellen und Zeitreihen'),1,30);
-	for(const [gi,group] of visual.groups.entries()){
-		band(`${group.title} (${group.axis}${group.secondaryAxis?' / '+group.secondaryAxis:''})`,2,24);
-		band(group.series.map(v=>`${v.label}: ${v.id}`).join(' · '),4,36);
-		band(group.exact?htText('Zustandswechsel / Stundenfenster als Stufen.'):htText('Gleichmäßig verteilte Zustandsstichproben; kurze Ereignisse können fehlen.'),4,24);
-		row([htText('Zeit (UTC)'),...group.series.map(s=>`${s.label} (${s.secondary?group.secondaryAxis:group.axis})`)],3,24);
-		const start=n+1,labels=group.times.map(xDate);
-		for(let i=0;i<labels.length;i++)row([labels[i],...group.series.map(s=>s.values[i])],[5,6,6,6,6,6,6]);
-		const j=gi-wide;const position=wide&&gi===0?{left:0,right:7,top:chartRow-1,height:21}:{left:j%2===0?0:3,right:j%2===0?3:7,top:chartRow-1+wide*22+Math.floor(j/2)*17,height:16};
-		specs.push({kind:'line',title:`${group.title} (${group.axis}${group.secondaryAxis?' / '+group.secondaryAxis:''})`,axis:group.axis,secondaryAxis:group.secondaryAxis,sheet:htText('Diagramme'),start,end:n,labels,position,series:group.series.map((s,i)=>({...s,col:xCol(i+1)}))});
-		row([],0,8);
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisXlsxLocalized
+// Date:         2026-12-29
+// Return Value: Promise<Blob>
+// Comments:     Validate the report window and assemble worksheet, chart and package parts.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisXlsxLocalized(oResult, oReport, oOptions)
+{
+	if (!oResult || !oReport || oReport.start !== oResult.start || oReport.end !== oResult.end)
+	{
+		throw Error(htText('Keine passende Analyse geladen.'));
 	}
-	return {specs,chartRow,parts:[xSheetHeader([37,24,24,24,24,24,24],0,`A1:G${n}`),...rows,`</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>${specs.length?'<drawing r:id="rId1"/>':''}</worksheet>`]};
-}
-
-function xData(result){
-	const count=Array.from(result.history.values()).reduce((a,v)=>a+v.length,0);if(count>=1048576)throw Error(htText('Excel-Zeilenlimit überschritten.'));
-	const parts=[xSheetHeader([64,26,30,22,18,14,18,18,19,18,20],1,`A1:K${count+1}`),xRow([htText('Entität'),htText('Zeit (UTC)'),htText('Zeit ISO UTC'),htText('Zustand (Original)'),htText('Zustand numerisch'),htText('Einheit'),htText('Raum Ist'),htText('Raum Soll'),htText('HVAC-Aktion'),htText('Temperatureinheit'),htText('Synthetische Lücke')],1,3,26)];
-	let r=1,chunk=[];
-	for(const [id,points] of result.history)for(const p of points){chunk.push(xRow([id,xDate(p.time),xIso(p.time),String(p.state??''),xNumber(p.state),p.unit,xNumber(p.actual),xNumber(p.target),p.action,p.tempUnit,p.synthetic?1:0],++r,[6,5,6,6,6,6,6,6,6,6,6]));if(chunk.length===1024){parts.push(chunk.join(''));chunk=[];}}
-	parts.push(chunk.join(''),`</sheetData><autoFilter ref="A1:K${r}"/></worksheet>`);return parts;
-}
-const xStyles=`${xDecl}<styleSheet xmlns="${xNs}"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss.000"/></numFmts><fonts count="7"><font><sz val="11"/><color rgb="FF17232B"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF173C43"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF28624F"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF315962"/><name val="Calibri"/></font><font><b/><sz val="24"/><color rgb="FF146879"/><name val="Calibri"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF173C43"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF27677A"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE0EEF0"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F6F7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="3" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" fontId="4" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="5" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" horizontal="center" wrapText="1"/></xf><xf numFmtId="0" fontId="6" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-async function xZip(entries,compress){
-	let offset=0,centralSize=0;const local=[],central=[];
-	for(const [name,parts] of entries){
-		const filename=xEncoder.encode(name),data=new Uint8Array(await new Blob(parts).arrayBuffer());let payload=data,method=0;
-		if(compress&&typeof CompressionStream!=='undefined'){try{const packed=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());if(packed.length<data.length){payload=packed;method=8;}}catch{/* Stored ZIP entry remains a valid offline fallback. */}}
-		const crc=xCrc(data),head=new Uint8Array(30+filename.length),h=new DataView(head.buffer),directory=new Uint8Array(46+filename.length),d=new DataView(directory.buffer);
-		h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(8,method,true);h.setUint16(12,33,true);h.setUint32(14,crc,true);h.setUint32(18,payload.length,true);h.setUint32(22,data.length,true);h.setUint16(26,filename.length,true);head.set(filename,30);
-		d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(10,method,true);d.setUint16(14,33,true);d.setUint32(16,crc,true);d.setUint32(20,payload.length,true);d.setUint32(24,data.length,true);d.setUint16(28,filename.length,true);d.setUint32(42,offset,true);directory.set(filename,46);
-		local.push(head,payload);central.push(directory);offset+=head.length+payload.length;centralSize+=directory.length;
-	}
-	const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);return new Blob([...local,...central,end],{type:xMime});
-}
-function analysisXlsx(result,report,options={}){
-	return htWithLanguage(options.language||htLanguage(),()=>analysisXlsxLocalized(result,report,options));
-}
-function analysisXlsxLocalized(result,report,options){
-	if(!result||!report||report.start!==result.start||report.end!==result.end)throw Error(htText('Keine passende Analyse geladen.'));
-	const summary=xSummary(report,result,options),visual=xVisualSheet(result,report,options);
-	const allCharts=[...summary.specs,...visual.specs];
-	const chartTypes=[...(summary.specs.length?[1]:[]),...(visual.specs.length?[3]:[])].map(i=>`<Override PartName="/xl/drawings/drawing${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('')+allCharts.map((_,i)=>`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('');
-	const types=`${xDecl}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${[1,2,3].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${chartTypes}</Types>`;
-	const root=`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-	const workbook=htTemplate`${xDecl}<workbook xmlns="${xNs}" xmlns:r="${xRel}"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Anzeige" sheetId="1" r:id="rId1"/><sheet name="Diagramme" sheetId="3" r:id="rId3"/><sheet name="Daten" sheetId="2" r:id="rId2"/></sheets></workbook>`;
-	const rels=`${xDecl}<Relationships xmlns="${xPkg}"><Relationship Id="rId1" Type="${xRel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${xRel}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${xRel}/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="${xRel}/styles" Target="styles.xml"/></Relationships>`;
-	return xZip([['[Content_Types].xml',[types]],['_rels/.rels',[root]],['xl/workbook.xml',[workbook]],['xl/_rels/workbook.xml.rels',[rels]],['xl/styles.xml',[xStyles]],['xl/worksheets/sheet1.xml',summary.parts],['xl/worksheets/sheet2.xml',xData(result)],['xl/worksheets/sheet3.xml',visual.parts],...xChartEntries(summary.specs,summary.chartRow),...xChartEntries(visual.specs,visual.chartRow,3,summary.specs.length)],options.compress!==false);
+	const oSummary = xlsxSummarySheet(oReport, oResult, oOptions), oVisual = xlsxVisualSheet(oResult, oReport, oOptions);
+	const aAllCharts = [...oSummary.specs, ...oVisual.specs];
+	const sChartTypes = [...(oSummary.specs.length ? [1] : []), ...(oVisual.specs.length ? [3] : [])].map(iIndex => `<Override PartName="/xl/drawings/drawing${iIndex}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('') + aAllCharts.map((_, iIndex) => `<Override PartName="/xl/charts/chart${iIndex + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('');
+	const sContentTypes = `${XLSX_XML_DECLARATION}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${[1, 2, 3].map(iIndex => `<Override PartName="/xl/worksheets/sheet${iIndex}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${sChartTypes}</Types>`;
+	const sRootRelations = `${XLSX_XML_DECLARATION}<Relationships xmlns="${XLSX_PACKAGE_NS}"><Relationship Id="rId1" Type="${XLSX_REL_NS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+	const sWorkbook = htTemplate`${XLSX_XML_DECLARATION}<workbook xmlns="${XLSX_NS}" xmlns:r="${XLSX_REL_NS}"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Anzeige" sheetId="1" r:id="rId1"/><sheet name="Diagramme" sheetId="3" r:id="rId3"/><sheet name="Daten" sheetId="2" r:id="rId2"/></sheets></workbook>`;
+	const sWorkbookRelations = `${XLSX_XML_DECLARATION}<Relationships xmlns="${XLSX_PACKAGE_NS}"><Relationship Id="rId1" Type="${XLSX_REL_NS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${XLSX_REL_NS}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${XLSX_REL_NS}/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="${XLSX_REL_NS}/styles" Target="styles.xml"/></Relationships>`;
+	return xlsxArchive([['[Content_Types].xml', [sContentTypes]], ['_rels/.rels', [sRootRelations]], ['xl/workbook.xml', [sWorkbook]], ['xl/_rels/workbook.xml.rels', [sWorkbookRelations]], ['xl/styles.xml', [XLSX_STYLES]], ['xl/worksheets/sheet1.xml', oSummary.parts], ['xl/worksheets/sheet2.xml', xlsxRawSheet(oResult)], ['xl/worksheets/sheet3.xml', oVisual.parts], ...xlsxChartEntries(oSummary.specs, oSummary.chartRow), ...xlsxChartEntries(oVisual.specs, oVisual.chartRow, 3, oSummary.specs.length)], oOptions.compress !== false);
 }
 
 // --- src/analysis/view.js ---
-const aEsc=escapeHtml;
-const aFmt=(v,u='',digits=2)=>Number.isFinite(v)?new Intl.NumberFormat(htLocale(),{maximumFractionDigits:digits}).format(v)+(u?' '+u:''):'—';
-const aDate=t=>Number.isFinite(t)?new Date(t).toLocaleString(htLocale(),{dateStyle:'short',timeStyle:'short'}):'—';
-const aButton=(action,label,extra='')=>`<button type="button" data-advisor-action="${action}" ${extra}>${aEsc(label)}</button>`;
-const aMetric=(name,value)=>`<div class="advisor-metric"><small>${aEsc(name)}</small><strong>${aEsc(value)}</strong></div>`;
-const aTable=(headers,rows)=>`<div class="advisor-table-scroll"><table><thead><tr>${headers.map(v=>`<th scope="col">${aEsc(v)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${aEsc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-const aStat=(name,s,u)=>[name,aFmt(s.min,u),aFmt(s.mean,u),aFmt(s.max,u),aFmt(s.hours,'h')];
-const aEnergy=c=>c?aFmt(c.increase,c.unit,3):'—';
-function analysisHist(s)
+const analysisEscapeHtml = escapeHtml;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisFormatValue
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Format finite measurements using the active locale and optional unit.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisFormatValue = (vValue, sUnit = '', iDigits = 2) => Number.isFinite(vValue) ? new Intl.NumberFormat(htLocale(), { maximumFractionDigits: iDigits }).format(vValue) + (sUnit ? ' ' + sUnit : '') : '—';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisFormatDate
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Format a report timestamp in local time or display a missing value.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisFormatDate = iTime => Number.isFinite(iTime) ? new Date(iTime).toLocaleString(htLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisActionButton
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render a button using the existing analysis action hook and escaped label.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisActionButton = (sAction, sLabel, sExtra = '') => `<button type="button" data-advisor-action="${sAction}" ${sExtra}>${analysisEscapeHtml(sLabel)}</button>`;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisMetricTile
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render an escaped label and measurement as an overview tile.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisMetricTile = (sName, vDisplayValue) => `<div class="advisor-metric"><small>${analysisEscapeHtml(sName)}</small><strong>${analysisEscapeHtml(vDisplayValue)}</strong></div>`;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisTable
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render escaped headers and cell values in a scrollable HTML table.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisTable = (aHeaders, aRows) => `<div class="advisor-table-scroll"><table><thead><tr>${aHeaders.map(vValue => `<th scope="col">${analysisEscapeHtml(vValue)}</th>`).join('')}</tr></thead><tbody>${aRows.map(oReport => `<tr>${oReport.map(vValue => `<td>${analysisEscapeHtml(vValue)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisStatRow
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Format extrema, mean and coverage hours for one statistics row.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisStatRow = (sName, oStats, sUnit) => [sName, analysisFormatValue(oStats.min, sUnit), analysisFormatValue(oStats.mean, sUnit), analysisFormatValue(oStats.max, sUnit), analysisFormatValue(oStats.hours, 'h')];
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisEnergyValue
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Format the observed counter increase with its original unit.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const analysisEnergyValue = oComparison => oComparison ? analysisFormatValue(oComparison.increase, oComparison.unit, 3) : '—';
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisHist
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render complete-cycle histogram bars relative to the largest bucket.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisHist(oStats)
 {
-	const max=Math.max(1,...s.histogram.map(b=>b.count));
-	return `<div class="analysis-hist">${s.histogram.map(b=>`<div class="analysis-hist-row"><span>${aEsc(b.label)} min</span><div class="analysis-track"><i style="width:${100*b.count/max}%"></i></div><span>${b.count}</span></div>`).join('')}</div>`;
+	const dMaximum = Math.max(1, ...oStats.histogram.map(oBurner => oBurner.count));
+	return `<div class="analysis-hist">${oStats.histogram.map(oBurner => `<div class="analysis-hist-row"><span>${analysisEscapeHtml(oBurner.label)} min</span><div class="analysis-track"><i style="width:${100 * oBurner.count / dMaximum}%"></i></div><span>${oBurner.count}</span></div>`).join('')}</div>`;
 }
-function analysisCompareView(c)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisCompareView
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render equal-duration before/after statistics with the data-quality caveat.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisCompareView(oComparison)
 {
-	if(!c)return htText('<p class="advisor-period">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>');
-	const a=c.before,b=c.after,fuel=fuelLabels(a.fuelType);
-	const rows=[[htText('Zeitraum'),aFmt(a.hours,'h'),aFmt(b.hours,'h')],[htText('Außen Ø'),aFmt(a.metrics.outdoor.mean,'°C'),aFmt(b.metrics.outdoor.mean,'°C')],[htText('Vorlauf Ø'),aFmt(a.metrics.supply.mean,'°C'),aFmt(b.metrics.supply.mean,'°C')],[htText('Volumenstrom Ø'),aFmt(a.metrics.flow.mean,'l/h'),aFmt(b.metrics.flow.mean,'l/h')],[htText('Pumpenanzeige Ø'),aFmt(a.metrics.pump.mean,'%'),aFmt(b.metrics.pump.mean,'%')],[fuel.starts,aFmt(a.burner.starts),aFmt(b.burner.starts)],[fuel.runtime,aFmt(a.burner.runtime,'h'),aFmt(b.burner.runtime,'h')],[htText('Vollständige Zyklen Ø'),aFmt(a.burner.runs.mean,'min'),aFmt(b.burner.runs.mean,'min')],[fuel.coverage,aFmt(a.burner.coverage,'%'),aFmt(b.burner.coverage,'%')],[htTemplate`${fuel.short} (erfasste Zunahme)`,aEnergy(a.gas),aEnergy(b.gas)],[htText('Strom (erfasste Zunahme)'),aEnergy(a.electricity),aEnergy(b.electricity)],...a.rooms.map((r,i)=>[htTemplate`${r.circuit} · ${r.name}: Ist Ø`,aFmt(r.actual.mean,'°C'),aFmt(b.rooms[i]?.actual.mean,'°C')])];
-	return htTemplate`<p class="advisor-period">Vorher: ${aEsc(aDate(a.start))} – ${aEsc(aDate(a.end))}<br>Nachher: ${aEsc(aDate(b.start))} – ${aEsc(aDate(b.end))}</p>${aTable([htText('Kennzahl'),htText('Vorher'),htText('Nachher')],rows)}<small>Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.</small>`;
+	if (!oComparison)
+	{
+		return htText('<p class="advisor-period">Keine gleich langen Zeitfenster innerhalb der geladenen Historie verfügbar.</p>');
+	}
+	const oBefore = oComparison.before, oAfter = oComparison.after, oFuel = fuelLabels(oBefore.fuelType);
+	const aRows = [[htText('Zeitraum'), analysisFormatValue(oBefore.hours, 'h'), analysisFormatValue(oAfter.hours, 'h')], [htText('Außen Ø'), analysisFormatValue(oBefore.metrics.outdoor.mean, '°C'), analysisFormatValue(oAfter.metrics.outdoor.mean, '°C')], [htText('Vorlauf Ø'), analysisFormatValue(oBefore.metrics.supply.mean, '°C'), analysisFormatValue(oAfter.metrics.supply.mean, '°C')], [htText('Volumenstrom Ø'), analysisFormatValue(oBefore.metrics.flow.mean, 'l/h'), analysisFormatValue(oAfter.metrics.flow.mean, 'l/h')], [htText('Pumpenanzeige Ø'), analysisFormatValue(oBefore.metrics.pump.mean, '%'), analysisFormatValue(oAfter.metrics.pump.mean, '%')], [oFuel.starts, analysisFormatValue(oBefore.burner.starts), analysisFormatValue(oAfter.burner.starts)], [oFuel.runtime, analysisFormatValue(oBefore.burner.runtime, 'h'), analysisFormatValue(oAfter.burner.runtime, 'h')], [htText('Vollständige Zyklen Ø'), analysisFormatValue(oBefore.burner.runs.mean, 'min'), analysisFormatValue(oAfter.burner.runs.mean, 'min')], [oFuel.coverage, analysisFormatValue(oBefore.burner.coverage, '%'), analysisFormatValue(oAfter.burner.coverage, '%')], [htTemplate`${oFuel.short} (erfasste Zunahme)`, analysisEnergyValue(oBefore.gas), analysisEnergyValue(oAfter.gas)], [htText('Strom (erfasste Zunahme)'), analysisEnergyValue(oBefore.electricity), analysisEnergyValue(oAfter.electricity)], ...oBefore.rooms.map((oReport, iIndex) => [htTemplate`${oReport.circuit} · ${oReport.name}: Ist Ø`, analysisFormatValue(oReport.actual.mean, '°C'), analysisFormatValue(oAfter.rooms[iIndex]?.actual.mean, '°C')])];
+	return htTemplate`<p class="advisor-period">Vorher: ${analysisEscapeHtml(analysisFormatDate(oBefore.start))} – ${analysisEscapeHtml(analysisFormatDate(oBefore.end))}<br>Nachher: ${analysisEscapeHtml(analysisFormatDate(oAfter.start))} – ${analysisEscapeHtml(analysisFormatDate(oAfter.end))}</p>${analysisTable([htText('Kennzahl'), htText('Vorher'), htText('Nachher')], aRows)}<small>Gleich lange Zeitfenster · nicht witterungsbereinigt · Zählerlücken beachten.</small>`;
 }
-function renderAnalysisButton(open,status)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderAnalysisButton
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render the analysis toggle and indicate whether history is loading.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function renderAnalysisButton(bOpen, sStatus)
 {
-	return htTemplate`<button type="button" class="advisor-toggle" data-advisor-action="toggle" aria-expanded="${open}" aria-label="Heating Analysis – Betriebsanalyse" title="Heating Analysis – Betriebsanalyse"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-5 4 3 6-7"/>${status==='loading'?'<circle cx="20" cy="4" r="2" fill="currentColor"/>':''}</svg></button>`;
+	return htTemplate`<button type="button" class="advisor-toggle" data-advisor-action="toggle" aria-expanded="${bOpen}" aria-label="Heating Analysis – Betriebsanalyse" title="Heating Analysis – Betriebsanalyse"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-5 4 3 6-7"/>${sStatus === 'loading' ? '<circle cx="20" cy="4" r="2" fill="currentColor"/>' : ''}</svg></button>`;
 }
-const ANALYSIS_TABS = [['overview','Übersicht'],['heating','Heizung'],['rooms','Räume']];
-function analysisTab(value){return ANALYSIS_TABS.some(([id])=>id===value)?value:'overview';}
-function analysisTabPanel(id,active,content)
+const ANALYSIS_TABS = [['overview', htMessage('Übersicht')], ['heating', htMessage('Heizung')], ['rooms', htMessage('Räume')]];
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisTab
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Accept only known analysis tabs, falling back to the overview.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisTab(vDisplayValue)
 {
-	return `<div class="analysis-tab-panel" id="analysis-panel-${id}" data-analysis-tabpanel="${id}" role="tabpanel" aria-labelledby="analysis-tab-${id}"${active===id?'':' hidden'}>${content.join('')}</div>`;
+	return ANALYSIS_TABS.some(([sId]) => sId === vDisplayValue) ? vDisplayValue : 'overview';
 }
-function renderAnalysisPanel(history,report,days,showSources,inventory,stale,ui)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisTabPanel
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render a tab panel using stable IDs and hidden state.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisTabPanel(sId, sActiveTab, aContent)
 {
-	const busy=history.status==='loading';
-	const restoring=ui.cacheStatus==='restoring';
-	const journal=ui.journal;
-	const sections=[],overview=[],heating=[],roomSections=[];
-	const active=analysisTab(ui.tab);
-	sections.push(htTemplate`<div class="advisor-heading"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><div class="advisor-toolbar"><div class="advisor-ranges" role="group" aria-label="Zeitraum für die nächste Analyse"><small class="analysis-range-label">Nächste Analyse</small>${[1,7,30].map(d=>aButton('range',d===1?'24 h':htTemplate`${d} Tage`,`data-days="${d}" aria-pressed="${days===d}" ${busy||restoring?'disabled':''}`)).join('')}</div><div class="analysis-toolbar-actions">${busy?aButton('cancel',htText('Abbrechen')):aButton('load',report?htText('Neue Analyse starten'):htText('Analyse starten'),`class="advisor-primary" ${restoring||ui.exportBusy?'disabled':''}`)}${report&&!busy?aButton('export-xlsx',ui.exportBusy?htText('Excel wird erstellt …'):htText('Excel exportieren'),ui.exportBusy?'disabled':'class="advisor-export"'):''}</div></div>`);
+	return `<div class="analysis-tab-panel" id="analysis-panel-${sId}" data-analysis-tabpanel="${sId}" role="tabpanel" aria-labelledby="analysis-tab-${sId}"${sActiveTab === sId ? '' : ' hidden'}>${aContent.join('')}</div>`;
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     renderAnalysisPanel
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Build the analysis toolbar, loading state, report tabs and detail sections.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function renderAnalysisPanel(oHistory, oCurrentReport, iDays, bShowSources, oInventory, bStale, oUi)
+{
+	const bBusy = oHistory.status === 'loading';
+	const bRestoring = oUi.cacheStatus === 'restoring';
+	const oJournal = oUi.journal;
+	const aSections = [], aOverview = [], aHeating = [], aRoomSections = [];
+	const sActiveTab = analysisTab(oUi.tab);
+	aSections.push(htTemplate`<div class="advisor-heading"><h3>Heating Analysis</h3><small>Betriebsanalyse · nur lesend</small></div><div class="advisor-toolbar"><div class="advisor-ranges" role="group" aria-label="Zeitraum für die nächste Analyse"><small class="analysis-range-label">Nächste Analyse</small>${[1, 7, 30].map(iDays2 => analysisActionButton('range', iDays2 === 1 ? '24 h' : htTemplate`${iDays2} Tage`, `data-days="${iDays2}" aria-pressed="${iDays === iDays2}" ${bBusy || bRestoring ? 'disabled' : ''}`)).join('')}</div><div class="analysis-toolbar-actions">${bBusy ? analysisActionButton('cancel', htText('Abbrechen')) : analysisActionButton('load', oCurrentReport ? htText('Neue Analyse starten') : htText('Analyse starten'), `class="advisor-primary" ${bRestoring || oUi.exportBusy ? 'disabled' : ''}`)}${oCurrentReport && !bBusy ? analysisActionButton('export-xlsx', oUi.exportBusy ? htText('Excel wird erstellt …') : htText('Excel exportieren'), oUi.exportBusy ? 'disabled' : 'class="advisor-export"') : ''}</div></div>`);
 	// Keep the successful snapshot in memory, but never mix it with an active run.
-	if(busy){
-		sections.push(htTemplate`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([id,label])=>aButton('tab',htText(label),`id="analysis-tab-${id}" data-analysis-tab="${id}" role="tab" aria-selected="${id===active}" disabled`)).join('')}</div>`);
-		sections.push(htTemplate`<div class="analysis-loading" role="status" aria-live="polite" aria-atomic="true"><div class="analysis-loading-heading"><span class="analysis-spinner" aria-hidden="true"></span><strong>Analyse läuft …</strong></div><div class="analysis-loading-track" aria-hidden="true"><i></i></div><small>${history.phase==='processing'?htText('Messwerte werden ausgewertet …'):htTemplate`Historie wird geladen · ${aEsc(history.progress)} Abfragen`}</small></div>`);
-		return `<div class="advisor-panel">${sections.join('')}</div>`;
+	if (bBusy)
+	{
+		aSections.push(htTemplate`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([sId, sLabel]) => analysisActionButton('tab', htStatusText(sLabel), `id="analysis-tab-${sId}" data-analysis-tab="${sId}" role="tab" aria-selected="${sId === sActiveTab}" disabled`)).join('')}</div>`);
+		aSections.push(htTemplate`<div class="analysis-loading" role="status" aria-live="polite" aria-atomic="true"><div class="analysis-loading-heading"><span class="analysis-spinner" aria-hidden="true"></span><strong>Analyse läuft …</strong></div><div class="analysis-loading-track" aria-hidden="true"><i></i></div><small>${oHistory.phase === 'processing' ? htText('Messwerte werden ausgewertet …') : htTemplate`Historie wird geladen · ${analysisEscapeHtml(oHistory.progress)} Abfragen`}</small></div>`);
+		return `<div class="advisor-panel">${aSections.join('')}</div>`;
 	}
 	// Stable status slots avoid moving existing chart hosts on live updates.
-	sections.push(`<div class="analysis-status">${restoring?htText('<p role="status">Analyse wird geladen …</p>'):''}${ui.cacheStatus==='unavailable'?htText('<p role="status">Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>'):''}${history.error?`<p role="alert">${aEsc(htText(history.error))}${report?htText(' · Letzte erfolgreiche Analyse angezeigt.'):''}</p>`:''}${!report&&!busy&&!restoring?htTemplate`<p class="advisor-period">${inventory.entries.length} Datenquellen${inventory.omitted?htTemplate` · ${inventory.omitted} nicht enthalten`:''}</p>`:''}${ui.exportMessage?`<p role="status">${aEsc(ui.exportMessage.startsWith('Excel-Export fehlgeschlagen: ')?htText('Excel-Export fehlgeschlagen: ')+ui.exportMessage.slice('Excel-Export fehlgeschlagen: '.length):htText(ui.exportMessage))}</p>`:''}</div>`);
-	if(report){
-		const r=report,b=r.burner,fuel=fuelLabels(r.fuelType);
-		sections.push(`<p class="advisor-period">${aEsc(aDate(r.start))} – ${aEsc(aDate(r.end))}${stale?htText(' · gespeicherter Stand'):''}${ui.created?htTemplate` · erstellt ${aEsc(aDate(ui.created))}`:''}${ui.cacheStatus==='saved'?htText(' · lokal gespeichert'):ui.cacheStatus==='saving'?htText(' · wird gespeichert'):''}</p>`);
-		sections.push(htTemplate`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([id,label])=>aButton('tab',htText(label),`id="analysis-tab-${id}" data-analysis-tab="${id}" role="tab" aria-controls="analysis-panel-${id}" aria-selected="${id===active}" tabindex="${id===active?0:-1}"`)).join('')}</div>`);
-		overview.push(htTemplate`<section class="advisor-section"><div class="advisor-metrics">${aMetric(fuel.starts,aFmt(b.starts))}${aMetric(htText('Laufzeit gesamt'),aFmt(b.runtime,'h'))}${aMetric(htText('Pause gesamt'),aFmt(b.off,'h'))}${aMetric(htText('Ø vollständige Laufzeit'),aFmt(b.runs.mean,'min'))}${aMetric(htText('Ø vollständige Pause'),aFmt(b.pauses.mean,'min'))}${aMetric(htText('Datenabdeckung'),aFmt(b.coverage,'%'))}${aMetric(htText('Ø Volumenstrom'),aFmt(r.metrics.flow.mean,'l/h'))}${aMetric(htText('Ø Vorlauf'),aFmt(r.metrics.supply.mean,'°C'))}${aMetric(htText('Ø Außen'),aFmt(r.metrics.outdoor.mean,'°C'))}${aMetric(htTemplate`${fuel.short} · Zählerzunahme`,aEnergy(r.gas))}${aMetric(htText('Strom · Zählerzunahme'),aEnergy(r.electricity))}${aMetric(htText('Ø Speicher'),aFmt(r.metrics.storage.mean,'°C'))}</div></section><section class="advisor-section"><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(b.runs)}</div><details class="advisor-missing analysis-detail"><summary>Details zum ${aEsc(fuel.operation)}</summary>${aTable([htText('Vollständige Phasen'),htText('Anzahl'),'Min.','Median','Max.'],[[htTemplate`${fuel.burner} an`,aFmt(b.runs.count),aFmt(b.runs.min,'min'),aFmt(b.runs.median,'min'),aFmt(b.runs.max,'min')],[htTemplate`${fuel.burner} aus`,aFmt(b.pauses.count),aFmt(b.pauses.min,'min'),aFmt(b.pauses.median,'min'),aFmt(b.pauses.max,'min')]])}<small>Vollständige Phasen inkl. Warmwasser. Quelle: ${aEsc(b.source||htText('nicht zugeordnet'))}</small></details></section>`);
-		heating.push('<div data-analysis-visual-host="heating"></div>');
-		roomSections.push('<div data-analysis-visual-host="rooms"></div>');
-		heating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>${aTable([htText('Messgröße'),'Min.','Ø','Max.',htText('Messzeit')],[aStat(htText('Volumenstrom'),r.metrics.flow,'l/h'),aStat(htText('Pumpenanzeige'),r.metrics.pump,'%'),aStat(htText('Vorlauf'),r.metrics.supply,'°C'),aStat(htText('Rücklauf'),r.metrics.return,'°C'),aStat(htText('Spreizung'),r.spread,'K'),aStat(htText('Außen'),r.metrics.outdoor,'°C'),aStat(htTemplate`${fuel.modulation} (an)`,r.activeMod,'%'),aStat(htText('Speicher'),r.metrics.storage,'°C'),aStat(htText('Wasser-Wärmeleistung (berechnet)'),r.thermal,'kW')])}<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>${aTable([htText('Ladezustand'),htText('Dauer'),htTemplate`${fuel.burner} an`,htText('Ø Durchfluss'),htText('Ø Vorlauf')],[[htText('Keine Speicherladung'),...analysisModeRow(r.modes.heating)],[htText('Speicherladung'),...analysisModeRow(r.modes.storage)],[htText('Unbekannt'),...analysisModeRow(r.modes.unknown)]])}</details></section>`);
-		if(r.settings.length)heating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Heizkreisparameter · Historie</summary>${aTable(['Parameter','Min.','Ø','Max.',htText('Messzeit')],r.settings.map(v=>aStat(htSettingName(v.name),v.stats,v.unit)))}</details></section>`);
-		roomSections.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Räumen und Heizflächen</summary>${aTable([htText('Raum'),htText('Ist Ø'),htText('Soll Ø'),'Δ Ø',htText('Unter Soll'),htText('Paar-Messzeit')],r.rooms.map(v=>[`${v.circuit} · ${v.name}`,aFmt(v.actual.mean,'°C'),aFmt(v.target.mean,'°C'),aFmt(v.delta.mean,'K'),v.delta.hours?aFmt(v.belowHours,'h'):'—',aFmt(v.delta.hours,'h')]))}<small>Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.</small><details class="advisor-missing"><summary>Heizflächen und Quellen</summary>${aTable([htText('Raum / Heizfläche'),htText('Aktiv'),htText('Bekannt')],r.rooms.flatMap(v=>v.emitters.map(e=>[`${v.name} · ${e.name} (${e.id||htText('nicht zugeordnet')})`,aFmt(e.activeHours,'h'),aFmt(e.knownHours,'h')])))}</details></details></section>`);
-		heating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · ${aEsc(fuel.short)}: ${r.gas?r.gas.resets+' Reset(s)'+(r.gas.gap?htText(' · Lücken erkannt'):''):htText('keine auswertbaren Paare')}; Strom: ${r.electricity?r.electricity.resets+' Reset(s)'+(r.electricity.gap?htText(' · Lücken erkannt'):''):htText('keine auswertbaren Paare')}.</small></details></section>`);
+	aSections.push(`<div class="analysis-status">${bRestoring ? htText('<p role="status">Analyse wird geladen …</p>') : ''}${oUi.cacheStatus === 'unavailable' ? htText('<p role="status">Lokaler Speicher nicht verfügbar. Vor Dashboardwechsel exportieren.</p>') : ''}${oHistory.error ? `<p role="alert">${analysisEscapeHtml(htStatusText(oHistory.error))}${oCurrentReport ? htText(' · Letzte erfolgreiche Analyse angezeigt.') : ''}</p>` : ''}${!oCurrentReport && !bBusy && !bRestoring ? htTemplate`<p class="advisor-period">${oInventory.entries.length} Datenquellen${oInventory.omitted ? htTemplate` · ${oInventory.omitted} nicht enthalten` : ''}</p>` : ''}${oUi.exportMessage ? `<p role="status">${analysisEscapeHtml(oUi.exportMessage.startsWith('Excel-Export fehlgeschlagen: ') ? htText('Excel-Export fehlgeschlagen: ') + htStatusText(oUi.exportMessage.slice('Excel-Export fehlgeschlagen: '.length)) : htStatusText(oUi.exportMessage))}</p>` : ''}</div>`);
+	if (oCurrentReport)
+	{
+		const oReport = oCurrentReport, oBurner = oReport.burner, oFuel = fuelLabels(oReport.fuelType);
+		aSections.push(`<p class="advisor-period">${analysisEscapeHtml(analysisFormatDate(oReport.start))} – ${analysisEscapeHtml(analysisFormatDate(oReport.end))}${bStale ? htText(' · gespeicherter Stand') : ''}${oUi.created ? htTemplate` · erstellt ${analysisEscapeHtml(analysisFormatDate(oUi.created))}` : ''}${oUi.cacheStatus === 'saved' ? htText(' · lokal gespeichert') : oUi.cacheStatus === 'saving' ? htText(' · wird gespeichert') : ''}</p>`);
+		aSections.push(htTemplate`<div class="analysis-tabs" role="tablist" aria-label="Betriebsanalyse">${ANALYSIS_TABS.map(([sId, sLabel]) => analysisActionButton('tab', htStatusText(sLabel), `id="analysis-tab-${sId}" data-analysis-tab="${sId}" role="tab" aria-controls="analysis-panel-${sId}" aria-selected="${sId === sActiveTab}" tabindex="${sId === sActiveTab ? 0 : -1}"`)).join('')}</div>`);
+		aOverview.push(htTemplate`<section class="advisor-section"><div class="advisor-metrics">${analysisMetricTile(oFuel.starts, analysisFormatValue(oBurner.starts))}${analysisMetricTile(htText('Laufzeit gesamt'), analysisFormatValue(oBurner.runtime, 'h'))}${analysisMetricTile(htText('Pause gesamt'), analysisFormatValue(oBurner.off, 'h'))}${analysisMetricTile(htText('Ø vollständige Laufzeit'), analysisFormatValue(oBurner.runs.mean, 'min'))}${analysisMetricTile(htText('Ø vollständige Pause'), analysisFormatValue(oBurner.pauses.mean, 'min'))}${analysisMetricTile(htText('Datenabdeckung'), analysisFormatValue(oBurner.coverage, '%'))}${analysisMetricTile(htText('Ø Volumenstrom'), analysisFormatValue(oReport.metrics.flow.mean, 'l/h'))}${analysisMetricTile(htText('Ø Vorlauf'), analysisFormatValue(oReport.metrics.supply.mean, '°C'))}${analysisMetricTile(htText('Ø Außen'), analysisFormatValue(oReport.metrics.outdoor.mean, '°C'))}${analysisMetricTile(htTemplate`${oFuel.short} · Zählerzunahme`, analysisEnergyValue(oReport.gas))}${analysisMetricTile(htText('Strom · Zählerzunahme'), analysisEnergyValue(oReport.electricity))}${analysisMetricTile(htText('Ø Speicher'), analysisFormatValue(oReport.metrics.storage.mean, '°C'))}</div></section><section class="advisor-section"><div class="analysis-chart"><strong>Laufzeitverteilung · vollständige Zyklen</strong>${analysisHist(oBurner.runs)}</div><details class="advisor-missing analysis-detail"><summary>Details zum ${analysisEscapeHtml(oFuel.operation)}</summary>${analysisTable([htText('Vollständige Phasen'), htText('Anzahl'), 'Min.', htText('Median'), 'Max.'], [[htTemplate`${oFuel.burner} an`, analysisFormatValue(oBurner.runs.count), analysisFormatValue(oBurner.runs.min, 'min'), analysisFormatValue(oBurner.runs.median, 'min'), analysisFormatValue(oBurner.runs.max, 'min')], [htTemplate`${oFuel.burner} aus`, analysisFormatValue(oBurner.pauses.count), analysisFormatValue(oBurner.pauses.min, 'min'), analysisFormatValue(oBurner.pauses.median, 'min'), analysisFormatValue(oBurner.pauses.max, 'min')]])}<small>Vollständige Phasen inkl. Warmwasser. Quelle: ${analysisEscapeHtml(oBurner.source || htText('nicht zugeordnet'))}</small></details></section>`);
+		aHeating.push('<div data-analysis-visual-host="heating"></div>');
+		aRoomSections.push('<div data-analysis-visual-host="rooms"></div>');
+		aHeating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Hydraulik, Temperaturen und Ladezustand</summary>${analysisTable([htText('Messgröße'), 'Min.', 'Ø', 'Max.', htText('Messzeit')], [analysisStatRow(htText('Volumenstrom'), oReport.metrics.flow, 'l/h'), analysisStatRow(htText('Pumpenanzeige'), oReport.metrics.pump, '%'), analysisStatRow(htText('Vorlauf'), oReport.metrics.supply, '°C'), analysisStatRow(htText('Rücklauf'), oReport.metrics.return, '°C'), analysisStatRow(htText('Spreizung'), oReport.spread, 'K'), analysisStatRow(htText('Außen'), oReport.metrics.outdoor, '°C'), analysisStatRow(htTemplate`${oFuel.modulation} (an)`, oReport.activeMod, '%'), analysisStatRow(htText('Speicher'), oReport.metrics.storage, '°C'), analysisStatRow(htText('Wasser-Wärmeleistung (berechnet)'), oReport.thermal, 'kW')])}<small>Zeitgewichtet · Pumpenanzeige: Soll/Ist nicht unterschieden · Wärmeleistung: Wasser, 1,163 Wh/l·K.</small>${analysisTable([htText('Ladezustand'), htText('Dauer'), htTemplate`${oFuel.burner} an`, htText('Ø Durchfluss'), htText('Ø Vorlauf')], [[htText('Keine Speicherladung'), ...analysisModeRow(oReport.modes.heating)], [htText('Speicherladung'), ...analysisModeRow(oReport.modes.storage)], [htText('Unbekannt'), ...analysisModeRow(oReport.modes.unknown)]])}</details></section>`);
+		if (oReport.settings.length)
+		{
+			aHeating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Heizkreisparameter · Historie</summary>${analysisTable([htText('Parameter'), 'Min.', 'Ø', 'Max.', htText('Messzeit')], oReport.settings.map(vValue => analysisStatRow(htSettingName(vValue.name), vValue.stats, vValue.unit)))}</details></section>`);
+		}
+		aRoomSections.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Räumen und Heizflächen</summary>${analysisTable([htText('Raum'), htText('Ist Ø'), htText('Soll Ø'), 'Δ Ø', htText('Unter Soll'), htText('Paar-Messzeit')], oReport.rooms.map(vValue => [`${vValue.circuit} · ${vValue.name}`, analysisFormatValue(vValue.actual.mean, '°C'), analysisFormatValue(vValue.target.mean, '°C'), analysisFormatValue(vValue.delta.mean, 'K'), vValue.delta.hours ? analysisFormatValue(vValue.belowHours, 'h') : '—', analysisFormatValue(vValue.delta.hours, 'h')]))}<small>Δ Ø: gemeinsame gültige Ist-/Soll-Paare. Einzelmittel können abweichen.</small><details class="advisor-missing"><summary>Heizflächen und Quellen</summary>${analysisTable([htText('Raum / Heizfläche'), htText('Aktiv'), htText('Bekannt')], oReport.rooms.flatMap(vValue => vValue.emitters.map(oEntry => [`${vValue.name} · ${oEntry.name} (${oEntry.id || htText('nicht zugeordnet')})`, analysisFormatValue(oEntry.activeHours, 'h'), analysisFormatValue(oEntry.knownHours, 'h')])))}</details></details></section>`);
+		aHeating.push(htTemplate`<section class="advisor-section"><details class="advisor-missing analysis-detail"><summary>Details zu Energie und Zählerqualität</summary><small>Positive Tageszähleränderungen · ${analysisEscapeHtml(oFuel.short)}: ${oReport.gas ? oReport.gas.resets + ' ' + htText('Reset(s)') + (oReport.gas.gap ? htText(' · Lücken erkannt') : '') : htText('keine auswertbaren Paare')}; Strom: ${oReport.electricity ? oReport.electricity.resets + ' ' + htText('Reset(s)') + (oReport.electricity.gap ? htText(' · Lücken erkannt') : '') : htText('keine auswertbaren Paare')}.</small></details></section>`);
 	}
-	overview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Änderungsprotokoll</h4>${aButton('journal',ui.showJournal?htText('Schließen'):htText('Öffnen'))}</div>${ui.showJournal?analysisJournalView(journal,ui):''}</section>`);
-	if(report)overview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Zeitraumvergleich</h4>${aButton('compare',ui.compare?htText('Schließen'):htText('Öffnen'))}</div>${ui.compare?htTemplate`<p>Trennzeitpunkt: ${aEsc(aDate(ui.split))}</p><div class="advisor-actions">${aButton('compare-mid',htText('Mitte des Zeitraums'))}</div>${analysisCompareView(ui.comparison)}`:''}</section>`);
-	const sources=report?.sources||inventory.entries;
-	overview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Datenquellen (${sources.length})</h4>${aButton('sources',showSources?htText('Ausblenden'):htText('Anzeigen'))}</div>${(report?.omitted||inventory.omitted)?htTemplate`<p>${report?.omitted||inventory.omitted} Quellen nicht enthalten (Limit oder Abruffehler).</p>`:''}${showSources?aTable([htText('Entität'),htText('Zuordnung'),htText('Messzeit'),htText('Letzter Zustand')],sources.map(s=>[s.id,s.roles.join(', '),aFmt(s.hours,'h'),s.last&&!s.last.synthetic?`${s.last.state} ${s.last.unit||''}`:'—'])):''}</section>`);
-	if(report){
-		sections.push(analysisTabPanel('overview',active,overview),analysisTabPanel('heating',active,heating),analysisTabPanel('rooms',active,roomSections));
-	}else sections.push(...overview);
-	return `<div class="advisor-panel">${sections.join('')}</div>`;
+	aOverview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Änderungsprotokoll</h4>${analysisActionButton('journal', oUi.showJournal ? htText('Schließen') : htText('Öffnen'))}</div>${oUi.showJournal ? analysisJournalView(oJournal, oUi) : ''}</section>`);
+	if (oCurrentReport)
+	{
+		aOverview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Zeitraumvergleich</h4>${analysisActionButton('compare', oUi.compare ? htText('Schließen') : htText('Öffnen'))}</div>${oUi.compare ? htTemplate`<p>Trennzeitpunkt: ${analysisEscapeHtml(analysisFormatDate(oUi.split))}</p><div class="advisor-actions">${analysisActionButton('compare-mid', htText('Mitte des Zeitraums'))}</div>${analysisCompareView(oUi.comparison)}` : ''}</section>`);
+	}
+	const aSources = oCurrentReport?.sources || oInventory.entries;
+	aOverview.push(htTemplate`<section class="advisor-section"><div class="advisor-heading"><h4>Datenquellen (${aSources.length})</h4>${analysisActionButton('sources', bShowSources ? htText('Ausblenden') : htText('Anzeigen'))}</div>${(oCurrentReport?.omitted || oInventory.omitted) ? htTemplate`<p>${oCurrentReport?.omitted || oInventory.omitted} Quellen nicht enthalten (Limit oder Abruffehler).</p>` : ''}${bShowSources ? analysisTable([htText('Entität'), htText('Zuordnung'), htText('Messzeit'), htText('Letzter Zustand')], aSources.map(oStats => [oStats.id, oStats.roles.join(', '), analysisFormatValue(oStats.hours, 'h'), oStats.last && !oStats.last.synthetic ? `${oStats.last.state} ${oStats.last.unit || ''}` : '—'])) : ''}</section>`);
+	if (oCurrentReport)
+	{
+		aSections.push(analysisTabPanel('overview', sActiveTab, aOverview), analysisTabPanel('heating', sActiveTab, aHeating), analysisTabPanel('rooms', sActiveTab, aRoomSections));
+	}
+	else
+	{
+		aSections.push(...aOverview);
+	}
+	return `<div class="advisor-panel">${aSections.join('')}</div>`;
 }
-function analysisModeRow(m){return [aFmt(m.hours,'h'),aFmt(m.burner,'h'),aFmt(m.flow.mean,'l/h'),aFmt(m.supply.mean,'°C')];}
-function analysisJournalView(journal,ui)
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisModeRow
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Format the duration, burner runtime, flow and supply temperature of one route.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisModeRow(oMode)
 {
-	if(!journal?.available)return htText('<p>Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.</p>');
-	return htTemplate`<div class="advisor-inputs"><label>Änderungszeit (leer = jetzt)<input type="datetime-local" data-analysis-input="time"></label><label>Parameter / Ereignis<input maxlength="120" data-analysis-input="label" placeholder="z. B. Heizkurvenniveau"></label><label>Vorher<input maxlength="120" data-analysis-input="before"></label><label>Nachher<input maxlength="120" data-analysis-input="after"></label><label class="analysis-note">Notiz (optional)<input maxlength="500" data-analysis-input="note"></label></div>${aButton('journal-add',htText('Eintrag speichern'))}<p role="status">${aEsc(htText(ui.message||''))}</p>${journal.entries.map((e,i)=>`<div class="analysis-entry"><small>${aEsc(aDate(e.time))}</small><strong>${aEsc(e.label)}</strong><span>${aEsc(e.before)} → ${aEsc(e.after)}</span>${e.note?`<small>${aEsc(e.note)}</small>`:''}<div class="advisor-actions">${aButton('compare-entry',htText('Vorher / Nachher'),`data-days="${i}" ${ui.hasReport?'':'disabled'}`)}</div></div>`).join('')||htText('<small>Noch keine Änderungen dokumentiert.</small>')}`;
+	return [analysisFormatValue(oMode.hours, 'h'), analysisFormatValue(oMode.burner, 'h'), analysisFormatValue(oMode.flow.mean, 'l/h'), analysisFormatValue(oMode.supply.mean, '°C')];
+}
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     analysisJournalView
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render journal entry controls and escaped recorded change details.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+function analysisJournalView(oJournal, oUi)
+{
+	if (!oJournal?.available)
+	{
+		return htText('<p>Lokaler Browserspeicher nicht verfügbar oder ungültig. Bestehende Daten werden nicht überschrieben.</p>');
+	}
+	return htTemplate`<div class="advisor-inputs"><label>Änderungszeit (leer = jetzt)<input type="datetime-local" data-analysis-input="time"></label><label>Parameter / Ereignis<input maxlength="120" data-analysis-input="label" placeholder="z. B. Heizkurvenniveau"></label><label>Vorher<input maxlength="120" data-analysis-input="before"></label><label>Nachher<input maxlength="120" data-analysis-input="after"></label><label class="analysis-note">Notiz (optional)<input maxlength="500" data-analysis-input="note"></label></div>${analysisActionButton('journal-add', htText('Eintrag speichern'))}<p role="status">${analysisEscapeHtml(htStatusText(oUi.message || ''))}</p>${oJournal.entries.map((oEntry, iIndex) => `<div class="analysis-entry"><small>${analysisEscapeHtml(analysisFormatDate(oEntry.time))}</small><strong>${analysisEscapeHtml(oEntry.label)}</strong><span>${analysisEscapeHtml(oEntry.before)} → ${analysisEscapeHtml(oEntry.after)}</span>${oEntry.note ? `<small>${analysisEscapeHtml(oEntry.note)}</small>` : ''}<div class="advisor-actions">${analysisActionButton('compare-entry', htText('Vorher / Nachher'), `data-days="${iIndex}" ${oUi.hasReport ? '' : 'disabled'}`)}</div></div>`).join('') || htText('<small>Noch keine Änderungen dokumentiert.</small>')}`;
 }
 
 // --- src/topology/layout.js ---
 // A single heating surface needs less space than a double room. Reserve
 // 132 units per surface so its symbol, inlet, outlet and valve never collide.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     minimumRoomWidth
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Determine the minimum room width from its heating-surface layout.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function minimumRoomWidth(oRoom)
 {
 	return Math.max(200, 132 * oRoom.emitters.length + 20);
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     minimumRowWidth
+// Date:         2026-12-29
+// Return Value: number
+// Comments:     Sum minimum room widths and gaps for a strand row.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function minimumRowWidth(aRooms, iGap)
 {
 	return aRooms.reduce((iTotal, oRoom) => iTotal + minimumRoomWidth(oRoom), 0) + Math.max(0, aRooms.length - 1) * iGap;
 }
-
 // Preserve the familiar three-room geometry. Only pack rows that need
 // extra space, sharing any remaining width without shrinking the symbols.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     roomWidths
+// Date:         2026-12-29
+// Return Value: Array
+// Comments:     Allocate room widths within the available diagram area.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function roomWidths(aRooms, iAvailable, iGap, iLegacyWidth)
 {
 	const aMinimum = aRooms.map(minimumRoomWidth);
-	if (aRooms.length <= 3 && aMinimum.every((iWidth) => iWidth <= iLegacyWidth)) return aMinimum.map(() => iLegacyWidth);
+	if (aRooms.length <= 3 && aMinimum.every((iWidth) => iWidth <= iLegacyWidth))
+	{
+		return aMinimum.map(() => iLegacyWidth);
+	}
 	const iGaps = Math.max(0, aRooms.length - 1) * iGap;
 	const iMinimum = aMinimum.reduce((iTotal, iWidth) => iTotal + iWidth, 0);
 	const iTarget = aRooms.length > 3 ? iAvailable - iGaps : Math.min(iAvailable - iGaps, Math.max(iMinimum, aRooms.length * iLegacyWidth));
 	const iExtra = Math.max(0, iTarget - iMinimum) / Math.max(1, aRooms.length);
 	return aMinimum.map((iWidth) => iWidth + iExtra);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     buildLayout
 // Date:         2026-12-23
@@ -2696,9 +4420,15 @@ function buildLayout(aCircuits)
 		for (const oStrand of aGroups[iCircuit])
 		{
 			const aRooms = oStrand.rooms;
-			if (!aRooms.length) continue;
+			if (!aRooms.length)
+			{
+				continue;
+			}
 			const bManual = strandCount(oCircuit.strand_count) !== null;
-			if (bManual) iY += 27;
+			if (bManual)
+			{
+				iY += 27;
+			}
 			const iRowTop = iY;
 			const iSupplyY = iRowTop + 73;
 			const iReturnY = iRowTop + 223;
@@ -2717,17 +4447,28 @@ function buildLayout(aCircuits)
 					const iEmitterCenter = iCenter + (iEmitter - (iCount - 1) / 2) * iEmitterWidth;
 					return { index: iEmitterIndex, x: iEmitterCenter, y: iRowTop + 143, width: iEmitterWidth };
 				});
-				return { index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 208, emitters: aEmitters };
+				return {
+					index: oRoom.index, x: iX, y: iRowTop, width: iRoomWidth, height: 208, emitters: aEmitters
+				};
 			});
-			aRows.push({ number: oStrand.number, name: oStrand.name, labelY: bManual ? iRowTop - 9 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts });
+			aRows.push({
+				number: oStrand.number, name: oStrand.name, labelY: bManual ? iRowTop - 9 : null, supplyY: iSupplyY, returnY: iReturnY, rooms: aRoomLayouts
+			});
 			iY = iReturnY + 25;
 		}
-		if (aRows.length === 0) iY += 52;
-		const oLayout = { index: iCircuit, x: iCircuitInset, width: iCircuitWidth, top: iCircuitTop, bottom: iY - 5, parameters: bParameters, rows: aRows };
+		if (aRows.length === 0)
+		{
+			iY += 52;
+		}
+		const oLayout = {
+			index: iCircuit, x: iCircuitInset, width: iCircuitWidth, top: iCircuitTop, bottom: iY - 5, parameters: bParameters, rows: aRows
+		};
 		iY += 18;
 		return oLayout;
 	});
-	return { width: iWidth, height: Math.max(480, iY), mainReturnY: iMainReturnY, supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout };
+	return {
+		width: iWidth, height: Math.max(480, iY), mainReturnY: iMainReturnY, supplyX: iSupplyX, returnX: iReturnX, circuits: aLayout
+	};
 }
 
 // --- src/components/svg.js ---
@@ -2741,7 +4482,6 @@ function svgText(dX, dY, sText, sClass = 'label', sAnchor = 'start', iLimit = 45
 {
 	return `<text x="${dX}" y="${dY}" class="${sClass}" text-anchor="${sAnchor}">${escapeHtml(shortLabel(sText, iLimit))}</text>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     infoGroup
 // Date:         2026-12-23
@@ -2756,7 +4496,6 @@ function infoGroup(sEntity, sLabel, sContent)
 	}
 	return htTemplate`<g class="info-target" tabindex="0" role="button" aria-label="${escapeHtml(sLabel)}: Entitätsdetails" data-entity="${escapeHtml(sEntity)}"><title>${escapeHtml(sLabel)}</title>${sContent}</g>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     stateClass
 // Date:         2026-12-23
@@ -2767,7 +4506,6 @@ function stateClass(bState)
 {
 	return bState === true ? 'state-active' : bState === false ? 'state-off' : 'state-unknown';
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     stateLabel
 // Date:         2026-12-23
@@ -2778,7 +4516,6 @@ function stateLabel(bState)
 {
 	return bState === true ? htText('EIN') : bState === false ? htText('AUS') : htText('Unbekannt');
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     surfaceDefinitions
 // Date:         2026-12-23
@@ -2827,7 +4564,6 @@ function parameterControl(iX, iY, iWidth, sLabel, sKey, oValue, bCompact = false
 	const sTitle = oValue?.pending ? htText('Warte auf Bestätigung von Home Assistant') : oValue?.error || sLabel;
 	return `<g class="parameter-control${oValue?.pending ? ' pending' : ''}${oValue?.error ? ' parameter-error' : ''}" data-setting="${escapeHtml(sKey)}" transform="translate(${iX} ${iY})"><title>${escapeHtml(sTitle)}</title><rect class="parameter-body" x="${-iWidth / 2}" y="${-iHeight / 2}" width="${iWidth}" height="${iHeight}" rx="5"/>${bCompact || bInline ? '' : svgText(0, -iHeight / 2 - 7, sLabel, 'tiny muted', 'middle')}${infoGroup(oValue?.entity, sLabel, svgText(0, 5, `${bCompact ? htText('Soll ') : ''}${sValue}${oValue?.pending ? ' …' : oValue?.error ? ' !' : ''}`, bCompact ? 'parameter-value storage-value' : 'parameter-value', 'middle', 24))}${sButtons}</g>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     circuitParameterPanel
 // Date:         2026-12-23
@@ -2839,10 +4575,14 @@ function circuitParameterPanel(oCircuit, iIndex, iX, iY, iWidth)
 {
 	const aParameters = [['room', htText('Raum-Soll')], ['level', htText('Verschiebung')], ['slope', htText('Neigung')]];
 	const aRows = aParameters.filter(([sKey]) => oCircuit.parameters[sKey]?.entity);
-	if (!aRows.length) return '';
+	if (!aRows.length)
+	{
+		return '';
+	}
 	const iHeight = 38 + aRows.length * 50;
 	const iControlWidth = 156;
-	return `<g class="circuit-parameters" data-circuit="${iIndex}"><rect class="settings-panel" x="${iX}" y="${iY}" width="${iWidth}" height="${iHeight}" rx="6"/>${svgText(iX + 13, iY + 25, htTemplate`${oCircuit.name} · Heizkurve`, 'settings-heading', 'start', 35)}${aRows.map(([sKey, sLabel], iRow) => {
+	return `<g class="circuit-parameters" data-circuit="${iIndex}"><rect class="settings-panel" x="${iX}" y="${iY}" width="${iWidth}" height="${iHeight}" rx="6"/>${svgText(iX + 13, iY + 25, htTemplate`${oCircuit.name} · Heizkurve`, 'settings-heading', 'start', 35)}${aRows.map(([sKey, sLabel], iRow) =>
+	{
 		const iCenterY = iY + 54 + iRow * 50;
 		return `<g class="settings-row"><path class="settings-rule" d="M${iX + 13} ${iCenterY + 24} H${iX + iWidth - 12}"/>${svgText(iX + 13, iCenterY + 5, sLabel, 'settings-label')}${parameterControl(iX + iWidth - iControlWidth / 2 - 12, iCenterY, iControlWidth, sLabel, `${iIndex}.${sKey}`, oCircuit.parameters[sKey], false, true)}</g>`;
 	}).join('')}</g>`;
@@ -2859,7 +4599,6 @@ function flowDuration(dFlowLph)
 {
 	return clamp(2.7 - (Number.isFinite(dFlowLph) ? dFlowLph : 0) / 750, 0.45, 2.7);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     pumpDuration
 // Date:         2026-12-23
@@ -2884,7 +4623,6 @@ function pipe(sPath, sType, bActive = false, dFlow = null, bAnimate = false, bBr
 	const sClass = `pipe ${sType}${bActive ? ' conducting' : ''}`;
 	return `<g>${bBridge ? `<path class="pipe-bridge" d="${sPath}"/>` : ''}<path class="pipe-rim ${sType}${bActive ? ' conducting' : ''}" d="${sPath}"/><path class="${sClass}" d="${sPath}"/><path class="pipe-shine ${sType}${bActive ? ' conducting' : ''}" d="${sPath}"/>${bActive && bAnimate && (bBranch || Number.isFinite(dFlow)) ? `<path class="flow-motion${bSchematic ? ' schematic' : ''}${bBranch ? ' branch-motion' : ''}" d="${sPath}" style="--flow-duration:${bBranch ? '2.20' : flowDuration(dFlow).toFixed(2)}s"/>` : ''}</g>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     junction
 // Date:         2026-12-23
@@ -2895,7 +4633,6 @@ function junction(iX, iY, sType, bActive = false)
 {
 	return `<circle cx="${iX}" cy="${iY}" r="5" class="junction ${sType}${bActive ? ' conducting' : ''}"/>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     pipeCrossingMask
 // Date:         2026-12-23
@@ -2910,7 +4647,6 @@ function pipeCrossingMask(iX, iY, iWidth, iHeight)
 
 // --- src/components/measurement.js ---
 const FLOW_METER_RADIUS = 13;
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     inlineMeterMask
 // Date:         2026-12-23
@@ -2922,7 +4658,6 @@ function inlineMeterMask(dX, dY, iWidth, iHeight)
 {
 	return `<defs><mask id="ht-inline-meter-cutout" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="${iWidth}" height="${iHeight}" style="mask-type:luminance"><rect width="${iWidth}" height="${iHeight}" fill="white"/><circle class="inline-meter-cutout" cx="${dX}" cy="${dY}" r="${FLOW_METER_RADIUS}" fill="black"/></mask></defs>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     instrumentSymbol
 // Date:         2026-12-23
@@ -2953,7 +4688,6 @@ function instrumentSymbol(dX, dPipeY, bBelow, sKind)
 	}
 	return `${sLeader}<g class="instrument-symbol" data-instrument="${sKind}" transform="translate(${dX} ${dCenterY})"><circle class="instrument-bubble" cx="0" cy="0" r="${dRadius}"/>${sMark}</g>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     measurement
 // Date:         2026-12-23
@@ -2965,10 +4699,8 @@ function measurement(dX, dPipeY, sLabel, oValue, iDigits = 1, sColor = '', bBelo
 {
 	const dLabelY = bBelow ? dPipeY + 53 : dPipeY - 72;
 	const dValueY = dLabelY + (bBelow ? 34 : 32);
-	return infoGroup(oValue?.entity, `${sLabel}: ${formatValue(oValue, iDigits)}`,
-		`<g class="measurement-point" data-pipe-y="${dPipeY}">${instrumentSymbol(dX, dPipeY, bBelow, sKind)}${svgText(dX, dLabelY, sLabel, 'metric-label muted', 'middle', 24)}${svgText(dX, dValueY, formatValue(oValue, iDigits), `value metric-value ${sColor}`, 'middle', 20)}</g>`);
+	return infoGroup(oValue?.entity, `${sLabel}: ${formatValue(oValue, iDigits)}`, `<g class="measurement-point" data-pipe-y="${dPipeY}">${instrumentSymbol(dX, dPipeY, bBelow, sKind)}${svgText(dX, dLabelY, sLabel, 'metric-label muted', 'middle', 24)}${svgText(dX, dValueY, formatValue(oValue, iDigits), `value metric-value ${sColor}`, 'middle', 20)}</g>`);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     compactReturnMeasurement
 // Date:         2026-12-23
@@ -2981,8 +4713,7 @@ function compactReturnMeasurement(dX, dPipeY, oValue)
 {
 	const dBaselineY = dPipeY - 13;
 	const sValue = formatValue(oValue, 1);
-	return infoGroup(oValue?.entity, htTemplate`Rücklauf: ${sValue}`,
-		`<g class="measurement-point" data-pipe-y="${dPipeY}" data-layout="compact-return">${instrumentSymbol(dX, dPipeY, false, 'temperature')}${svgText(dX + 20, dBaselineY, htText('Rücklauf'), 'metric-label muted', 'start', 24)}${svgText(dX + 103, dBaselineY, sValue, 'value metric-value cool-text return-value', 'start', 20)}</g>`);
+	return infoGroup(oValue?.entity, htTemplate`Rücklauf: ${sValue}`, `<g class="measurement-point" data-pipe-y="${dPipeY}" data-layout="compact-return">${instrumentSymbol(dX, dPipeY, false, 'temperature')}${svgText(dX + 20, dBaselineY, htText('Rücklauf'), 'metric-label muted', 'start', 24)}${svgText(dX + 103, dBaselineY, sValue, 'value metric-value cool-text return-value', 'start', 20)}</g>`);
 }
 
 // --- src/components/boiler.js ---
@@ -2996,21 +4727,27 @@ function boilerPorts()
 {
 	return { supply: { x: 374, y: 130 }, return: { x: 374, y: 220 } };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     boilerEnergy
+// Date:         2026-12-29
+// Return Value: string
 // Comments:     Fit comparison into the existing 51-unit readout panel.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function boilerEnergy(oValue, iX, sLabel, sColor, bCompare)
 {
-	if (!oValue.entity) return '';
-	if (!bCompare) return infoGroup(oValue.entity, sLabel, `<g class="boiler-energy">${svgText(iX, 269, sLabel, 'tiny muted', 'middle')}${svgText(iX, 293, formatValue(oValue, 2), `energy-reading ${sColor}`, 'middle')}</g>`);
+	if (!oValue.entity)
+	{
+		return '';
+	}
+	if (!bCompare)
+	{
+		return infoGroup(oValue.entity, sLabel, `<g class="boiler-energy">${svgText(iX, 269, sLabel, 'tiny muted', 'middle')}${svgText(iX, 293, formatValue(oValue, 2), `energy-reading ${sColor}`, 'middle')}</g>`);
+	}
 	const oComparison = energyComparisonLabel(oValue.comparison);
 	const sDelta = svgText(iX, 297, oComparison.text, `energy-comparison energy-${oComparison.kind}`, 'middle', 36);
 	const sFittedDelta = Array.from(oComparison.text).length > 16 ? sDelta.replace('<text ', '<text textLength="132" lengthAdjust="spacingAndGlyphs" ') : sDelta;
 	return infoGroup(oValue.entity, `${sLabel} · ${oComparison.title}`, `<g class="boiler-energy energy-with-comparison"><title>${escapeHtml(oComparison.title)}</title>${svgText(iX, 260, sLabel, 'energy-caption muted', 'middle')}${svgText(iX, 280, formatValue(oValue, 2), `energy-reading ${sColor}`, 'middle')}${sFittedDelta}</g>`);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     boiler
 // Date:         2026-12-23
@@ -3100,7 +4837,6 @@ function storagePorts(iX)
 {
 	return { inlet: { x: iX, y: 272 }, outlet: { x: iX + 190, y: 176 } };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     storageTank
 // Date:         2026-12-23
@@ -3144,7 +4880,6 @@ function emitterPorts(oPosition)
 {
 	return { inlet: { x: oPosition.x - 48, y: oPosition.y - 15.6 }, outlet: { x: oPosition.x + 48, y: oPosition.y + 15.6 } };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     emitterSymbol
 // Date:         2026-12-23
@@ -3197,7 +4932,6 @@ function changeoverValve(sEntity, sRoute, iX, iY)
 		</g>
 	</g>`);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     emitterValve
 // Date:         2026-12-23
@@ -3255,7 +4989,6 @@ function renderTopology(oConfig, oData)
 	const dMetricGap = (iValveX - 55 - iMetricFirst) / 2;
 	const dFlowMeterX = iMetricFirst + dMetricGap;
 	const aContent = [surfaceDefinitions(), inlineMeterMask(dFlowMeterX, iCommonSupplyY, iWidth, oLayout.height), pipeCrossingMask(iBoilerReturnRiserX, iSupplyY, iWidth, oLayout.height)];
-
 	// Shared supply and return are drawn once, regardless of operating mode.
 	// The heating supply crosses the boiler return with a visible bridge.
 	if (aRows.length)
@@ -3267,7 +5000,10 @@ function renderTopology(oConfig, oData)
 	{
 		aContent.push(pipe(`M${oTankPorts.outlet.x} ${oTankPorts.outlet.y} H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
 		// Without heating branches this is simply an elbow, not a T.
-		if (aRows.length) aContent.push(junction(iReturnJoinX, iReturnY, 'return', bStorage || bHeating));
+		if (aRows.length)
+		{
+			aContent.push(junction(iReturnJoinX, iReturnY, 'return', bStorage || bHeating));
+		}
 		aContent.push(pipe(`M${iValveX} ${iCommonSupplyY} V${oTankPorts.inlet.y} H${oTankPorts.inlet.x}`, 'supply', bStorage, oData.flowLph, bAnimate));
 	}
 	if (aRows.length)
@@ -3288,14 +5024,12 @@ function renderTopology(oConfig, oData)
 		aContent.push(storageTank(oConfig, oData, iTankX, bStorage, bAnimate));
 		aContent.push(changeoverValve(oConfig.entities.charge, oData.route, iValveX, iCommonSupplyY));
 	}
-
 	// The instruments are attached to the common lines upstream of the route
 	// change. They remain valid in heating and DHW mode; no values are invented.
 	aContent.push(measurement(iMetricFirst, iCommonSupplyY, htText('Vorlauf'), oData.supply, 1, 'warm-text'));
 	aContent.push(measurement(dFlowMeterX, iCommonSupplyY, htText('Volumenstrom'), oData.flow, 3, '', false, 'flow'));
 	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, htText('Anlagendruck'), oData.pressure, 2, '', false, 'pressure'));
 	aContent.push(compactReturnMeasurement(iReturnMetricX, iReturnY, oData.return));
-
 	// Each row is a supply/return manifold with parallel emitters. Multiple
 	// circuits get their own branch; no separate circuit flow is invented.
 	for (const oCircuitLayout of oLayout.circuits)
@@ -3309,10 +5043,22 @@ function renderTopology(oConfig, oData)
 		aContent.push(`<rect class="circuit-body" x="${oCircuitLayout.x}" y="${oCircuitLayout.top}" width="${oCircuitLayout.width}" height="${oCircuitLayout.bottom - oCircuitLayout.top}" rx="9"/>`);
 		aContent.push(svgText(oCircuitLayout.x + 17, oCircuitLayout.top + 29, oCircuit.name, 'heading', 'start', 40));
 		const aCircuitLabels = [];
-		if (oCircuit.pumpEntity) aCircuitLabels.push(htTemplate`Pumpe ${stateLabel(oCircuit.pump)}`);
-		if (oCircuit.flow.entity) aCircuitLabels.push(htTemplate`Durchfluss ${formatValue(oCircuit.flow, 3)}`);
-		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
-		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
+		if (oCircuit.pumpEntity)
+		{
+			aCircuitLabels.push(htTemplate`Pumpe ${stateLabel(oCircuit.pump)}`);
+		}
+		if (oCircuit.flow.entity)
+		{
+			aCircuitLabels.push(htTemplate`Durchfluss ${formatValue(oCircuit.flow, 3)}`);
+		}
+		if (oCircuit.supply.entity)
+		{
+			aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
+		}
+		if (oCircuit.return.entity)
+		{
+			aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
+		}
 		aContent.push(svgText(oCircuitLayout.x + oCircuitLayout.width - 17, oCircuitLayout.top + 29, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
 		if (oCircuitLayout.parameters && oCircuitLayout.index > 0)
 		{
@@ -3324,7 +5070,10 @@ function renderTopology(oConfig, oData)
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{
-			if (oRow.labelY !== null) aContent.push(svgText(oCircuitLayout.x + 14, oRow.labelY, oRow.name, 'tiny muted strand-label', 'start', 48));
+			if (oRow.labelY !== null)
+			{
+				aContent.push(svgText(oCircuitLayout.x + 14, oRow.labelY, oRow.name, 'tiny muted strand-label', 'start', 48));
+			}
 			for (const oRoomLayout of oRow.rooms)
 			{
 				aContent.push(`<rect class="room-body" data-strand="${oRow.number}" data-room="${oRoomLayout.index}" data-circuit="${oCircuitLayout.index}" x="${oRoomLayout.x}" y="${oRoomLayout.y}" width="${oRoomLayout.width}" height="${oRoomLayout.height}" rx="5"/>`);
@@ -3375,7 +5124,10 @@ function renderTopology(oConfig, oData)
 			}
 		}
 	}
-	if (!oLayout.circuits.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 453, htText('Noch keine Heizkreise oder Heizflächen konfiguriert'), 'label muted', 'middle'));
+	if (!oLayout.circuits.length && !oConfig.show_storage)
+	{
+		aContent.push(svgText(iWidth / 2, 453, htText('Noch keine Heizkreise oder Heizflächen konfiguriert'), 'label muted', 'middle'));
+	}
 	return htTemplate`<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="--ht-diagram-min-width:${Math.round(iWidth * 0.65)}px">${aContent.join('')}</svg>`;
 }
 
@@ -3392,6 +5144,12 @@ const EDITOR_CSS = ":host { display: block; color: var(--primary-text-color, #25
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 class HeatingTopologyCard extends HTMLElement
 {
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     constructor
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Create shadow DOM, analysis and energy state, and bind user interaction handlers.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	constructor()
 	{
 		super();
@@ -3404,13 +5162,13 @@ class HeatingTopologyCard extends HTMLElement
 		this._oErrors = new Map();
 		this._oEnergyHistory = new EnergyHistory(() => this._render());
 		this._iEnergyTimer = null;
-		this._oAdvisorHistory = new AdvisorHistory(() => this._render());
-		this._bAdvisorOpen = false;
-		this._bAdvisorSources = false;
+		this._oAnalysisHistory = new AnalysisHistory(() => this._render());
+		this._bAnalysisOpen = false;
+		this._bAnalysisSources = false;
 		this._sAnalysisTab = 'overview';
-		this._iAdvisorDays = 7;
-		this._oAdvisorAnalyzed = null;
-		this._oAdvisorReport = null;
+		this._iAnalysisDays = 7;
+		this._oAnalysisAnalyzed = null;
+		this._oAnalysisReport = null;
 		this._sAnalysisCacheKey = '';
 		this._sAnalysisCacheStatus = '';
 		this._iAnalysisCreated = null;
@@ -3431,14 +5189,15 @@ class HeatingTopologyCard extends HTMLElement
 		this.shadowRoot.addEventListener('keydown', (oEvent) =>
 		{
 			const oTab = oEvent.target.closest?.('[data-analysis-tab]');
-			if (oTab && ['ArrowLeft','ArrowRight','Home','End'].includes(oEvent.key))
+			if (oTab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(oEvent.key))
 			{
-				oEvent.preventDefault();oEvent.stopPropagation();
-				const i=ANALYSIS_TABS.findIndex(([id])=>id===oTab.dataset.analysisTab);
-				const n=ANALYSIS_TABS.length;
-				const next=ANALYSIS_TABS[oEvent.key==='Home'?0:oEvent.key==='End'?n-1:(i+(oEvent.key==='ArrowRight'?1:-1)+n)%n][0];
-				this._advisorAction('tab',0,next);
-				this.shadowRoot.querySelector(`[data-analysis-tab="${next}"]`)?.focus();
+				oEvent.preventDefault();
+				oEvent.stopPropagation();
+				const iTabIndex = ANALYSIS_TABS.findIndex(([sId]) => sId === oTab.dataset.analysisTab);
+				const iTabCount = ANALYSIS_TABS.length;
+				const sNextTab = ANALYSIS_TABS[oEvent.key === 'Home' ? 0 : oEvent.key === 'End' ? iTabCount - 1 : (iTabIndex + (oEvent.key === 'ArrowRight' ? 1 : -1) + iTabCount) % iTabCount][0];
+				this._analysisAction('tab', 0, sNextTab);
+				this.shadowRoot.querySelector(`[data-analysis-tab="${sNextTab}"]`)?.focus();
 				return;
 			}
 			if (!oEvent.repeat && ['Enter', ' '].includes(oEvent.key) && oEvent.target.closest?.('[data-entity], [data-parameter]'))
@@ -3449,35 +5208,65 @@ class HeatingTopologyCard extends HTMLElement
 		});
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     getStubConfig
+	// Date:         2026-12-29
+	// Return Value: object
+	// Comments:     Create a localized default card configuration for the HA card picker.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	static getStubConfig()
 	{
-		return htWithLanguage(htResolveLanguage({}, {language:globalThis.navigator?.language}), () => {const cfg=createDefaultConfig();cfg.boiler_name=htText('Wärmeerzeuger');return cfg;});
+		return htWithLanguage(htResolveLanguage({}, { language: globalThis.navigator?.language }), () =>
+		{
+			const oStubConfig = createDefaultConfig();
+			oStubConfig.boiler_name = htText('Wärmeerzeuger');
+			return oStubConfig;
+		});
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     getConfigElement
+	// Date:         2026-12-29
+	// Return Value: HTMLElement
+	// Comments:     Create the registered graphical configuration editor.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	static getConfigElement()
 	{
 		return document.createElement(EDITOR_TYPE);
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     setConfig
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Normalize card configuration; reset derived state only when required.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	setConfig(oConfig)
 	{
 		const oNext = normalizeConfig(oConfig);
 		const sConfig = JSON.stringify(oNext);
-		if (sConfig === this._sConfig) return;
-		if (this._oConfig && JSON.stringify({...oNext,language:undefined}) === JSON.stringify({...this._oConfig,language:undefined}))
+		if (sConfig === this._sConfig)
 		{
-			this._oConfig = oNext; this._sConfig = sConfig; this._sSnapshot = ''; this._render(); return;
+			return;
 		}
-		this._oAdvisorHistory.clear();
-		this._oAdvisorAnalyzed = null;
-		this._oAdvisorReport = null;
+		if (this._oConfig && JSON.stringify({ ...oNext, language: undefined }) === JSON.stringify({ ...this._oConfig, language: undefined }))
+		{
+			this._oConfig = oNext;
+			this._sConfig = sConfig;
+			this._sSnapshot = '';
+			this._render();
+			return;
+		}
+		this._oAnalysisHistory.clear();
+		this._oAnalysisAnalyzed = null;
+		this._oAnalysisReport = null;
 		this._sAnalysisCacheKey = '';
 		this._sAnalysisCacheStatus = '';
 		this._iAnalysisCreated = null;
 		this._sAnalysisUnit = '';
 		this._oAnalysisCacheToken = null;
-		this._bAdvisorOpen = false;
-		this._bAdvisorSources = false;
+		this._bAnalysisOpen = false;
+		this._bAnalysisSources = false;
 		this._sAnalysisTab = 'overview';
 		this._bAnalysisJournal = false;
 		this._oAnalysisJournal = null;
@@ -3492,12 +5281,24 @@ class HeatingTopologyCard extends HTMLElement
 		this._render();
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     hass
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Accept the latest Home Assistant state and trigger a render.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	set hass(oHass)
 	{
 		this._oHass = oHass;
 		this._render();
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     getCardSize
+	// Date:         2026-12-29
+	// Return Value: number
+	// Comments:     Estimate the Lovelace card height from the hydraulic layout.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	getCardSize()
 	{
 		const oConfig = this._oConfig || createDefaultConfig();
@@ -3505,23 +5306,46 @@ class HeatingTopologyCard extends HTMLElement
 		return Math.max(5, Math.ceil((oLayout.height * .71 + (oConfig.show_legend ? 100 : 60)) / 50));
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     getGridOptions
+	// Date:         2026-12-29
+	// Return Value: object
+	// Comments:     Provide the Home Assistant sections layout sizing options.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	getGridOptions()
 	{
 		return { columns: 12, min_columns: 6, rows: 'auto', min_rows: 4 };
 	}
-
 	// Resolve only parameters explicitly assigned in the current configuration.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _parameters
+	// Date:         2026-12-29
+	// Return Value: Map
+	// Comments:     Index currently available plant and circuit parameters for control actions.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_parameters(oData)
 	{
 		const oParameters = new Map([['storage', oData.storageTarget]]);
 		oData.circuits.forEach((oCircuit, iIndex) =>
 		{
-			for (const [sKey, oValue] of Object.entries(oCircuit.parameters)) oParameters.set(`${iIndex}.${sKey}`, oValue);
+			for (const [sKey, oValue] of Object.entries(oCircuit.parameters))
+			{
+				oParameters.set(`${iIndex}.${sKey}`, oValue);
+			}
 		});
-		if (!this._oConfig.show_storage) oParameters.delete('storage');
+		if (!this._oConfig.show_storage)
+		{
+			oParameters.delete('storage');
+		}
 		return oParameters;
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _applyPending
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Reconcile pending explicit parameter changes with the latest HA measurements.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_applyPending(oData)
 	{
 		for (const oValue of this._parameters(oData).values())
@@ -3533,17 +5357,26 @@ class HeatingTopologyCard extends HTMLElement
 				this._oPending.delete(oValue.entity);
 			}
 			oValue.pending = this._oPending.has(oValue.entity);
-			oValue.error = htText(this._oErrors.get(oValue.entity) || '');
+			oValue.error = htStatusText(this._oErrors.get(oValue.entity) || '');
 		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _activate
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Route an explicit click or keyboard activation to analysis, entity info or controls.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_activate(oEvent)
 	{
-		const oAdvisor = oEvent.target.closest?.('[data-advisor-action]');
-		if (oAdvisor)
+		const oAnalysis = oEvent.target.closest?.('[data-advisor-action]');
+		if (oAnalysis)
 		{
 			oEvent.stopPropagation();
-			if (!oAdvisor.disabled) this._advisorAction(oAdvisor.dataset.advisorAction, Number(oAdvisor.dataset.days), oAdvisor.dataset.analysisTab);
+			if (!oAnalysis.disabled)
+			{
+				this._analysisAction(oAnalysis.dataset.advisorAction, Number(oAnalysis.dataset.days), oAnalysis.dataset.analysisTab);
+			}
 			return;
 		}
 		const oButton = oEvent.target.closest?.('[data-parameter]');
@@ -3554,203 +5387,496 @@ class HeatingTopologyCard extends HTMLElement
 		}
 		oEvent.preventDefault();
 		oEvent.stopPropagation();
-		if (oButton.getAttribute('aria-disabled') === 'true') return;
+		if (oButton.getAttribute('aria-disabled') === 'true')
+		{
+			return;
+		}
 		this._changeParameter(oButton.dataset.parameter, Number(oButton.dataset.direction));
 	}
-
 	// Restore only on an explicit panel open. No Recorder access during restore.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _syncAnalysisCache
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Restore the matching analysis snapshot only when the analysis panel is opened.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_syncAnalysisCache()
 	{
-		if(!this.isConnected||!this._oHass||!this._oConfig?.show_advisor||this._isEditorPreview())return;
-		const key=analysisCacheKey(this._oConfig,this._oHass);
-		if(this._sAnalysisCacheKey&&key!==this._sAnalysisCacheKey){
-			this._oAdvisorHistory.clear();this._oAdvisorAnalyzed=null;this._oAdvisorReport=null;this._sAnalysisCacheKey='';this._sAnalysisCacheStatus='';this._iAnalysisCreated=null;this._bAnalysisCompare=false;this._oAnalysisComparison=null;this._oAnalysisCacheToken=null;
+		if (!this.isConnected || !this._oHass || !this._oConfig?.show_advisor || this._isEditorPreview())
+		{
+			return;
 		}
-		if(!this._bAdvisorOpen||key===this._sAnalysisCacheKey)return;
-		this._sAnalysisCacheKey=key;this._sAnalysisCacheStatus='restoring';
-		try{this._sAnalysisTab=analysisTab(this._analysisStorage()?.getItem('heating-topology-analysis-tab:v1:'+key));}catch{this._sAnalysisTab='overview';}
-		const token={};this._oAnalysisCacheToken=token;
-		analysisCacheRead(key).then(snapshot=>{
-			if(this._oAnalysisCacheToken!==token)return;
-			if(analysisCacheValid(snapshot)){
-				const h=this._oAdvisorHistory;h.result=snapshot.result;h.status='ready';
-				this._oAdvisorAnalyzed=snapshot.result;this._oAdvisorReport=snapshot.report;
-				this._iAdvisorDays=snapshot.days;this._iAnalysisCreated=snapshot.created;this._sAnalysisUnit=snapshot.unit||'°C';
-				this._sAnalysisCacheStatus='saved';
-			}else this._sAnalysisCacheStatus='empty';
-		},()=>{if(this._oAnalysisCacheToken===token)this._sAnalysisCacheStatus='unavailable';}).finally(()=>{if(this._oAnalysisCacheToken===token)this._render();});
+		const sStorageKey = analysisCacheKey(this._oConfig, this._oHass);
+		if (this._sAnalysisCacheKey && sStorageKey !== this._sAnalysisCacheKey)
+		{
+			this._oAnalysisHistory.clear();
+			this._oAnalysisAnalyzed = null;
+			this._oAnalysisReport = null;
+			this._sAnalysisCacheKey = '';
+			this._sAnalysisCacheStatus = '';
+			this._iAnalysisCreated = null;
+			this._bAnalysisCompare = false;
+			this._oAnalysisComparison = null;
+			this._oAnalysisCacheToken = null;
+		}
+		if (!this._bAnalysisOpen || sStorageKey === this._sAnalysisCacheKey)
+		{
+			return;
+		}
+		this._sAnalysisCacheKey = sStorageKey;
+		this._sAnalysisCacheStatus = 'restoring';
+		try
+		{
+			this._sAnalysisTab = analysisTab(this._analysisStorage()?.getItem('heating-topology-analysis-tab:v1:' + sStorageKey));
+		}
+		catch
+		{
+			this._sAnalysisTab = 'overview';
+		}
+		const oToken = {};
+		this._oAnalysisCacheToken = oToken;
+		analysisCacheRead(sStorageKey).then(oSnapshot =>
+		{
+			if (this._oAnalysisCacheToken !== oToken)
+			{
+				return;
+			}
+			if (analysisCacheValid(oSnapshot))
+			{
+				const oHistory = this._oAnalysisHistory;
+				oHistory.result = oSnapshot.result;
+				oHistory.status = 'ready';
+				this._oAnalysisAnalyzed = oSnapshot.result;
+				this._oAnalysisReport = oSnapshot.report;
+				this._iAnalysisDays = oSnapshot.days;
+				this._iAnalysisCreated = oSnapshot.created;
+				this._sAnalysisUnit = oSnapshot.unit || '°C';
+				this._sAnalysisCacheStatus = 'saved';
+			}
+			else
+			{
+				this._sAnalysisCacheStatus = 'empty';
+			}
+		}, () =>
+		{
+			if (this._oAnalysisCacheToken === oToken)
+			{
+				this._sAnalysisCacheStatus = 'unavailable';
+			}
+		}).finally(() =>
+		{
+			if (this._oAnalysisCacheToken === oToken)
+			{
+				this._render();
+			}
+		});
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _saveAnalysisCache
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Persist the last complete report and update storage status for the active card.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_saveAnalysisCache()
 	{
-		const key=this._sAnalysisCacheKey,token=this._oAnalysisCacheToken;
-		if(!key||!this._oAdvisorReport)return;
-		const snapshot={schema:1,created:this._iAnalysisCreated,days:Math.round((this._oAdvisorReport.end-this._oAdvisorReport.start)/86400000),unit:this._sAnalysisUnit,result:this._oAdvisorHistory.result,report:this._oAdvisorReport};
-		this._sAnalysisCacheStatus='saving';
-		analysisCacheWrite(key,snapshot).then(()=>{if(this._oAnalysisCacheToken===token&&this._oAdvisorHistory.result===snapshot.result)this._sAnalysisCacheStatus='saved';},()=>{if(this._oAnalysisCacheToken===token&&this._oAdvisorHistory.result===snapshot.result)this._sAnalysisCacheStatus='unavailable';}).finally(()=>{if(this._oAnalysisCacheToken===token)this._render();});
+		const sStorageKey = this._sAnalysisCacheKey, oToken = this._oAnalysisCacheToken;
+		if (!sStorageKey || !this._oAnalysisReport)
+		{
+			return;
+		}
+		const oSnapshot = {
+			schema: 1, created: this._iAnalysisCreated, days: Math.round((this._oAnalysisReport.end - this._oAnalysisReport.start) / 86400000), unit: this._sAnalysisUnit, result: this._oAnalysisHistory.result, report: this._oAnalysisReport
+		};
+		this._sAnalysisCacheStatus = 'saving';
+		analysisCacheWrite(sStorageKey, oSnapshot).then(() =>
+		{
+			if (this._oAnalysisCacheToken === oToken && this._oAnalysisHistory.result === oSnapshot.result)
+			{
+				this._sAnalysisCacheStatus = 'saved';
+			}
+		}, () =>
+		{
+			if (this._oAnalysisCacheToken === oToken && this._oAnalysisHistory.result === oSnapshot.result)
+			{
+				this._sAnalysisCacheStatus = 'unavailable';
+			}
+		}).finally(() =>
+		{
+			if (this._oAnalysisCacheToken === oToken)
+			{
+				this._render();
+			}
+		});
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _analysisStorage
+	// Date:         2026-12-29
+	// Return Value: Storage|null
+	// Comments:     Access local UI and journal storage safely when permitted.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_analysisStorage()
 	{
-		try { return window.localStorage; } catch { return null; }
+		try
+		{
+			return window.localStorage;
+		}
+		catch
+		{
+			return null;
+		}
 	}
 
-	_analysisJournal(refresh=false)
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _analysisJournal
+	// Date:         2026-12-29
+	// Return Value: object
+	// Comments:     Load or refresh the journal for the current user and configuration.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	_analysisJournal(bRefresh = false)
 	{
-		const key=analysisJournalKey(this._oConfig,this._oHass);
-		if(refresh||key!==this._sAnalysisJournalKey||!this._oAnalysisJournal){this._sAnalysisJournalKey=key;this._oAnalysisJournal=analysisReadJournal(this._analysisStorage(),this._oConfig,this._oHass);}
+		const sStorageKey = analysisJournalKey(this._oConfig, this._oHass);
+		if (bRefresh || sStorageKey !== this._sAnalysisJournalKey || !this._oAnalysisJournal)
+		{
+			this._sAnalysisJournalKey = sStorageKey;
+			this._oAnalysisJournal = analysisReadJournal(this._analysisStorage(), this._oConfig, this._oHass);
+		}
 		return this._oAnalysisJournal;
 	}
 
-	_analysisCompare(split)
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _analysisCompare
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Build an equal-length comparison around the selected change timestamp.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	_analysisCompare(iSplit)
 	{
-		this._iAnalysisSplit=split;
-		this._bAnalysisCompare=true;
-		this._oAnalysisComparison=this._oAdvisorHistory.result?compareHistory(this._oAdvisorHistory.result,this._oConfig,{config:{unit_system:{temperature:this._sAnalysisUnit||'°C'}}},split):null;
+		this._iAnalysisSplit = iSplit;
+		this._bAnalysisCompare = true;
+		this._oAnalysisComparison = this._oAnalysisHistory.result ? compareHistory(this._oAnalysisHistory.result, this._oConfig, { config: { unit_system: { temperature: this._sAnalysisUnit || '°C' } } }, iSplit) : null;
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _exportAnalysisXlsx
+	// Date:         2026-12-29
+	// Return Value: Promise<void>
+	// Comments:     Create and download the current complete report without rereading history.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	async _exportAnalysisXlsx()
 	{
-		if(this._bAnalysisExport||this._oAdvisorHistory.status==='loading'||!this._oAdvisorHistory.result||!this._oAdvisorReport)return;
-		const result=this._oAdvisorHistory.result,report=this._oAdvisorReport;
-		const options={language:htResolveLanguage(this._oConfig,this._oHass),version:VERSION,created:this._iAnalysisCreated,config:this._oConfig,temperatureUnit:this._sAnalysisUnit||'°C',journal:this._analysisJournal().entries,comparison:this._bAnalysisCompare?this._oAnalysisComparison:null};
-		this._bAnalysisExport=true;this._sAnalysisExport='Excel-Datei wird erstellt …';this._render();
-		try{
-			await new Promise(resolve=>setTimeout(resolve,0));
-			const blob=await analysisXlsx(result,report,options);
-			const url=URL.createObjectURL(blob),link=document.createElement('a');
-			link.href=url;link.download=`heating-analysis-${new Date(report.end).toISOString().slice(0,10)}.xlsx`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-			this._sAnalysisExport='Excel-Datei erstellt.';
-		}catch(error){this._sAnalysisExport='Excel-Export fehlgeschlagen: '+(error?.message||'Unbekannter Fehler');}
-		finally{this._bAnalysisExport=false;this._render();}
+		if (this._bAnalysisExport || this._oAnalysisHistory.status === 'loading' || !this._oAnalysisHistory.result || !this._oAnalysisReport)
+		{
+			return;
+		}
+		const oResult = this._oAnalysisHistory.result, oReport = this._oAnalysisReport;
+		const oOptions = {
+			language: htResolveLanguage(this._oConfig, this._oHass), version: VERSION, created: this._iAnalysisCreated, config: this._oConfig, temperatureUnit: this._sAnalysisUnit || '°C', journal: this._analysisJournal().entries, comparison: this._bAnalysisCompare ? this._oAnalysisComparison : null
+		};
+		this._bAnalysisExport = true;
+		this._sAnalysisExport = htMessage('Excel-Datei wird erstellt …');
+		this._render();
+		try
+		{
+			await new Promise(fnResolve => setTimeout(fnResolve, 0));
+			const oBlob = await analysisXlsx(oResult, oReport, oOptions);
+			const sUrl = URL.createObjectURL(oBlob), oLink = document.createElement('a');
+			oLink.href = sUrl;
+			oLink.download = `heating-analysis-${new Date(oReport.end).toISOString().slice(0, 10)}.xlsx`;
+			document.body.append(oLink);
+			oLink.click();
+			oLink.remove();
+			setTimeout(() => URL.revokeObjectURL(sUrl), 60000);
+			this._sAnalysisExport = htMessage('Excel-Datei erstellt.');
+		}
+		catch (oExportError)
+		{
+			this._sAnalysisExport = 'Excel-Export fehlgeschlagen: ' + (oExportError?.message || htMessage('Unbekannter Fehler'));
+		}
+		finally
+		{
+			this._bAnalysisExport = false;
+			this._render();
+		}
 	}
 
-	_advisorAction(sAction, iDays, sTab)
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _analysisAction
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Dispatch explicit user actions for analysis, tabs, journal and export.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	_analysisAction(sAction, iDays, sTab)
 	{
-		if (!this._oConfig?.show_advisor || this._isEditorPreview()) return;
-		const h=this._oAdvisorHistory;
-		if(sAction==='toggle'){
-			this._bAdvisorOpen=!this._bAdvisorOpen;
-			if(!this._bAdvisorOpen)h.cancel();else this._analysisJournal(true);
-		}else if(this._bAdvisorOpen){
-			if(sAction==='tab'&&h.status!=='loading'&&this._oAdvisorReport){
-				this._sAnalysisTab=analysisTab(sTab);
-				try{if(this._sAnalysisCacheKey)this._analysisStorage()?.setItem('heating-topology-analysis-tab:v1:'+this._sAnalysisCacheKey,this._sAnalysisTab);}catch{/* Tab selection is usable without local storage. */}
+		if (!this._oConfig?.show_advisor || this._isEditorPreview())
+		{
+			return;
+		}
+		const oHistory = this._oAnalysisHistory;
+		if (sAction === 'toggle')
+		{
+			this._bAnalysisOpen = !this._bAnalysisOpen;
+			if (!this._bAnalysisOpen)
+			{
+				oHistory.cancel();
 			}
-			if(sAction==='sources')this._bAdvisorSources=!this._bAdvisorSources;
-			if(sAction==='journal'){this._bAnalysisJournal=!this._bAnalysisJournal;this._sAnalysisMessage='';}
-			if(sAction==='journal-add'){
-				const journal=this._analysisJournal(true),read=k=>this.shadowRoot.querySelector(`[data-analysis-input="${k}"]`)?.value||'';
-				const date=read('time'),entry=analysisNewEntry(date?new Date(date).getTime():Date.now(),read('label'),read('before'),read('after'),read('note'));
-				if(!entry)this._sAnalysisMessage='Zeitpunkt, Bezeichnung, Vorher und Nachher prüfen.';
-				else if(journal.available&&analysisWriteJournal(this._analysisStorage(),this._sAnalysisJournalKey,[entry,...journal.entries].sort((a,b)=>b.time-a.time))){
-					this._analysisJournal(true);this._sAnalysisMessage='Eintrag gespeichert.';
-					for(const input of this.shadowRoot.querySelectorAll('[data-analysis-input]'))input.value='';
-				}else this._sAnalysisMessage='Speichern nicht möglich.';
+			else
+			{
+				this._analysisJournal(true);
 			}
-			if(sAction==='compare'&&h.result){if(this._bAnalysisCompare)this._bAnalysisCompare=false;else this._analysisCompare((h.result.start+h.result.end)/2);}
-			if(sAction==='compare-mid'&&h.result)this._analysisCompare((h.result.start+h.result.end)/2);
-			if(sAction==='compare-entry'&&h.result){const e=this._analysisJournal().entries[iDays];if(e)this._analysisCompare(e.time);}
-			if(sAction==='cancel')h.cancel();
-			if(sAction==='range'&&[1,7,30].includes(iDays)&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring')this._iAdvisorDays=iDays;
-			if(sAction==='load'&&h.status!=='loading'&&this._sAnalysisCacheStatus!=='restoring'&&!this._bAnalysisExport){this._sAnalysisExport='';h.load(this._oConfig,this._oHass,this._iAdvisorDays);}
-			if(sAction==='export-xlsx'&&h.result){this._exportAnalysisXlsx();return;}
+		}
+		else if (this._bAnalysisOpen)
+		{
+			if (sAction === 'tab' && oHistory.status !== 'loading' && this._oAnalysisReport)
+			{
+				this._sAnalysisTab = analysisTab(sTab);
+				try
+				{
+					if (this._sAnalysisCacheKey)
+					{
+						this._analysisStorage()?.setItem('heating-topology-analysis-tab:v1:' + this._sAnalysisCacheKey, this._sAnalysisTab);
+					}
+				}
+				catch
+				{ /* Tab selection is usable without local storage. */
+				}
+			}
+			if (sAction === 'sources')
+			{
+				this._bAnalysisSources = !this._bAnalysisSources;
+			}
+			if (sAction === 'journal')
+			{
+				this._bAnalysisJournal = !this._bAnalysisJournal;
+				this._sAnalysisMessage = '';
+			}
+			if (sAction === 'journal-add')
+			{
+				const oJournal = this._analysisJournal(true), fnRead = sInputKey => this.shadowRoot.querySelector(`[data-analysis-input="${sInputKey}"]`)?.value || '';
+				const sDateInput = fnRead('time'), oEntry = analysisNewEntry(sDateInput ? new Date(sDateInput).getTime() : Date.now(), fnRead('label'), fnRead('before'), fnRead('after'), fnRead('note'));
+				if (!oEntry)
+				{
+					this._sAnalysisMessage = htMessage('Zeitpunkt, Bezeichnung, Vorher und Nachher prüfen.');
+				}
+				else if (oJournal.available && analysisWriteJournal(this._analysisStorage(), this._sAnalysisJournalKey, [oEntry, ...oJournal.entries].sort((oBefore, oAfter) => oAfter.time - oBefore.time)))
+				{
+					this._analysisJournal(true);
+					this._sAnalysisMessage = htMessage('Eintrag gespeichert.');
+					for (const oInput of this.shadowRoot.querySelectorAll('[data-analysis-input]'))
+					{
+						oInput.value = '';
+					}
+				}
+				else
+				{
+					this._sAnalysisMessage = htMessage('Speichern nicht möglich.');
+				}
+			}
+			if (sAction === 'compare' && oHistory.result)
+			{
+				if (this._bAnalysisCompare)
+				{
+					this._bAnalysisCompare = false;
+				}
+				else
+				{
+					this._analysisCompare((oHistory.result.start + oHistory.result.end) / 2);
+				}
+			}
+			if (sAction === 'compare-mid' && oHistory.result)
+			{
+				this._analysisCompare((oHistory.result.start + oHistory.result.end) / 2);
+			}
+			if (sAction === 'compare-entry' && oHistory.result)
+			{
+				const oJournalEntry = this._analysisJournal().entries[iDays];
+				if (oJournalEntry)
+				{
+					this._analysisCompare(oJournalEntry.time);
+				}
+			}
+			if (sAction === 'cancel')
+			{
+				oHistory.cancel();
+			}
+			if (sAction === 'range' && [1, 7, 30].includes(iDays) && oHistory.status !== 'loading' && this._sAnalysisCacheStatus !== 'restoring')
+			{
+				this._iAnalysisDays = iDays;
+			}
+			if (sAction === 'load' && oHistory.status !== 'loading' && this._sAnalysisCacheStatus !== 'restoring' && !this._bAnalysisExport)
+			{
+				this._sAnalysisExport = '';
+				oHistory.load(this._oConfig, this._oHass, this._iAnalysisDays);
+			}
+			if (sAction === 'export-xlsx' && oHistory.result)
+			{
+				this._exportAnalysisXlsx();
+				return;
+			}
 		}
 		this._render();
 	}
-
 	// Never write on render, configuration changes or a HA state update.
 	// Recheck the latest state and service metadata at the time of each click.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _changeParameter
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Validate current limits before making an explicitly enabled HA service call.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_changeParameter(sKey, iDirection)
 	{
-		if (!this._oConfig?.allow_controls || !this._oHass) return;
+		if (!this._oConfig?.allow_controls || !this._oHass)
+		{
+			return;
+		}
 		const oData = deriveProcessData(this._oConfig, this._oHass);
 		this._applyPending(oData);
 		const oParameter = this._parameters(oData).get(sKey);
 		const oChange = parameterChange(oParameter, iDirection);
-		if (!oChange || this._oPending.has(oParameter.entity)) return;
+		if (!oChange || this._oPending.has(oParameter.entity))
+		{
+			return;
+		}
 		const sEntity = oParameter.entity;
 		this._oErrors.delete(sEntity);
 		const oPending = { value: oChange.value, timer: null };
 		const fnFail = (sMessage) =>
 		{
-			if (this._oPending.get(sEntity) !== oPending) return;
+			if (this._oPending.get(sEntity) !== oPending)
+			{
+				return;
+			}
 			clearTimeout(oPending.timer);
 			this._oPending.delete(sEntity);
 			this._oErrors.set(sEntity, sMessage);
 			this._render();
 		};
-		oPending.timer = setTimeout(() => fnFail('Keine Bestätigung von Home Assistant erhalten.'), 60000);
+		oPending.timer = setTimeout(() => fnFail(htMessage('Keine Bestätigung von Home Assistant erhalten.')), 60000);
 		this._oPending.set(sEntity, oPending);
 		this._render();
 		try
 		{
 			Promise.resolve(this._oHass.callService(oChange.domain, oChange.service, oChange.data))
-				.catch(() => fnFail('Home Assistant hat die Änderung abgelehnt.'));
+				.catch(() => fnFail(htMessage('Home Assistant hat die Änderung abgelehnt.')));
 		}
 		catch (oError)
 		{
-			fnFail('Home Assistant hat die Änderung abgelehnt.');
+			fnFail(htMessage('Home Assistant hat die Änderung abgelehnt.'));
 		}
 	}
-
 	// Detect the native HA preview through composed ancestors, including slots
 	// and shadow hosts. Never change the layout of HA's surrounding dialog.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _isEditorPreview
+	// Date:         2026-12-29
+	// Return Value: boolean
+	// Comments:     Detect the native editor preview through composed ancestors.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_isEditorPreview()
 	{
 		let oNode = this;
 		while (oNode)
 		{
-			if (['hui-card-preview', 'hui-dialog-edit-card'].includes(oNode.localName)) return true;
+			if (['hui-card-preview', 'hui-dialog-edit-card'].includes(oNode.localName))
+			{
+				return true;
+			}
 			oNode = oNode.assignedSlot || oNode.parentElement || oNode.getRootNode()?.host || null;
 		}
 		return false;
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     connectedCallback
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Attach document handlers and periodic local refresh when mounted.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	connectedCallback()
 	{
 		this.toggleAttribute('data-editor-preview', this._isEditorPreview());
 		this.ownerDocument.addEventListener('keydown', this._fnKeyboardFocus, true);
-		this._iEnergyTimer = setInterval(() => { if (this._oConfig?.show_energy_comparison || this._oAdvisorReport || this._bAdvisorOpen) this._render(); }, 60000);
+		this._iEnergyTimer = setInterval(() =>
+		{
+			if (this._oConfig?.show_energy_comparison || this._oAnalysisReport || this._bAnalysisOpen)
+			{
+				this._render();
+			}
+		}, 60000);
 		this._render();
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     disconnectedCallback
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Detach listeners, timers and pending work when the card is removed.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	disconnectedCallback()
 	{
 		this.ownerDocument.removeEventListener('keydown', this._fnKeyboardFocus, true);
 		clearInterval(this._iEnergyTimer);
 		this._iEnergyTimer = null;
 		this._oEnergyHistory.clear();
-		this._oAdvisorHistory.clear();
-		this._oAdvisorAnalyzed = null;
-		this._oAdvisorReport = null;
+		this._oAnalysisHistory.clear();
+		this._oAnalysisAnalyzed = null;
+		this._oAnalysisReport = null;
 		this._sAnalysisCacheKey = '';
 		this._sAnalysisCacheStatus = '';
 		this._iAnalysisCreated = null;
 		this._sAnalysisUnit = '';
 		this._oAnalysisCacheToken = null;
-		this._bAdvisorOpen = false;
+		this._bAnalysisOpen = false;
 		this.removeAttribute('data-pointer-focus');
-		for (const oPending of this._oPending.values()) clearTimeout(oPending.timer);
+		for (const oPending of this._oPending.values())
+		{
+			clearTimeout(oPending.timer);
+		}
 		this._oPending.clear();
 		this._sSnapshot = '';
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _openInfo
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Dispatch the native Home Assistant more-info event for an entity.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_openInfo(oEvent)
 	{
 		const sEntity = oEvent.target.closest?.('[data-entity]')?.dataset.entity;
-		if (!sEntity) return;
+		if (!sEntity)
+		{
+			return;
+		}
 		this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: sEntity }, bubbles: true, composed: true }));
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _render
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Run the render under the card's resolved synchronous language scope.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_render()
 	{
 		return htWithLanguage(htResolveLanguage(this._oConfig, this._oHass), () => this._renderLocalized());
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _renderLocalized
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Derive current process data, update the analysis state and patch the existing DOM.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_renderLocalized()
 	{
-		if (!this._oConfig) return;
+		if (!this._oConfig)
+		{
+			return;
+		}
 		const oConfig = this._oConfig;
 		this._syncAnalysisCache();
 		const oData = deriveProcessData(oConfig, this._oHass);
@@ -3763,34 +5889,49 @@ class HeatingTopologyCard extends HTMLElement
 		this._applyPending(oData);
 		const bDark = oConfig.theme === 'dark' || (oConfig.theme === 'auto' && this._oHass?.themes?.darkMode === true);
 		const sTheme = bDark ? 'dark' : 'light';
-		const oAdvisor = this._oAdvisorHistory;
-		if(oAdvisor.result!==this._oAdvisorAnalyzed){
-			this._oAdvisorAnalyzed=oAdvisor.result;
-			this._oAdvisorReport=oAdvisor.result?analyzeHistory(oAdvisor.result,oConfig,this._oHass):null;
-			this._bAnalysisCompare=false;this._oAnalysisComparison=null;
-			if(this._oAdvisorReport){this._iAnalysisCreated=Date.now();this._sAnalysisUnit=this._oHass?.config?.unit_system?.temperature||'°C';this._saveAnalysisCache();}
+		const oAnalysis = this._oAnalysisHistory;
+		if (oAnalysis.result !== this._oAnalysisAnalyzed)
+		{
+			this._oAnalysisAnalyzed = oAnalysis.result;
+			this._oAnalysisReport = oAnalysis.result ? analyzeHistory(oAnalysis.result, oConfig, this._oHass) : null;
+			this._bAnalysisCompare = false;
+			this._oAnalysisComparison = null;
+			if (this._oAnalysisReport)
+			{
+				this._iAnalysisCreated = Date.now();
+				this._sAnalysisUnit = this._oHass?.config?.unit_system?.temperature || '°C';
+				this._saveAnalysisCache();
+			}
 		}
-		const bAdvisorStale=!!this._oAdvisorReport&&Date.now()-this._oAdvisorReport.end>=900000;
-		const bAdvisor=oConfig.show_advisor&&!this._isEditorPreview();
-		const oAdvisorInventory=bAdvisor&&this._bAdvisorOpen&&oAdvisor.status==='idle'?advisorInventory(oConfig,this._oHass):{entries:[],omitted:0};
-		const oUi=bAdvisor&&this._bAdvisorOpen?{journal:this._analysisJournal(),showJournal:this._bAnalysisJournal,message:this._sAnalysisMessage,compare:this._bAnalysisCompare,split:this._iAnalysisSplit,comparison:this._oAnalysisComparison,hasReport:!!this._oAdvisorReport,exportBusy:this._bAnalysisExport,exportMessage:this._sAnalysisExport,cacheStatus:this._sAnalysisCacheStatus,created:this._iAnalysisCreated,tab:this._sAnalysisTab}:null;
-		const sSnapshot=JSON.stringify([oData,sTheme,htResolveLanguage(oConfig,this._oHass),bAdvisor,oUi?.journal,oUi?.showJournal,oUi?.message,oUi?.exportBusy,oUi?.exportMessage,oUi?.cacheStatus,oUi?.created,oUi?.tab,oUi?.compare,oUi?.split,this._bAdvisorOpen,this._iAdvisorDays,this._bAdvisorSources,oAdvisor.status,oAdvisor.phase,oAdvisor.progress,oAdvisor.error,this._oAdvisorReport?.end,bAdvisorStale,oAdvisorInventory.entries.length,oAdvisorInventory.omitted]);
-		if (sSnapshot === this._sSnapshot) return;
+		const bAnalysisStale = !!this._oAnalysisReport && Date.now() - this._oAnalysisReport.end >= 900000;
+		const bAnalysis = oConfig.show_advisor && !this._isEditorPreview();
+		const oAnalysisInventory = bAnalysis && this._bAnalysisOpen && oAnalysis.status === 'idle' ? analysisInventory(oConfig, this._oHass) : { entries: [], omitted: 0 };
+		const oUi = bAnalysis && this._bAnalysisOpen ? {
+			journal: this._analysisJournal(), showJournal: this._bAnalysisJournal, message: this._sAnalysisMessage, compare: this._bAnalysisCompare, split: this._iAnalysisSplit, comparison: this._oAnalysisComparison, hasReport: !!this._oAnalysisReport, exportBusy: this._bAnalysisExport, exportMessage: this._sAnalysisExport, cacheStatus: this._sAnalysisCacheStatus, created: this._iAnalysisCreated, tab: this._sAnalysisTab
+		} : null;
+		const sSnapshot = JSON.stringify([oData, sTheme, htResolveLanguage(oConfig, this._oHass), bAnalysis, oUi?.journal, oUi?.showJournal, oUi?.message, oUi?.exportBusy, oUi?.exportMessage, oUi?.cacheStatus, oUi?.created, oUi?.tab, oUi?.compare, oUi?.split, this._bAnalysisOpen, this._iAnalysisDays, this._bAnalysisSources, oAnalysis.status, oAnalysis.phase, oAnalysis.progress, oAnalysis.error, this._oAnalysisReport?.end, bAnalysisStale, oAnalysisInventory.entries.length, oAnalysisInventory.omitted]);
+		if (sSnapshot === this._sSnapshot)
+		{
+			return;
+		}
 		this._sSnapshot = sSnapshot;
 		const fnInfo = (oValue) => oValue?.entity ? ` data-entity="${escapeHtml(oValue.entity)}" role="button" tabindex="0"` : '';
 		const sMarkup = htTemplate`<style>${CARD_CSS}</style><ha-card style="${escapeHtml(cardAppearance(oConfig, bDark))}"><div class="shell ${sTheme}${oConfig.animations === false ? ' no-animations' : ''}">
-			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || htText('Heizungsanlage'))}</h2>${bAdvisor ? renderAnalysisButton(this._bAdvisorOpen, oAdvisor.status) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
-			<div class="advisor-container">${bAdvisor && this._bAdvisorOpen ? renderAnalysisPanel(oAdvisor, this._oAdvisorReport, this._iAdvisorDays, this._bAdvisorSources, oAdvisorInventory, bAdvisorStale, oUi) : ''}</div>
+			<header class="header"><div class="advisor-title-group"><h2 class="title">${escapeHtml(oConfig.title || htText('Heizungsanlage'))}</h2>${bAnalysis ? renderAnalysisButton(this._bAnalysisOpen, oAnalysis.status) : ''}</div><div class="outdoor html-info"${fnInfo(oData.outdoor)}><small>Außentemperatur</small><span class="outdoor-value">${escapeHtml(formatValue(oData.outdoor))}</span></div></header>
+			<div class="advisor-container">${bAnalysis && this._bAnalysisOpen ? renderAnalysisPanel(oAnalysis, this._oAnalysisReport, this._iAnalysisDays, this._bAnalysisSources, oAnalysisInventory, bAnalysisStale, oUi) : ''}</div>
 			<div class="diagram-scroll" tabindex="0" aria-label="Anlagenschema">${renderTopology(oConfig, oData)}</div>
 			${oConfig.show_legend ? htText('<div class="legend"><span><i class="supply-key"></i>Vorlauf</span><span><i class="return-key"></i>Rücklauf</span><span><i></i>Inaktive Leitungen</span><span>Farbige Symbole: aktiv; graue Symbole: inaktiv oder nicht überwacht; gelbes ?: unbekannt. Heizflächenfarbe und Ventilstellung aus lokaler Heizanforderung bzw. Schaltausgang; Teilströme nur bei nachgewiesenem Kreisfluss schematisch.</span></div>') : ''}
 			</div></ha-card>`;
 		updateMarkup(this.shadowRoot, sMarkup);
-		if (bAdvisor && this._bAdvisorOpen && oAdvisor.status!=='loading' && this._oAdvisorReport)
+		if (bAnalysis && this._bAnalysisOpen && oAnalysis.status !== 'loading' && this._oAnalysisReport)
+		{
+			// Build each tab on first visit. Its DOM stays mounted when hidden.
+			const oHost = this.shadowRoot.querySelector(`[data-analysis-visual-host="${this._sAnalysisTab}"]`);
+			if (oHost)
 			{
-				// Build each tab on first visit. Its DOM stays mounted when hidden.
-				const host=this.shadowRoot.querySelector(`[data-analysis-visual-host="${this._sAnalysisTab}"]`);
-				if(host)mountAnalysisCharts(host,oAdvisor.result,this._oAdvisorReport,{config:oConfig,temperatureUnit:this._sAnalysisUnit||'°C'});
+				mountAnalysisCharts(oHost, oAnalysis.result, this._oAnalysisReport, { config: oConfig, temperatureUnit: this._sAnalysisUnit || '°C' });
 			}
+		}
 	}
 }
 
@@ -3817,17 +5958,28 @@ function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = '')
 	return `<label class="field"><span>${sSafeLabel}</span><input type="text" data-path="${sKey}" value="${sValue}" ${sKind === 'entity' ? 'list="entity-ids" placeholder="sensor.…" autocomplete="off"' : ''}/></label>`;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     editorNumber
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render a numeric editor field with explicit bounds and step.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function editorNumber(sLabel, sPath, dValue, dMin, dMax, dStep = 1)
 {
 	return `<label class="field"><span>${escapeHtml(sLabel)}</span><input type="number" data-path="${escapeHtml(sPath)}" value="${escapeHtml(dValue)}" min="${dMin}" max="${dMax}" step="${dStep}"/></label>`;
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     editorColor
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Render an escaped colour field with its normalized preview value.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function editorColor(sLabel, sPath, sValue, sFallback)
 {
 	const sHex = sValue.length === 4 ? '#' + [...sValue.slice(1)].map(sChar => sChar + sChar).join('') : sValue || sFallback;
 	return htTemplate`<label class="field"><span>${escapeHtml(sLabel)}</span><div class="appearance-color"><input type="color" data-path="${sPath}" aria-label="${escapeHtml(sLabel)} auswählen" value="${escapeHtml(sHex)}"/><input type="text" data-path="${sPath}" aria-label="${escapeHtml(sLabel)} Hex-Wert" value="${escapeHtml(sValue)}" placeholder="Automatisch (#RRGGBB)" maxlength="7"/></div></label>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     editorSelect
 // Date:         2026-12-23
@@ -3838,7 +5990,6 @@ function editorSelect(sLabel, sPath, sValue, aOptions)
 {
 	return `<label class="field"><span>${escapeHtml(sLabel)}</span><select data-path="${escapeHtml(sPath)}">${aOptions.map(([sOption, sText]) => `<option value="${escapeHtml(sOption)}" ${sOption === sValue ? 'selected' : ''}>${escapeHtml(sText)}</option>`).join('')}</select></label>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     getConfigValue
 // Date:         2026-12-23
@@ -3849,7 +6000,6 @@ function getConfigValue(oConfig, sPath)
 {
 	return sPath.split('.').reduce((vCurrent, sKey) => vCurrent?.[sKey], oConfig);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     setConfigValue
 // Date:         2026-12-23
@@ -3859,10 +6009,16 @@ function getConfigValue(oConfig, sPath)
 function setConfigValue(oConfig, sPath, vValue)
 {
 	const aParts = sPath.split('.');
-	if (aParts.some((sKey) => ['__proto__', 'prototype', 'constructor'].includes(sKey))) return;
+	if (aParts.some((sKey) => ['__proto__', 'prototype', 'constructor'].includes(sKey)))
+	{
+		return;
+	}
 	const sLast = aParts.pop();
 	const oParent = aParts.reduce((vCurrent, sKey) => vCurrent?.[sKey], oConfig);
-	if (oParent && Object.hasOwn(oParent, sLast)) oParent[sLast] = vValue;
+	if (oParent && Object.hasOwn(oParent, sLast))
+	{
+		oParent[sLast] = vValue;
+	}
 }
 
 // --- src/editor/view.js ---
@@ -3876,7 +6032,6 @@ function editorButton(sAction, sPath, sLabel, bDisabled = false, sClass = '')
 {
 	return `<button type="button" class="${sClass}" data-action="${sAction}" data-list="${escapeHtml(sPath)}" ${bDisabled ? 'disabled' : ''}>${escapeHtml(sLabel)}</button>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderStrandEditor
 // Date:         2026-12-23
@@ -3889,7 +6044,10 @@ function renderStrandEditor(oCircuit, iCircuit)
 	const iCount = strandCount(oCircuit.strand_count);
 	const sPath = `circuits.${iCircuit}.strand_count`;
 	const sSelect = editorSelect(htText('Anzahl Stränge'), sPath, oCircuit.strand_count, [['auto', htText('Automatisch (3 Räume pro Zeile)')], ['1', htText('1 Strang')], ['2', htText('2 Stränge')], ['3', htText('3 Stränge')]]);
-	if (iCount === null) return htTemplate`${sSelect}<p class="sub-label">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>`;
+	if (iCount === null)
+	{
+		return htTemplate`${sSelect}<p class="sub-label">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>`;
+	}
 	const fnMoveSelect = (sKind, iRoom, iEmitter, iStrand, sName) => htTemplate`<select class="strand-select" data-move-kind="${sKind}" data-move-circuit="${iCircuit}" data-move-room="${iRoom}" data-move-emitter="${iEmitter}" aria-label="${escapeHtml(sName)} in Strang verschieben"><option value="" selected>${sKind === 'room' ? htText('Raum verschieben …') : htText('Zielstrang …')}</option>${Array.from({ length: iCount }, (_, iIndex) => `<option value="${iIndex + 1}" ${sKind === 'emitter' && iStrand === iIndex + 1 ? 'disabled' : ''}>${escapeHtml(strandName(oCircuit, iIndex + 1))}</option>`).join('')}</select>`;
 	const sRows = groupStrands(oCircuit).map((oStrand) =>
 	{
@@ -3900,7 +6058,8 @@ function renderStrandEditor(oCircuit, iCircuit)
 			const sDrag = `data-drag-circuit="${iCircuit}" data-drag-room="${oGroup.index}"`;
 			const sRoomName = escapeHtml(oRoom.name || htTemplate`Raum ${oGroup.index + 1}`);
 			const fnOrderButton = (iDirection, bDisabled) => htTemplate`<button type="button" class="strand-order" data-order-circuit="${iCircuit}" data-order-strand="${oStrand.number}" data-order-room="${oGroup.index}" data-order-direction="${iDirection}" aria-label="${sRoomName} nach ${iDirection < 0 ? htText('vorne') : htText('hinten')}" ${bDisabled ? 'disabled' : ''}>${iDirection < 0 ? '↑' : '↓'}</button>`;
-			return htTemplate`<div class="strand-room" ${sTarget} data-drop-before="${oGroup.index}"><div class="strand-room-head"><button type="button" class="strand-grip" draggable="true" data-drag-kind="room" ${sDrag} title="Ganzen Raum mit allen Heizflächen ziehen" aria-label="${sRoomName} komplett ziehen">⠿ ${sRoomName}</button><div class="strand-order-buttons">${fnOrderButton(-1, iPosition === 0)}${fnOrderButton(1, iPosition === oStrand.rooms.length - 1)}</div></div>${fnMoveSelect('room', oGroup.index, -1, oStrand.number, oRoom.name)}${oGroup.emitters.map((iEmitter) => {
+			return htTemplate`<div class="strand-room" ${sTarget} data-drop-before="${oGroup.index}"><div class="strand-room-head"><button type="button" class="strand-grip" draggable="true" data-drag-kind="room" ${sDrag} title="Ganzen Raum mit allen Heizflächen ziehen" aria-label="${sRoomName} komplett ziehen">⠿ ${sRoomName}</button><div class="strand-order-buttons">${fnOrderButton(-1, iPosition === 0)}${fnOrderButton(1, iPosition === oStrand.rooms.length - 1)}</div></div>${fnMoveSelect('room', oGroup.index, -1, oStrand.number, oRoom.name)}${oGroup.emitters.map((iEmitter) =>
+			{
 				const oEmitter = oRoom.emitters[iEmitter];
 				const sName = oEmitter.name || htTemplate`Heizfläche ${iEmitter + 1}`;
 				return htTemplate`<div class="strand-emitter"><button type="button" class="strand-grip emitter-grip" draggable="true" data-drag-kind="emitter" ${sDrag} data-drag-emitter="${iEmitter}" title="Nur diese Heizfläche ziehen" aria-label="${escapeHtml(oRoom.name + ': ' + sName)} ziehen">⠿ ${escapeHtml(sName)}</button>${fnMoveSelect('emitter', oGroup.index, iEmitter, oStrand.number, oRoom.name + ': ' + sName)}</div>`;
@@ -3910,7 +6069,6 @@ function renderStrandEditor(oCircuit, iCircuit)
 	}).join('');
 	return htTemplate`${sSelect}<p class="sub-label">Einfachste Bedienung: Zielstrang im Auswahlfeld wählen. Zum Sortieren die Pfeile nutzen. Alternativ den Raum am Namensgriff oder eine einzelne Heizfläche am eigenen Griff ziehen; auf einer Raumkarte ablegen = davor einfügen, am Strangende = anhängen. Beim Reduzieren der Anzahl werden entfallende Zuordnungen in den letzten verbleibenden Strang verschoben. Leere Stränge erscheinen nur hier.</p><div class="strand-board">${sRows}</div>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderEditor
 // Date:         2026-12-23
@@ -3922,7 +6080,7 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 	const fnDetails = (sKey, sTitle, sBody) => `<details data-section="${escapeHtml(sKey)}" ${aOpen.includes(sKey) ? 'open' : ''}><summary>${escapeHtml(sTitle)}</summary>${sBody}</details>`;
 	const fnEntity = (sLabel, sPath, sValue, sDomains = 'sensor,binary_sensor,switch,input_boolean,input_number,number,climate') => editorField(sLabel, sPath, sValue, 'entity', sDomains);
 	const oFuel = fuelLabels(oConfig.fuel_type);
-	const aGeneral = [editorSelect(htText('Sprache'), 'language', oConfig.language, [['auto', htText('Automatisch (Home Assistant)')], ['de', 'Deutsch'], ['en', 'English']]), editorField(htText('Kartentitel'), 'title', oConfig.title), editorField(htText('Name des Wärmeerzeugers'), 'boiler_name', oConfig.boiler_name), editorSelect(htText('Heizungstyp'), 'fuel_type', oFuel.id, FUEL_TYPES.map(([sId]) => [sId, fuelLabels(sId).name])), editorSelect(htText('Darstellung'), 'theme', oConfig.theme, [['auto', htText('Automatisch')], ['light', htText('Hell')], ['dark', htText('Dunkel')]]), editorField(htText('Animationen aktivieren'), 'animations', oConfig.animations, 'checkbox'), editorField(htText('Legende anzeigen'), 'show_legend', oConfig.show_legend, 'checkbox'), editorField(htTemplate`${oFuel.short}/Strom: Vergleich zum Vortag anzeigen`, 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), htText('<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>'), editorField(htText('Heating Analysis anzeigen'), 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField(htText('Analyse: zusätzliche relevante Entitäten automatisch erkennen'), 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField(htText('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)'), 'advisor_extra_entities', oConfig.advisor_extra_entities), htText('<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>'), editorField(htText('Sollwerte über Plus/Minus verändern (optional)'), 'allow_controls', oConfig.allow_controls, 'checkbox'), htText('<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>')];
+	const aGeneral = [editorSelect(htText('Sprache'), 'language', oConfig.language, [['auto', htText('Automatisch (Home Assistant)')], ...HT_LANGUAGES.map(([sId, sName]) => [sId, sName])]), editorField(htText('Kartentitel'), 'title', oConfig.title), editorField(htText('Name des Wärmeerzeugers'), 'boiler_name', oConfig.boiler_name), editorSelect(htText('Heizungstyp'), 'fuel_type', oFuel.id, FUEL_TYPES.map(([sId]) => [sId, fuelLabels(sId).name])), editorSelect(htText('Darstellung'), 'theme', oConfig.theme, [['auto', htText('Automatisch')], ['light', htText('Hell')], ['dark', htText('Dunkel')]]), editorField(htText('Animationen aktivieren'), 'animations', oConfig.animations, 'checkbox'), editorField(htText('Legende anzeigen'), 'show_legend', oConfig.show_legend, 'checkbox'), editorField(htTemplate`${oFuel.short}/Strom: Vergleich zum Vortag anzeigen`, 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), htText('<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>'), editorField(htText('Heating Analysis anzeigen'), 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField(htText('Analyse: zusätzliche relevante Entitäten automatisch erkennen'), 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField(htText('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)'), 'advisor_extra_entities', oConfig.advisor_extra_entities), htText('<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>'), editorField(htText('Sollwerte über Plus/Minus verändern (optional)'), 'allow_controls', oConfig.allow_controls, 'checkbox'), htText('<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>')];
 	const aAppearance = [
 		editorColor(htText('Hintergrundfarbe'), 'background_color', oConfig.background_color, '#111315'),
 		editorNumber(htText('Hintergrunddeckkraft (%)'), 'background_opacity', oConfig.background_opacity, 0, 100),
@@ -3964,7 +6122,7 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 	const sCircuits = oConfig.circuits.map((oCircuit, iCircuit) =>
 	{
 		const sC = `circuits.${iCircuit}`;
-		const aFields = [editorField('Name', `${sC}.name`, oCircuit.name), fnEntity(htText('Eigene Kreispumpe (optional)'), `${sC}.pump_entity`, oCircuit.pump_entity), editorField(htText('Kreispumpe: EIN-Zustand (optional)'), `${sC}.pump_active_value`, oCircuit.pump_active_value), editorField(htText('Kreispumpe: AUS-Zustand (optional)'), `${sC}.pump_inactive_value`, oCircuit.pump_inactive_value), fnEntity(htText('Volumenstrom des Kreises (optional)'), `${sC}.flow_entity`, oCircuit.flow_entity), fnEntity(htText('Vorlauf des Kreises (optional)'), `${sC}.supply_entity`, oCircuit.supply_entity), fnEntity(htText('Rücklauf des Kreises (optional)'), `${sC}.return_entity`, oCircuit.return_entity), fnEntity(htText('Raum-Solltemperatur des Heizkreises'), `${sC}.room_target_entity`, oCircuit.room_target_entity, 'number,input_number,sensor,climate'), fnEntity(htText('Heizkennlinie: Verschiebung / Niveau'), `${sC}.level_entity`, oCircuit.level_entity, 'number,input_number,sensor'), fnEntity(htText('Heizkennlinie: Neigung'), `${sC}.slope_entity`, oCircuit.slope_entity, 'number,input_number,sensor')];
+		const aFields = [editorField(htText('Name'), `${sC}.name`, oCircuit.name), fnEntity(htText('Eigene Kreispumpe (optional)'), `${sC}.pump_entity`, oCircuit.pump_entity), editorField(htText('Kreispumpe: EIN-Zustand (optional)'), `${sC}.pump_active_value`, oCircuit.pump_active_value), editorField(htText('Kreispumpe: AUS-Zustand (optional)'), `${sC}.pump_inactive_value`, oCircuit.pump_inactive_value), fnEntity(htText('Volumenstrom des Kreises (optional)'), `${sC}.flow_entity`, oCircuit.flow_entity), fnEntity(htText('Vorlauf des Kreises (optional)'), `${sC}.supply_entity`, oCircuit.supply_entity), fnEntity(htText('Rücklauf des Kreises (optional)'), `${sC}.return_entity`, oCircuit.return_entity), fnEntity(htText('Raum-Solltemperatur des Heizkreises'), `${sC}.room_target_entity`, oCircuit.room_target_entity, 'number,input_number,sensor,climate'), fnEntity(htText('Heizkennlinie: Verschiebung / Niveau'), `${sC}.level_entity`, oCircuit.level_entity, 'number,input_number,sensor'), fnEntity(htText('Heizkennlinie: Neigung'), `${sC}.slope_entity`, oCircuit.slope_entity, 'number,input_number,sensor')];
 		const sRooms = oCircuit.rooms.map((oRoom, iRoom) =>
 		{
 			const sR = `${sC}.rooms.${iRoom}`;
@@ -3991,6 +6149,12 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 class HeatingTopologyEditor extends HTMLElement
 {
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     constructor
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Initialize shadow DOM, section state and editor event handlers.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	constructor()
 	{
 		super();
@@ -4010,17 +6174,38 @@ class HeatingTopologyEditor extends HTMLElement
 		this.shadowRoot.addEventListener('dragend', () => this._clearDrag());
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     setConfig
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Normalize the supplied configuration and refresh editable fields.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	setConfig(oConfig)
 	{
 		this._oConfig = normalizeConfig(oConfig);
-		if (JSON.stringify(this._oConfig) !== this._sRenderedConfig) this._render();
+		if (JSON.stringify(this._oConfig) !== this._sRenderedConfig)
+		{
+			this._render();
+		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     hass
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Accept current HA state and refresh native entity selectors.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	set hass(oHass)
 	{
 		this._oHass = oHass;
-		if (this._oConfig && (!this._bInitialized || this._sRenderedLanguage !== htResolveLanguage(this._oConfig,oHass))) this._render();
-		for (const oPicker of this.shadowRoot.querySelectorAll('[data-picker]')) oPicker.hass = oHass;
+		if (this._oConfig && (!this._bInitialized || this._sRenderedLanguage !== htResolveLanguage(this._oConfig, oHass)))
+		{
+			this._render();
+		}
+		for (const oPicker of this.shadowRoot.querySelectorAll('[data-picker]'))
+		{
+			oPicker.hass = oHass;
+		}
 		const oDatalist = this.shadowRoot.querySelector('datalist');
 		if (oDatalist)
 		{
@@ -4039,16 +6224,37 @@ class HeatingTopologyEditor extends HTMLElement
 		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _rememberSections
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Remember open editor sections before rebuilding the view.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_rememberSections()
 	{
-		if (this._bInitialized) this._aOpen = [...this.shadowRoot.querySelectorAll('details[open]')].map((oDetails) => oDetails.dataset.section);
+		if (this._bInitialized)
+		{
+			this._aOpen = [...this.shadowRoot.querySelectorAll('details[open]')].map((oDetails) => oDetails.dataset.section);
+		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _render
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Render the editor in its resolved language scope.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_render()
 	{
-		return htWithLanguage(htResolveLanguage(this._oConfig,this._oHass),()=>this._renderLocalized());
+		return htWithLanguage(htResolveLanguage(this._oConfig, this._oHass), () => this._renderLocalized());
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _renderLocalized
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Build editor markup and synchronize supported HA input elements.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_renderLocalized()
 	{
 		this._rememberSections();
@@ -4057,7 +6263,7 @@ class HeatingTopologyEditor extends HTMLElement
 		const aIds = Object.keys(this._oHass?.states ?? {}).sort();
 		this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>${renderEditor(oConfig, this._aOpen, aIds)}`;
 		this._sRenderedConfig = JSON.stringify(oConfig);
-		this._sRenderedLanguage = htResolveLanguage(oConfig,this._oHass);
+		this._sRenderedLanguage = htResolveLanguage(oConfig, this._oHass);
 		this._sEntityIds = aIds.join('\n');
 		this._bInitialized = true;
 		for (const oPicker of this.shadowRoot.querySelectorAll('[data-picker]'))
@@ -4070,30 +6276,54 @@ class HeatingTopologyEditor extends HTMLElement
 			oPicker.addEventListener('value-changed', (oEvent) =>
 			{
 				oEvent.stopPropagation();
-				if (typeof oEvent.detail?.value !== 'string' && oEvent.detail?.value != null) return;
+				if (typeof oEvent.detail?.value !== 'string' && oEvent.detail?.value != null)
+				{
+					return;
+				}
 				this._setField(sPath, oEvent.detail?.value || '');
 			});
 		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _emit
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Normalize and emit a config-changed event for an explicit editor change.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_emit(oNext, bRender = false)
 	{
 		this._oConfig = normalizeConfig(oNext);
-		if (bRender) this._render();
-		else this._sRenderedConfig = JSON.stringify(this._oConfig);
+		if (bRender)
+		{
+			this._render();
+		}
+		else
+		{
+			this._sRenderedConfig = JSON.stringify(this._oConfig);
+		}
 		this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: structuredClone(this._oConfig) }, bubbles: true, composed: true }));
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _setField
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Update the chosen configuration field without discarding unrelated values.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_setField(sPath, vValue)
 	{
-		if (!this._oConfig || getConfigValue(this._oConfig, sPath) === vValue) return;
+		if (!this._oConfig || getConfigValue(this._oConfig, sPath) === vValue)
+		{
+			return;
+		}
 		const oNext = structuredClone(this._oConfig);
 		setConfigValue(oNext, sPath, vValue);
 		const bTypeChange = sPath.endsWith('.type');
 		if (bTypeChange)
 		{
 			const oEmitter = getConfigValue(oNext, sPath.slice(0, -5));
-			const oDefault = htWithLanguage(htResolveLanguage(oNext,this._oHass),()=>createEmitter(vValue));
+			const oDefault = htWithLanguage(htResolveLanguage(oNext, this._oHass), () => createEmitter(vValue));
 			oEmitter.name = oDefault.name;
 			oEmitter.entity = '';
 			oEmitter.switch_entity = '';
@@ -4103,32 +6333,64 @@ class HeatingTopologyEditor extends HTMLElement
 		this._emit(oNext, sPath === 'fuel_type' || sPath === 'language' || bTypeChange || sPath.endsWith('.name') || sPath.endsWith('.strand_count') || sPath.includes('.strand_names.') || /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sPath));
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _change
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Interpret editor input events and route field changes.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_change(oEvent)
 	{
 		const oField = oEvent.target;
 		if (oField?.dataset?.moveKind)
 		{
-			if (oField.value) this._moveItem(Number(oField.dataset.moveCircuit), { kind: oField.dataset.moveKind, room: Number(oField.dataset.moveRoom), emitter: Number(oField.dataset.moveEmitter) }, Number(oField.value));
+			if (oField.value)
+			{
+				this._moveItem(Number(oField.dataset.moveCircuit), { kind: oField.dataset.moveKind, room: Number(oField.dataset.moveRoom), emitter: Number(oField.dataset.moveEmitter) }, Number(oField.value));
+			}
 			oField.value = '';
 			return;
 		}
 		const sPath = oField?.dataset?.path;
-		if (!sPath) return;
+		if (!sPath)
+		{
+			return;
+		}
 		this._setField(sPath, oField.type === 'checkbox' ? oField.checked : oField.value);
 	}
-
 	// Only the visual editor changes manifold assignments. No HA service calls.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _moveItem
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Apply an explicit room or heating-surface move to a strand.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_moveItem(iCircuit, oSource, iStrand, iBefore = null)
 	{
-		if (!this._oConfig) return;
+		if (!this._oConfig)
+		{
+			return;
+		}
 		const oNext = structuredClone(this._oConfig);
-		if (moveStrandItem(oNext.circuits[iCircuit], oSource, iStrand, iBefore)) this._emit(oNext, true);
+		if (moveStrandItem(oNext.circuits[iCircuit], oSource, iStrand, iBefore))
+		{
+			this._emit(oNext, true);
+		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _startDrag
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Initialize drag state for the selected strand item.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_startDrag(oEvent)
 	{
 		const oGrip = oEvent.target.closest?.('[data-drag-kind]');
-		if (!oGrip || !oEvent.dataTransfer) return;
+		if (!oGrip || !oEvent.dataTransfer)
+		{
+			return;
+		}
 		this._clearDrag();
 		this._oDrag = { circuit: Number(oGrip.dataset.dragCircuit), kind: oGrip.dataset.dragKind, room: Number(oGrip.dataset.dragRoom), emitter: Number(oGrip.dataset.dragEmitter) };
 		oEvent.dataTransfer.effectAllowed = 'move';
@@ -4137,39 +6399,90 @@ class HeatingTopologyEditor extends HTMLElement
 		oEvent.stopPropagation();
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _dragTarget
+	// Date:         2026-12-29
+	// Return Value: HTMLElement|null
+	// Comments:     Resolve the permitted destination element for the current drag.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_dragTarget(oEvent)
 	{
 		const oTarget = oEvent.target.closest?.('[data-drop-strand]');
 		return this._oDrag && oTarget && Number(oTarget.dataset.dropCircuit) === this._oDrag.circuit ? oTarget : null;
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _overDrag
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Update drag-over feedback for a valid destination.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_overDrag(oEvent)
 	{
 		const oTarget = this._dragTarget(oEvent);
-		if (!oTarget) return;
+		if (!oTarget)
+		{
+			return;
+		}
 		oEvent.preventDefault();
 		oEvent.stopPropagation();
-		if (oEvent.dataTransfer) oEvent.dataTransfer.dropEffect = 'move';
-		for (const oNode of this.shadowRoot.querySelectorAll('.strand-drop-active')) if (oNode !== oTarget) oNode.classList.remove('strand-drop-active');
+		if (oEvent.dataTransfer)
+		{
+			oEvent.dataTransfer.dropEffect = 'move';
+		}
+		for (const oNode of this.shadowRoot.querySelectorAll('.strand-drop-active'))
+		{
+			if (oNode !== oTarget)
+			{
+				oNode.classList.remove('strand-drop-active');
+			}
+		}
 		oTarget.classList.add('strand-drop-active');
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _leaveDrag
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Remove the drag-over highlight when leaving a destination.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_leaveDrag(oEvent)
 	{
 		const oTarget = this._dragTarget(oEvent);
-		if (oTarget && !oTarget.contains(oEvent.relatedTarget)) oTarget.classList.remove('strand-drop-active');
+		if (oTarget && !oTarget.contains(oEvent.relatedTarget))
+		{
+			oTarget.classList.remove('strand-drop-active');
+		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _clearDrag
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Clear drag state and visual feedback.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_clearDrag()
 	{
 		this._oDrag = null;
-		for (const oNode of this.shadowRoot.querySelectorAll('.strand-drop-active, .strand-dragging')) oNode.classList.remove('strand-drop-active', 'strand-dragging');
+		for (const oNode of this.shadowRoot.querySelectorAll('.strand-drop-active, .strand-dragging'))
+		{
+			oNode.classList.remove('strand-drop-active', 'strand-dragging');
+		}
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _dropDrag
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Apply a validated drag-and-drop move to the configuration.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_dropDrag(oEvent)
 	{
 		const oTarget = this._dragTarget(oEvent);
-		if (!oTarget) return;
+		if (!oTarget)
+		{
+			return;
+		}
 		oEvent.preventDefault();
 		oEvent.stopPropagation();
 		const oSource = this._oDrag;
@@ -4179,11 +6492,23 @@ class HeatingTopologyEditor extends HTMLElement
 		this._moveItem(oSource.circuit, oSource, iStrand, iBefore);
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _action
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Route editor actions using the resolved language scope.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_action(oEvent)
 	{
-		return htWithLanguage(htResolveLanguage(this._oConfig,this._oHass),()=>this._actionLocalized(oEvent));
+		return htWithLanguage(htResolveLanguage(this._oConfig, this._oHass), () => this._actionLocalized(oEvent));
 	}
 
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	// Function:     _actionLocalized
+	// Date:         2026-12-29
+	// Return Value: void
+	// Comments:     Handle explicit add, remove, reorder and other configuration actions.
+	//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	_actionLocalized(oEvent)
 	{
 		const oOrder = oEvent.target.closest?.('[data-order-room]');
@@ -4191,36 +6516,66 @@ class HeatingTopologyEditor extends HTMLElement
 		{
 			const oNext = structuredClone(this._oConfig);
 			const oCircuit = oNext.circuits[Number(oOrder.dataset.orderCircuit)];
-			if (reorderStrandRoom(oCircuit, Number(oOrder.dataset.orderStrand), Number(oOrder.dataset.orderRoom), Number(oOrder.dataset.orderDirection))) this._emit(oNext, true);
+			if (reorderStrandRoom(oCircuit, Number(oOrder.dataset.orderStrand), Number(oOrder.dataset.orderRoom), Number(oOrder.dataset.orderDirection)))
+			{
+				this._emit(oNext, true);
+			}
 			return;
 		}
 		const oButton = oEvent.target.closest?.('[data-action]');
-		if (!oButton || !this._oConfig || oButton.disabled) return;
+		if (!oButton || !this._oConfig || oButton.disabled)
+		{
+			return;
+		}
 		const sAction = oButton.dataset.action;
 		const sPath = oButton.dataset.list;
 		const oNext = structuredClone(this._oConfig);
 		if (sAction === 'reset-appearance')
 		{
 			const oDefaults = createDefaultConfig();
-			for (const sKey of Object.keys(oDefaults).filter(sKey => /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sKey))) oNext[sKey] = oDefaults[sKey];
+			for (const sKey of Object.keys(oDefaults).filter(sKey => /^(background_|border_|shadow_|show_shadow$|(?:circuit|room|settings|instrument)_background_)/.test(sKey)))
+			{
+				oNext[sKey] = oDefaults[sKey];
+			}
 		}
 		else if (sAction === 'remove')
 		{
 			const aPath = sPath.split('.');
 			const iIndex = Number(aPath.pop());
 			const aList = getConfigValue(oNext, aPath.join('.'));
-			if (!Array.isArray(aList) || !Number.isInteger(iIndex) || iIndex < 0 || iIndex >= aList.length) return;
+			if (!Array.isArray(aList) || !Number.isInteger(iIndex) || iIndex < 0 || iIndex >= aList.length)
+			{
+				return;
+			}
 			aList.splice(iIndex, 1);
 		}
 		else
 		{
 			const aList = getConfigValue(oNext, sPath);
-			if (!Array.isArray(aList)) return;
-			if (sAction === 'add-circuit' && aList.length < MAX_CIRCUITS) aList.push(createCircuit(htTemplate`Heizkreis ${aList.length + 1}`));
-			else if (sAction === 'add-room' && aList.length < MAX_ROOMS) aList.push(createRoom(htTemplate`Raum ${aList.length + 1}`));
-			else if (sAction === 'add-radiator' && aList.length < MAX_EMITTERS) aList.push(createEmitter());
-			else if (sAction === 'add-floor' && aList.length < MAX_EMITTERS) aList.push(createEmitter('floor'));
-			else return;
+			if (!Array.isArray(aList))
+			{
+				return;
+			}
+			if (sAction === 'add-circuit' && aList.length < MAX_CIRCUITS)
+			{
+				aList.push(createCircuit(htTemplate`Heizkreis ${aList.length + 1}`));
+			}
+			else if (sAction === 'add-room' && aList.length < MAX_ROOMS)
+			{
+				aList.push(createRoom(htTemplate`Raum ${aList.length + 1}`));
+			}
+			else if (sAction === 'add-radiator' && aList.length < MAX_EMITTERS)
+			{
+				aList.push(createEmitter());
+			}
+			else if (sAction === 'add-floor' && aList.length < MAX_EMITTERS)
+			{
+				aList.push(createEmitter('floor'));
+			}
+			else
+			{
+				return;
+			}
 		}
 		this._emit(oNext, true);
 	}
@@ -4235,8 +6590,14 @@ class HeatingTopologyEditor extends HTMLElement
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function registerCard()
 {
-	if (!customElements.get(EDITOR_TYPE)) customElements.define(EDITOR_TYPE, HeatingTopologyEditor);
-	if (!customElements.get(CARD_TYPE)) customElements.define(CARD_TYPE, HeatingTopologyCard);
+	if (!customElements.get(EDITOR_TYPE))
+	{
+		customElements.define(EDITOR_TYPE, HeatingTopologyEditor);
+	}
+	if (!customElements.get(CARD_TYPE))
+	{
+		customElements.define(CARD_TYPE, HeatingTopologyCard);
+	}
 	window.customCards = window.customCards || [];
 	if (!window.customCards.some((oCard) => oCard.type === CARD_TYPE))
 	{

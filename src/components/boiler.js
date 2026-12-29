@@ -4,7 +4,6 @@ import { formatValue, escapeHtml } from '../core/helpers.js';
 import { svgText, infoGroup, stateClass, stateLabel } from './svg.js';
 import { flowDuration } from '../animation/flow.js';
 import { energyComparisonLabel } from '../process-data/energy-history.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     boilerPorts
 // Date:         2026-12-23
@@ -15,21 +14,27 @@ export function boilerPorts()
 {
 	return { supply: { x: 374, y: 130 }, return: { x: 374, y: 220 } };
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     boilerEnergy
+// Date:         2026-12-29
+// Return Value: string
 // Comments:     Fit comparison into the existing 51-unit readout panel.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function boilerEnergy(oValue, iX, sLabel, sColor, bCompare)
 {
-	if (!oValue.entity) return '';
-	if (!bCompare) return infoGroup(oValue.entity, sLabel, `<g class="boiler-energy">${svgText(iX, 269, sLabel, 'tiny muted', 'middle')}${svgText(iX, 293, formatValue(oValue, 2), `energy-reading ${sColor}`, 'middle')}</g>`);
+	if (!oValue.entity)
+	{
+		return '';
+	}
+	if (!bCompare)
+	{
+		return infoGroup(oValue.entity, sLabel, `<g class="boiler-energy">${svgText(iX, 269, sLabel, 'tiny muted', 'middle')}${svgText(iX, 293, formatValue(oValue, 2), `energy-reading ${sColor}`, 'middle')}</g>`);
+	}
 	const oComparison = energyComparisonLabel(oValue.comparison);
 	const sDelta = svgText(iX, 297, oComparison.text, `energy-comparison energy-${oComparison.kind}`, 'middle', 36);
 	const sFittedDelta = Array.from(oComparison.text).length > 16 ? sDelta.replace('<text ', '<text textLength="132" lengthAdjust="spacingAndGlyphs" ') : sDelta;
 	return infoGroup(oValue.entity, `${sLabel} · ${oComparison.title}`, `<g class="boiler-energy energy-with-comparison"><title>${escapeHtml(oComparison.title)}</title>${svgText(iX, 260, sLabel, 'energy-caption muted', 'middle')}${svgText(iX, 280, formatValue(oValue, 2), `energy-reading ${sColor}`, 'middle')}${sFittedDelta}</g>`);
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     boiler
 // Date:         2026-12-23

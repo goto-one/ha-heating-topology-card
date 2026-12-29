@@ -4,7 +4,6 @@ import { MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
 import { normalizeAppearance } from './appearance.js';
 import { strandCount, strandNumber } from '../topology/strands.js';
 import { createDefaultConfig, createCircuit, createRoom, createEmitter } from './defaults.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     normalizeConfig
 // Date:         2026-12-23

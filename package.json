@@ -1,13 +1,14 @@
 {
   "name": "ha-heating-topology-card",
-  "version": "0.5.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "description": "Hydraulic visualization and operational analysis for combustion heating systems in Home Assistant",
   "scripts": {
     "build": "node tools/build.mjs",
     "check": "node tools/build.mjs --check",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "lint:source": "node tools/source-style.mjs"
   },
   "engines": {
     "node": ">=22"

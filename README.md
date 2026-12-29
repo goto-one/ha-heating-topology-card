@@ -29,13 +29,13 @@ Connect your existing entities to a heat generator, hot water cylinder, heating 
 - **Heating Analysis:** 24-hour, 7-day or 30-day history, burner statistics, interactive charts, room actual/target temperatures, change journal and equal-length period comparisons. Completed reports are saved locally in the browser, subject to browser storage availability.
 - **Excel export:** native editable charts, detailed metrics and complete loaded state records. Generated locally; no upload of your history is required.
 - **Optional manual setpoints:** explicitly enable plus/minus controls for assigned writable entities. Off by default. Analysis itself remains read-only.
-- **Languages:** English and German; automatic selection from HA, or manual selection per card. Existing user-entered names and entity IDs are never translated.
+- **Languages:** Deutsch, English, Nederlands, Français, Español, Italiano, Português, Polski, Čeština, Türkçe; automatic selection from HA, or manual selection per card. Existing user-entered names and entity IDs are never translated.
 
 ## Installation
 
 ### HACS (recommended)
 
-This repository can be installed as a **custom dashboard repository**. It is not yet listed in the official HACS catalogue.
+Search HACS for **Heating Topology Card** first. If it is not yet listed, install it as a **custom dashboard repository** using the steps below. Official catalogue submission: [HACS PR #17501](https://github.com/hacs/default/pull/17501) (approval not yet confirmed here).
 
 1. Open HACS → three-dot menu → **Custom repositories**.
 2. Add `https://github.com/goto-one/ha-heating-topology-card` and choose **Dashboard** (called Lovelace/Plugin in older HACS releases).
@@ -57,7 +57,7 @@ Install future updates through HACS and reload the dashboard.
 Download `ha-heating-topology-card.js` from [Releases](https://github.com/goto-one/ha-heating-topology-card/releases), copy it to `/config/www/`, then register it as a JavaScript module:
 
 ```text
-/local/ha-heating-topology-card.js?v=0.5.0
+/local/ha-heating-topology-card.js?v=0.6.1
 ```
 
 When updating manually, replace the file and version query parameter. Advanced mode may be necessary to manage dashboard resources.
@@ -71,7 +71,7 @@ type: custom:ha-heating-topology-card
 language: auto
 ```
 
-Under **General**, select the UI language (`auto`, `en`, `de`), title, heat generator name and heating type. Automatic language selection uses German for German HA locales and English for other HA locales. All data bindings are unchanged when changing languages. User-defined names remain exactly as configured. New installations can rename the example rooms.
+Under **General**, select the UI language (`auto`, `de`, `en`, `nl`, `fr`, `es`, `it`, `pt`, `pl`, `cs`, `tr`), title, heat generator name and heating type. Automatic language selection matches the supported HA base language (for example `nl-NL` → `nl`), falls back to English for unsupported locales and German if no HA language is available. All data bindings are unchanged when changing languages. User-defined names remain exactly as configured. New installations can rename the example rooms.
 
 | Step | What to configure |
 | --- | --- |
@@ -84,6 +84,10 @@ Under **General**, select the UI language (`auto`, `en`, `de`), title, heat gene
 ![English editor and heating type selection](docs/screenshots/demo-editor-en.png)
 
 *English editor screenshot from the local demo with simulated HA data.*
+
+![Dutch editor](docs/screenshots/demo-editor-nl.png)
+
+*Dutch editor, v0.6.0, simulated HA data.*
 
 Example: a freely named oil boiler can use `fuel_type: oil` and `boiler_name: "My oil boiler"`. For backwards compatibility the fuel counter entity is still stored under `entities.gas_today` for all fuel types; the displayed label changes automatically. The unit is read from the entity and is not converted.
 
@@ -104,6 +108,10 @@ Open the chart icon next to the card title. Select a period and start an analysi
 
 *English overview with simulated data.*
 
+![Heating Analysis in Dutch](docs/screenshots/demo-analysis-nl.png)
+
+*Dutch overview, v0.6.0, simulated HA data.*
+
 The vertical dashed cursor displays a timestamp and the corresponding historical values. Mouse, keyboard and touch interactions are supported. Missing values are gaps, not zeros. The card shows progress during a new analysis; the previous successful snapshot remains available after a failed or cancelled run. Export the saved report without fetching history again. Analysis depends on HA Recorder access and retention.
 
 [Analysis guide and measurement limitations (DE)](docs/ANALYSIS.md)
@@ -120,7 +128,7 @@ The report contains three worksheets in the selected UI language:
 
 ![Excel overview rendered from a real export](docs/screenshots/excel/overview.png)
 
-*Rendered excerpt of a real older export, German UI. The English export uses the corresponding English worksheet and chart labels. Raw data and configured names are preserved.*
+*Rendered excerpt of a real older export, German UI. The selected UI language is used for worksheet names and chart labels. Raw data and configured names are preserved.*
 
 [Illustrated Excel guide (DE)](docs/EXCEL.md)
 

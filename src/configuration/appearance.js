@@ -1,22 +1,40 @@
 import { finiteNumber, clamp } from '../core/helpers.js';
 import { createDefaultConfig } from './defaults.js';
-
 // Only explicit hexadecimal colors enter inline CSS. Empty means theme default.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     appearanceColor
+// Date:         2026-12-29
+// Return Value: string
+// Comments:     Normalize supported colour values without injecting arbitrary CSS.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function appearanceColor(vValue)
 {
 	const sValue = typeof vValue === 'string' ? vValue.trim() : '';
 	return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(sValue) ? sValue.toLowerCase() : '';
 }
 
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Function:     normalizeAppearance
+// Date:         2026-12-29
+// Return Value: object
+// Comments:     Normalize card and component appearance options within their supported ranges.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function normalizeAppearance(oConfig)
 {
 	const oDefaults = createDefaultConfig();
-	for (const sKey of ['background_color', 'border_color', 'shadow_color', 'circuit_background_color', 'room_background_color', 'settings_background_color', 'instrument_background_color']) oConfig[sKey] = appearanceColor(oConfig[sKey]);
-	const oBounds = { background_opacity: [0, 100], circuit_background_opacity: [0, 100], room_background_opacity: [0, 100], settings_background_opacity: [0, 100], instrument_background_opacity: [0, 100], border_opacity: [0, 100], border_width: [0, 8], border_radius: [0, 50], shadow_opacity: [0, 100], shadow_blur: [0, 40], shadow_spread: [-10, 20], shadow_x: [-20, 20], shadow_y: [-20, 20] };
-	for (const [sKey, aRange] of Object.entries(oBounds)) oConfig[sKey] = clamp(finiteNumber(oConfig[sKey]) ?? oDefaults[sKey], ...aRange);
+	for (const sKey of ['background_color', 'border_color', 'shadow_color', 'circuit_background_color', 'room_background_color', 'settings_background_color', 'instrument_background_color'])
+	{
+		oConfig[sKey] = appearanceColor(oConfig[sKey]);
+	}
+	const oBounds = {
+		background_opacity: [0, 100], circuit_background_opacity: [0, 100], room_background_opacity: [0, 100], settings_background_opacity: [0, 100], instrument_background_opacity: [0, 100], border_opacity: [0, 100], border_width: [0, 8], border_radius: [0, 50], shadow_opacity: [0, 100], shadow_blur: [0, 40], shadow_spread: [-10, 20], shadow_x: [-20, 20], shadow_y: [-20, 20]
+	};
+	for (const [sKey, aRange] of Object.entries(oBounds))
+	{
+		oConfig[sKey] = clamp(finiteNumber(oConfig[sKey]) ?? oDefaults[sKey], ...aRange);
+	}
 	oConfig.show_shadow = oConfig.show_shadow === true;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     cardAppearance
 // Date:         2026-12-23

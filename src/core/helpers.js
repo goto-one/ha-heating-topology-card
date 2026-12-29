@@ -7,10 +7,10 @@ import { htLocale } from '../localization/i18n.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function escapeHtml(vValue)
 {
-	return String(vValue ?? '').replace(/[&<>"']/g, (sChar) =>
-	({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[sChar]));
+	return String(vValue ?? '').replace(/[&<>"']/g, (sChar) => ({
+		'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+	}[sChar]));
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     finiteNumber
 // Date:         2026-12-23
@@ -30,7 +30,6 @@ export function finiteNumber(vValue)
 	const dValue = Number(vValue);
 	return Number.isFinite(dValue) ? dValue : null;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     clamp
 // Date:         2026-12-23
@@ -41,12 +40,11 @@ export function clamp(dValue, dMinimum, dMaximum)
 {
 	return Math.min(dMaximum, Math.max(dMinimum, dValue));
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     formatValue
 // Date:         2026-12-23
 // Return Value: string
-// Comments:     Format a measurement in German, including its original unit.
+// Comments:     Format a measurement in the active locale, including its original unit.
 //               Optional minimum digits retain trailing zeros for modulation.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 export function formatValue(oValue, iDigits = 1, iMinimumDigits = 0)
@@ -55,14 +53,12 @@ export function formatValue(oValue, iDigits = 1, iMinimumDigits = 0)
 	{
 		return '—';
 	}
-	const sNumber = new Intl.NumberFormat(htLocale(),
-	{
+	const sNumber = new Intl.NumberFormat(htLocale(), {
 		minimumFractionDigits: Math.min(iDigits, iMinimumDigits),
 		maximumFractionDigits: iDigits,
 	}).format(oValue.value);
 	return `${sNumber}${oValue.unit ? ` ${oValue.unit}` : ''}`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     shortLabel
 // Date:         2026-12-23

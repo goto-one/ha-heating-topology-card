@@ -132,6 +132,22 @@ Both internal heat exchangers use fixed SVG user-space gradients along their exi
 
 `configuration/fuel.js` owns the bounded presentation vocabulary. The normalized `fuel_type` defaults to gas, independently of `boiler_name`. The historical `gas_today` role and `gas` report field retain their schema for compatibility and carry the selected fuel counter without conversion. Analysis reports include fuel type and name. Default gas cache keys remain identical to v0.3.3; other types isolate snapshots.
 
-## Localization (v0.5.0)
+## Localization (v0.6.0)
 
-`src/localization/` contains the English UI catalogue and synchronous language scope. The card resolves the language from configuration or HA locale on each render. Only static UI fragments are translated; runtime values and user-defined names are not. Chart caches and cursor callbacks use the render locale; analysis cache identity excludes the presentation language. Excel captures the language before asynchronous compression.
+`src/localization/` contains the shared message catalogue, static fragment map, explicit structural-fragment allowlist, generated catalogue and synchronous language scope. The German source keys and English canonical messages supply the two existing locales; the eight additional locales live in `messages.json`. `tools/build.mjs` verifies literal `htText`/`htMessage` keys and all static `htTemplate` fragments against these files using the repository-specific scanner in `tools/translation-keys.mjs`. Build and check fail for missing or unclassified keys, missing or empty language values and unused entries. No additional runtime dependency is used. The card resolves the language from configuration or HA locale on each render. Only static UI fragments are translated; runtime values and user-defined names are not. Chart caches and cursor callbacks use the render locale; analysis cache identity excludes the presentation language. Excel captures the language before asynchronous compression.
+
+## Structural cleanup (v0.6.1)
+
+The repository has 43 hand-written JavaScript modules and two generated
+modules. Analysis history and cache retain their existing storage identities.
+Internal analysis names replace obsolete advisor terminology; the established
+YAML keys, data fields and HTML/CSS hooks remain compatible.
+
+Excel generation is divided into `analysis/xlsx.js` (package assembly),
+`xlsx-xml.js` (shared XML, cells and styles), `xlsx-charts.js` (chart and drawing
+parts), `xlsx-sheets.js` (worksheet construction) and `xlsx-zip.js` (archive
+encoding). Statistics use focused helpers for emitters, source coverage,
+circuit settings and sampling. No runtime library was added.
+
+The build verifies source style and translation coverage. See
+[Coding Style](CODING_STYLE.md) for the automated gate and its limits.

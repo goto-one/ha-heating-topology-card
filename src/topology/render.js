@@ -11,7 +11,6 @@ import { storageTank, storagePorts } from '../components/storage-tank.js';
 import { emitterSymbol, emitterPorts } from '../components/emitters.js';
 import { changeoverValve, emitterValve } from '../components/valve.js';
 import { circuitParameterPanel } from '../components/parameter.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderTopology
 // Date:         2026-12-23
@@ -50,7 +49,6 @@ export function renderTopology(oConfig, oData)
 	const dMetricGap = (iValveX - 55 - iMetricFirst) / 2;
 	const dFlowMeterX = iMetricFirst + dMetricGap;
 	const aContent = [surfaceDefinitions(), inlineMeterMask(dFlowMeterX, iCommonSupplyY, iWidth, oLayout.height), pipeCrossingMask(iBoilerReturnRiserX, iSupplyY, iWidth, oLayout.height)];
-
 	// Shared supply and return are drawn once, regardless of operating mode.
 	// The heating supply crosses the boiler return with a visible bridge.
 	if (aRows.length)
@@ -62,7 +60,10 @@ export function renderTopology(oConfig, oData)
 	{
 		aContent.push(pipe(`M${oTankPorts.outlet.x} ${oTankPorts.outlet.y} H${iReturnJoinX} V${iReturnY}`, 'return', bStorage, oData.flowLph, bAnimate));
 		// Without heating branches this is simply an elbow, not a T.
-		if (aRows.length) aContent.push(junction(iReturnJoinX, iReturnY, 'return', bStorage || bHeating));
+		if (aRows.length)
+		{
+			aContent.push(junction(iReturnJoinX, iReturnY, 'return', bStorage || bHeating));
+		}
 		aContent.push(pipe(`M${iValveX} ${iCommonSupplyY} V${oTankPorts.inlet.y} H${oTankPorts.inlet.x}`, 'supply', bStorage, oData.flowLph, bAnimate));
 	}
 	if (aRows.length)
@@ -83,14 +84,12 @@ export function renderTopology(oConfig, oData)
 		aContent.push(storageTank(oConfig, oData, iTankX, bStorage, bAnimate));
 		aContent.push(changeoverValve(oConfig.entities.charge, oData.route, iValveX, iCommonSupplyY));
 	}
-
 	// The instruments are attached to the common lines upstream of the route
 	// change. They remain valid in heating and DHW mode; no values are invented.
 	aContent.push(measurement(iMetricFirst, iCommonSupplyY, htText('Vorlauf'), oData.supply, 1, 'warm-text'));
 	aContent.push(measurement(dFlowMeterX, iCommonSupplyY, htText('Volumenstrom'), oData.flow, 3, '', false, 'flow'));
 	aContent.push(measurement(iMetricFirst + dMetricGap * 2, iCommonSupplyY, htText('Anlagendruck'), oData.pressure, 2, '', false, 'pressure'));
 	aContent.push(compactReturnMeasurement(iReturnMetricX, iReturnY, oData.return));
-
 	// Each row is a supply/return manifold with parallel emitters. Multiple
 	// circuits get their own branch; no separate circuit flow is invented.
 	for (const oCircuitLayout of oLayout.circuits)
@@ -104,10 +103,22 @@ export function renderTopology(oConfig, oData)
 		aContent.push(`<rect class="circuit-body" x="${oCircuitLayout.x}" y="${oCircuitLayout.top}" width="${oCircuitLayout.width}" height="${oCircuitLayout.bottom - oCircuitLayout.top}" rx="9"/>`);
 		aContent.push(svgText(oCircuitLayout.x + 17, oCircuitLayout.top + 29, oCircuit.name, 'heading', 'start', 40));
 		const aCircuitLabels = [];
-		if (oCircuit.pumpEntity) aCircuitLabels.push(htTemplate`Pumpe ${stateLabel(oCircuit.pump)}`);
-		if (oCircuit.flow.entity) aCircuitLabels.push(htTemplate`Durchfluss ${formatValue(oCircuit.flow, 3)}`);
-		if (oCircuit.supply.entity) aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
-		if (oCircuit.return.entity) aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
+		if (oCircuit.pumpEntity)
+		{
+			aCircuitLabels.push(htTemplate`Pumpe ${stateLabel(oCircuit.pump)}`);
+		}
+		if (oCircuit.flow.entity)
+		{
+			aCircuitLabels.push(htTemplate`Durchfluss ${formatValue(oCircuit.flow, 3)}`);
+		}
+		if (oCircuit.supply.entity)
+		{
+			aCircuitLabels.push(`VL ${formatValue(oCircuit.supply)}`);
+		}
+		if (oCircuit.return.entity)
+		{
+			aCircuitLabels.push(`RL ${formatValue(oCircuit.return)}`);
+		}
 		aContent.push(svgText(oCircuitLayout.x + oCircuitLayout.width - 17, oCircuitLayout.top + 29, aCircuitLabels.join('  ·  '), 'tiny muted', 'end', 90));
 		if (oCircuitLayout.parameters && oCircuitLayout.index > 0)
 		{
@@ -119,7 +130,10 @@ export function renderTopology(oConfig, oData)
 		}
 		for (const oRow of oCircuitLayout.rows)
 		{
-			if (oRow.labelY !== null) aContent.push(svgText(oCircuitLayout.x + 14, oRow.labelY, oRow.name, 'tiny muted strand-label', 'start', 48));
+			if (oRow.labelY !== null)
+			{
+				aContent.push(svgText(oCircuitLayout.x + 14, oRow.labelY, oRow.name, 'tiny muted strand-label', 'start', 48));
+			}
 			for (const oRoomLayout of oRow.rooms)
 			{
 				aContent.push(`<rect class="room-body" data-strand="${oRow.number}" data-room="${oRoomLayout.index}" data-circuit="${oCircuitLayout.index}" x="${oRoomLayout.x}" y="${oRoomLayout.y}" width="${oRoomLayout.width}" height="${oRoomLayout.height}" rx="5"/>`);
@@ -170,6 +184,9 @@ export function renderTopology(oConfig, oData)
 			}
 		}
 	}
-	if (!oLayout.circuits.length && !oConfig.show_storage) aContent.push(svgText(iWidth / 2, 453, htText('Noch keine Heizkreise oder Heizflächen konfiguriert'), 'label muted', 'middle'));
+	if (!oLayout.circuits.length && !oConfig.show_storage)
+	{
+		aContent.push(svgText(iWidth / 2, 453, htText('Noch keine Heizkreise oder Heizflächen konfiguriert'), 'label muted', 'middle'));
+	}
 	return htTemplate`<svg class="topology" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${iWidth} ${oLayout.height}" role="group" aria-label="Hydraulisches Anlagenbild" style="--ht-diagram-min-width:${Math.round(iWidth * 0.65)}px">${aContent.join('')}</svg>`;
 }

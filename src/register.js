@@ -1,7 +1,6 @@
 import { VERSION, CARD_TYPE, EDITOR_TYPE } from './core/constants.js';
 import { HeatingTopologyCard } from './card.js';
 import { HeatingTopologyEditor } from './editor/editor.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     registerCard
 // Date:         2026-12-23
@@ -10,8 +9,14 @@ import { HeatingTopologyEditor } from './editor/editor.js';
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 function registerCard()
 {
-	if (!customElements.get(EDITOR_TYPE)) customElements.define(EDITOR_TYPE, HeatingTopologyEditor);
-	if (!customElements.get(CARD_TYPE)) customElements.define(CARD_TYPE, HeatingTopologyCard);
+	if (!customElements.get(EDITOR_TYPE))
+	{
+		customElements.define(EDITOR_TYPE, HeatingTopologyEditor);
+	}
+	if (!customElements.get(CARD_TYPE))
+	{
+		customElements.define(CARD_TYPE, HeatingTopologyCard);
+	}
 	window.customCards = window.customCards || [];
 	if (!window.customCards.some((oCard) => oCard.type === CARD_TYPE))
 	{

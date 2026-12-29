@@ -1,10 +1,9 @@
-import { htText, htTemplate } from '../localization/i18n.js';
+import { htText, htTemplate, HT_LANGUAGES } from '../localization/i18n.js';
 import { FUEL_TYPES, fuelLabels } from '../configuration/fuel.js';
 import { VERSION, MAX_CIRCUITS, MAX_ROOMS, MAX_EMITTERS } from '../core/constants.js';
 import { escapeHtml } from '../core/helpers.js';
 import { groupStrands, strandCount, strandName } from '../topology/strands.js';
 import { editorField, editorSelect, editorNumber, editorColor } from './fields.js';
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     editorButton
 // Date:         2026-12-23
@@ -15,7 +14,6 @@ export function editorButton(sAction, sPath, sLabel, bDisabled = false, sClass =
 {
 	return `<button type="button" class="${sClass}" data-action="${sAction}" data-list="${escapeHtml(sPath)}" ${bDisabled ? 'disabled' : ''}>${escapeHtml(sLabel)}</button>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderStrandEditor
 // Date:         2026-12-23
@@ -28,7 +26,10 @@ export function renderStrandEditor(oCircuit, iCircuit)
 	const iCount = strandCount(oCircuit.strand_count);
 	const sPath = `circuits.${iCircuit}.strand_count`;
 	const sSelect = editorSelect(htText('Anzahl Stränge'), sPath, oCircuit.strand_count, [['auto', htText('Automatisch (3 Räume pro Zeile)')], ['1', htText('1 Strang')], ['2', htText('2 Stränge')], ['3', htText('3 Stränge')]]);
-	if (iCount === null) return htTemplate`${sSelect}<p class="sub-label">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>`;
+	if (iCount === null)
+	{
+		return htTemplate`${sSelect}<p class="sub-label">Für eine freie Zuordnung 1–3 Stränge auswählen. Die bisherige Reihenfolge bleibt als Ausgangspunkt erhalten.</p>`;
+	}
 	const fnMoveSelect = (sKind, iRoom, iEmitter, iStrand, sName) => htTemplate`<select class="strand-select" data-move-kind="${sKind}" data-move-circuit="${iCircuit}" data-move-room="${iRoom}" data-move-emitter="${iEmitter}" aria-label="${escapeHtml(sName)} in Strang verschieben"><option value="" selected>${sKind === 'room' ? htText('Raum verschieben …') : htText('Zielstrang …')}</option>${Array.from({ length: iCount }, (_, iIndex) => `<option value="${iIndex + 1}" ${sKind === 'emitter' && iStrand === iIndex + 1 ? 'disabled' : ''}>${escapeHtml(strandName(oCircuit, iIndex + 1))}</option>`).join('')}</select>`;
 	const sRows = groupStrands(oCircuit).map((oStrand) =>
 	{
@@ -39,7 +40,8 @@ export function renderStrandEditor(oCircuit, iCircuit)
 			const sDrag = `data-drag-circuit="${iCircuit}" data-drag-room="${oGroup.index}"`;
 			const sRoomName = escapeHtml(oRoom.name || htTemplate`Raum ${oGroup.index + 1}`);
 			const fnOrderButton = (iDirection, bDisabled) => htTemplate`<button type="button" class="strand-order" data-order-circuit="${iCircuit}" data-order-strand="${oStrand.number}" data-order-room="${oGroup.index}" data-order-direction="${iDirection}" aria-label="${sRoomName} nach ${iDirection < 0 ? htText('vorne') : htText('hinten')}" ${bDisabled ? 'disabled' : ''}>${iDirection < 0 ? '↑' : '↓'}</button>`;
-			return htTemplate`<div class="strand-room" ${sTarget} data-drop-before="${oGroup.index}"><div class="strand-room-head"><button type="button" class="strand-grip" draggable="true" data-drag-kind="room" ${sDrag} title="Ganzen Raum mit allen Heizflächen ziehen" aria-label="${sRoomName} komplett ziehen">⠿ ${sRoomName}</button><div class="strand-order-buttons">${fnOrderButton(-1, iPosition === 0)}${fnOrderButton(1, iPosition === oStrand.rooms.length - 1)}</div></div>${fnMoveSelect('room', oGroup.index, -1, oStrand.number, oRoom.name)}${oGroup.emitters.map((iEmitter) => {
+			return htTemplate`<div class="strand-room" ${sTarget} data-drop-before="${oGroup.index}"><div class="strand-room-head"><button type="button" class="strand-grip" draggable="true" data-drag-kind="room" ${sDrag} title="Ganzen Raum mit allen Heizflächen ziehen" aria-label="${sRoomName} komplett ziehen">⠿ ${sRoomName}</button><div class="strand-order-buttons">${fnOrderButton(-1, iPosition === 0)}${fnOrderButton(1, iPosition === oStrand.rooms.length - 1)}</div></div>${fnMoveSelect('room', oGroup.index, -1, oStrand.number, oRoom.name)}${oGroup.emitters.map((iEmitter) =>
+			{
 				const oEmitter = oRoom.emitters[iEmitter];
 				const sName = oEmitter.name || htTemplate`Heizfläche ${iEmitter + 1}`;
 				return htTemplate`<div class="strand-emitter"><button type="button" class="strand-grip emitter-grip" draggable="true" data-drag-kind="emitter" ${sDrag} data-drag-emitter="${iEmitter}" title="Nur diese Heizfläche ziehen" aria-label="${escapeHtml(oRoom.name + ': ' + sName)} ziehen">⠿ ${escapeHtml(sName)}</button>${fnMoveSelect('emitter', oGroup.index, iEmitter, oStrand.number, oRoom.name + ': ' + sName)}</div>`;
@@ -49,7 +51,6 @@ export function renderStrandEditor(oCircuit, iCircuit)
 	}).join('');
 	return htTemplate`${sSelect}<p class="sub-label">Einfachste Bedienung: Zielstrang im Auswahlfeld wählen. Zum Sortieren die Pfeile nutzen. Alternativ den Raum am Namensgriff oder eine einzelne Heizfläche am eigenen Griff ziehen; auf einer Raumkarte ablegen = davor einfügen, am Strangende = anhängen. Beim Reduzieren der Anzahl werden entfallende Zuordnungen in den letzten verbleibenden Strang verschoben. Leere Stränge erscheinen nur hier.</p><div class="strand-board">${sRows}</div>`;
 }
-
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Function:     renderEditor
 // Date:         2026-12-23
@@ -61,7 +62,7 @@ export function renderEditor(oConfig, aOpen, aEntityIds)
 	const fnDetails = (sKey, sTitle, sBody) => `<details data-section="${escapeHtml(sKey)}" ${aOpen.includes(sKey) ? 'open' : ''}><summary>${escapeHtml(sTitle)}</summary>${sBody}</details>`;
 	const fnEntity = (sLabel, sPath, sValue, sDomains = 'sensor,binary_sensor,switch,input_boolean,input_number,number,climate') => editorField(sLabel, sPath, sValue, 'entity', sDomains);
 	const oFuel = fuelLabels(oConfig.fuel_type);
-	const aGeneral = [editorSelect(htText('Sprache'), 'language', oConfig.language, [['auto', htText('Automatisch (Home Assistant)')], ['de', 'Deutsch'], ['en', 'English']]), editorField(htText('Kartentitel'), 'title', oConfig.title), editorField(htText('Name des Wärmeerzeugers'), 'boiler_name', oConfig.boiler_name), editorSelect(htText('Heizungstyp'), 'fuel_type', oFuel.id, FUEL_TYPES.map(([sId]) => [sId, fuelLabels(sId).name])), editorSelect(htText('Darstellung'), 'theme', oConfig.theme, [['auto', htText('Automatisch')], ['light', htText('Hell')], ['dark', htText('Dunkel')]]), editorField(htText('Animationen aktivieren'), 'animations', oConfig.animations, 'checkbox'), editorField(htText('Legende anzeigen'), 'show_legend', oConfig.show_legend, 'checkbox'), editorField(htTemplate`${oFuel.short}/Strom: Vergleich zum Vortag anzeigen`, 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), htText('<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>'), editorField(htText('Heating Analysis anzeigen'), 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField(htText('Analyse: zusätzliche relevante Entitäten automatisch erkennen'), 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField(htText('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)'), 'advisor_extra_entities', oConfig.advisor_extra_entities), htText('<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>'), editorField(htText('Sollwerte über Plus/Minus verändern (optional)'), 'allow_controls', oConfig.allow_controls, 'checkbox'), htText('<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>')];
+	const aGeneral = [editorSelect(htText('Sprache'), 'language', oConfig.language, [['auto', htText('Automatisch (Home Assistant)')], ...HT_LANGUAGES.map(([sId, sName]) => [sId, sName])]), editorField(htText('Kartentitel'), 'title', oConfig.title), editorField(htText('Name des Wärmeerzeugers'), 'boiler_name', oConfig.boiler_name), editorSelect(htText('Heizungstyp'), 'fuel_type', oFuel.id, FUEL_TYPES.map(([sId]) => [sId, fuelLabels(sId).name])), editorSelect(htText('Darstellung'), 'theme', oConfig.theme, [['auto', htText('Automatisch')], ['light', htText('Hell')], ['dark', htText('Dunkel')]]), editorField(htText('Animationen aktivieren'), 'animations', oConfig.animations, 'checkbox'), editorField(htText('Legende anzeigen'), 'show_legend', oConfig.show_legend, 'checkbox'), editorField(htTemplate`${oFuel.short}/Strom: Vergleich zum Vortag anzeigen`, 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), htText('<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>'), editorField(htText('Heating Analysis anzeigen'), 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField(htText('Analyse: zusätzliche relevante Entitäten automatisch erkennen'), 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField(htText('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)'), 'advisor_extra_entities', oConfig.advisor_extra_entities), htText('<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>'), editorField(htText('Sollwerte über Plus/Minus verändern (optional)'), 'allow_controls', oConfig.allow_controls, 'checkbox'), htText('<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>')];
 	const aAppearance = [
 		editorColor(htText('Hintergrundfarbe'), 'background_color', oConfig.background_color, '#111315'),
 		editorNumber(htText('Hintergrunddeckkraft (%)'), 'background_opacity', oConfig.background_opacity, 0, 100),
@@ -103,7 +104,7 @@ export function renderEditor(oConfig, aOpen, aEntityIds)
 	const sCircuits = oConfig.circuits.map((oCircuit, iCircuit) =>
 	{
 		const sC = `circuits.${iCircuit}`;
-		const aFields = [editorField('Name', `${sC}.name`, oCircuit.name), fnEntity(htText('Eigene Kreispumpe (optional)'), `${sC}.pump_entity`, oCircuit.pump_entity), editorField(htText('Kreispumpe: EIN-Zustand (optional)'), `${sC}.pump_active_value`, oCircuit.pump_active_value), editorField(htText('Kreispumpe: AUS-Zustand (optional)'), `${sC}.pump_inactive_value`, oCircuit.pump_inactive_value), fnEntity(htText('Volumenstrom des Kreises (optional)'), `${sC}.flow_entity`, oCircuit.flow_entity), fnEntity(htText('Vorlauf des Kreises (optional)'), `${sC}.supply_entity`, oCircuit.supply_entity), fnEntity(htText('Rücklauf des Kreises (optional)'), `${sC}.return_entity`, oCircuit.return_entity), fnEntity(htText('Raum-Solltemperatur des Heizkreises'), `${sC}.room_target_entity`, oCircuit.room_target_entity, 'number,input_number,sensor,climate'), fnEntity(htText('Heizkennlinie: Verschiebung / Niveau'), `${sC}.level_entity`, oCircuit.level_entity, 'number,input_number,sensor'), fnEntity(htText('Heizkennlinie: Neigung'), `${sC}.slope_entity`, oCircuit.slope_entity, 'number,input_number,sensor')];
+		const aFields = [editorField(htText('Name'), `${sC}.name`, oCircuit.name), fnEntity(htText('Eigene Kreispumpe (optional)'), `${sC}.pump_entity`, oCircuit.pump_entity), editorField(htText('Kreispumpe: EIN-Zustand (optional)'), `${sC}.pump_active_value`, oCircuit.pump_active_value), editorField(htText('Kreispumpe: AUS-Zustand (optional)'), `${sC}.pump_inactive_value`, oCircuit.pump_inactive_value), fnEntity(htText('Volumenstrom des Kreises (optional)'), `${sC}.flow_entity`, oCircuit.flow_entity), fnEntity(htText('Vorlauf des Kreises (optional)'), `${sC}.supply_entity`, oCircuit.supply_entity), fnEntity(htText('Rücklauf des Kreises (optional)'), `${sC}.return_entity`, oCircuit.return_entity), fnEntity(htText('Raum-Solltemperatur des Heizkreises'), `${sC}.room_target_entity`, oCircuit.room_target_entity, 'number,input_number,sensor,climate'), fnEntity(htText('Heizkennlinie: Verschiebung / Niveau'), `${sC}.level_entity`, oCircuit.level_entity, 'number,input_number,sensor'), fnEntity(htText('Heizkennlinie: Neigung'), `${sC}.slope_entity`, oCircuit.slope_entity, 'number,input_number,sensor')];
 		const sRooms = oCircuit.rooms.map((oRoom, iRoom) =>
 		{
 			const sR = `${sC}.rooms.${iRoom}`;
