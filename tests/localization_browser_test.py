@@ -107,6 +107,21 @@ with sync_playwright() as pw:
         data=ET.fromstring(z.read('xl/worksheets/sheet2.xml'))
         check(len(data.findall('s:sheetData/s:row',ns))==before['rows']+1,'Dutch XLSX retains raw rows and parses as XML')
     check(page.evaluate('calls.length')==before['calls'],'Dutch export does not fetch history')
+    # v0.7.3: Minimal YAML must not hard-code the developer's boiler model.
+    # The generated name and editor placeholder follow HA locale changes;
+    # no translated fallback is written to boiler_name.
+    check(page.evaluate("customElements.get('ha-heating-topology-card').getStubConfig().boiler_name")=='','card picker keeps translated neutral name unset')
+    page.evaluate("""() => {
+      const minimal={type:'custom:ha-heating-topology-card',language:'auto',show_advisor:false};
+      card.setConfig(minimal);editor.setConfig(minimal);
+    }""")
+    for language, locale in [('de','de-DE'),('en','en-GB'),('nl','nl-NL'),('fr','fr-FR'),('es','es-ES'),('it','it-IT'),('pt','pt-PT'),('pl','pl-PL'),('cs','cs-CZ'),('tr','tr-TR')]:
+        page.evaluate("(lang) => { fixture.hass.language=lang; card.hass=fixture.hass; editor.hass=fixture.hass; }",locale)
+        default={'de':'Wärmeerzeuger','en':'Heat generator'}.get(language) or messages['Heat generator'][language]
+        input_name=page.locator('#editor input[data-path=boiler_name]')
+        check(page.locator('#card .boiler-heading').text_content()==default,f'{language}: YAML default boiler name translated')
+        check(input_name.input_value()=='' and input_name.get_attribute('placeholder')==default,f'{language}: editor placeholder translated without storing name')
+        check(page.evaluate("card._oConfig.boiler_name==='' && editor._oConfig.boiler_name===''") ,f'{language}: localized default not persisted as custom name')
     check(not errors,f'no browser errors: {errors}')
     browser.close()
 print(f'{count} localization browser checks passed')

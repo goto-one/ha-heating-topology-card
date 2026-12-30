@@ -1,9 +1,9 @@
-/* Heating Topology Card v0.7.2 | Generated from src/ | Beta */
+/* Heating Topology Card v0.7.3 | Generated from src/ | Beta */
 (() => {
 'use strict';
 
 // --- src/core/constants.js ---
-const VERSION = '0.7.2';
+const VERSION = '0.7.3';
 const CARD_TYPE = 'ha-heating-topology-card';
 const EDITOR_TYPE = `${CARD_TYPE}-editor`;
 const FLOW_THRESHOLD = 5; // l/h: suppress sensor noise around zero.
@@ -415,7 +415,7 @@ function createDefaultConfig()
 	return {
 		type: `custom:${CARD_TYPE}`,
 		title: htText('Heizungsanlage'),
-		boiler_name: 'Vitodens 300',
+		boiler_name: '', // Empty: show the localized neutral generator label at render time.
 		language: 'auto', // Follow HA language unless explicitly selected.
 		fuel_type: 'gas', // Presentation only; retain legacy gas_today sensor key.
 		theme: 'auto',
@@ -2530,7 +2530,7 @@ function analyzeHistory(oResult, oConfig, oHass, iFrom = oResult.start, iTo = oR
 	const oSeries = analysisSampleSeries(oResult, oDefinitions, iFrom, iTo);
 	return {
 		fuelType: normalizeFuelType(oConfig.fuel_type),
-		boilerName: oConfig.boiler_name || 'Wärmeerzeuger',
+		boilerName: oConfig.boiler_name || '', // Keep the neutral fallback language-independent in cached reports.
 		start: iFrom,
 		end: iTo,
 		hours: (iTo - iFrom) / HOUR,
@@ -3795,7 +3795,7 @@ function xlsxSummarySheet(oReport, oResult, oOptions)
 	const fnStat = (sName, vItem, sUnit) => [sName, sUnit, vItem.min, vItem.mean, vItem.max, vItem.hours];
 	const oSummaryReport = oReport, oBurner = oSummaryReport.burner, oFuel = fuelLabels(oSummaryReport.fuelType ?? oOptions.config?.fuel_type);
 	fnBand(htText('Heating Analysis | Betriebsanalyse'), 1, 32);
-	fnRow(['Version', oOptions.version || '', htText('Wärmeerzeuger'), oSummaryReport.boilerName || oOptions.config?.boiler_name || '', htText('Heizungstyp'), oFuel.name], 0, 28);
+	fnRow(['Version', oOptions.version || '', htText('Wärmeerzeuger'), oOptions.config?.boiler_name || oSummaryReport.boilerName || htText('Wärmeerzeuger'), htText('Heizungstyp'), oFuel.name], 0, 28);
 	fnBand(htTemplate`Zeitraum (UTC): ${xlsxIsoDate(oSummaryReport.start).slice(0, 16).replace('T', ' ')} – ${xlsxIsoDate(oSummaryReport.end).slice(0, 16).replace('T', ' ')}`, 4, 24);
 	if (oOptions.created)
 	{
@@ -4948,7 +4948,7 @@ function boiler(oConfig, oData)
 		${sHeatExchanger}
 		${boilerEnergy(oData.gas, 178, htTemplate`${oFuel.short} heute`, 'warm-text', oConfig.show_energy_comparison)}
 		${boilerEnergy(oData.electricity, 240, htText('Strom heute'), 'cool-text', oConfig.show_energy_comparison)}
-		<title>${escapeHtml(oConfig.boiler_name)} · Wärmeerzeuger</title></g>`;
+		<title>${escapeHtml(oConfig.boiler_name || htText('Wärmeerzeuger'))} · Wärmeerzeuger</title></g>`;
 }
 
 // --- src/components/pump.js ---
@@ -5361,9 +5361,8 @@ class HeatingTopologyCard extends HTMLElement
 	{
 		return htWithLanguage(htResolveLanguage({}, { language: globalThis.navigator?.language }), () =>
 		{
-			const oStubConfig = createDefaultConfig();
-			oStubConfig.boiler_name = htText('Wärmeerzeuger');
-			return oStubConfig;
+			// Keep an untouched name empty so it follows HA language changes.
+			return createDefaultConfig();
 		});
 	}
 
@@ -6085,7 +6084,7 @@ class HeatingTopologyCard extends HTMLElement
 // Return Value: string
 // Comments:     Native entity picker when available, datalist fallback otherwise.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = '')
+function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = '', sPlaceholder = '')
 {
 	const sKey = escapeHtml(sPath);
 	const sValue = escapeHtml(vValue);
@@ -6098,7 +6097,8 @@ function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = '')
 	{
 		return `<label class="field"><span>${sSafeLabel}</span><ha-entity-picker data-picker="${sKey}" data-domains="${escapeHtml(sDomains)}" aria-label="${sSafeLabel}"></ha-entity-picker></label>`;
 	}
-	return `<label class="field"><span>${sSafeLabel}</span><input type="text" data-path="${sKey}" value="${sValue}" ${sKind === 'entity' ? 'list="entity-ids" placeholder="sensor.…" autocomplete="off"' : ''}/></label>`;
+	const sHint = sKind === 'text' && sPlaceholder ? ` placeholder="${escapeHtml(sPlaceholder)}"` : '';
+	return `<label class="field"><span>${sSafeLabel}</span><input type="text" data-path="${sKey}" value="${sValue}"${sHint} ${sKind === 'entity' ? 'list="entity-ids" placeholder="sensor.…" autocomplete="off"' : ''}/></label>`;
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -6223,7 +6223,7 @@ function renderEditor(oConfig, aOpen, aEntityIds)
 	const fnDetails = (sKey, sTitle, sBody) => `<details data-section="${escapeHtml(sKey)}" ${aOpen.includes(sKey) ? 'open' : ''}><summary>${escapeHtml(sTitle)}</summary>${sBody}</details>`;
 	const fnEntity = (sLabel, sPath, sValue, sDomains = 'sensor,binary_sensor,switch,input_boolean,input_number,number,climate') => editorField(sLabel, sPath, sValue, 'entity', sDomains);
 	const oFuel = fuelLabels(oConfig.fuel_type);
-	const aGeneral = [editorSelect(htText('Sprache'), 'language', oConfig.language, [['auto', htText('Automatisch (Home Assistant)')], ...HT_LANGUAGES.map(([sId, sName]) => [sId, sName])]), editorField(htText('Kartentitel'), 'title', oConfig.title), editorField(htText('Name des Wärmeerzeugers'), 'boiler_name', oConfig.boiler_name), editorSelect(htText('Heizungstyp'), 'fuel_type', oFuel.id, FUEL_TYPES.map(([sId]) => [sId, fuelLabels(sId).name])), editorSelect(htText('Darstellung'), 'theme', oConfig.theme, [['auto', htText('Automatisch')], ['light', htText('Hell')], ['dark', htText('Dunkel')]]), editorField(htText('Animationen aktivieren'), 'animations', oConfig.animations, 'checkbox'), editorField(htText('Legende anzeigen'), 'show_legend', oConfig.show_legend, 'checkbox'), editorField(htTemplate`${oFuel.short}/Strom: Vergleich zum Vortag anzeigen`, 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), htText('<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>'), editorField(htText('Heating Analysis anzeigen'), 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField(htText('Analyse: zusätzliche relevante Entitäten automatisch erkennen'), 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField(htText('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)'), 'advisor_extra_entities', oConfig.advisor_extra_entities), htText('<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>'), editorField(htText('Sollwerte über Plus/Minus verändern (optional)'), 'allow_controls', oConfig.allow_controls, 'checkbox'), htText('<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>')];
+	const aGeneral = [editorSelect(htText('Sprache'), 'language', oConfig.language, [['auto', htText('Automatisch (Home Assistant)')], ...HT_LANGUAGES.map(([sId, sName]) => [sId, sName])]), editorField(htText('Kartentitel'), 'title', oConfig.title), editorField(htText('Name des Wärmeerzeugers'), 'boiler_name', oConfig.boiler_name, 'text', '', htText('Wärmeerzeuger')), editorSelect(htText('Heizungstyp'), 'fuel_type', oFuel.id, FUEL_TYPES.map(([sId]) => [sId, fuelLabels(sId).name])), editorSelect(htText('Darstellung'), 'theme', oConfig.theme, [['auto', htText('Automatisch')], ['light', htText('Hell')], ['dark', htText('Dunkel')]]), editorField(htText('Animationen aktivieren'), 'animations', oConfig.animations, 'checkbox'), editorField(htText('Legende anzeigen'), 'show_legend', oConfig.show_legend, 'checkbox'), editorField(htTemplate`${oFuel.short}/Strom: Vergleich zum Vortag anzeigen`, 'show_energy_comparison', oConfig.show_energy_comparison, 'checkbox'), htText('<p class="sub-label">Vergleich zur gleichen Uhrzeit in der HA-Zeitzone, sofern Recorder-Verlauf für die Tagesverbrauchssensoren verfügbar ist.</p>'), editorField(htText('Heating Analysis anzeigen'), 'show_advisor', oConfig.show_advisor, 'checkbox'), editorField(htText('Analyse: zusätzliche relevante Entitäten automatisch erkennen'), 'advisor_discovery', oConfig.advisor_discovery, 'checkbox'), editorField(htText('Analyse: weitere Entitäts-IDs (kommagetrennt, optional)'), 'advisor_extra_entities', oConfig.advisor_extra_entities), htText('<p class="sub-label">Die Betriebsanalyse liest erst nach Analyse-Start historische HA-Daten. Keine Einstellvorschläge oder automatischen Sollwertänderungen.</p>'), editorField(htText('Sollwerte über Plus/Minus verändern (optional)'), 'allow_controls', oConfig.allow_controls, 'checkbox'), htText('<p class="sub-label">Standardmäßig nur lesend. Bei Freigabe werden ausschließlich die zugeordneten Sollwert-Entitäten über HA-Dienste geändert, sofern gültige Grenzen und Schrittweiten verfügbar sind.</p>')];
 	const aAppearance = [
 		editorColor(htText('Hintergrundfarbe'), 'background_color', oConfig.background_color, '#111315'),
 		editorNumber(htText('Hintergrunddeckkraft (%)'), 'background_opacity', oConfig.background_opacity, 0, 100),

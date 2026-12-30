@@ -69,7 +69,7 @@ export function createDefaultConfig()
 	return {
 		type: `custom:${CARD_TYPE}`,
 		title: htText('Heizungsanlage'),
-		boiler_name: 'Vitodens 300',
+		boiler_name: '', // Empty: show the localized neutral generator label at render time.
 		language: 'auto', // Follow HA language unless explicitly selected.
 		fuel_type: 'gas', // Presentation only; retain legacy gas_today sensor key.
 		theme: 'auto',

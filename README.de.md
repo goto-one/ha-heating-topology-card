@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-**Home Assistant · v0.7.2 (Beta) · 10 Sprachen · MIT · HACS Custom Repository**
+**Home Assistant · v0.7.3 (Beta) · 10 Sprachen · MIT · offizieller HACS-Katalog**
 
 [English README](README.md) · [MIT-Lizenz](LICENSE)
 
@@ -48,7 +48,7 @@ Keine externe Diagrammbibliothek, kein externer Dienst, keine zusätzliche Heizu
 
 ### Über HACS (empfohlen)
 
-Voraussetzungen: Home Assistant mit installiertem HACS, ein erreichbares öffentliches GitHub-Repository und ein veröffentlichtes Release mit JS-Asset. Zuerst in HACS nach **Heating Topology Card** suchen. Falls die Karte noch nicht gelistet ist, wie nachfolgend als Custom Repository installieren. Die offizielle Einreichung [#17501](https://github.com/hacs/default/pull/17501) ist erfolgt; die Freigabe ist hier noch nicht bestätigt.
+Voraussetzungen: Home Assistant mit installiertem HACS, ein erreichbares öffentliches GitHub-Repository und ein veröffentlichtes Release mit JS-Asset. Die Heating Topology Card wurde offiziell in den [HACS-Katalog (#17501)](https://github.com/hacs/default/pull/17501) aufgenommen. In HACS nach **Heating Topology Card** suchen und direkt installieren. Die folgenden Schritte für ein Custom Repository sind nur eine Alternative, falls der Katalogeintrag in der eigenen Installation noch nicht sichtbar ist.
 
 1. HACS öffnen → Drei-Punkte-Menü → **Benutzerdefinierte Repositorys**.
 2. `https://github.com/goto-one/ha-heating-topology-card` eintragen. Kategorie **Dashboard** wählen (ältere HACS-Versionen: Lovelace/Plugin).
@@ -71,11 +71,13 @@ Updates über HACS installieren und die Ansicht neu laden.
 
 ### Manuelle Installation
 
-Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.7.2`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
+Die Datei `ha-heating-topology-card.js` aus einem [GitHub-Release](https://github.com/goto-one/ha-heating-topology-card/releases) nach `/config/www/` kopieren. In HA als JavaScript-Modul registrieren: `/local/ha-heating-topology-card.js?v=0.7.3`. Bei einem manuellen Update die Datei und den Versionsparameter ersetzen. Für die Ressourcenverwaltung kann der erweiterte Benutzermodus nötig sein.
 
 ## Einrichtung
 
 Unter **Allgemein → Sprache** stehen Automatisch (Home Assistant) und zehn Sprachen zur Auswahl: Deutsch, English, Nederlands, Français, Español, Italiano, Português, Polski, Čeština, Türkçe. Die Sprache beeinflusst die Bedienoberfläche und die Excel-Beschriftungen; eigene Namen, Entitäten und Messwerte bleiben unverändert. Automatisch nutzt die unterstützte HA-Basissprache (z. B. `nl-NL` → `nl`), andernfalls Englisch; ohne HA-Sprachangabe Deutsch.
+
+Wenn `boiler_name` im YAML fehlt oder leer bleibt, zeigt die Karte automatisch eine **neutrale, übersetzte Wärmeerzeuger-Bezeichnung** in der eingestellten Sprache an. Der Standard passt sich beim Sprachwechsel an; ein selbst vergebener Gerätename bleibt unverändert.
 
 Eine manuelle Karte benötigt zum Einstieg nur:
 

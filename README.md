@@ -1,6 +1,6 @@
 # Heating Topology Card
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-blue.svg)](https://hacs.xyz/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Validation](https://github.com/goto-one/ha-heating-topology-card/actions/workflows/tests.yml/badge.svg)](https://github.com/goto-one/ha-heating-topology-card/actions/workflows/tests.yml)
 [![HACS validation](https://github.com/goto-one/ha-heating-topology-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/goto-one/ha-heating-topology-card/actions/workflows/hacs.yml)
@@ -49,7 +49,7 @@ Flames and embers appear only when the configured burner state is explicitly on.
 
 ### HACS (recommended)
 
-Search HACS for **Heating Topology Card** first. If it is not yet listed, install it as a **custom dashboard repository** using the steps below. Official catalogue submission: [HACS PR #17501](https://github.com/hacs/default/pull/17501) (approval not yet confirmed here).
+Heating Topology Card is included in the official HACS catalog ([approved submission #17501](https://github.com/hacs/default/pull/17501)). Search for **Heating Topology Card** in HACS and install it directly. The custom repository method below is an alternative only if the catalog entry is not yet visible in your installation.
 
 1. Open HACS → three-dot menu → **Custom repositories**.
 2. Add `https://github.com/goto-one/ha-heating-topology-card` and choose **Dashboard** (called Lovelace/Plugin in older HACS releases).
@@ -71,7 +71,7 @@ Install future updates through HACS and reload the dashboard.
 Download `ha-heating-topology-card.js` from [Releases](https://github.com/goto-one/ha-heating-topology-card/releases), copy it to `/config/www/`, then register it as a JavaScript module:
 
 ```text
-/local/ha-heating-topology-card.js?v=0.7.2
+/local/ha-heating-topology-card.js?v=0.7.3
 ```
 
 When updating manually, replace the file and version query parameter. Advanced mode may be necessary to manage dashboard resources.
@@ -85,7 +85,7 @@ type: custom:ha-heating-topology-card
 language: auto
 ```
 
-Under **General**, select the UI language (`auto`, `de`, `en`, `nl`, `fr`, `es`, `it`, `pt`, `pl`, `cs`, `tr`), title, heat generator name and heating type. Automatic language selection matches the supported HA base language (for example `nl-NL` → `nl`), falls back to English for unsupported locales and German if no HA language is available. All data bindings are unchanged when changing languages. User-defined names remain exactly as configured. New installations can rename the example rooms.
+Under **General**, select the UI language (`auto`, `de`, `en`, `nl`, `fr`, `es`, `it`, `pt`, `pl`, `cs`, `tr`), title, heat generator name and heating type. If `boiler_name` is omitted or left blank, the card displays a neutral **translated heat generator label**, including after switching languages; custom equipment names stay unchanged. Automatic language selection matches the supported HA base language (for example `nl-NL` → `nl`), falls back to English for unsupported locales and German if no HA language is available. All data bindings are unchanged when changing languages. User-defined names remain exactly as configured. New installations can rename the example rooms.
 
 | Step | What to configure |
 | --- | --- |

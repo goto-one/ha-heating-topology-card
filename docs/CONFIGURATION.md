@@ -1,4 +1,4 @@
-# Konfigurationsreferenz · v0.7.1
+# Konfigurationsreferenz · v0.7.3
 
 [Zur Startseite](../README.md) · [Bebilderte Schritt-für-Schritt-Anleitung](GETTING_STARTED.md) · [Heating Analysis](ANALYSIS.md)
 
@@ -12,7 +12,7 @@ Die SVG-Anordnung ist standardmäßig automatisch. Optional kann die Strangzuord
 
 ## Wärmeerzeuger und Brennstofftyp
 
-Unter **Allgemein** sind Name des Wärmeerzeugers (`boiler_name`) und Heizungstyp (`fuel_type`) unabhängig voneinander einstellbar. Der Name bleibt beim Typwechsel erhalten. Die fünf Typen betreffen die Darstellung, nicht die Anlagenregelung:
+Unter **Allgemein** sind Name des Wärmeerzeugers (`boiler_name`) und Heizungstyp (`fuel_type`) unabhängig voneinander einstellbar. Der Name bleibt beim Typwechsel erhalten. Ohne `boiler_name` oder bei `boiler_name: ""` verwendet die Karte automatisch die neutrale, sprachabhängige Bezeichnung „Wärmeerzeuger“ (z. B. „Heat generator“ bei Englisch). Im grafischen Editor erscheint diese als Platzhalter und wird erst bei expliziter Eingabe gespeichert. Im Excel-Export wird der Standard ebenfalls in der aktuellen Sprache ausgegeben. Die fünf Typen betreffen die Darstellung, nicht die Anlagenregelung:
 
 | YAML-Wert | Auswahl | Verbrauch / typische Einheit |
 | --- | --- | --- |

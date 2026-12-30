@@ -38,7 +38,7 @@ export function xlsxSummarySheet(oReport, oResult, oOptions)
 	const fnStat = (sName, vItem, sUnit) => [sName, sUnit, vItem.min, vItem.mean, vItem.max, vItem.hours];
 	const oSummaryReport = oReport, oBurner = oSummaryReport.burner, oFuel = fuelLabels(oSummaryReport.fuelType ?? oOptions.config?.fuel_type);
 	fnBand(htText('Heating Analysis | Betriebsanalyse'), 1, 32);
-	fnRow(['Version', oOptions.version || '', htText('Wärmeerzeuger'), oSummaryReport.boilerName || oOptions.config?.boiler_name || '', htText('Heizungstyp'), oFuel.name], 0, 28);
+	fnRow(['Version', oOptions.version || '', htText('Wärmeerzeuger'), oOptions.config?.boiler_name || oSummaryReport.boilerName || htText('Wärmeerzeuger'), htText('Heizungstyp'), oFuel.name], 0, 28);
 	fnBand(htTemplate`Zeitraum (UTC): ${xlsxIsoDate(oSummaryReport.start).slice(0, 16).replace('T', ' ')} – ${xlsxIsoDate(oSummaryReport.end).slice(0, 16).replace('T', ' ')}`, 4, 24);
 	if (oOptions.created)
 	{

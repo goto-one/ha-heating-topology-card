@@ -116,5 +116,5 @@ export function boiler(oConfig, oData)
 		${sHeatExchanger}
 		${boilerEnergy(oData.gas, 178, htTemplate`${oFuel.short} heute`, 'warm-text', oConfig.show_energy_comparison)}
 		${boilerEnergy(oData.electricity, 240, htText('Strom heute'), 'cool-text', oConfig.show_energy_comparison)}
-		<title>${escapeHtml(oConfig.boiler_name)} · Wärmeerzeuger</title></g>`;
+		<title>${escapeHtml(oConfig.boiler_name || htText('Wärmeerzeuger'))} · Wärmeerzeuger</title></g>`;
 }

@@ -514,7 +514,7 @@ export function analyzeHistory(oResult, oConfig, oHass, iFrom = oResult.start, i
 	const oSeries = analysisSampleSeries(oResult, oDefinitions, iFrom, iTo);
 	return {
 		fuelType: normalizeFuelType(oConfig.fuel_type),
-		boilerName: oConfig.boiler_name || 'Wärmeerzeuger',
+		boilerName: oConfig.boiler_name || '', // Keep the neutral fallback language-independent in cached reports.
 		start: iFrom,
 		end: iTo,
 		hours: (iTo - iFrom) / HOUR,

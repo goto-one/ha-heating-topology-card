@@ -6,7 +6,7 @@ import { escapeHtml } from '../core/helpers.js';
 // Return Value: string
 // Comments:     Native entity picker when available, datalist fallback otherwise.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-export function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = '')
+export function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = '', sPlaceholder = '')
 {
 	const sKey = escapeHtml(sPath);
 	const sValue = escapeHtml(vValue);
@@ -19,7 +19,8 @@ export function editorField(sLabel, sPath, vValue, sKind = 'text', sDomains = ''
 	{
 		return `<label class="field"><span>${sSafeLabel}</span><ha-entity-picker data-picker="${sKey}" data-domains="${escapeHtml(sDomains)}" aria-label="${sSafeLabel}"></ha-entity-picker></label>`;
 	}
-	return `<label class="field"><span>${sSafeLabel}</span><input type="text" data-path="${sKey}" value="${sValue}" ${sKind === 'entity' ? 'list="entity-ids" placeholder="sensor.…" autocomplete="off"' : ''}/></label>`;
+	const sHint = sKind === 'text' && sPlaceholder ? ` placeholder="${escapeHtml(sPlaceholder)}"` : '';
+	return `<label class="field"><span>${sSafeLabel}</span><input type="text" data-path="${sKey}" value="${sValue}"${sHint} ${sKind === 'entity' ? 'list="entity-ids" placeholder="sensor.…" autocomplete="off"' : ''}/></label>`;
 }
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

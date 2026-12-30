@@ -99,9 +99,8 @@ export class HeatingTopologyCard extends HTMLElement
 	{
 		return htWithLanguage(htResolveLanguage({}, { language: globalThis.navigator?.language }), () =>
 		{
-			const oStubConfig = createDefaultConfig();
-			oStubConfig.boiler_name = htText('Wärmeerzeuger');
-			return oStubConfig;
+			// Keep an untouched name empty so it follows HA language changes.
+			return createDefaultConfig();
 		});
 	}
 

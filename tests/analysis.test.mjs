@@ -226,6 +226,21 @@ test('locale is scoped and cache key is unchanged by language selection',()=>{
  assert.equal(htLanguage(),'de');assert.equal(fuelLabels('oil').consumption,'Ölverbrauch');
  assert.throws(()=>htWithLanguage('en',()=>{throw Error('test')}));assert.equal(htLanguage(),'de');
 });
+test('unnamed heat generator is translated in each workbook even after a language switch', async () =>
+{
+ const o=makeAdvisorData();o.config.boiler_name='';
+ const r=o.report();assert.equal(r.boilerName,'');
+ for (const [language] of HT_LANGUAGES)
+ {
+  const workbook=await analysisXlsx(o.result,r,{config:o.config,language,compress:false});
+  const xml=xlsxParts(await workbook.arrayBuffer()).get('xl/worksheets/sheet1.xml');
+  const name=htWithLanguage(language,()=>htText('Wärmeerzeuger'));
+  assert.ok(xml.includes(`<c r="D2" t="inlineStr"><is><t xml:space="preserve">${name}</t></is></c>`),`${language}: generator value not localized: ${name}`);
+  assert.ok(!xml.includes('Vitodens 300'),`${language}: legacy boiler name leaked`);
+ }
+ assert.equal(o.config.boiler_name,'');
+});
+
 test('English plots and workbook preserve snapshot data, configured names and valid chart references',async()=>{
  const o=makeAdvisorData();o.config.circuits[0].rooms[0].name='Wohnzimmer';o.config.boiler_name='Vitodens 300';const r=o.report();
  const de=analysisVisualSeries(o.result,r,{config:o.config});
